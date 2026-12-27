@@ -36,10 +36,12 @@ export async function createMaker(game, yard) {
     const go = await game.scene('maker', async s => {
       try {
         stand.close(true); s.look(him, { dist: 3.1, height: 1.45 });
-        if (first) { s.pose(him, 'talk'); for (const line of SAYS.first) await s.say(him, line); mem.maker = true; game.keep(); }
-        s.pose(him, 'idle'); goal = SAYS.goals.answer; return await s.ask(him, first ? SAYS.ask : SAYS.again, [yes, no]) === 0;
+        if (first) { mem.maker = true; game.keep(); s.pose(him, 'talk'); for (const line of SAYS.first) await s.say(him, line); }
+        s.pose(him, 'idle'); if (s.left) return;
+        goal = SAYS.goals.answer; return await s.ask(him, first ? SAYS.ask : SAYS.again, [yes, no]) === 0;
       } finally { busy = false; }
-    }, { always: true });
+    }, { always: true, free: true });
+    if (go === undefined) { goal = null; stand.close(false); return; }
     if (!go) { goal = null; stand.close(false); return word(SAYS.no); }
     /* The lens is still close, so his board stays whole until the sheet lies over it. */
     him.pose('write'); him.face(E.x, E.z);

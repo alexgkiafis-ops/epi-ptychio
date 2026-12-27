@@ -30,15 +30,15 @@ export async function serve({ built = false } = {}) {
 }
 
 setFlagsFromString('--max-old-space-size=1000');   /* the tool itself: a script that fills a list for ever stops here */
-const LIFE = 1200;   /* seconds */
+const LIFE = 1200;   /* seconds, for whoever asks for nothing else: two players sat down at 18:13 and both lost their page at 18:33 (27/12/2026) */
 /* With a session bus Chrome would move itself out of the limit, into a scope of its own. */
 let caps;
 const WINDOWS = process.platform === 'win32';
-const capped = (memory, command, { cores, peak }) => {
-  if (WINDOWS) { const exe = cap(); return exe ? [exe, memory, `--life=${LIFE}`, `--parent=${process.pid}`, `--peak=${peak}`, ...(cores ? [`--cores=${cores}`] : []), ...command] : command; }
+const capped = (memory, command, { cores, peak, life }) => {
+  if (WINDOWS) { const exe = cap(); return exe ? [exe, memory, `--life=${life}`, `--parent=${process.pid}`, `--peak=${peak}`, ...(cores ? [`--cores=${cores}`] : []), ...command] : command; }
   if (cores) command = ['taskset', '-c', cores, ...command];
   caps ??= process.platform === 'linux' && spawnSync('systemd-run', ['--user', '--scope', '-q', 'true'], { stdio: 'ignore' }).status === 0;
-  return caps ? ['systemd-run', '--user', '--scope', '-q', '-p', 'CPUWeight=8', '-p', `MemoryMax=${memory}`, '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', `RuntimeMaxSec=${LIFE}`, 'env', 'DBUS_SESSION_BUS_ADDRESS=disabled:', ...command] : command;
+  return caps ? ['systemd-run', '--user', '--scope', '-q', '-p', 'CPUWeight=8', '-p', `MemoryMax=${memory}`, '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', `RuntimeMaxSec=${life}`, 'env', 'DBUS_SESSION_BUS_ADDRESS=disabled:', ...command] : command;
 };
 /** Chrome of this computer. CHROME: another one */
 const chromeHere = () => process.env.CHROME ?? (WINDOWS ? [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean).map(f => join(f, 'Google/Chrome/Application/chrome.exe')).find(existsSync) : null) ?? 'google-chrome';
@@ -58,7 +58,7 @@ async function sweep() {
     memory: what all of Chrome may use together. One tab of the game needs about half a GB.
     lines: how sharp the game draws. It begins with 'sharp' for the players, and without a graphics card that is four times the work, so the tools
     look at 'low' unless they are told otherwise. null: whatever the game itself decides. */
-export async function launch({ gpu = CARD, cores = null, width = 1280, height = 720, phone = false, lines = 'low', reach = 1, flags = [], memory = '2G' } = {}) {
+export async function launch({ gpu = CARD, cores = null, width = 1280, height = 720, phone = false, lines = 'low', reach = 1, flags = [], memory = '2G', life = LIFE } = {}) {
   sweep();
   const profile = await mkdtemp(join(tmpdir(), 'study-chrome-'));
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
@@ -66,7 +66,7 @@ export async function launch({ gpu = CARD, cores = null, width = 1280, height = 
     '--disable-features=OptimizationHints,OptimizationGuideModelDownloading,MediaRouter', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${width},${height}`,
     ...(gpu ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), ...(process.env.STUDY_CHROME?.split(' ') ?? []), ...flags, 'about:blank'];   /* STUDY_CHROME=--no-sandbox: for whoever is in a sandbox already and may not open another inside it (Codex) */
-  const most = join(profile, 'peak.txt'), [first, ...rest] = capped(memory, [chromeHere(), ...args], { cores, peak: most }), child = spawn(first, rest, { stdio: 'ignore', windowsHide: true });
+  const most = join(profile, 'peak.txt'), [first, ...rest] = capped(memory, [chromeHere(), ...args], { cores, peak: most, life }), child = spawn(first, rest, { stdio: 'ignore', windowsHide: true });
   heed();
   /* If a check crashes, do not leave a browser behind. */
   const crash = () => { child.kill(); rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); };
@@ -90,7 +90,7 @@ export async function launch({ gpu = CARD, cores = null, width = 1280, height = 
   return { page: (url, { before } = {}) => page(port, url, width, height, phone, [`window.studyReach = ${reach};`, lines && `window.studyLines = ${JSON.stringify(lines)};`, before].filter(Boolean).join('\n')), close, peak };
 }
 
-const GONE = 'The page is gone. It crashed, or Chrome reached the limit of its memory (tools/browser.mjs)';
+const GONE = 'The page is gone. It crashed, or Chrome reached the limit of its memory or of its time (tools/browser.mjs)';
 
 async function page(port, url, width, height, phone, before) {
   const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();

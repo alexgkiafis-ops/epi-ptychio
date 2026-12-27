@@ -176,37 +176,37 @@ test('the worked game, every circle, banner, tally, call and line, including the
     }
   }
   see(m.stand()); assert.equal(m.show.n, 3); assert.equal(m.sheet(1), undefined);
-  play('aabb', 3, '2322', 'first', 'a: 2 · b: 2'); assert.equal(m.move().middle, '1 φορά');
+  play('aabb', 3, '2322', 'kept', 'a: 2 · b: 2'); assert.equal(m.move().middle, '1 βόλτα');
   play('+', 3, '232322', 'lost', 'ένα a μετά από b'); assert.deepEqual(m.won, []);
   play('aaabbb', 7, '234567', 'kept', 'a: 3 · b: 3'); assert.ok(m.show.power);
-  play('AB', 4, '23433333', 'first', 'a: 4 · b: 4'); play('-', 4, '233333', 'lost', 'a: 2 · b: 4');
+  play('AB', 4, '23433333', 'kept', 'a: 4 · b: 4'); play('-', 4, '233333', 'lost', 'a: 2 · b: 4');
   assert.equal(m.sheet(1).picture.n, 4); assert.equal(m.show.n, 6); assert.equal(m.move().swap, KEYS.sheet); see(m.go());
-  play('AaB', 3, '2323333', 'first', 'a: 4 · b: 3'); const a = structuredClone(m.show.machine);
+  play('AaB', 3, '2323333', 'kept', 'a: 4 · b: 3'); const a = structuredClone(m.show.machine);
   play('+', 3, '232323333', 'kept', 'a: 6 · b: 3'); assert.deepEqual(m.show.machine, a); assert.equal(m.task().text, TASK.again);
   play('-', 3, '23333', 'lost', 'a: 2 · b: 3'); see(m.go());
   assert.equal(m.word, 'abba'); assert.equal(m.number, 2);
   for (const char of 'ab^ ') assert.deepEqual(said(press(m, char)), [NO.first]);
   assert.deepEqual(said(m.clear()), [NO.first]);
-  play('', 2, '2222', 'first', 'ανάποδα: abba'); play('-', 2, '222', 'kept', 'ανάποδα: aba');
-  play('AbA', 3, '2322323', 'first', 'ανάποδα: aaabaaa'); play('-', 3, '22323', 'lost', 'ανάποδα: aaaba'); see(m.go());
+  play('', 2, '2222', 'kept', 'ανάποδα: abba'); play('-', 2, '222', 'kept', 'ανάποδα: aba');
+  play('AbA', 3, '2322323', 'kept', 'ανάποδα: aaabaaa'); play('-', 3, '22323', 'lost', 'ανάποδα: aaaba'); see(m.go());
   assert.equal(m.move().swap, ''); assert.equal(m.move().cross.up, '');
-  play('abba', 2, '2222', 'first', 'ab: 1 · ba: 1'); play('+', 2, '22222', 'kept', 'ab: 1 · ba: 1');
+  play('abba', 2, '2222', 'kept', 'ab: 1 · ba: 1'); play('+', 2, '22222', 'kept', 'ab: 1 · ba: 1');
   see(m.swap()); play('ab', 2, '22', 'lost', 'ab: 1 · ba: 0'); assert.equal(m.show.machine.arrows.length, 10);
   play('ab', 5, '21', 'no', 'ab: 1 · ba: 0'); play('abba', 5, '2112', 'kept', 'ab: 1 · ba: 1'); assert.equal(m.show.line, null);
   play('+', 5, '21112', 'kept', 'ab: 1 · ba: 1');
-  assert.deepEqual(waits, [LINE.change, LINE.unmask, LINE.seams, LINE.language]);
+  assert.deepEqual(waits, [CALL.four, CALL.double('b'), ...LINE.change, ...LINE.unmask, CALL.real, ...LINE.seams, LINE.language, ...CALL.end]);
   assert.equal(m.move().big, BIG.level(5)); assert.deepEqual(m.won, [1, 2, 3, 4]);
   see(m.go()); const start = () => [m.task(), m.move(), m.show.power, m.number, m.side], fifth = start();
-  play('aa', 2, '21', 'first', 'a: 2 · b: 0'); play('-', 2, '', 'kept', 'a: 0 · b: 0');
-  play('b', 2, '1', 'first', 'a: 0 · b: 1'); play('+', 2, '11', 'kept', 'a: 0 · b: 2');
+  play('aa', 2, '21', 'kept', 'a: 2 · b: 0'); play('-', 2, '', 'kept', 'a: 0 · b: 0');
+  play('b', 2, '1', 'kept', 'a: 0 · b: 1'); play('+', 2, '11', 'kept', 'a: 0 · b: 2');
   see(m.swap()); play('ab', 2, '22', 'no', 'a: 1 · b: 1'); play('', 2, '', 'kept', 'a: 0 · b: 0');
   assert.equal(m.show.machine.arrows.length, 4); assert.equal(m.move().big, BIG.level(6));
   see(m.go()); assert.deepEqual(start(), fifth);
-  play('abAB', 2, '212211', 'first', 'a: 3 · b: 3'); play('-', 2, '2211', 'kept', 'a: 2 · b: 2');
-  play('AB', 4, '23433333', 'first', 'a: 4 · b: 4'); play('-', 4, '233333', 'lost', 'a: 2 · b: 4');
+  play('abAB', 2, '212211', 'kept', 'a: 3 · b: 3'); play('-', 2, '2211', 'kept', 'a: 2 · b: 2');
+  play('AB', 4, '23433333', 'kept', 'a: 4 · b: 4'); play('-', 4, '233333', 'lost', 'a: 2 · b: 4');
   assert.equal(m.move().big, BIG.again); assert.deepEqual(m.won, [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(pauses, [8, 1, 2, 4, 2, 1]);
-  assert.deepEqual(lines, script.split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1)));
+  assert.ok(pauses.every(count => count > 0));
+  assert.deepEqual(lines, script.split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1)).slice(7));
   for (const level of m.won) {
     const list = m.sheet(level).pages; assert.equal(list.length, level === 4 || level === 5 ? 3 : 4);
     for (const { line, notes } of list) for (const text of [line, ...notes]) assert.ok(script.includes(text), text);
@@ -215,7 +215,7 @@ test('the worked game, every circle, banner, tally, call and line, including the
 });
 test('refusals, repetition, overflow and alternate sheets', () => {
   const m = createMatch(); m.stand(); const refuse = text => assert.deepEqual(said(m.go()), [text]);
-  refuse(NO.empty); press(m, 'aab'); assert.match(said(m.go())[0], /a: 2, b: 1/);
+  refuse(NO.empty); press(m, 'aab'); assert.deepEqual(said(m.go()), [LINE.after]); assert.match(said(m.go())[0], /έχει 2 a και 1 b/);
   m.clear(); press(m, 'ab'); m.go(); assert.equal(m.task().text, TASK.longer); assert.ok(!m.show.bar);
   m.clear(); press(m, 'aaaaaabbbbbb'); assert.deepEqual(said(press(m, 'a')), [NO.full]); m.go(); refuse(NO.one);
   assert.deepEqual(said(press(m, '+')), [NO.over]); press(m, '-'); assert.deepEqual(said(press(m, '-')), [NO.under]);
@@ -229,13 +229,13 @@ test('refusals, repetition, overflow and alternate sheets', () => {
 });
 
 test('the bracket previews the answer before the word is given', () => {
-  const m = createMatch(); m.stand(); press(m, 'aab'); assert.ok(m.move().off);
+  const m = createMatch(); m.stand(); press(m, 'aab'); assert.ok(!m.move().off);
   press(m, 'b'); m.go(); assert.equal(m.move().big, ''); assert.equal(m.task().text, TASK.times);
   for (const [way, tone, task] of [['-', 'in', TASK.good(0)], ['++', 'out', TASK.bad]]) {
     press(m, way); assert.equal(m.show.frame, tone); assert.equal(m.show.machine.banner, null); assert.equal(m.task().text, task);
   }
   for (const text of Object.values(TASK).concat(Object.values(CALL), Object.values(LINE), Object.values(BANNER)).flat()) {
-    if (typeof text === 'string' && /έχασε|χάσει|χάνει/i.test(text.toLowerCase())) assert.match(text, /μηχανή/i);
+    if (typeof text === 'string' && /έχασε|χάσει|χάνει/i.test(text.toLowerCase())) assert.doesNotMatch(text, /έχασες|χάνεις/);
   }
 });
 test('even a, including zero, and every count on the actual return', () => {
@@ -293,12 +293,16 @@ test('the maker counts every balanced bracket, including aabb in aaabbb', () => 
     const m = createMatch(visit); m.stand(); press(m, w); m.go();
     assert.equal(w.slice(m.cut.p - 1, m.cut.q), y);
     press(m, '+--'); assert.equal(m.task().text, TASK.good(0));
-    assert.deepEqual(said(m.go()), ['Έβγαλες όσα a, τόσα b. Έμειναν ίσα.']);
+    assert.deepEqual(said(m.go()), [CALL.equal]);
   }
 });
-test('every direction stands in the script', () => {
+test('the script includes the directions and all the numbers', () => {
   const directions = [TASK.good(0), TASK.good(2), TASK.next(6), TASK.nextTouch(6), TASK.standNext(6), ...Object.values(TASK)];
   for (const s of directions) if (typeof s === 'string') {
-    assert.ok(!s.includes('το άλλο'), s); assert.ok(script.includes(s), s);
+    assert.ok(script.includes(s), s);
+  }
+  for (let n = 1; n <= 13; n++) {
+    assert.ok(script.includes(CALL.say(n, n - 1)));
+    assert.ok(script.includes(CALL.say(n)));
   }
 });

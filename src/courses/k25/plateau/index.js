@@ -4,6 +4,7 @@
    How it hangs together is as in plain/index.js: mem only grows, update() looks where the player is and everything else follows from that and from mem,
    tell() says one thing after the other and every line waits for E. Yard (1 to 3), post (5), shelves and wall (6, 7), gate (8, 9), lanterns, in this order
    below. tools/play/plateau.mjs plays it. Where things are and what moves is asked of room.js by the names in its header. */
+import { createTalk } from '../story.js';
 import { detail } from '../../../engine/pace.js';
 import { person } from '../../../people/people.js';
 import { role } from '../../../people/cast.js';
@@ -40,33 +41,21 @@ export async function createPlace(game) {
   const granny = game.actor({ ...role('granny'), ...P.granny.station, give: .2 });
   const WHO = { granny, pavlos: sheets().pavlos ? null : who('pavlos', P.pavlos.small), xenia: sheets().xenia ? null : who('xenia', { x: 37.3, z: 2.9, yaw: N }) };
 
-  /* ---------- Talk: one after the other, as on the coast ---------- */
-  const line = [];
+  /* One answer belongs to this task for this visit only. */
   let talking = false;
-  function tell(by, lines, { first = false } = {}) {
-    const all = [lines].flat().map(l => Array.isArray(l) ? [WHO[l[0]] ?? LOOKS[l[0]]?.name ?? l[0], l[1]] : [WHO[by] ?? LOOKS[by]?.name ?? by, l]);
-    if (!all.length) return Promise.resolve();
-    return new Promise(ok => { line[first ? 'unshift' : 'push']({ all, ok }); talk(); });
-  }
-  function talk() {
-    if (talking || !line.length) return;
-    talking = true;
-    game.scene('talk', async s => {
-      while (line.length) { const t = line.shift(); for (const [by, text] of t.all) await s.say(by, text); t.ok(); await s.wait(.05); }
-    }, { free: true }).then(() => { talking = false; talk(); });
-  }
+  const { tell, clearTalk } = createTalk(game, by => WHO[by] ?? LOOKS[by]?.name ?? by, on => { talking = on; }, { release() { watch = null; hidePanel(); } });
   /** One thing at a time: whatever is being shown keeps the next lever waiting, and the goal says what it is. */
   let busy = null, watch = null;   /* watch: the machine that runs before his eyes, so all of it is in the picture, however he had turned */
   function act(what, f) {
     if (busy) return Promise.resolve();
     busy = what;
-    return game.scene('act', async s => { try { await f(s, () => s.skipped); } finally { busy = watch = null; } }, { free: true });
+    return game.scene('act', async s => { s.picture(() => { watch = null; hidePanel(); }); try { await f(s, () => s.skipped); } finally { busy = watch = null; } }, { free: true });
   }
   /** What is shown for a few seconds, with the camera held. E goes on. */
   async function film(s, shot, secs) {
     let free = false, ready = false; const go = () => { free = ready; }; setTimeout(() => { ready = true; }, 600);
     game.keys({ KeyE: go, Enter: go, Space: go }, { free: false }); shown = 'film'; game.panel(row(button('Συνέχισε', go, { key: 'KeyE' }))); s.look(shot, { secs: 1 });
-    try { for (let t = 0; t < secs && !free && !s.skipped; t += .1) await s.wait(.1); } finally { game.keys(null); game.panel(null); shown = null; s.look(null); }
+    try { for (let t = 0; t < secs && !free && !s.left && !s.skipped; t += .1) await s.wait(.1); } finally { game.keys(null); game.panel(null); shown = null; s.look(null); }
   }
 
   /* ---------- What stands there ---------- */
@@ -96,7 +85,9 @@ export async function createPlace(game) {
   function wiped({ sign }) {
     gone_ += sign;
     if (gone_.length < 2) return;
-    (gone_[0] === 'b' ? tell('pavlos', L.PAVLOS.order) : Promise.resolve()).then(() => tell('pavlos', L.PAVLOS.wiped)).then(() => { did('little'); small.wipe(false); does('cover', false); game.sound('tarp', D.where('board')); tell('granny', L.TAPE.stand); });
+    did('little'); small.wipe(false); does('cover', false); game.sound('tarp', D.where('board'));
+    if (gone_[0] === 'b') tell('pavlos', L.PAVLOS.order);
+    tell('pavlos', L.PAVLOS.wiped); tell('granny', L.TAPE.stand);
   }
 
   /* ================ 2 and 3: he is the head ================ */
@@ -119,7 +110,7 @@ export async function createPlace(game) {
     if (no) { bad.diary = no; D.blame(['go', '⊔']); game.lost(['machine-run'], { spot: 'strip' }); keep(); return void tell('pavlos', L.GAP.wrong[no.plate]); }
     did('yes'); D.paper.all(true); D.may({ plates: false }); D.lines('all');
     game.won(['tape-head'], { spot: 'strip' });
-    tell('granny', L.GAP.yes).then(() => { D.lantern(true); D.home(); return tell('pavlos', L.GAP.lantern); });
+    D.lantern(true); D.home(); tell('granny', L.GAP.yes); tell('pavlos', L.GAP.lantern);
   }
   function runDiary() {
     if (!mem.yes) return;
@@ -154,11 +145,10 @@ export async function createPlace(game) {
     if (no) { bad.post = no; S.blame(['seek', '⊔']); game.lost([no.plate ? 'recursive-language' : 'runs-forever'], { spot: 'post' }); keep(); return tell('xenia', L.POST.wrong[no.plate]); }
     if (mem.lights) return;
     game.audio.layer('search', 0, 1); does('switch', 'free'); game.sound('unlock', P.switch);
-    await tell('xenia', L.POST.no);
     does('switch', 'on'); game.sound('lamps', P.switch); lamps(true); did('lights'); shared.lit = { ...shared.lit, lights: true }; keep(); game.audio.layer('lights', 1, 5);
-    busy = 'Κοίτα τα φώτα του δρόμου'; await film(s, { from: { x: 44, y: 3.4, z: -.4 }, at: { x: -50, y: 3, z: -1.5 }, across: 10 }, 5);
+    tell('xenia', L.POST.no); busy = 'Κοίτα τα φώτα του δρόμου'; await film(s, { from: { x: 44, y: 3.4, z: -.4 }, at: { x: -50, y: 3, z: -1.5 }, across: 10 }, 5);
     game.won(['runs-forever', 'recursive-language'], { spot: 'post' });
-    busy = 'Άκου τη γιαγιά'; await tell('granny', L.POST.decides); S.may({ plates: false, swap: true }); tell(null, L.POST.swap);
+    busy = 'Άκου τη γιαγιά'; S.may({ plates: false, swap: true }); await tell('granny', L.POST.decides); tell(null, L.POST.swap);
   });
   function swapped() {
     store('post', S.text());
@@ -178,12 +168,12 @@ export async function createPlace(game) {
     const w = carries, no = fits(w, n);
     if (no) { game.sound('stuck', P.shelf[n]); game.lost(['countable-list'], { spot: 'shelves' }); keep(); const t = L.SHELVES[no]; return void tell('pavlos', typeof t === 'function' ? t(w) : t); }
     carries = null; mem.on = { ...mem.on, [w]: true }; did('shelved', RIBBONS.length - left().length); game.sound('shelf', P.shelf[n]); dressShelves(); hidePanel();
-    if (mem.shelved === 3) { game.won(['countable-list'], { spot: 'shelves' }); tell('granny', L.SHELVES.list).then(() => wake()); }
+    if (mem.shelved === 3) { game.won(['countable-list'], { spot: 'shelves' }); wake(); tell('granny', L.SHELVES.list); }
   }
   let awake = false;
   function wake() {
     if (awake) return; awake = true;
-    act('Κοίτα τον τοίχο με τις λάμπες', async (s, fast) => { game.audio.layer('wall', 1, 4); watch = W; await W.wake({ fast }); }).then(() => tell(null, L.WALL.hello)).then(() => { W.may(mem.first ? true : [0]); });
+    act('Κοίτα τον τοίχο με τις λάμπες', async (s, fast) => { game.audio.layer('wall', 1, 4); watch = W; await W.wake({ fast }); }).then(() => { W.may(mem.first ? true : [0]); tell(null, L.WALL.hello); });
   }
   function flipped({ i }) {
     bad.wall = null; W.blame(null); store(mem.june ? 'row' : 'wall', W.text());
@@ -238,7 +228,7 @@ export async function createPlace(game) {
     try {
       if (!await sit(id, sheet)) return;
       mem.sheets = { ...sheets(), [id]: true }; keep(); game.award(award); game.rescue(seat); game.won(skills, { spot: `sheet-${id}`, hard: 2 });
-      await tell(id, after);
+      tell(id, after);
       const one = WHO[id]; WHO[id] = null; one?.pose('idle'); one?.walk(one.x + 12, id === 'pavlos' ? -5 : 0).then(() => one.remove());
     } finally { giving = false; }
   }
@@ -262,7 +252,7 @@ export async function createPlace(game) {
         return;
       }
       if (!mem.opened) {
-        did('opened'); busy = 'Άκου τη γιαγιά'; await tell('granny', L.GATE.or); busy = 'Κοίτα την πύλη που ανοίγει'; game.audio.layer('gate', 1, 4); G.want = 'and'; opens('gate'); game.won(['run-in-turns'], { spot: 'gate', hard: fresh ? 2 : 1 });
+        did('opened'); tell('granny', L.GATE.or); busy = 'Κοίτα την πύλη που ανοίγει'; game.audio.layer('gate', 1, 4); G.want = 'and'; opens('gate'); game.won(['run-in-turns'], { spot: 'gate', hard: fresh ? 2 : 1 });
         await film(s, { from: { x: -36, y: 4.2, z: 2.4 }, at: { x: -52, y: 3.4, z: 0 }, across: 8 }, 3.6);
         busy = 'Άκου τη γιαγιά'; return tell('granny', L.GATE.inner);
       }
@@ -281,13 +271,14 @@ export async function createPlace(game) {
   const lamp = i => act('Ένα φανάρι του δρόμου', async s => {
     const n = mem.asked?.[i] ?? 0, { skill, level } = lampSkill(i, n, all()), { later, red } = LAMPS[i], at = room.lanterns[i];
     if (later && !later[1](mem) && !n) await s.say(null, L.LAMP.later[later[0]]);
+    if (s.left) return;
     let x; try { x = exercise({ region: 'plateau', skill, level, seed: i * 97 + n * 13 + 1, not: lamp.last }); } catch (e) { console.error(e); return; }
     lamp.last = x.key; mem.asked = { ...mem.asked, [i]: n + 1 }; keep();
     const what = x.show && exhibit(x.show);
     if (what) { shown = 'lamp'; game.panel(what); }
     const answers = x.answers ?? [x.best], k = await s.ask(null, x.ask, [...answers, ...answers.length < 4 ? ['Άλλη φορά'] : []]);
     hidePanel();
-    if (k >= answers.length) return;
+    if (k === undefined || k >= answers.length) return;
     if (x.check(k)) {
       const first = !burns(i); mem.road = { ...mem.road, [i]: true }; keep(); does('lantern', i, true); game.sound('switch', at);
       game.won([skill], { spot: `lantern-${i}`, hard: red ? 2 : x.hard, quiet: true }); await s.say(null, x.why(k)); if (first) await s.say(null, L.LAMP.done);
@@ -307,7 +298,7 @@ export async function createPlace(game) {
     ['heardAway', () => mem.diagonal && !mem.june && !near(P.granny.wall, h, 6.5), 'granny', L.WALL.away],
     ['heardGate', () => area === 'gate' && !mem.opened && h.x < -24, null, L.GATE.hello], ['heardDesk', () => mem.heardGate && !mem.opened && near(M.gate.at, h, 5.5), 'granny', L.GATE.desk]
   ];
-  const later = () => { if (!talking && !busy && !paper) for (const [key, when, by, lines] of LATER) if (!mem[key] && when()) { did(key); return tell(by, lines).then(() => { if (key === 'heardSemi') game.won(['recursively-enumerable'], { spot: 'post' }); }); } };
+  const later = () => { if (!talking && !busy && !paper) for (const [key, when, by, lines] of LATER) if (!mem[key] && when()) { did(key); if (key === 'heardSemi') game.won(['recursively-enumerable'], { spot: 'post' }); return tell(by, lines); } };
 
   /* ================ Who stands where, and what is on the screen ================ */
   let area = null, shown = null, frameOn = null, watched = null;
@@ -359,29 +350,29 @@ export async function createPlace(game) {
   function talkGranny() {
     if (!mem.met) return void hello();
     const b = BOOKS.find(b => hasBook(game, b) && !mem.shown?.[b]);
-    if (b) return void tell('granny', L.IDLE.book[b]).then(() => { mem.shown = { ...mem.shown, [b]: true }; keep(); });
+    if (b) { mem.shown = { ...mem.shown, [b]: true }; keep(); return void tell('granny', L.IDLE.book[b]); }
     const say = area === 'gate' ? done.gate(mem) ? 'end' : 'gate' : area === 'shelves' && !done.shelves(mem) ? num('shelved') < 3 ? 'shelves' : 'wall' : area === 'post' && !done.post(mem) ? 'post' : !done.yard(mem) ? area !== 'yard' ? 'station' : !mem.little ? 'little' : mem.yes ? 'lever' : D.now.gap || bad.diary ? 'gap' : 'walk' : done.post(mem) ? 'wall' : 'road';
     tell('granny', L.IDLE[say]);
   }
   function talkPavlos() {
     if (area !== 'shelves' && !mem.strip) {
-      if (!mem.pavlos) return void tell('pavlos', L.PAVLOS.hello).then(() => { did('pavlos', 1); mem.met = true; small.wipe(true); });
+      if (!mem.pavlos) { mem.met = true; did('pavlos', 1); small.wipe(true); return void tell('pavlos', L.PAVLOS.hello); }
       return void tell('pavlos', mem.yes ? L.GAP.lantern[1] : mem.little ? L.PAVLOS.wiped.slice(1) : L.PAVLOS.hello.slice(3));
     }
-    if (!mem.shelves) return void tell('pavlos', L.SHELVES.hello).then(() => did('shelves', 1));
+    if (!mem.shelves) { did('shelves', 1); return void tell('pavlos', L.SHELVES.hello); }
     if (!mem.diagonal) return void tell('pavlos', num('shelved') < 3 ? L.SHELVES.hello : L.WALL.hello[0][1]);
-    if (!mem.june) return void tell(null, L.JUNE.give).then(() => did('june', 1));
+    if (!mem.june) { did('june', 1); return void tell(null, L.JUNE.give); }
     if (mem.june > 4) return void exam('pavlos', JUN26_3, { after: L.JUNE.after, award: 'june-3', seat: 'tape', skills: ['diagonal-proof', 'countable-or-not'] });
     tell(null, L.JUNE.give.slice(2));
   }
   function talkXenia() {
     if (area === 'gate' || mem.swapped) {
       if (!mem.inner) return void tell(null, L.GATE.hello.slice(0, 1));
-      if (!mem.july) return void tell(null, L.JULY.give).then(() => did('july', 1));
+      if (!mem.july) { did('july', 1); return void tell(null, L.JULY.give); }
       if (mem.july > 2) return void exam('xenia', JUL14_3, { after: L.JULY.after, award: 'july-2014-3', seat: 'reverse', skills: ['cf-recursive', 'recursive-closure', 'run-in-turns'] });
       return void tell(null, L.JULY.give.slice(1));
     }
-    if (!mem.xenia) return void tell('xenia', L.POST.hello).then(() => did('xenia', 1));
+    if (!mem.xenia) { did('xenia', 1); return void tell('xenia', L.POST.hello); }
     if (!mem.asked2) { did('asked2'); return void tell('xenia', L.POST.passed); }
     tell('xenia', mem.lights ? L.POST.swap[0][1] : L.POST.hello.slice(1, 3));
   }
@@ -392,16 +383,17 @@ export async function createPlace(game) {
       game.sound('telescope', P.telescope);
       await s.look({ from: { x: P.telescope.x + (at.x - P.telescope.x) * k, y: 9 + (y - 9) * k, z: P.telescope.z + (at.z - P.telescope.z) * k }, at, across: 26 }, { secs: .7 });
       await s.say(null, t.lit && shared.lit?.[t.lit[0]] ? t.lit[1] : t.text);
+      if (s.left) return;
     }
     await s.look(null);
-  });
+  }, { free: true });
 
   /* ================ What can be used ================ */
   function free() { return !busy && !paper && !giving; }
   const thing = (id, p, verb, title, f, o = {}) => p && spots.push({ id, x: p.x, z: p.z, w: .5, d: .5, reach: 1.5, verb, title, do: f, ...o, when: () => free() && (!o.when || o.when()) });
   spots.push(granny.spot({ id: 'granny', when: () => free() && !walking, do: talkGranny }));
-  if (WHO.pavlos) spots.push(WHO.pavlos.spot({ id: 'pavlos', when: () => free() && !!WHO.pavlos && !walking, do: talkPavlos }));
-  if (WHO.xenia) spots.push(WHO.xenia.spot({ id: 'xenia', reach: 2.6, when: () => free() && !!WHO.xenia, do: talkXenia }));
+  if (WHO.pavlos) spots.push(WHO.pavlos.spot({ id: 'pavlos', due: () => mem.june > 4, when: () => free() && !!WHO.pavlos && !walking, do: talkPavlos }));
+  if (WHO.xenia) spots.push(WHO.xenia.spot({ id: 'xenia', due: () => mem.july > 2, reach: 2.6, when: () => free() && !!WHO.xenia, do: talkXenia }));
   thing('telescope', P.telescope, 'Κοίτα', 'Κιάλι', telescope); thing('clock', P.clock, 'Κοίτα', 'Ρολόι', () => tell(null, L.LOOKS.clock)); thing('cart', P.cart, 'Κοίτα', 'Καρότσι με κορδέλες', () => tell(null, L.LOOKS.cart), { reach: 2, when: () => room.cartAt !== 'station' });
   thing('tray', P.tray ?? P.sill, 'Βάλε', () => mem.bba ? 'Σημερινή κορδέλα' : 'Κορδέλα bba', ribbon, { reach: 1.7, when: () => !!mem.xenia && !mem.today && !mem.lights });
   thing('switch', P.switch, 'Κοίτα', 'Διακόπτης των φώτων', () => tell(null, L.LOOKS.switch), { when: () => !mem.lights });
@@ -454,12 +446,13 @@ export async function createPlace(game) {
     hidePanel();
   }
   return {
+    site: () => area, task: () => [mem.pavlos, mem.little, mem.yes, mem.bba, mem.strip, mem.xenia, mem.lights, mem.shelved, mem.diagonal, mem.june, mem.july].join('/'),
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url),
     leave: { to: 'k25' },
     passages: [{ ...room.exits.mountain, to: 'k25/mountain' }, { ...room.exits.tower, to: 'k25/tower', when: () => !!mem.inner }],
     spawn(from) { const key = restarted ?? (from === 'k25/mountain' ? null : from === 'k25/tower' ? 'tower' : AT[mem.at?.text]); restarted = null; return room.spawns[key] ?? room.spawn; },
     start() {
-      line.length = 0; talking = walking = giving = ready = false; busy = paper = area = shown = frameOn = watch = watched = carries = gone = null; gone_ = ''; for (const k in posts) delete posts[k]; for (const k in bad) delete bad[k];
+      clearTalk(); walking = giving = ready = false; busy = paper = area = shown = frameOn = watch = watched = carries = gone = null; gone_ = ''; for (const k in posts) delete posts[k]; for (const k in bad) delete bad[k];
       small.set(mem.little ? '' : 'ab'); small.wipe(!!mem.pavlos && !mem.little);
       D.stop(); D.load(mem.diary?.text ?? ''); D.lantern(!!mem.yes); D.set('ab'); D.lines(mem.yes ? 'all' : 'none'); D.may({ plates: !!mem.heardGap && !mem.yes }); D.light(null); does('cover', !mem.little, { now: true }); does('windows', !!mem.strip);
       S.stop(); S.load(mem.post?.text ?? ''); S.lantern(true); S.may({ plates: !!mem.today && !mem.lights, swap: !!mem.lights && !mem.swapped }); S.light(null);

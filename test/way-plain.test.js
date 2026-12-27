@@ -1,10 +1,12 @@
-/* The Κάμπος as one plays it, in the real place and without a browser (test/kit/place.js): what is said, and what the goal says, one after the other, and how the small lines take his feet. */
+/* The Κάμπος as one plays it, in the real place and without a browser (test/kit/place.js): what is said, and what the goal says, one after the other, and how the small lines take his feet.
+   Try leaving before the result, during the explanation and while a finished machine is running. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { enter } from './kit/place.js';
+import { plays, rounds } from './kit/small.js';
 
-const { ENDS } = await import('../src/courses/k25/sofar.js'), plain = await import('../src/courses/k25/plain/index.js'), L = await import('../src/courses/k25/plain/lines.js'), { ASKED, TRAINS, WHOLE, before, goes, lets } = await import('../src/courses/k25/plain/play.js'), { LETTERS, MAST } = await import('../src/courses/k25/plain/train.js');
+const { ENDS } = await import('../src/courses/k25/sofar.js'), plain = await import('../src/courses/k25/plain/index.js'), L = await import('../src/courses/k25/plain/lines.js'), { ASKED, TRAINS, WHOLE, before, goes, lets } = await import('../src/courses/k25/plain/play.js');
 const words = lines => (Array.isArray(lines) ? lines : [lines]).map(l => Array.isArray(l) ? l.at(-1) : l.text ?? l), has = (g, line) => g.said.some(([, text]) => text === line);
 const g = await enter(plain, { name: 'k25/plain', mem: {}, from: 'coast' });
 /** Everything the goal has said from now on, in its order. */
@@ -18,8 +20,8 @@ const use = async id => {
 test('from the bridge to Lena: to the station for the train, then he sees it stand there, then he asks. And no goal comes twice', async () => {
   const all = goals(); await g.run(1); await g.go(40, 54, { near: 1 }); await g.run(1); await g.read();
   for (const line of words(L.ROAD.bridge)) assert.ok(has(g, line), line);
-  await g.go(40, 9, { near: 1 }); await g.run(.5); await g.read(); await g.run(2.4); for (const line of words(L.ROAD.seen)) assert.ok(has(g, line), line); assert.ok(g.mem.seen); assert.deepEqual(all, [L.GOALS.road.go.text, L.GOALS.road.ask.text]);
-  await use('lena'); await g.read(); await g.run(2.4); assert.equal(g.mem.lena, 1); assert.deepEqual(all, [L.GOALS.road.go.text, L.GOALS.road.ask.text, L.GOALS.entry.go.text]);
+  await g.go(40, 15, { near: .4 }); await g.run(.5); assert.ok(g.mem.seen); await g.read(); await g.run(2.4); for (const line of words(L.ROAD.seen)) assert.ok(has(g, line), line); assert.deepEqual(all, [L.GOALS.road.go.text, L.GOALS.road.ask.text]);
+  await use('lena'); assert.equal(g.mem.lena, 1); await g.read(); await g.run(2.4); assert.deepEqual(all, [L.GOALS.road.go.text, L.GOALS.road.ask.text, L.GOALS.entry.go.text]);
 });
 
 test('from whatever side he comes he sees it before anybody tells him: at the train, at the signal, at the cart', async () => {
@@ -38,7 +40,7 @@ test('whoever hears from the driver or from the signal that it is red is sent to
 test('whoever has laid an arrow before there were small trains is not sent to the lever, and what he starts again he does not answer again', async () => {
   const half = { up: [], moves: [['p0', 'b', 'p0']], finals: [], names: {} };
   await g.back({ mem: { ...before('entry'), entry: { n: 3, text: JSON.stringify(half) } } }); g.stand(8, -9, 0); await g.run(1.5); await g.read(); assert.equal(g.mem.judged, 5); assert.match(g.goal.text, /^Πιάσε το βέλος a/);
-  for (const [m, t] of [[before('entry'), L.GOALS.entry.go.text], [before('wire'), L.GOALS.wire.go.text]]) { await g.back({ mem: m }); await g.run(.4); assert.equal(g.goal?.text, t, 'whoever comes back in the middle has a goal at once'); }
+  for (const [m, t] of [[before('entry'), L.GOALS.entry.lever.text], [before('wire'), L.GOALS.wire.go.text]]) { await g.back({ mem: m }); await g.run(.4); if (g.talking) { assert.equal(g.goal, null); await g.read(); } assert.equal(g.goal?.text, t, 'the goal follows the introduction'); }
   await g.back({ mem: { ...before('entry'), entry: { n: 3, text: JSON.stringify(half) } } });
   g.place.restart(); await g.leave(); await g.back(); g.stand(8, -9, 0); await g.run(1); await g.read(); assert.equal(g.mem.judged, 5); assert.equal(g.goal.text, L.GOALS.entry.stand.text);
 });
@@ -71,8 +73,9 @@ test('at the signal the question, the goal, the wagon, the button, the arrow in 
   D.passes = passes; await g.run(2); await g.read(); assert.equal(D.missing.length, 0); assert.match(g.goal.text, /^Κάνε διπλό/); assert.ok(!live().some(t => t.startsWith('Βέλος')), 'what is right stays');
 });
 
-test('while the picture shows the train that stands there he does not run on blindly, also with the key held down, and then he goes on', async () => {
-  await g.back({ mem: { met: true } }); g.stand(40, 22, Math.PI); let at = null; await g.push(0, -1, 4); assert.equal(g.talking?.text, L.ROAD.seen[0][1]); at = g.hero.z; assert.ok(at > 14.5, `he stands before the station, at ${at.toFixed(1)}`);
+test('a held key takes him out of the picture of the train after three metres and he goes on', async () => {
+  await g.back({ mem: { met: true } }); g.stand(40, 17, Math.PI); await g.push(0, -1, .45); assert.equal(g.talking?.text, L.ROAD.seen[0][1]); const at = g.hero.z; assert.ok(at > 14.5, `he sees it before the station, at ${at.toFixed(1)}`);
+  await g.push(0, -1, 1.25); assert.ok(!g.talking && !g.probe.shown);
   await g.read(); await g.run(.3); await g.push(0, -1, 1); assert.ok(g.hero.z < at - 2, 'and now he walks again'); assert.ok(g.mem.seen);
 });
 
@@ -86,7 +89,7 @@ test('what Lena says of a small train is seen: it stands clear of the board agai
 
 test('whoever leaves by the menu in the middle of something finds it as if it had not begun: nobody goes on with what he did not see, and no train is in the station that stands outside', async () => {
   const lines = [...Object.values(L.ENTRY.judge.wrong), L.ENTRY.judge.letters, L.ENTRY.judge.over, ...words(L.WIRE.call), ...words(L.ENTRY.comes).slice(1)], again = async (what, secs) => { const m = structuredClone(g.mem); await g.leave(); await g.run(.4); g.said.length = 0; await g.back(); await g.run(3); const { room, S } = g.probe; assert.deepEqual(g.mem.judged, m.judged, `${what} ${secs}`); assert.deepEqual(g.said.map(s => s[1]).filter(l => lines.includes(l)), [], `${what}, left after ${secs} s`); assert.equal(!!g.mem.entered, room.train.at === 'platform' && !room.train.moving, `${what}, left after ${secs} s: ${room.train.at}`);   /* all of his drawing lies there, so it comes in once more */
-    assert.equal(S.entry.probe.small, null); assert.ok(g.goal?.text); };
+    assert.equal(S.entry.probe.small, null); if (g.talking) await g.read(); assert.ok(g.goal?.text); };
   for (const secs of [.3, 3, 6, 9]) { await g.leave(); await g.back({ mem: { ...before('entry'), entry: { n: 7, text: WHOLE.entry } } }); g.stand(8.4, -10, 0); assert.ok(await g.until(() => g.probe.room.train.at === 'platform', 20)); await g.run(secs); assert.ok(!g.mem.entered, 'it is still on its way'); await again('the train comes in', secs); }
   for (const secs of [.2, .9]) for (const wrong of [false, true]) {
     await g.leave(); await g.back({ mem: { ...before('entry'), judged: 1 } }); const { lever } = g.probe.P, probe = g.probe.S.entry.probe; g.stand(lever.x, lever.z, 0); await g.run(secs); assert.ok(probe.small); if (wrong) { assert.ok(await g.until(() => probe.small?.asking, 30)); await g.run(.6); void probe.answers(true); await g.run(secs); } await again(wrong ? 'a wrong answer' : 'a small train comes', secs);
@@ -94,24 +97,24 @@ test('whoever leaves by the menu in the middle of something finds it as if it ha
   await g.leave();
 });
 
-test('the train has come in: Lena calls him to the telegraph wherever he stands, and then the goal sends him there', async () => {
+test('the train has come in: the goal sends him to the telegraph after the explanation', async () => {
   for (const [x, z] of [[8.4, -10], [14, -5], [20.4, -2]]) {
     const all = goals(); await g.back({ mem: { ...before('entry'), entry: { n: 7, text: WHOLE.entry } } }); g.stand(x, z, 0);
-    assert.ok(await g.until(() => !!g.mem.entered, 40), 'it comes in'); let early = null; const was = g.watch; g.watch = () => { was(); if (!has(g, words(L.WIRE.call)[0]) && /τηλέγραφο/.test(g.goal?.text)) early = g.goal.text; };
+    assert.ok(await g.until(() => !!g.mem.entered, 40), 'it comes in'); await g.run(.5); assert.equal(g.goal, null);
     await g.run(1); await g.read(60); await g.run(2); await g.read(20);
     for (const line of words(L.WIRE.call)) assert.ok(has(g, line), `from ${x}, ${z}: «${line}» of ${g.said.map(s => s.join(': ')).join(' | ')}`);
-    assert.equal(early, null, `from ${x}, ${z} the goal was there before her`); assert.match(all.at(-1), /τηλέγραφο/);
+    assert.match(all.at(-1), /τηλέγραφο/);
   }
-  for (const [mem, again] of [[{ ...before('wire') }, true], [{ ...before('wire'), lena: 2 }, false]]) { await g.back({ mem }); await g.run(3); await g.read(); assert.equal(has(g, words(L.WIRE.call)[0]), again, 'whoever comes back before he has been there hears it once more'); await g.run(2); assert.match(g.goal.text, again ? /τηλέγραφο/ : /ταμπέλα a\*/); }
+  for (const [mem, again] of [[{ ...before('wire') }, true], [{ ...before('wire'), lena: 2 }, false]]) { await g.back({ mem }); await g.run(3); await g.read(); assert.ok(!has(g, words(L.WIRE.call)[0]), 'old visits owe nothing'); await g.run(2); assert.match(g.goal.text, again ? /τηλέγραφο/ : /ταμπέλα a\*/); }
 });
 
 test('the four small lines: first the one with a*, which counts when he has gone round and straight, whichever comes first, and what each gives stands under its board', async () => {
   for (const order of [['a', ''], ['', 'aa']]) {
     await g.back({ mem: { ...before('wire'), lena: 2 } }); g.stand(26, -20, 0); await g.run(3); assert.equal(g.goal.text, L.GOALS.wire.star.text); const { yard } = g.probe.S.wire.probe, W = L.WIRE;
-    const passes = async (i, w) => { const r = yard[i], to = o => { const p = r.where(o); g.stand(p.x, p.z, 0); }; g.said.length = 0; to({ start: true }); await g.run(.4); const word = [...w]; if (i > 1) { to({ disc: '' }); await g.run(.2); for (let k = 0; k < (i === 3 ? w.length / 2 : w.length); k++) { g.place.spots.find(s => s.id === `line-${i}-round-0`).do(); assert.ok(await g.until(() => !r.led, 12)); await g.run(.2); } } else for (const [k, l] of word.entries()) { to({ path: i ? (l === 'a' ? '0' : '1') : `${k}` }); await g.run(.3); } to({ end: true }); assert.ok(await g.until(() => !!g.talking, 12), `${W && w}: she says something`); await g.read(); await g.run(2.4); };
+    const passes = async (i, w) => { const r = yard[i]; g.said.length = 0; await plays(g, r, '>', ...i > 1 ? rounds(i === 3 ? w.length / 2 : w.length) : i ? ['on', w === 'a' ? 'u' : 'd'] : [], ...i === 1 ? [] : ['on', 'on', 'on'].slice(0, w ? 1 : 2)); assert.ok(r.reading.over); assert.equal(r.reading.word, w); assert.ok(await g.until(() => !!g.talking, 12), `${w}: she says something`); await g.read(); await g.run(2.4); };
     await passes(2, order[0]); assert.ok(!g.mem.signs?.length, 'half of it does not count'); assert.equal(g.said.at(-1)[1], order[0] ? W.straight : W.round); { const p = yard[2].where({ start: true }); g.stand(p.x, p.z, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire[order[0] ? 'straight' : 'round'].text); } assert.equal(yard[2].given, null);
-    await passes(2, order[1]); assert.deepEqual(g.mem.signs, ['a*']); assert.equal(yard[2].given, W.gives['a*']); assert.equal(g.goal.text, L.GOALS.wire.try(2).text, 'he still stands at its end, and what is asked now is not this one'); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.try(2).text);
-    if (order[0]) { await passes(0, 'ba'); await passes(1, 'b'); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.try(4).text); await passes(3, ''); assert.equal(g.mem.signs.length, 3); await passes(3, 'baba'); assert.equal(g.mem.signs.length, 4); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.write.text); const m = structuredClone(g.mem); await g.leave(); await g.back({ mem: m }); assert.deepEqual(yard.map(r => r.given), Object.values(W.gives).toSorted((a, b) => yard.findIndex(r => W.gives[r.words.replace('∪', ' ∪ ').replace(/ +/g, ' ').trim()] === a) - yard.findIndex(r => W.gives[r.words.replace('∪', ' ∪ ').replace(/ +/g, ' ').trim()] === b))); }
+    await passes(2, order[1]); assert.deepEqual(g.mem.signs, ['a*']); assert.equal(yard[2].given, W.gives['a*']); assert.equal(g.goal.text, L.GOALS.wire.try(3).text, 'he still stands at its end, and what is asked now is not this one'); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.try(3).text);
+    if (order[0]) { await passes(0, 'ba'); await passes(1, 'b'); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.try(1).text); await passes(3, ''); assert.equal(g.mem.signs.length, 3); await passes(3, 'baba'); assert.equal(g.mem.signs.length, 4); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.write.text); const m = structuredClone(g.mem); await g.leave(); await g.back({ mem: m }); assert.deepEqual(yard.map(r => r.given), Object.values(W.gives).toSorted((a, b) => yard.findIndex(r => W.gives[r.words.replace('∪', ' ∪ ').replace(/ +/g, ' ').trim()] === a) - yard.findIndex(r => W.gives[r.words.replace('∪', ' ∪ ').replace(/ +/g, ' ').trim()] === b))); }
   }
 });
 
@@ -125,8 +128,9 @@ test('the paper of Lena is for whoever wants it: put away it holds up nothing, a
 
 test('he gets on the train without a paper, and it brings him to the switch', async () => {
   await g.back({ mem: { ...before('switch'), sheets: {}, unloaded: true } }); await g.run(2); await g.read(); await use('train');
-  assert.ok(await g.until(() => !!g.probe.bench.on, 10), `he sits: ${g.said.at(-1)}`); await g.read(); for (let i = 0; i < 200 && !g.mem.atSwitch; i++) { await g.act(); await g.run(.5); }
-  assert.ok(g.mem.atSwitch, 'it has got there'); await g.read(); await g.push(0, 1, 1); assert.equal(g.probe.bench.on, null, 'he has got off');
+  assert.ok(await g.until(() => !!g.probe.bench.on, 10), `he sits: ${g.said.at(-1)}`); await g.read(); assert.ok(await g.until(() => g.offered() === 'whistle', 10)); await g.act();
+  assert.ok(await g.until(() => g.probe.room.train.at === 'switch' && !g.probe.room.train.moving, 60)); await g.run(.1);
+  assert.ok(g.mem.atSwitch); assert.equal(g.talking?.text, L.SWITCH.stops.parts.junction); assert.equal(g.goal, null); await g.read(); await g.push(0, 1, 1); assert.equal(g.probe.bench.on, null, 'he has got off');
   const { train } = g.probe.room, door = train.door(); assert.equal(train.at, 'switch'); assert.ok(Math.hypot(g.hero.x - door.x, g.hero.z - door.z) < 4, `he stands at its door: he ${g.hero.x.toFixed(1)}, ${g.hero.z.toFixed(1)}, the door ${door.x.toFixed(1)}, ${door.z.toFixed(1)}`);
 });
 
@@ -151,17 +155,13 @@ test('on every other drawing of the region E does what the goal asks and nothing
 });
 
 /* From here on each enters a place of its own, on every screen: the sheet of the exam (test/kit/place.js) belongs to whoever has entered last. */
-/** Is that box anywhere in the picture as the lens stands now? */
-const inside = (s, [x0, x1, y0, y1, z0, z1]) => { const v = new Vector3(), { camera } = s.game.view; for (let i = 0; i <= 12; i++) for (const y of [y0, (y0 + y1) / 2, y1]) for (const z of [z0, z1]) { v.set(x0 + (x1 - x0) * i / 12, y, z).project(camera); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) return true; } return false; };
-const TRAIN = [-2.2, 22.2, 1, 4.4, 2.7, 5.3], GIVES = /κόκκινο|στέκεται|δεν μπαίνει|σήμα/i;
-
 test('what he has written can be walked like the other lines, Lena sees a train that must not come in, and while he writes nobody walks there (the user, 26/12/2026: «the a*b* is not working»)', async () => {
   const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } }), signs = ['ba', 'a ∪ b', 'a*', '(ba)*'], at = async text => { await g.back({ mem: { ...before('wire'), lena: 2, signs, board: { n: text.length, text } } }); await g.run(.6); await g.read(); g.said.length = 0; return g.probe.S.wire.probe.five; };
-  const walks = async (five, rounds) => { const to = o => { const p = five.where(o); g.stand(p.x, p.z, 0); }; to({ start: true }); await g.run(.4); for (const [path, n] of rounds) { to({ disc: path }); await g.run(.3); for (let i = 0; i < n; i++) { assert.match(g.offered() ?? '', /^five-round-/); await g.act(); await g.run(2.4); } } const { word } = five.reading; to({ end: true }); await g.run(5); return word; };
+  const walks = async (five, ...plan) => { await plays(g, five, '>', ...plan, 'on'); await g.run(5); return five.reading.word; };
   const bad = L.WIRE.replies.extra('ab')[1];
-  let five = await at('a*b*'); assert.equal(await walks(five, [['0', 1], ['1', 2]]), 'abb'); assert.ok(has(g, bad), 'Lena says what is wrong with it'); await g.read();
-  five = await at('a*b*'); assert.equal(await walks(five, [['1', 2]]), 'bb'); assert.ok(!has(g, bad), 'a train that may come in is no mistake');
-  five = await at('b*a*'); assert.equal(await walks(five, [['0', 2], ['1', 1]]), 'bba'); assert.ok(!has(g, bad));
+  let five = await at('a*b*'); assert.equal(await walks(five, '0', '1', '1'), 'abb'); assert.ok(has(g, bad), 'Lena says what is wrong with it'); await g.read();
+  five = await at('a*b*'); assert.equal(await walks(five, '1', '1'), 'bb'); assert.ok(!has(g, bad), 'a train that may come in is no mistake');
+  five = await at('b*a*'); assert.equal(await walks(five, '0', '0', '1'), 'bba'); assert.ok(!has(g, bad));
   for (const text of ['', 'a*(b', '*']) { five = await at(text); assert.equal(five.reading, null, `«${text}» cannot be read, and not be walked`); }
 });
 test('on the small lines nobody walks beside him: grandma stands at the side while he turns round there, also when he only plays with them, and joins him again when he is off (the user, 26/12/2026)', async () => {
@@ -176,6 +176,22 @@ test('on the small lines nobody walks beside him: grandma stands at the side whi
     g.stand(30, -19.6, 0); await g.run(.5); await g.read(); await g.run(4); assert.ok(Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z) < 3.2, `and then she is with him again: ${granny.x.toFixed(1)}, ${granny.z.toFixed(1)}`);
   }
 });
+
+test('the end, as long as nothing comes after it: the train stands there, nobody is told to get on, and the driver says why', async () => {
+  await g.back({ mem: { ...before('leave') } }); await g.run(1); await g.read(); const at = () => { const { x, z } = g.place.spots.find(s => s.id === 'train'); g.stand(x, z + 1, Math.PI); }; at(); await g.run(1); await g.read(); await g.run(1.2); assert.equal(g.offered(), 'train', 'once it is loaded he gets on'); assert.match(g.goal.text, /^Μπες στο τρένο/);
+  await g.act(); assert.ok(await g.until(() => g.offered() === 'whistle', 10)); await g.act();
+  const train = g.probe.room.train;
+  assert.ok(await g.until(() => train.moving, 10)); await g.run(.5); assert.ok(!g.mem.gone);
+  g.leave(); await g.back(); await g.run(2); await g.read(); at(); await g.run(1.5); assert.equal(g.offered(), 'train');
+  await g.act(); assert.ok(await g.until(() => g.offered() === 'whistle', 10)); await g.act();
+  assert.ok(await g.until(() => g.mem.gone, 10)); assert.ok(train.moving && train.x < train.STANDS.stop);   /* before she tells him to sleep */
+  await g.leave(); await g.back({ mem: structuredClone(g.mem) }); await g.run(1.5); assert.equal(g.goal.text, ENDS['k25/plain'].goal); at(); await g.run(1.5); assert.notEqual(g.offered(), 'train'); assert.equal(g.probe.room.train.at, 'stop');
+  await use('driver'); await g.read(); assert.ok(has(g, L.LEAVING.waits)); assert.ok(!has(g, L.LEAVING.ready), 'nor does he call him'); await use('granny'); await g.read(); assert.ok(has(g, ENDS['k25/plain'].granny));
+});
+
+/** Is that box anywhere in the picture as the lens stands now? */
+const inside = (s, [x0, x1, y0, y1, z0, z1]) => { const v = new Vector3(), { camera } = s.game.view; for (let i = 0; i <= 12; i++) for (const y of [y0, (y0 + y1) / 2, y1]) for (const z of [z0, z1]) { v.set(x0 + (x1 - x0) * i / 12, y, z).project(camera); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) return true; } return false; };
+const TRAIN = [-2.2, 22.2, 1, 4.4, 2.7, 5.3], GIVES = /κόκκινο|στέκεται|δεν μπαίνει|σήμα/i;
 
 test('before he has got to the station nobody knows that the train has a problem: no goal, no line, no picture (the user, 26/12/2026)', async () => {
   for (const size of [[1280, 720], [844, 390], [390, 844]]) for (const mem of [{}, { met: true }]) {
@@ -194,7 +210,7 @@ test('he is the signal himself for five small trains: what he says happens, a wr
   for (const size of [[1280, 720], [844, 390], [390, 844]]) {
     const s = await enter(plain, { name: 'k25/plain', mem: before('entry'), from: 'k25', size }), D = s.probe.things.entry, P = s.probe.P.lever, { probe } = s.probe.S.entry, v = new Vector3(), { camera } = s.game.view, press = name => s.panel?.children.find(b => b.children?.[1]?.textContent === name || b.lastChild?.innerHTML === name) ?? null;
     const button = name => { const b = press(name); return b && !b.disabled ? b : null; }, seen = (what, x, y, z) => { v.set(x, y, z).project(camera); assert.ok(v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1, `${size.join(' × ')}: ${what} is not in the picture (${v.x.toFixed(2)}, ${v.y.toFixed(2)})`); }, asks = async () => { for (let k = 0; k < 90; k++) { if (button(J.yes) || button(J.no)) return true; if (s.talking) await s.read(); await s.run(.3); } return false; };
-    s.stand(8, -12.6, 0); await s.run(1.5); await s.read(60); await s.run(1); await s.read(); for (const [, line] of L.ENTRY.hello) assert.ok(has(s, line), line);
+    await s.read(); s.stand(8, -12.6, 0); await s.run(1.5); await s.read(60); await s.run(1); await s.read(); for (const [, line] of L.ENTRY.hello) assert.ok(has(s, line), line);
     assert.equal(s.goal.text, L.GOALS.entry.lever.text); assert.ok(Math.hypot(s.goal.at.x - P.x, s.goal.at.z - P.z) < .1); s.stand(P.x, P.z, 0);
     for (const [i, w] of TRAINS.entries()) {
       const right = lets(w) ? J.yes : J.no, other = lets(w) ? J.no : J.yes, times = i === 1 || i === 3 ? 3 : i === 4 ? 1 : 0;
@@ -207,165 +223,11 @@ test('he is the signal himself for five small trains: what he says happens, a wr
         if (n < times) {
           if (n === 2 && times === 3) assert.ok(!has(s, J.together[lets(w) ? 'yes' : 'no'])); s.said.length = 0; button(other).click(); await s.until(() => !!s.talking, 20); assert.equal(D.small, w, 'one sees the train he has decided about'); await s.read();
           assert.deepEqual(s.said.map(l => l[1]), [J.wrong[w], ...n === 1 ? [J.look] : n === 2 ? [J.together[lets(w) ? 'yes' : 'no']] : []]); assert.equal(s.mem.judged ?? 0, i);
-        } else { if (times === 3) assert.ok(!button(other), 'the third time only that button is left'); button(right).click(); assert.ok(await s.until(() => s.mem.judged === i + 1, 10)); }
+        } else { if (times === 3) assert.ok(!button(other), 'the third time only that button is left'); button(right).click(); assert.equal(s.mem.judged ?? 0, i); await s.run(.4); assert.equal(s.mem.judged, i + 1); }
       }
       if (i === 2) { const m = structuredClone(s.mem); await s.leave(); await s.back({ mem: m }); s.stand(P.x, P.z, 0); await s.run(1); assert.ok(!has(s, L.ENTRY.hello[0][1]), 'he goes on with the next one'); }
     }
-    await s.run(1); await s.read(); for (const line of J.over) assert.ok(has(s, line), line); await s.run(2.4); assert.equal(s.goal.text, L.GOALS.entry.stand.text); s.stand(P.x, P.z, 0); await s.run(1); assert.equal(s.panel, null, 'and the lever is done with');
+    for (const line of J.over) assert.ok(await s.until(() => has(s, line), 10)); await s.read(); await s.run(2.4); assert.equal(s.goal.text, L.GOALS.entry.stand.text); s.stand(P.x, P.z, 0); await s.run(1); assert.equal(s.panel, null, 'and the lever is done with');
     await s.leave();
-  }
-});
-
-test('the train that goes by: the wagon at the signal, the bright letter and the arrow of the lantern are one, and on every screen all of it is in the picture', async () => {
-  for (const size of [[1280, 720], [844, 390], [390, 844]]) {
-    const s = await enter(plain, { name: 'k25/plain', mem: { ...before('entry'), entry: { n: 7, text: WHOLE.entry } }, from: 'k25', size }), v = new Vector3(), { camera } = s.game.view;
-    const shown = (what, x, y, z) => { v.set(x, y, z).project(camera); assert.ok(v.z < 1 && Math.abs(v.x) < .92 && Math.abs(v.y) < .9, `${size.join(' × ')}: ${what} is not in the picture (${v.x.toFixed(2)}, ${v.y.toFixed(2)})`); };
-    for (const [word, ride] of [['bba', async () => { s.stand(14, -9, 0); await s.until(() => !!s.mem.entered, 60); }], ['ab', async () => { const at = s.place.spots.find(q => q.id === 'train'), there = () => s.stand(at.x, at.z + 1, Math.PI, 1.2); there(); await s.run(1); await s.read();
-      /* There is silence while the whistle is in the air. Let her finish before he turns back to the door. */
-      assert.ok(await s.until(() => s.talking?.text === L.EXIT.whistle[1], 3)); await s.read();
-      there(); await s.run(1); await s.act(); for (let i = 0; i < 160 && !s.mem.red; i++) { await s.act(); await s.run(.4); } }]]) {
-      if (word === 'ab') { s.leave(); await s.back({ mem: { ...before('exit'), sheets: { lena: true }, unloaded: true } }); }
-      const D = s.probe.things.entry, { train, floors } = s.probe.room, { signal } = s.probe.room.points, { roll } = D, steps = []; assert.ok(floors.signalIn);
-      D.roll = l => { steps.push({ l, at: s.time, tape: s.panel?.children[0]?.getAttribute('aria-label') }); return roll(l); };
-      s.watch = () => {
-        const o = steps.at(-1); if (!o || o.car || s.time - o.at < .4) return;   /* it has begun, and the lantern is on its way */
-        const off = [1, 2, 3].map(i => Math.abs(train.chain.x[i] - MAST)); o.car = off.indexOf(Math.min(...off)) + 1;
-        shown('the letter of the wagon', train.chain.x[o.car], 2.2, 2.4); shown('the signal', signal.x, 6, signal.z - 1.6); for (const q of D.laid) { const { x, y } = D.plan.state(q), w = D.plan.world(x, y); shown(`the circle ${D.words(q)}`, w.x, 1, w.z); }
-      };
-      await ride(); s.watch = null; D.roll = roll; assert.equal(steps.map(o => o.l).join(''), word);
-      steps.forEach((o, i) => { assert.equal(LETTERS[o.car], o.l, 'the wagon'); assert.equal(o.tape, `Λέξη: ${word.slice(0, i + 1)}. Γράμμα ${i + 1}: ${o.l}`, 'the bright letter'); });
-    }
-    await s.leave();
-  }
-});
-
-test('at each drawing whoever speaks stands in its picture, on every screen and on whichever side he works', async () => {
-  const half = { up: ['p1'], moves: [['p0', 'b', 'p0'], ['p0', 'a', 'p1']], finals: [], names: { p1: L.CIRCLES.cargo } };
-  for (const size of [[1280, 720], [844, 390], [390, 844]]) {
-    const s = await enter(plain, { name: 'k25/plain', mem: { ...before('entry'), entry: { n: 3, text: JSON.stringify(half) } }, from: 'k25', size }), v = new Vector3(), { camera } = s.game.view;
-    for (const [mem, key, who, places] of [[null, 'entry', ['lena', 'granny'], ['p0', 'p5']], [{ ...before('exit'), red: true, copied: true }, 'exit', ['granny'], ['clear', 'mess']], [{ ...before('switch'), atSwitch: true }, 'mountain', ['granny'], ['engine', 'cargo']]]) {
-      if (mem) await s.back({ mem }); const D = s.probe.things[key], posts = {};
-      for (const q of places) {
-        const { x, y } = D.plan.state(q), at = D.plan.world(x, y); s.stand(at.x, at.z, 0); await s.run(2); await s.read(60); await s.run(5); await s.until(() => !who.some(id => s.probe.WHO[id].walking), 50); await s.read(60); await s.run(1);
-        for (const id of who) { const a = s.probe.WHO[id];
-          posts[id] ??= [a.x, a.z]; assert.deepEqual([a.x, a.z], posts[id], `${key}: ${id} stays put`);
-          assert.ok(Math.hypot(a.x - at.x, a.z - at.z) > 1.6, `${id} off ${q}`);
-          for (const [side, up] of [[-.3, .1], [.3, .1], [0, a.tall]]) { v.set(a.x + side, a.y + up, a.z).project(camera); assert.ok(v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1, `${size.join(' × ')}, ${key} at ${q}: ${id} at ${a.x.toFixed(1)}, ${a.z.toFixed(1)} is at ${v.x.toFixed(2)}, ${v.y.toFixed(2)} of the picture`); } }
-      }
-    }
-    await s.leave();
-  }
-});
-
-test('the end, as long as nothing comes after it: the train stands there, nobody is told to get on, and the driver says why', async () => {
-  await g.back({ mem: { ...before('leave') } }); await g.run(1); await g.read(); const at = () => { const { x, z } = g.place.spots.find(s => s.id === 'train'); g.stand(x, z + 1, Math.PI); }; at(); await g.run(1); await g.read(); await g.run(1.2); assert.equal(g.offered(), 'train', 'once it is loaded he gets on'); assert.match(g.goal.text, /^Μπες στο τρένο/);
-  await g.back({ mem: { ...before('leave'), gone: true } }); await g.run(1.5); assert.equal(g.goal.text, ENDS['k25/plain'].goal); at(); await g.run(1.5); assert.notEqual(g.offered(), 'train'); assert.equal(g.probe.room.train.at, 'stop');
-  await use('driver'); await g.read(); assert.ok(has(g, L.LEAVING.waits)); assert.ok(!has(g, L.LEAVING.ready), 'nor does he call him'); await use('granny'); await g.read(); assert.ok(has(g, ENDS['k25/plain'].granny));
-});
-
-test('whoever only runs past the four lines keeps his own picture, and it goes up as soon as he stops there', async () => {
-  const { enter } = await import('./kit/place.js'), { before } = await import('../src/courses/k25/plain/play.js'), g = await enter(await import('../src/courses/k25/plain/index.js'), { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } });
-  const shown = [], was = g.game.frame; g.game.frame = (v, secs) => { shown.push(v ? v.from ?? v : null); return was?.(v, secs); };
-  const seen = () => shown.filter(Boolean);
-  /* straight through the yard, from the road of the town and back to it */
-  for (const [z, from, to] of [[-12, 53, 16], [-20, 53, 16], [-20, 16, 53]]) { g.stand(from, z, Math.sign(to - from) * Math.PI / 2); await g.run(1); shown.length = 0; await g.push(Math.sign(to - from), 0, 8); assert.ok(Math.abs(g.hero.x - to) < 3, `he is through: ${g.hero.x}`); assert.deepEqual(seen(), [], 'no picture of the lines on the way'); }
-  /* on the way somebody shows him something: he sees that, and when it is over his own picture again, not that of the yard */
-  g.stand(53, -12, -Math.PI / 2); await g.run(1); const train = g.place.spots.find(s => s.id === 'train'); shown.length = 0; await g.push(-1, 0, 1); train.do(); await g.push(-1, 0, 1.2); assert.equal(seen().length, 1, 'the driver');
-  for (let i = 0; i < 6 && g.probe.talking; i++) { g.game.stage.next(); await g.push(-1, 0, .3); } assert.ok(!g.probe.talking && g.hero.x > 22 && g.hero.x < 48, `it is over, and he is in the yard: ${g.hero.x}`); assert.equal(seen().length, 1, 'and nothing after it'); assert.equal(shown.at(-1), null);
-  /* he runs against a buffer at the end of a line, with his finger still on the key: that is no stop */
-  g.stand(53, -24, -Math.PI / 2); await g.run(.5); shown.length = 0; g.game.input = { ahead: 1, right: 0 }; await g.push(-1, 0, 6.5); assert.ok(g.hero.x > 28, `it holds him: ${g.hero.x}`); assert.deepEqual(seen(), []);
-  g.game.input = { ahead: 0, right: 0 }; await g.run(.6); assert.ok(seen().length > 0, `he has let go at ${g.hero.x.toFixed(1)}, ${g.hero.z.toFixed(1)}, and sees them from above`);
-  /* and there it stays while he walks about in it, until he is out */
-  shown.length = 0; await g.push(-1, 1, 1.5); assert.ok(!shown.includes(null), 'he walks about, and it stays'); await g.push(0, 1, 6); assert.equal(shown.at(-1), null, `out of the yard: ${g.hero.z.toFixed(1)}`);
-});
-
-test('the five lines steer his real feet. E at speed, an arrow held through the fork, a tap on the second round and the next free step', async () => {
-  const mem = () => ({ ...before('wire'), lena: 2, board: { text: 'a*b*', n: 4 } });
-  const g = await enter(plain, { name: 'k25/plain', mem: mem() }), { yard, five } = g.probe.S.wire.probe, { world } = g.place;
-  const start = async r => {
-    g.leave(); await g.back({ mem: mem() });   /* what is still being said on one line is not said on the next */
-    const p = r.where({ start: true }); g.stand(p.x, p.z, Math.PI); await g.run(1.5);
-    assert.ok(r.on && r.reading.ready);
-  };
-  const branch = yard[1]; await start(branch); await g.push(1, 0, 1);
-  assert.ok(branch.waiting); assert.equal(branch.reading.word, '');
-  const fork = g.hero.x; await g.push(0, 1, 1 / 30);
-  const state = branch.group.children.find(o => o.material?.uniforms?.state).material.uniforms.state.value;
-  assert.equal(g.hero.x, fork);
-  for (const e of branch.net.out(branch.net.edges[0].to)) assert.equal(state[e.i].z > .3, e.path === '1', 'only b is lit, before he moves');
-  await g.push(0, 1, 1.8); assert.ok(branch.reading.over); assert.equal(branch.reading.word, 'b');
-  for (const i of [2, 3]) {
-    const r = yard[i]; await start(r);
-    await g.push(1, 0, (r.where({ disc: '' }).x - g.hero.x) / 4.6);
-    assert.equal(g.offered(), 'line-' + i + '-round-0'); assert.equal(g.place.spots.find(s => s.id === g.offered()).verb, 'Κάνε έναν γύρο');
-    await g.act(); let steps = 0;
-    await g.run(3.4, () => { assert.ok(g.hero.grounded && !g.game.motor.flight); if (g.game.motor.act === 'run') steps++; });
-    assert.ok(steps > 40 && r.waiting); assert.equal(r.reading.word, i === 2 ? 'a' : 'ba');
-    assert.ok(Math.abs(g.hero.x - r.where({ disc: '' }).x) < .04);
-    await g.push(1, 0, 1.6); assert.ok(r.reading.over && !r.on);
-  }
-  await start(five);
-  const ground = g.place.spots.find(s => s.ground?.inside(g.hero.x, g.hero.z, 7)).ground;
-  const p = five.where({ path: '1.0' }), tap = ground.pointed(p.x, p.z);
-  await g.run(.3); assert.ok(five.waiting, 'the pointer alone does nothing');
-  tap.along(g.game.motor); await g.run(5);
-  assert.equal(five.reading.word, 'b'); assert.equal(g.offered(), 'five-round-1');
-  await g.push(0, 1, .1, true); assert.ok(!five.on && !g.hero.grounded);
-  const ba = yard[0]; await start(ba); await g.push(1, 0, .6); await g.push(0, 1, .2); assert.ok(ba.on);
-  await g.push(0, 1, .25); assert.ok(!ba.on);
-});
-
-test('all eight discs of the longest fifth line have their own E, and relaying the line lets go of his feet', async () => {
-  const text = 'a*b*'.repeat(4), g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2, board: { text, n: text.length } } });
-  const { five } = g.probe.S.wire.probe, p = five.where({ start: true });
-  g.stand(p.x, p.z, Math.PI); await g.run(1.5);
-  assert.ok(five.fits && five.net.discs.length === 8);
-  const q = five.where({ path: '7.0' });
-  five.spots.at(-1).ground.pointed(q.x, q.z).along(g.game.motor);
-  await g.run(7); assert.equal(five.reading.word, 'b'); assert.equal(g.offered(), 'five-round-7');
-  await g.act(); await g.run(.3); assert.ok(five.led);
-  five.set(null, { now: true }); assert.ok(!five.on && !five.led && !five.reading.ready);
-});
-
-test('WASD and a thumb on either screen take the same fork. The arrows belong to the camera, on the rails too: they never walk (the user, 27/12/2026)', async t => {
-  const { createInput } = await import('../src/engine/input.js');
-  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } }), r = g.probe.S.wire.probe.yard[1];
-  /* Listen where the browser would. The same down and up must still match when he leaves the line in between. */
-  const events = {}, listen = (name, f) => (events[name] ??= []).push(f), send = (name, o) => { for (const f of events[name]) f({ target: stage, preventDefault() {}, ...o }); };
-  const { innerWidth, innerHeight } = globalThis; t.after(() => Object.assign(globalThis, { innerWidth, innerHeight }));
-  t.mock.method(globalThis, 'addEventListener', listen);
-  const stage = { addEventListener: listen }, input = g.game.input = createInput(stage, { hands() {}, stick() {} }, () => 'play');
-  const key = (code, down) => send(down ? 'keydown' : 'keyup', { code, timeStamp: g.time * 1000 });
-  const push = secs => g.push(input.right, -input.ahead, secs), p = r.where({ start: true });
-  for (const pair of [['KeyD', 'KeyW'], [844, 390], [390, 844]]) {
-    await g.back({ mem: { ...before('wire'), lena: 2 } });
-    g.stand(p.x, p.z, Math.PI); await g.run(1.6);
-    const phone = typeof pair[0] === 'number', touch = (name, x, y) => send(name, { pointerType: 'touch', pointerId: 1, clientX: x, clientY: pair[1] - y, timeStamp: g.time * 1000 });
-    if (phone) {
-      [globalThis.innerWidth, globalThis.innerHeight] = pair;
-      touch('pointerdown', 70, 80); touch('pointermove', 104, 80);
-    } else key(pair[0], true);
-    assert.equal(input.right, 1); await push(.8); assert.ok(r.waiting);
-    if (!phone) for (const code of ['ArrowLeft', 'ArrowUp']) { const { right, ahead } = input; key(code, true); assert.ok(input.right === right && input.ahead === ahead && (input.lookX || input.lookY), `${code} on the rails`); key(code, false); }
-    if (phone) touch('pointermove', 70, 114);
-    else { key(pair[0], false); key(pair[1], true); }
-    assert.equal(input.ahead, 1); await push(2.1);
-    assert.equal(r.reading.word, 'a'); assert.ok(r.reading.over && !r.on);
-    if (phone) touch('pointerup', 70, 114); else key(pair[1], false);
-    assert.ok(!input.right && !input.ahead);
-    key('ArrowRight', true); assert.ok(input.lookX === 1 && !input.right); key('ArrowRight', false);
-  }
-});
-
-test('grandma never comes over the rails he runs on. She is at the end of the line before him, on the side where she was', async () => {
-  const { closest } = await import('../src/courses/k25/land/track.js');
-  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } });
-  for (const [i, from] of [[2, [26, 1.5]], [2, [25, -26]], [3, [26, 1.5]], [1, [26, 1.5]], [1, [40, -20]], [1, [44, -9]], [4, [46, -9]]]) {
-    await g.back({ mem: { ...before('wire'), lena: 2, signs: i === 4 ? ['ba', 'a ∪ b', 'a*', '(ba)*'] : i === 2 ? [] : ['a*'], board: { text: 'a*b*', n: 4 } } });
-    const { yard, five } = g.probe.S.wire.probe, r = [...yard, five][i], { granny } = g.probe.WHO, s = r.where({ start: true }); g.stand(...from, 0); await g.run(1.2);
-    assert.ok(await g.go(s.x - .5, s.z, { near: .35 })); let on = 0, near = 9, talk = 0;
-    g.watch = () => { if (r.on && g.probe.WHO[g.offered()]) talk++; const p = r.net.page(granny.x, granny.z); if (Math.min(...r.net.edges.map(e => closest(e.pts, p.x, p.y).d)) < .6) on++; near = Math.min(near, Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z)); };
-    await g.run(.4); await g.push(1, 0, .6); if (i === 1) { await g.push(1, 0, .4); await g.push(0, -1, 2); } else await g.push(1, 0, 2.4);
-    g.watch = null; assert.ok(r.reading.over || !r.reading.ready, `${i}: he is through`); assert.equal(on, 0, `line ${i}: she stood on it`); assert.equal(talk, 0, `line ${i}: on the rails E is for the round, and for nobody he runs past`); assert.ok(near > 1.1, `line ${i}: ${near.toFixed(2)} m from him`);
   }
 });

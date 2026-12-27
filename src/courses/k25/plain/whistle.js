@@ -1,5 +1,5 @@
 /* The station mistress's whistle: Lena wears it until she holds it out and throws it. Two close shots, joined in the air,
-   so the length of the platform never matters. benchView(seat) looks back up the train from the empty side of the open coach. */
+   so the length of the platform never matters. The catch follows the throw even when he walks away during the offer. On return the goal tells him to board. benchView(seat) looks back up the train from the empty side of the open coach. */
 import * as THREE from 'three';
 import { PIGEON_SCALE, POSES } from '../../../config.js';
 import { rig } from '../../../engine/rig.js';
@@ -33,8 +33,8 @@ function clear(world, { fov, aspect }, who, toward, out, up, holds = .4) {
   return best;
 }
 
-export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act, keep, hurries, lines }, story) {
-  const { lena } = WHO, [take, board] = lines.EXIT.whistle;
+export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act, lines }, story) {
+  const { lena } = WHO, { take, board } = lines.EXIT.whistle.parts;
   const { root, joints: j, body, line } = rig(cordJoints(null), whistleParts(), { line: .009 });
   const { chest, propR, armR, foreR } = lena.model.joints, { strike, free: leave } = lena.model;
   const S = PIGEON_SCALE, l = LEFT.clone(), r = RIGHT.clone();
@@ -75,10 +75,10 @@ export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act,
     const hers = (w, h) => ({ from: { x: lena.x + 2.06 * Math.sin(side), y: lena.y + 1.34, z: lena.z + 2.06 * Math.cos(side) },
       at: { x: lena.x, y: lena.y + (w > h && h < 480 ? .66 : .88), z: lena.z }, across: 1.8, alone: true, cut: true, close: true });
     return act(null, async s => {
-      showing = true; hero.freeze('calm'); game.ui.keys?.(true);
+      showing = true;
       walks.halt(lena); lena.place(lena.x, lena.z, .72, lena.y); lena.look('ahead');
       offer();
-      await tell('lena', take, { shows: [hers], hideGoal: true });
+      tell('lena', take, { shows: [hers], keep: () => !shared.whistle });
       const pose = (n, each) => s.wait(n / POSES, k => each(Math.round(k * n)));
       await pose(5, i => { throwing = [0, -.28, -.55, -.34, .18, .64][i]; });
       room.scene.attach(root);
@@ -90,8 +90,8 @@ export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act,
       throwing = null;
       /* He turns to the throw while she has the picture. Under the clock he has the board with his own number over him, and the train behind. */
       const { x, y, z } = hero, to = clear(room.world, game.view.camera, hero, x > 46 ? .9 : Math.atan2(lena.x - x, lena.z - z), 1.87, 1.43), yaw = to + .19;
-      hero.yaw = yaw;
-      story.doing.view = { from: { x: x + 1.87 * Math.sin(to), y: y + 1.43, z: z + 1.87 * Math.cos(to) }, at: { x, y: y + 1.28, z }, across: 1.7, cut: true, close: true };
+      if (!s.left) hero.yaw = yaw;
+      if (!s.left) story.doing.view = { from: { x: x + 1.87 * Math.sin(to), y: y + 1.43, z: z + 1.87 * Math.cos(to) }, at: { x, y: y + 1.28, z }, across: 1.7, cut: true, close: true };
       root.rotation.set(0, yaw, 0);
       j.loop.scale.set(1.34, 1.34, 1.45);
       j.brass.rotation.set(-.24, -.19, -.46); j.brass.position.set(0, .35, .9);
@@ -100,13 +100,11 @@ export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act,
         const f = 1 - i / 6, z = .2 * f;
         root.position.set(hero.x + z * Math.sin(yaw), hero.y + S * 1.05 + .63 * f, hero.z + z * Math.cos(yaw));
       });
-      shared.whistle = true; keep(); root.visible = false; chest.add(root);
-      await s.wait(4 / POSES);
-      await Promise.race([s.wait(6 / POSES), new Promise(hurries)]); game.keys?.(null); game.ui.keys?.(true);   /* he looks down at it, and E goes on */
-      story.doing.view = hers; await s.wait(1 / POSES);
-      await tell('lena', board, { shows: [hers], hideGoal: true });
+      shared.whistle = true; game.keep(); root.visible = false; chest.add(root);
+      await s.wait(10 / POSES);
+      if (!s.left) story.doing.view = hers; await s.wait(1 / POSES);
       showing = false; lena.look(null);
-      game.ui.keys?.(false); hero.freeze(false);
+      tell('lena', board, { shows: [hers] });
     }, hers);
   }
   return { wear, give, get showing() { return showing; } };

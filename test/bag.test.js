@@ -43,7 +43,7 @@ test('whoever never talks to her and runs to the door: she calls after him, he s
   await y.run(1, -4.6, 1.4); assert.deepEqual(y.said, [], 'nothing before he goes to the door'); shows(y, GRANNY.goals.talk);
   await y.run(3, ...door);
   assert.deepEqual(y.said, GRANNY.calls, 'she calls once, by herself, before he touches anything');
-  assert.ok(y.looks[0]?.from && Math.hypot(y.looks[0].at.x - y.looks[0].from.x, y.looks[0].at.z - y.looks[0].from.z) < 5, 'the picture shows her from nearby'); assert.equal(y.held.at(-1), false, 'and he is free again');
+  assert.ok(y.looks[0]?.from && Math.hypot(y.looks[0].at.x - y.looks[0].from.x, y.looks[0].at.z - y.looks[0].from.z) < 5, 'the picture shows her from nearby'); assert.ok(!y.held.at(-1), 'and he is free');
   assert.equal(y.offers.at(-1), true, 'she holds the bag out'); shows(y, GRANNY.goals.bag);
   assert.equal(y.doors.k25, 0, 'the door does not open'); assert.ok(y.push() > K25.z, 'and it is solid');
   /* However he tries: E, leaning on it, from inside the frame. She says it again, without the picture. */

@@ -31,7 +31,7 @@
                    me: { x, y, z }, the feet of the player's own character. What is said (speech) and what is plain makes way for it,
                    by the shortest way up or to a side: see aside()
      keep(rects)   [[left, top, right, bottom], …] in CSS pixels: no label is shown there (the buttons of a phone)
-     clear(rects)  the same shape: no words that a player wrote lie on these with any part of their bubble (the closed field of the chat). They are read in its box then
+     clear(rects)  the same shape: no words that a player wrote lie on these with any part of their bubble (the count and the closed field of the chat). They are read in its box then
      count         how many are on the screen now
    }
    At most LIMIT are shown at once; the ones added first win. Style: play.css, «Labels». */
@@ -242,11 +242,6 @@ export function createLabels(layer) {
             if (l.way) { x += Math.round(off.x); y += Math.round(off.y); }
           }
           for (const z of zones) if (x > z[0] && x < z[2] && y > z[1] && y < z[3]) { on = false; break; }
-          if (on && l.raw && shut.length) {   /* where the bubble will stand, as inside() has it */
-            if (!l.w) { l.w = l.body.offsetWidth || 0; l.h = l.body.offsetHeight || 0; }
-            const half = l.w / 2, cx = Math.max(half + AIR, Math.min(width - half - AIR, x)), cy = Math.max(TAIL + l.h + TAB + AIR, y);
-            for (const z of shut) if (cx + half > z[0] && cx - half < z[2] && cy > z[1] && cy - TAIL - l.h - TAB < z[3]) { on = false; break; }
-          }
           if (on) {
             if (size !== l.size) { l.el.classList.replace('s' + l.size, 's' + size) || l.el.classList.add('s' + size); l.size = size; l.w = 0; }
             /* What a player wrote is put down after all the others, where no other such bubble is: for that it is measured, once at each size. */
@@ -255,7 +250,7 @@ export function createLabels(layer) {
             n++;
           }
         }
-        if (on !== l.on) { l.shown = false; l.on = on; l.el.classList.toggle('off', !on); }
+        if (!(l.raw && on) && on !== l.on) { l.shown = false; l.on = on; l.el.classList.toggle('off', !on); }
       }
       if (written.length > 1) apart(written, width);
       for (const l of written) {
@@ -264,6 +259,12 @@ export function createLabels(layer) {
         const k = l.shown ? GLIDE : 1; l.shown = true;
         l.ox += (l.nx - l.px0 - l.ox) * k; l.oy += (l.ny - l.py0 - l.oy) * k;
         const x = Math.round(l.px0 + l.ox), y = Math.round(l.py0 + l.oy);
+        /* Check the whole bubble where it actually ends up. Another bubble can lift it onto the count, even when both heads are clear. */
+        const half = l.w / 2;
+        let on = true;
+        for (const z of shut) if (x + half > z[0] && x - half < z[2] && y > z[1] && y - TAIL - l.h - TAB < z[3]) { on = false; break; }
+        if (on !== l.on) { l.on = on; l.el.classList.toggle('off', !on); }
+        if (!on) { n--; continue; }
         if (x !== l.x || y !== l.y) { l.x = x; l.y = y; l.el.style.transform = `translate3d(${x}px,${y}px,0)`; }
       }
       turn = again > 0 ? 0 : last + 1;

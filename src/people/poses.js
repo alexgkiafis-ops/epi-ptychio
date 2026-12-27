@@ -1,12 +1,12 @@
 /* The poses that every person shares, whatever it looks like. Numbers only, no three.js, so the tests can check them.
-     POSE[name](q, t, style)   fills the record q with the pose at t seconds
-     NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop push puff
+     POSE[name](q, t, style)   fills the record q with the pose at t seconds (hop: fraction of the leap)
+     NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop push puff hop
      gait(leg)                 how fast legs of that length walk and run, and go on behind a scythe, so that feet do not skate
    A record holds angles in degrees and lengths in leg lengths (hip to sole), so one set of poses fits a creature of
    twenty centimetres and one of three metres. src/people/people.js turns it into joints, 16 times a second.
    Arms are written for whoever has arms. A bird takes the same pose with its wings (bird.js). */
 
-export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop', 'push', 'puff'];
+export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop', 'push', 'puff', 'hop'];
 export const RATE = 16;
 
 const TAU = Math.PI * 2;
@@ -115,6 +115,19 @@ export const POSE = {
     set(q.aL, -27 * S.swing * c, 9, 18 + 12 * Math.max(0, -c), 12); set(q.aR, 27 * S.swing * c, 9, 18 + 12 * Math.max(0, c), 12);
     q.head[0] = -2 - 1.5 * two; q.head[1] = -3 * S.swing * c;
     q.tail[1] = .8 * s; q.ears = .1 * two;
+  },
+
+  /* The path already lifts the whole body. Fold both legs, spread the wings for balance and
+     reach with the leading foot on the way down. t runs from take-off to landing. */
+  hop(q, t) {
+    stand(q);
+    const k = Math.min(1, Math.max(0, t)), up = 4 * k * (1 - k);
+    q.hy = .82 + .1 * up; q.lean = 14 - 9 * up; q.head[0] = 18 * k - 10;
+    q.squash = .92 + .12 * up; q.ears = .6; q.brow = -.35;
+    set(q.aL, 10, 32 + 77 * up, 28, 0); set(q.aR, 14, 32 + 77 * up, 24, 0);
+    set(q.fL, .06, .36 * up, .13 + .24 * k, 14 - 26 * k, 8);
+    set(q.fR, .06, .28 * up, -.32 + .23 * k, 38 * up, 10);
+    set(q.tail, .7 * up, 0);
   },
 
   /* Both feet leave the ground twice in every stride. */
@@ -310,8 +323,8 @@ export const POSE = {
     q.fL[0] = q.fR[0] = .07 * b; q.tail[0] = .5 * b;
   },
 
-  /* Both hands on something heavy before him, at the height of his breast, and his weight behind them. The legs are those of the walk: whoever moves him says how far
-     along his step he is (t: metres gone, divided by gait().speed.walk), so he stands there braced as long as it does not give. */
+  /* Both hands on something heavy before him, at the height of his breast, and his weight behind them. The legs are those of the walk.
+     As long as it does not give he stands there braced (t: metres gone, divided by gait().speed.walk). */
   push(q, t, S) {
     POSE.walk(q, t, S);
     const c = Math.cos(t / S.walk * TAU);

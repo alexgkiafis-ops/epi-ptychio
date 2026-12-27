@@ -18,7 +18,8 @@ const S = [1, 2, 3, 4, 5, 1, 0, 16];
 const plays = g => g.at && !g.looks, hears = (y, x) => !!y.at && !!plays(x) && [y.at, y.sees].includes(x.at);
 
 test('whoever sees into a place hears of who is there; the other hears only that somebody looks on, until he sees back; and somebody deaf is said to be so', () => {
-  const r = createRoom(), a = guest(r), b = guest(r), c = guest(r); a.say('at', 'k25/coast', 1); b.say('at', 'k25/plain', 2); c.say('at', 'yard', 3); for (const g of [a, b, c]) assert.deepEqual(g.since(), []);
+  const r = createRoom(), a = guest(r), b = guest(r), c = guest(r); a.say('at', 'k25/coast', 1); b.say('at', 'k25/plain', 2); c.say('at', 'yard', 3);
+  assert.deepEqual([a.since(), b.since(), c.since()], [[['came', b.id, ''], ['came', c.id, '']], [['came', c.id, '']], []]);
   a.say('sees', 'k25/plain'); assert.deepEqual(a.since(), [['in', b.id, 2, 'k25/plain', '', 0, 1]], 'he sees her, and she is deaf to him'); assert.deepEqual(b.since(), [['in', a.id, 1, 'k25/plain', '', 1]], 'somebody looks on, as from the start screen, in her own place');
   b.say(...S); assert.deepEqual(a.since(), [[b.id, ...S]]); a.say(...S); assert.deepEqual(b.since(), [], 'nobody hears him');
   b.say('sees', 'k25/coast'); assert.deepEqual(b.since(), [['in', a.id, 1, 'k25/coast', '', 0]]); assert.deepEqual(a.since(), [['in', b.id, 2, 'k25/plain', '', 0]], 'not deaf any more: that is also when he has to say how he stands');
@@ -26,7 +27,7 @@ test('whoever sees into a place hears of who is there; the other hears only that
   a.say('at', 'k25/coast', 1); assert.deepEqual(b.since(), [['in', a.id, 1, 'k25/coast', '', 0, 1]]); assert.deepEqual(a.since(), [['out', b.id], ['in', b.id, 2, 'k25/coast', '', 1]], 'back again, and he does not look round');
   b.say('sees', null); assert.deepEqual([a.since(), b.since()], [[['out', b.id]], [['out', a.id]]]); b.say('sees', null); assert.deepEqual([a.since(), b.since(), c.since()], [[], [], []], 'and whoever is in the yard has heard nothing of all that');
   /* Whoever goes takes with him that he looked on. */
-  a.say('sees', 'k25/plain'); b.since(); r.room.webSocketClose(a.ws); assert.deepEqual(b.since(), [['out', a.id]]);
+  a.say('sees', 'k25/plain'); b.since(); r.room.webSocketClose(a.ws); assert.deepEqual(b.since(), [['out', a.id], ['went', a.id, '']]);
 });
 
 test('every pair, through every change: each knows of the others exactly what he should, hears it once, and only a fresh start breaks an unbroken view. Also when the room has slept', () => {
@@ -197,4 +198,50 @@ test('old pages by themselves hear from the new room what they heard from the ol
   const w = createBridge(), a = w.join({ z: 6, old: true }), b = w.join({ z: 8, x: 1, old: true }), heard = [[], []]; [a, b].forEach((p, i) => { p.heard = m => { if (m[0] === 'in' || m[0] === 'out') heard[i].push(m.map((x, k) => k === 1 ? '' : x)); }; }); w.frames(60);
   assert.deepEqual(heard[1], [['in', '', 0, 'a', '', 0]]); assert.deepEqual(heard[0], [['in', '', 1, 'a', '', 0]]); a.door('b', 0, -9); w.frames(60); assert.deepEqual(heard[1].at(-1), ['out', '']); assert.equal(b.online.all.size, 0); a.door('a', 0, 5); w.frames(60); assert.deepEqual(heard[1].at(-1), ['in', '', 0, 'a', '', 0]); assert.ok(a.sees(b) && b.sees(a));
   a.door('a', 2, 5); w.frames(60); assert.ok(a.sees(b) && b.sees(a), 'again into the place he is in: both say anew how they stand'); const s = b.sees(a), p = a.spot(); assert.ok(Math.hypot(s.x - p.x, s.z - p.z) < .02);
+});
+
+/* The page just before the book changed (43a1bbe) already knew both sides of the border. Join it to today's room, and today's page to its room.
+   Keep the messages at the socket separate from those the page understands. */
+test('a page from yesterday ignores both new words and shows a reader at the height of his seat', async () => {
+  const { createLine, unpack } = await import('./kit/old/joined.js'), { createReader } = await import('./kit/old/reader.js');
+  const { standing } = await import('../src/online/word.js'), { pack } = await import('../src/online/line.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { mime } = await import('../src/online/others.js');
+  const r = createRoom(), heard = [], sent = [];
+  let end;
+  const line = createLine({ url: 'local', hear: a => heard.push(a), later() {}, never() {}, Socket: class {
+    constructor() { end = this; this.readyState = 1; }
+    send(text) { wire.say(text); }
+  } });
+  line.at('k25/town', 2); line.open();
+  const wire = r.call(data => { sent.push(JSON.parse(data)); end.onmessage({ data }); });
+  end.onopen();
+  const b = guest(r); b.say('name', 'Μαρία'); b.say('at', 'k25/town', 3);
+  const m = motor(5, 2, 0, 14.47); m.doing = { name: 'seat', part: 1 };
+  const word = pack(m, { reads: true }, 50);
+  assert.ok(standing(word)); b.say(...word);
+  const s = unpack(heard.at(-1).slice(1));
+  assert.deepEqual([s.y, s.doing, s.reads, s.free], [14.47, 'seat', true, false]);
+  const a = avatar(), other = motor(0, 0), reader = createReader(a);
+  mime(other, s, 0, .1); a.show(other, .1); reader.begin(Infinity); reader.step(.1, s.reads, other);
+  assert.equal(a.root.position.y, 14.47); assert.ok(reader.on && a.model.joints.hips.position.y < .35);
+  reader.end(); a.free();
+  r.room.webSocketClose(b.ws);
+  const notices = l => l.filter(([w]) => w === 'came' || w === 'went');
+  assert.deepEqual(notices(sent), [['came', b.id, 'Μαρία'], ['went', b.id, 'Μαρία']]);
+  assert.deepEqual(notices(heard), []); assert.equal(line.others, 0);
+});
+
+test('with the room of yesterday the count and the chat still work, without a line about anybody arriving or going', async () => {
+  const { Room } = await import('./kit/old/room.js'), { createOnline } = await import('../src/online/online.js'), { createLine } = await import('../src/online/line.js');
+  const r = createRoom(), counts = [], lines = [], came = [];
+  r.room = new Room(r.room.ctx, {});
+  let end;
+  const online = createOnline({ style: 2, count: n => counts.push(n), came: line => came.push(line), said: line => lines.push(line), line: o => createLine({ ...o, url: 'local', later() {}, never() {}, Socket: class {
+    constructor() { end = this; this.readyState = 1; }
+    send(text) { wire.say(text); }
+  } }) });
+  online.enter('k25/town', {}); online.open();
+  const wire = r.call(data => end.onmessage({ data })); end.onopen();
+  const b = guest(r); b.say('name', 'Μαρία'); b.say('at', 'yard', 2); b.say('say', 'γεια');
+  assert.equal(counts.at(-1), 1); r.room.webSocketClose(b.ws); assert.equal(counts.at(-1), 0);
+  assert.deepEqual(lines, [{ id: b.id, name: 'Μαρία', text: 'γεια' }]); assert.deepEqual(came, []);
 });

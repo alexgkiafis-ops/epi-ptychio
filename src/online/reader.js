@@ -1,5 +1,5 @@
 /* Somebody else who reads, as one sees him from outside: he takes the book out, sits down, turns its pages, and gets up again. It is the film of src/book/lap.js, by its own numbers, without
-   its lens and its pages: those are only for whoever reads himself. Like everybody in the world he moves in sixteen poses a second.
+   its lens and its pages: those are only for whoever reads himself. On a seat he stays seated. Like everybody in the world he moves in sixteen poses a second.
 
      createReader(avatar) → {
        on                      is he at it?
@@ -41,7 +41,8 @@ export function createReader(avatar) {
     /* Somebody has given him a pose of his legs meanwhile, or it is time for the next one. */
     if ((since += dt) < 1 / POSES && struck === avatar.strikes) return;
     since %= 1 / POSES; struck = avatar.strikes;
-    const now = moves(u === null ? t : Math.max(0, TOP - REWIND * u), u, -1), gone = (u ?? t) - (from?.at ?? 0);
+    /* 27/12/2026: whoever reads on a seat (he is told as «seat» or «sat» and as reading) stays as he sits: the seated moves of the film, at the height where he is */
+    const seated = ['seat', 'sat'].includes(m?.doing?.name), now = moves(u === null ? t : Math.max(0, TOP - REWIND * u), u, -1, { seated }), gone = (u ?? t) - (from?.at ?? 0);
     q = from?.q && gone < SOFT ? blend(from.q, now.q, smooth(gone / SOFT)) : u !== null && u > HOME - STANDS ? blend(now.q, figure(m), smooth((u - HOME + STANDS) / STANDS)) : now.q;
     rig.strike(q); kit.book.visible = now.out; hold(rig, kit, now);
   };

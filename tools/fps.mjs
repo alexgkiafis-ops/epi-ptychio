@@ -2,6 +2,7 @@
      tools/turn.sh --alone node tools/fps.mjs                 every place of tools/fps.list.mjs (npm run fps)
      … node tools/fps.mjs yard k25/plain                      only these. Any folder of a course is a place, on the list of the game or not
      … node tools/fps.mjs k25/coast --at=83,2,270,6,17        one point: x, z, yaw and pitch in degrees, y of the ground (0 if missing). Several: --at=…/…
+     … node tools/fps.mjs --reads                             twenty seconds reading on a bench and at his desk, then twelve turns with the world moving and twelve with it still. Give k25/town or k25 for just one
      … node tools/fps.mjs --look k25/plain                    walks over the whole place, looks in twelve directions, and prints the heaviest standpoints
      … node tools/fps.mjs --parts k25/plain --at=…            what each thing in that picture costs: it is taken away and the picture measured again
      … node tools/fps.mjs --move k25/coast                    real time: the first seconds there, looking once all the way round, the next places being made ready, the step or the ride into them. A frame is felt if it is over 50 ms
@@ -102,7 +103,7 @@ const PAGE = () => {
 const median = l => [...l].sort((a, b) => a - b)[l.length >> 1], pad = (v, n) => String(v).padStart(n), read = f => readFile(f, 'utf8').then(s => s.trim()).catch(() => '');
 const power = { Discharging: 'on battery', Charging: 'plugged in', Full: 'plugged in', 'Not charging': 'plugged in' }[await read('/sys/class/power_supply/BAT0/status')] ?? 'power unknown';
 console.log(`${cpus()[0].model}, ${power}, load ${loadavg()[0].toFixed(1)}. ${gpu ? 'Graphics card' : 'One core, no graphics card'}, window 1280×720.${opt.root ? ` The copy in ${root}` : ''}\n`);
-const site = await serve(), chrome = await launch({ reach, gpu, cores: gpu ? null : opt.cores ?? '0,1', memory: '3G' });
+const site = await serve({ built: 'reads' in opt }), chrome = await launch({ reach, gpu, cores: gpu ? null : opt.cores ?? '0,1', memory: '3G' });
 
 /** A tab of its own, in that place. The yard is only waited for: nobody travels there. */
 async function open(place, { still = true } = {}) {
@@ -167,14 +168,78 @@ async function table(yard, page, place, views) {
   return rows;
 }
 
+/* Read the view the player has, with the game's own limit on the cost. The first pictures carry the pages and heat the caches.
+   Use the same three pixel readings as the game, since forcing a read after every draw would change the rate we are trying to measure. */
+async function reads(place) {
+  const town = place === 'k25/town', saved = { game: 'epi-ptychio', version: 2, when: Date.now(), courses: {
+    campus: { places: { yard: { pack: true } } }, k25: { book: { card: 1, at: 'exam#time' }, places: { k25: { back: true }, 'k25/coast': { bridge: true } } }
+  } };
+  const page = await chrome.page(site.url + '?fast', { before: `localStorage.setItem('study-project/progress', ${JSON.stringify(JSON.stringify(saved))});` });
+  try {
+    await page.until('!!window.game && !!game.place', 60000);
+    await page.run(async (place, lines) => {
+      Object.defineProperty(document, 'hasFocus', { value: () => true });
+      game.settings.lines = lines; game.pace.reset(lines); await game.begin();
+      if (!await game.travel(place, { from: 'k25/plain' })) throw Error('did not arrive');
+    }, place, LINES);
+    if (town) await page.run(() => { game.hero.place(8.44, 4.2, Math.PI, 14); game.spots.find(s => s.id === 'bench-0').do(); });
+    await page.until(town ? "game.hero.doing === 'seat'" : "game.hero.doing === 'sat'", 30000);
+    await sleep(600); await page.press('KeyB'); await page.run('game.lap.skip()');
+    await page.until('game.lap.shown && game.lap.clean', 30000);
+    const { fps, cost, share, lines } = await page.run(async () => {
+      const draw = game.lap.draw;
+      let n = 0;
+      game.lap.draw = scene => { n++; draw(scene); };
+      const start = performance.now(); await new Promise(ok => setTimeout(ok, 20000));
+      const fps = n * 1000 / (performance.now() - start), cost = game.readCost, share = fps * cost / 10;
+      game.lap.draw = draw;
+      if (!n || !cost) throw Error('no pictures or no measurement');
+      return { fps, cost, share, lines: game.view.height };
+    });
+    /* Each turn is tried twice on the same pair of leaves. Alternate which comes first. Press and release the actual arrow:
+       .click() misses the press, which can already save a slow picture. Start the clock in the page, on the click itself. */
+    const runs = [[], []];
+    for (let i = 0; i < 12; i++) for (const live of [i % 2, 1 - i % 2]) {
+      const [x, y] = await page.run(async (live, id) => {
+        game.held = !live;
+        await new Promise(ok => setTimeout(ok, 220));
+        const button = document.querySelector('.held.on').shadowRoot.querySelector(id), r = button.getBoundingClientRect();
+        window.turn = new Promise(ok => {
+          const missed = setTimeout(() => ok(null), 3000);
+          button.addEventListener('click', () => {
+            clearTimeout(missed);
+            let last = performance.now(); const end = last + 400, frames = [];
+            requestAnimationFrame(function tick() {
+              const now = performance.now();
+              /* Count only the part inside the turn. Otherwise a 400 ms stall would count as no slow frame at all. */
+              frames.push(Math.min(end, now) - last);
+              if (now >= end) return ok(frames);
+              last = now; requestAnimationFrame(tick);
+            });
+          }, { once: true, capture: true });
+        });
+        return [r.left + r.width / 2, r.top + r.height / 2];
+      }, live, live === i % 2 ? '#next' : '#prev');
+      await page.mouse('mousePressed', x, y); await sleep(60); await page.mouse('mouseReleased', x, y);
+      const turn = await page.run('window.turn');
+      if (!turn) throw Error('missed the arrow');
+      runs[live].push(...turn);
+    }
+    const frames = runs.map(a => a.length), slow = runs.map(a => a.filter(ms => ms > 50).length);
+    console.log(`${place}  ${lines} lines  ${fps.toFixed(2)} fps  ${cost.toFixed(1)} ms/picture  ${share.toFixed(1)}% of one core  over 50 ms during turns (still, live)  ${slow[0]}/${frames[0]}, ${slow[1]}/${frames[1]}`);
+    if (share > 40 || slow[1] > slow[0]) throw Error('reading exceeded its budget');
+  } finally { await close(page); }
+}
+
 let failed = 0;
-const places = words.length ? words : Object.keys(VIEWS), views = async (page, place) => opt.at ? points(opt.at) : VIEWS[place] ?? [{ name: '', ...await page.run('fps.arrived') }];
+const places = words.length ? words : 'reads' in opt ? ['k25/town', 'k25'] : Object.keys(VIEWS), views = async (page, place) => opt.at ? points(opt.at) : VIEWS[place] ?? [{ name: '', ...await page.run('fps.arrived') }];
 try {
-  const yard = 'move' in opt ? null : await open('yard');
+  const yard = 'move' in opt || 'reads' in opt ? null : await open('yard');
   if (yard && !('look' in opt) && !('parts' in opt)) console.log(HEAD);
   for (const place of places) {
     let page;
     try {
+      if ('reads' in opt) { await reads(place); continue; }
       if ('move' in opt) { await moves(place); continue; }
       page = await open(place);
       if ('look' in opt) {

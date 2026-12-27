@@ -436,6 +436,7 @@ test('after the lecture granny gives him the scarf, then he goes to the exam by 
   talk.do(); await rest(); assert.ok(mem.scarf, 'it is his, and it is remembered'); assert.equal(talk.verb(), GRANNY.verb);
   const [text, { at }] = run(); assert.equal(text, GRANNY.end.goals.hall); assert.ok(Math.abs(at.x - exam.x) < .01);
   c.places['k25/hall'] = { ended: true }; c.awards.passed = 1; assert.equal(run()[0], GRANNY.end.goals.back); mem.examTold = true; assert.equal(run()[0], GRANNY.end.goals.free); assert.ok(GRANNY.end.after.includes(await next()));
+  delete mem.scarf; delete mem.scarfTold; place.start(); assert.equal(await next(), GRANNY.end.first[0], 'he passed before taking the scarf');
   const lines = [...GRANNY.end.wait, ...GRANNY.end.first, ...GRANNY.end.turns, GRANNY.end.asks, GRANNY.end.passed, GRANNY.end.warm, ...GRANNY.end.after];
   for (const l of lines) assert.doesNotMatch(l, /όνειρ/i, l);
   /* out of the hall by the door before the arcade, whichever he took inside: with room behind him for the camera, and not in anything */

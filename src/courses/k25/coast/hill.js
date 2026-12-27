@@ -192,8 +192,12 @@ function* hillside({ b, thinly, put, thing: alone, solids, mat, at: pics, T, gam
       /* It is solid as high as it is drawn, piece by piece, for its top goes down with the ramp. The lens stops before a wall that holds a ramp, and not
          inside its top. The others stop it only for whoever stands at their foot: from above one looks over them. */
       const n = cap ? Math.ceil(len / 1.2) : 1, turn = -Math.atan2(bz - az, bx - ax);
-      for (let k = 0; k < n; k++) { const m = (k + .5) / n; solids.push(turned(lerp(ax, bx, m), lerp(az, bz, m), len / n + .06, thick, turn, Math.min(a0, b0), Math.max(Math.max(lerp(a1, b1, k / n), lerp(a1, b1, (k + 1) / n)) + keep, high), cap ? {} : { cam: 'foot' })); }
-      if (i && Math.hypot(anx, anz) > thick * .6) solids.push(turned(ax, az, thick, thick, turn, a0, a1 + keep, { cam: 'foot' }));   /* the corner itself */
+      /* 27/12/2026. A jump stops at the invisible extension. The reader sees only the stone. */
+      for (let k = 0; k < n; k++) {
+        const m = (k + .5) / n, top = Math.max(lerp(a1, b1, k / n), lerp(a1, b1, (k + 1) / n));
+        solids.push(turned(lerp(ax, bx, m), lerp(az, bz, m), len / n + .06, thick, turn, Math.min(a0, b0), Math.max(top + keep, high), cap ? {} : { cam: 'foot', sight: top }));
+      }
+      if (i && Math.hypot(anx, anz) > thick * .6) solids.push(turned(ax, az, thick, thick, turn, a0, a1 + keep, { cam: 'foot', sight: a1 }));   /* the corner itself */
     }
     seamless(pieces).forEach((s, i) => b.add(s, mat.flag, { tint: Array.isArray(tint) ? tint[i] ?? tint.at(-1) : tint, line: true }));
   };

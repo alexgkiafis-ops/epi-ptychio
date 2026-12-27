@@ -2,12 +2,13 @@
    (machines, goals, the checks), what is said is lines.js, what one sees is room.js, and the machines are land/reel.js, land/bench.js, land/twin.js.
 
    How it hangs together, as on the coast (coast/index.js)
-     mem          what is remembered, listed in play.js. It only grows, and whatever is achieved is written at once, at the end of a talk
+     mem          what is remembered, listed in play.js. It only grows, and whatever is achieved is written at once, before the talk
      update()     looks where the player is, and everything follows from that and from mem: where grandma stands, what is at hand, the goal line
      tell()       one talk after the other, every line waits for E, and the player walks on meanwhile
    Punch house (1), stairs and U (2), D and the third lamp (3), fisher (4), mirror (5), Daphne and the sun (6), lanterns, in this order below.
 
    Where everything stands is room.points, how it moves is written at the head of room.js. */
+import { createTalk } from '../story.js';
 import { box, circle } from '../../../engine/physics.js';
 import { createAnswer } from '../../../ui/answer.js';
 import { collectBook, hasBook } from '../../../ui/books.js';
@@ -69,33 +70,15 @@ export async function createPlace(game) {
   /** What the camera shows for a few seconds. */
   const SHOTS = { lamps: { from: { x: 38, y: 26, z: 9 }, at: { x: 9, y: 27.6, z: 0 }, across: 24 }, sun: { from: { x: 15, y: 24, z: 27 }, at: { x: -85, y: 27, z: 21 }, across: 60 } };
 
-  /* ---------- Talk: one after the other, and some of it only once he has taken a step ---------- */
-  const line = [], later = [];
-  let talking = false, from = { x: 0, z: 0 };
-  function tell(who, lines, { between } = {}) {
-    const all = [lines].flat().map(l => Array.isArray(l) ? [WHO[l[0]] ?? WHO.granny, l[1]] : [typeof who === 'string' ? WHO[who] : who, l]);
-    if (!all.length) return Promise.resolve();
-    return new Promise(done => { line.push({ all, between, done }); talk(); });
-  }
-  function talk() {
-    if (talking || !line.length) return;
-    talking = true;
-    game.scene('talk', async s => {
-      while (line.length) {
-        const t = line.shift();
-        for (const [i, [who, text]] of t.all.entries()) { t.between?.(i); await s.say(who ?? null, text); }
-        t.done();
-        await s.wait(.05);
-      }
-    }, { free: true }).then(() => { talking = false; from = { x: h.x, z: h.z }; talk(); });
-  }
+  /* One answer belongs to this task for this visit only. */
+  let talking = false;
+  const { tell, clearTalk } = createTalk(game, by => WHO[by] ?? (typeof by === 'string' ? null : by), on => { talking = on; }, { release() { hide(); } });
   /** Said once in all time. → true if it is said now */
   function once(key, who, lines, o) {
     if (mem.said?.[key]) return null;
     mem.said = { ...mem.said, [key]: true }; keep();
     return tell(who, lines, o);
   }
-  const after = (who, lines, done, o) => later.push({ who, lines, done, o });
   const listen = (part, o = {}) => WHO.granny && tell('granny', part, o);
 
   /** A scene that takes the camera. Whatever happens in it, the player gets his eyes and the goal line back. */
@@ -108,7 +91,7 @@ export async function createPlace(game) {
     press(i, order) {
       const first = !pressed(mem);
       mem.keys = { ...mem.keys, [i]: true }; keepText(mem, 'order', JSON.stringify(order)); keep(); punch.hint(null);
-      if (first) return void tell('granny', [...PUNCH.first[i], PUNCH.codes]).then(() => pressed(mem) < 3 && punch.hint(true));
+      if (first) { if (pressed(mem) < 3) punch.hint(true); return void tell('granny', [...PUNCH.first[i], PUNCH.codes]); }
       if (pressed(mem) < 3) return void punch.hint(true);
       punch.crown(true); punchLever.hint(true);
       tell('granny', [...order.join() === '0,1,2' ? [] : [PUNCH.order], ...PUNCH.whole]);
@@ -128,7 +111,7 @@ export async function createPlace(game) {
   big.load({ machine: B, word: 'aa', name: '⟨⟨Β⟩⟩', input: 'w = aa', after: 1612 });
   const test = add(createReel(game, { id: 'crank', at: at(P.reelTest), face: P.reelTest.face, cells: 12, crank: true, crankWhen: () => !!mem.sent && !mem.ran && !busy && !paper, on: {
     turn() { if (!mem.ran) test.step(); tape(); },
-    halt() { if (mem.ran || !mem.sent || proving()) return; mem.ran = true; keep(); test.hint(false); hide(); show(row(test.strip), 'ran'); tell('granny', TOP.u).then(() => shown === 'ran' && hide()); after('granny', TOP.waitsToo); after('granny', PROOF.halting, () => { mem.said = { ...mem.said, halting: true }; keep(); }); }
+    halt() { if (mem.ran || !mem.sent || proving()) return; mem.ran = true; keep(); test.hint(false); hide(); show(row(test.strip), 'ran'); tell('granny', TOP.u).then(() => shown === 'ran' && hide()); tell('granny', TOP.waitsToo); once('halting', 'granny', PROOF.halting); }
   } }));
   for (const o of test.solids) delete o.cam;
   const proving = () => !!mem.cover && bench.missing.length === 0;
@@ -179,12 +162,10 @@ export async function createPlace(game) {
       const other = which === 'yes' ? 'no' : 'yes', both = !!mem.tried?.[other];
       /* The other plate may still be the wrong one: then the other lever shows it. */
       mem.tried = { ...mem.tried, [which]: true }; keep();
-      tell('granny', [...PROOF[which], ...both ? [] : [which === 'yes' ? PROOF.yesFirst : PROOF.noFirst]]).then(() => { if (!both) room.lamp(which, false); });
-      if (both) after('granny', PROOF.over, () => {
-        room.lamp('yes', false); room.lamp('no', false); test.stop();
-        mem.halting = true; keep(); game.won(['own-code', 'opposite-machine', 'halting-verdict'], { spot: 'top' }); game.note('halting-verdict'); room.crate?.(true);
-        tell('granny', PROOF.crate);
-      });
+      if (!both) return void tell('granny', [...PROOF[which], which === 'yes' ? PROOF.yesFirst : PROOF.noFirst]).then(() => room.lamp(which, false));
+      room.lamp('yes', false); room.lamp('no', false); test.stop();
+      mem.halting = true; keep(); game.won(['own-code', 'opposite-machine', 'halting-verdict'], { spot: 'top' }); game.note('halting-verdict'); room.crate?.(true);
+      tell('granny', PROOF[which]); tell('granny', PROOF.over); tell('granny', PROOF.crate);
     }, { free: true });
     busy = false; bench.lock(false); buttons(true);
   }
@@ -198,10 +179,14 @@ export async function createPlace(game) {
     film = null;
     /* All of it here, with nothing to wait for in between. */
     mem.lamp = true; shared.lit = { ...shared.lit, tower: true }; keep(); game.rescue('halt');
-    tell('granny', PROOF.lamp); after('granny', PROOF.lefteris, () => leaves('lefteris', DOWN.top)); language();
+    leaves('lefteris', DOWN.top); tell('granny', PROOF.lamp); tell('granny', PROOF.lefteris); language();
   });
   /** What the exam calls all this: H, on a plate that stays there. */
-  function language() { if (mem.h) return; after('granny', PROOF.h, () => { mem.h = true; keep(); if (shown === 'h') hide(); game.note('machines-as-members'); after('granny', mem.mirror ? PROOF.nextDone : PROOF.next); }, { between: i => { if (i) return; plateH(); hide(); show(Object.assign(document.createElement('p'), { className: 'piece asks', textContent: PLATE_H }), 'h'); } }); }
+  function language() {
+    mem.h = true; keep(); plateH(); game.note('machines-as-members');
+    tell('granny', PROOF.h, { between() { if (shown !== 'h') { hide(); show(Object.assign(document.createElement('p'), { className: 'piece asks', textContent: PLATE_H }), 'h'); } } }).then(() => { if (shown === 'h') hide(); });
+    tell('granny', mem.mirror ? PROOF.nextDone : PROOF.next);
+  }
   let H = null;
   function plateH() {
     if (H) return;
@@ -246,7 +231,7 @@ export async function createPlace(game) {
     busy = true; two.lock(true); hide(); twin.ask(true);
     await game.scene('trial', async s => { await twin.show({ left: r.left.words.map(ε), right: r.right.words.map(ε) }, { left: r.left.yes, right: r.right.yes }, { fast: () => s.skipped }); await s.wait(.6); }, { free: true });
     busy = false; two.lock(false);
-    if (was) { two.lock(true); won = 'Δες τι βγήκε στις δύο στήλες'; return void tell('granny', KATHREFTOU.oldShows).then(() => { won = null; mem.old = true; keep(); game.won(['test-on-extremes'], { spot: 'mirror' }); dressTwo(false); after('granny', KATHREFTOU.rows); }); }
+    if (was) { two.lock(true); mem.old = true; keep(); game.won(['test-on-extremes'], { spot: 'mirror' }); dressTwo(false); columns(KATHREFTOU.oldShows); return void tell('granny', KATHREFTOU.rows); }
     if (r.ok) return who === 'fisher' ? helped() : picked(r);
     const slot = who === 'fisher' ? 'last' : r.why === 'one' ? blamedOne(p) : blamed(r.why);
     red.two = slot; two.blame(slot); buttons(true);
@@ -257,22 +242,20 @@ export async function createPlace(game) {
     /* The second time she knows a smaller question of the same kind. He may go there, or try again. */
     if (mem[`fails${who === 'fisher' ? 1 : 2}`] === 2 && !mem.lanterns?.[HELP[who]]) { help = HELP[who]; tell('granny', LANTERN.help); }
   }
+  function columns(lines) { won = 'Δες τι βγήκε στις δύο στήλες'; tell('granny', lines).then(() => { won = null; }); }
   function helped() {
     help = null;
     two.lock(true);
-    won = 'Δες τι βγήκε στις δύο στήλες'; tell('granny', PSARAS.right).then(() => { won = null; mem.helper = true; keep(); game.note('helper-machine'); WHO.fisher?.pose('hold'); after('granny', PSARAS.paper); });
+    mem.helper = true; keep(); game.note('helper-machine'); WHO.fisher?.pose('hold'); columns(PSARAS.right); tell('granny', PSARAS.paper);
   }
   function picked(r) {
     help = null;
     two.lock(true);
     const plain = () => { for (const [id, p] of Object.entries(MIRROR.right)) if (two.read()[id] !== p) two.put(id, p); game.sound('flip', P.benchTwo); };
     const said = r.flipped ? KATHREFTOU.flipped : r.usual ? KATHREFTOU.right : KATHREFTOU.other;
-    won = 'Δες τι βγήκε στις δύο στήλες'; tell('granny', said).then(() => {
-      won = null;
-      if (!r.usual) plain();
-      mem.picky = true; if (!mem.fails2) mem.first = true; keepText(mem, 'rows', two.text()); keep(); game.note('picky-helper');
-      after('granny', KATHREFTOU.paper);
-    });
+    if (!r.usual) plain();
+    mem.picky = true; if (!mem.fails2) mem.first = true; keepText(mem, 'rows', two.text()); keep(); game.note('picky-helper');
+    columns(said); tell('granny', KATHREFTOU.paper);
   }
   /** The sheet of the fisher, or of the woman with the mirrors: it goes on where it was put away. */
   const SHEETS = { fisher: { sheet: SEP21_3, draft: 'draft1' }, mirror: { sheet: SEP24_3, draft: 'draft2' } };
@@ -289,10 +272,10 @@ export async function createPlace(game) {
       for (const w of got.wrong) game.lost([w.skill ?? 'write-reduction'], { spot: `sheet-${who}` });
       if (who === 'fisher') {
         mem.fisher = true; keep(); game.award('sept21-3'); game.won(['helper-machine', 'reduction-arrow', 'write-reduction'], { spot: 'fisher', hard: got.first ? 2 : 1 });
-        tell('granny', PSARAS.done).then(() => leaves('fisher', 'later'));
+        leaves('fisher', 'later'); tell('granny', PSARAS.done);
       } else {
         mem.mirror = true; keep(); game.award('sept24-3'); game.won(['picky-helper', 'test-on-extremes', 'machine-proof-answer'], { spot: 'mirror', hard: got.first || mem.first ? 2 : 1 });
-        tell('granny', KATHREFTOU.done).then(() => { leaves('mirror', 'later'); leaves('fisher', 'later'); leaves('miller', DOWN.miller); leaves('stationmistress', DOWN.station); });
+        leaves('mirror', 'later'); leaves('fisher', 'later'); leaves('miller', DOWN.miller); leaves('stationmistress', DOWN.station); tell('granny', KATHREFTOU.done);
         if (!mem.daphne) WHO.dafni.place(P.dafniUp.x, P.dafniUp.z, P.dafniUp.yaw ?? 0, P.dafniUp.y);
       }
       dressTwo();
@@ -304,41 +287,41 @@ export async function createPlace(game) {
   function asks(who) {
     return game.scene(`queue-${who}`, async s => {
       for (const l of QUEUE[who]) await s.say(WHO[who], l);
-      if (mem.lamp) return;
+      if (mem.lamp || s.left) return;
       if (await s.ask(WHO[who], QUEUE.know.ask, QUEUE.know.answers)) return void await s.say(WHO[who], QUEUE.know.no);
       mem[`${who}Met`] = true; keep(); dressTwo(false);
-    });
+    }, { free: true });
   }
   const meet = { fisher() {
     if (mem.fisher) return tell('fisher', mem.night ? PSARAS.boat : PSARAS.pier);
     if (mem.helper) return write('fisher');
     if (mem.fisherMet) return tell('fisher', PSARAS.again);
     if (!mem.lamp) return asks('fisher');
-    tell('fisher', PSARAS.asks).then(() => { mem.fisherMet = true; keep(); dressTwo(false); });
+    mem.fisherMet = true; keep(); dressTwo(false); tell('fisher', PSARAS.asks);
   }, mirror() {
     if (mem.mirror) return tell('mirror', KATHREFTOU.done[0]);
     if (mem.picky) return write('mirror');
     if (mem.mirrorMet) return tell('mirror', KATHREFTOU.again);
     if (!mem.lamp) return asks('mirror').then(() => mem.mirrorMet && begun());
-    tell('mirror', KATHREFTOU.asks).then(() => { mem.mirrorMet = true; keep(); dressTwo(false); begun(); });
+    mem.mirrorMet = true; keep(); dressTwo(false); begun(); tell('mirror', KATHREFTOU.asks);
   }, dafni() {
-    if (mem.mirror && mem.lamp && !mem.daphne) return void tell('dafni', DAFNI.up).then(() => { mem.daphne = true; keep(); climbs(); });
+    if (mem.mirror && mem.lamp && !mem.daphne) { mem.daphne = true; keep(); climbs(); return void tell('dafni', DAFNI.up); }
     if (mem.daphne && !mem.night) return area === 'top' ? last() : tell('dafni', DAFNI.up);
     if (mem.night) return tell('dafni', DAFNI.answer[0][1]);
     if (mem.met) return tell('dafni', DAFNI.again);
-    tell('dafni', DAFNI.queue).then(() => { mem.met = true; keep(); after('dafni', DAFNI.tip); after('granny', HERE); });
+    mem.met = true; keep(); tell('dafni', DAFNI.queue); tell('dafni', DAFNI.tip); tell('granny', HERE);
   }, stationmistress() { tell('stationmistress', QUEUE.station); }, lefteris() { tell('lefteris', mem.said?.lefteris ? TOP.waits : TOP.lefteris); mem.said = { ...mem.said, lefteris: true }; keep(); },
   miller() {
-    if (!mem.miller) return void tell('miller', QUEUE.miller).then(() => { mem.miller = 1; keep(); });
+    if (!mem.miller) { mem.miller = 1; keep(); return void tell('miller', QUEUE.miller); }
     game.scene('miller', async s => {
       const p = document.createElement('p'); p.className = 'piece asks'; p.textContent = MILLER.join(', '); game.panel(p); shown = 'miller';
       const got = await s.ask(WHO.miller, 'Πόσες καταστάσεις γράφει η κορδέλα μου;', ['Δύο', 'Τρεις', 'Τέσσερις']);
-      for (const l of got === 1 ? QUEUE.states : QUEUE[got ? 'four' : 'two']) await s.say(WHO.granny, l);
       hide();
-      if (got !== 1) return void game.lost(['machine-code'], { spot: 'miller' });
-      await s.say(WHO.miller, QUEUE.goes);
-      mem.miller = 2; keep(); game.won(['machine-code'], { spot: 'miller' }); leaves('miller', DOWN.miller);
-    });
+      if (got !== 1) game.lost(['machine-code'], { spot: 'miller' });
+      else { mem.miller = 2; keep(); game.won(['machine-code'], { spot: 'miller' }); leaves('miller', DOWN.miller); }
+      for (const l of got === 1 ? QUEUE.states : QUEUE[got ? 'four' : 'two']) await s.say(WHO.granny, l);
+      if (got === 1) await s.say(WHO.miller, QUEUE.goes);
+    }, { free: true });
   } };
   /** Daphne goes up before him. If he is faster, or she is held up, she is there all the same. */
   async function climbs() {
@@ -350,19 +333,23 @@ export async function createPlace(game) {
   const begun = () => old() ? tell('granny', KATHREFTOU.old) : tell('granny', KATHREFTOU.rows);
 
   /* ================ 6: Daphne, and the sun ================ */
-  const last = () => movie('last', async s => {
-    await s.say(WHO.dafni, DAFNI.asks);
-    film = 'Δες ποια λάμπα θα ανάψει'; room.lamp('unknown', false); s.look(SHOTS.lamps, { secs: 1 });
-    big.run(1.4); await s.wait(2.6); big.stop(); room.lamp('unknown', true); game.sound('third', P.unknown ?? P.hook); await s.wait(1.6); await s.look(null); film = null;
-    for (const [who, l] of DAFNI.answer) await s.say(WHO[who], l);
-      }).then(() => tell('granny', DAFNI.sun)).then(() => mem.night || movie('sunset', async s => {
-    film = 'Ο ήλιος δύει'; room.lamp('unknown', false); room.lamp('yes', true); game.sound('yes', P.unknown ?? P.hook);
-    s.look(SHOTS.sun, { secs: 1.4 });
-    night = Math.max(night, .001); game.audio.layer('whole', 1, 6); game.sound('sunset'); await s.wait(4.5); await s.look(null);
-    film = null;
-    mem.night = true; shared.lit = { ...shared.lit, sun: true }; keep(); game.rescue('sink'); game.award('sunset');
-    after('granny', DAFNI.night);
-  }));
+  /* Only the two shots hold him. He can walk away from either conversation. */
+  async function last() {
+    await tell('dafni', DAFNI.asks);
+    await movie('last', async s => {
+      film = 'Δες ποια λάμπα θα ανάψει'; room.lamp('unknown', false); s.look(SHOTS.lamps, { secs: 1 });
+      big.run(1.4); await s.wait(2.6); big.stop(); room.lamp('unknown', true); game.sound('third', P.unknown ?? P.hook); await s.wait(1.6); await s.look(null);
+    });
+    await tell('granny', [...DAFNI.answer, ...DAFNI.sun]);
+    if (!mem.night) await movie('sunset', async s => {
+      film = 'Ο ήλιος δύει'; room.lamp('unknown', false); room.lamp('yes', true); game.sound('yes', P.unknown ?? P.hook);
+      s.look(SHOTS.sun, { secs: 1.4 });
+      night = Math.max(night, .001); game.audio.layer('whole', 1, 6); game.sound('sunset'); await s.wait(4.5); await s.look(null);
+      film = null;
+      mem.night = true; shared.lit = { ...shared.lit, sun: true }; keep(); game.rescue('sink'); game.award('sunset');
+      tell('granny', DAFNI.night);
+    });
+  }
   /** The first time the boat is the way home: over the bay in the dark, with grandma beside him and nobody talking. Half way his eyelids close, and he
       wakes up in the classroom. After that it is the boat of the country, over to the coast. Without the light of the coast it goes nowhere. */
   let trip = null;
@@ -374,7 +361,7 @@ export async function createPlace(game) {
   const seat = () => { if (h.doing !== 'sit') return; const p = trip?.position ?? h, yaw = trip?.rotation.y ?? h.yaw; WHO.granny.place(p.x - Math.sin(yaw) * .85, p.z - Math.cos(yaw) * .85, yaw, p.y + (trip ? .35 : 0)); };
   async function home() {
     const way = course('crossing'), o = OFFSET['k25/tower'], go = journey({ length: way.length, secs: 30, ramp: 8 }), root = boatModel(), lids = import('../class/eyes.js').catch(() => null);
-    trip = root; line.length = later.length = 0; hide(); film = 'Η βάρκα σε πάει στο σπίτι';
+    trip = root; clearTalk(); hide(); film = 'Η βάρκα σε πάει στο σπίτι';
     const place = () => { const p = way.at(go.s); root.position.set(p.x - o.x, p.y - o.y, p.z - o.z); root.rotation.y = p.yaw; return p; };
     const first = place(); room.sail(1); scene.add(root); game.sound('boat', P.boat);
     await h.fly({ x: root.position.x, y: root.position.y + .35, z: root.position.z }, .8, { arc: .5 });
@@ -457,7 +444,7 @@ export async function createPlace(game) {
     if (read) return once(`book-${read}`, 'granny', IDLE.book[read]);
     tell('granny', idle());
   }
-  for (const id of ['dafni', 'miller', 'stationmistress', 'fisher', 'mirror', 'lefteris']) if (WHO[id]) own_.push(WHO[id].spot({ id, when: () => !!WHO[id] && !gone[id] && free(), do: () => meet[id](),
+  for (const id of ['dafni', 'miller', 'stationmistress', 'fisher', 'mirror', 'lefteris']) if (WHO[id]) own_.push(WHO[id].spot({ id, due: () => id === 'fisher' && mem.helper || id === 'mirror' && mem.picky, when: () => !!WHO[id] && !gone[id] && free(), do: () => meet[id](),
     ...id === 'fisher' || id === 'mirror' ? { reach: 3.3, verb: () => (id === 'fisher' ? mem.helper && !mem.fisher : mem.picky && !mem.mirror) ? told(mem, SHEETS[id].draft) ? 'Συνέχισε' : 'Πάρε' : 'Μίλα', title: () => (id === 'fisher' ? mem.helper && !mem.fisher : mem.picky && !mem.mirror) ? 'Χαρτί της εξέτασης' : WHO[id]?.name ?? '' } : id === 'miller' ? { verb: () => mem.miller ? 'Διάβασε' : 'Μίλα', title: () => mem.miller ? 'Κορδέλα' : 'Μυλωνάς' } : {} }));
   const spot = (id, p, verb, title, act, when = () => true) => ({ id, x: p.x, z: p.z, y: p.y, w: .5, d: .5, reach: 1.5, verb, title, when: () => when() && free(), do: act });
   own_.push(
@@ -465,7 +452,7 @@ export async function createPlace(game) {
     spot('telescope', P.telescope, 'Κοίτα', 'Κιάλι', () => telescope()),
     spot('cover', P.cover, 'Τράβα', 'Πανί', () => {
       mem.cover = true; keep(); room.cover(false); bench.show(true); bench.group.visible = true; game.sound('cloth', P.cover); test.hint(false);
-      if (!mem.said?.halting) { later.length = 0; tell('granny', PROOF.halting); mem.said = { ...mem.said, halting: true }; after('granny', PROOF.d); } else tell('granny', PROOF.d);
+      if (!mem.said?.halting) { tell('granny', PROOF.halting); mem.said = { ...mem.said, halting: true }; tell('granny', PROOF.d); } else tell('granny', PROOF.d);
       buttons(true);
     }, () => !mem.cover),
     spot('crate', P.crate, 'Πάρε', 'Τρίτη λάμπα', takeLamp, () => !!mem.halting && !mem.lamp && !lampOn()),
@@ -473,18 +460,19 @@ export async function createPlace(game) {
     spot('boat', P.boat, 'Μπες', 'Βάρκα', boat, () => !!mem.night),
     ...[['halting', P.bookHalting], ['reductions', P.bookReductions]].map(([id, p]) => spot(`book-${id}`, p, 'Πάρε', 'Βιβλίο', () => { collectBook(game, id); room.book(id, false); }, () => !hasBook(game, id)))
   );
-  const lanterns = createLanterns(game, room, { tell, busy: () => !free() || talking || !!film, helped(i) { if (help !== i) return; help = null; after('granny', LANTERN.back); } });
+  const lanterns = createLanterns(game, room, { tell, busy: () => !free() || talking || !!film, helped(i) { if (help !== i) return; help = null; tell('granny', LANTERN.back); } });
   own_.push(...lanterns.spots); fill();
-  const telescope = () => movie('telescope', async s => {
+  const telescope = () => game.scene('telescope', async s => {
     for (const t of TELESCOPE) {
       const p = P[t.at];
       game.sound('telescope', P.telescope);
       const a = P.telescope, d = Math.hypot(p.x - a.x, p.z - a.z), k = 1 - t.near / d;
       await s.look({ from: { x: a.x + (p.x - a.x) * k, y: p.y + t.over, z: a.z + (p.z - a.z) * k }, at: p, across: t.near * .5 }, { secs: .7 });
       await s.say(null, t.text);
+      if (s.left) return;
     }
     await s.look(null);
-  });
+  }, { free: true });
 
   /* ================ What to do now ================ */
   const now = { slots: {} }, mark = { x: 0, y: 0, z: 0 };
@@ -509,6 +497,7 @@ export async function createPlace(game) {
   /* ================ The place ================ */
   let glint = 0, restarted = null;
   return {
+    site: () => area, task: () => [mem.met, mem.sent, mem.ran, mem.cover, mem.halting, mem.lamp, mem.fisherMet, mem.helper, mem.fisher, mem.mirrorMet, mem.old, mem.picky, mem.mirror, mem.daphne, mem.night].join('/'),
     scene, world, spots, lightAt: room.lightAt, mood: 'silence',
     sounds: new URL('./sounds.js', import.meta.url),
     leave: { to: 'k25' }, passages: [{ ...room.exit, to: 'k25/plateau' }],
@@ -519,13 +508,14 @@ export async function createPlace(game) {
       return came === 'k25/plateau' || !mem.at ? room.spawn : room.spawns[mem.at.text] ?? room.spawn;
     },
     start() {
-      line.length = later.length = 0; off.clear(); talking = busy = false; film = won = null; riding = explains = false; area = post = shown = view = stage = hand = null; red = {};
+      clearTalk(); off.clear(); talking = busy = false; film = won = null; riding = explains = false; area = post = shown = view = stage = hand = null; red = {};
       punch.load(JSON.parse(told(mem, 'order') || '[]')); punch.crown(pressed(mem) > 2); punch.hint(mem.met && pressed(mem) < 3 && !mem.sent);
       if (mem.sent) arrives(true); else test.load(null);
       room.cover(!mem.cover, { now: true }); bench.show(!!mem.cover); bench.group.visible = !!mem.cover; if (told(mem, 'd')) bench.restore(told(mem, 'd')); if (mem.cover && !bench.missing.length && !mem.halting) own(); bench.lock(!!mem.halting);
       room.crate(!!mem.halting && !mem.lamp, { now: true }); room.hang(!!mem.lamp, { now: true });
       room.lamp('yes', !!mem.night, { now: true }); room.lamp('no', false, { now: true }); room.lamp('unknown', !!mem.lamp && !mem.night, { now: true });
       if (mem.lamp) { big.stop(); if (WHO.lefteris) leaves('lefteris', null); } else big.run(.9);
+      if (mem.lamp && !mem.h) { mem.h = true; keep(); }
       if (mem.h) plateH();
       if (mem.fisher || mem.mirror) leaves('fisher', null); if (mem.mirror) { leaves('mirror', null); leaves('miller', null); leaves('stationmistress', null); }
       const d = mem.night || mem.daphne ? P.dafniTop : mem.mirror ? P.dafniUp : P.dafni; WHO.dafni.place(d.x, d.z, d.yaw ?? 0, d.y);
@@ -533,9 +523,7 @@ export async function createPlace(game) {
       night = mem.night ? 1 : -1; room.night(mem.night ? 1 : 0, { now: true });
       help = null; lanterns.start(); room.sail(0);
       dressTwo(); game.audio.layer('lamp', mem.lamp ? 1 : 0, .05); game.audio.layer('whole', mem.night ? 1 : 0, .05); game.audio.bed('wires', mem.lamp ? 0 : 1, .05);
-      if (mem.lamp && !mem.h) language();
       if (mem.halting && !mem.lamp) room.crate(true, { now: true });
-      from = { x: h.x, z: h.z };
       enter(where()); move(true);
     },
     stop() { trip = null; bench.drop(); two.drop(); if (lampOn()) h.carry(null); game.panel(null); game.frame(null); test.stop(); },
@@ -557,11 +545,10 @@ export async function createPlace(game) {
       if (off.size && area !== 'landing') { for (const id of [...off]) { off.delete(id); leaves(id, null); } }
       if (night > 0 && night < 1) { night = Math.min(1, night + dt / 20); room.night(night); }
       /* What waits for a step of the player. It does not wait for one who is in the middle of something. */
-      if (later.length && lanterns.asking === null && !talking && !paper && !busy && !film && Math.hypot(h.x - from.x, h.z - from.z) > .7) { const l = later.shift(); tell(l.who, l.lines, l.o).then(() => l.done?.()); }
       if (!talking && !paper && !busy) {
-        if (area === 'punch' && !mem.sent && !pressed(mem)) once('table', 'granny', PUNCH.table)?.then(() => punch.hint(0));
+        if (area === 'punch' && !mem.sent && !pressed(mem) && once('table', 'granny', PUNCH.table)) punch.hint(0);
         if (area === 'top' && !mem.lamp && WHO.lefteris && near(h, WHO.lefteris, 9)) once('lefteris', 'lefteris', TOP.lefteris);
-        if (area === 'landing' && quest(mem) === 'fisher' && near(h, P.benchTwo, 3)) once('plan', 'granny', PSARAS.plan)?.then(() => after('granny', PSARAS.bench, () => once('last', 'granny', PSARAS.last))) && (mem.said = { ...mem.said, bench: true });
+        if (area === 'landing' && quest(mem) === 'fisher' && near(h, P.benchTwo, 3)) once('plan', 'granny', PSARAS.plan)?.then(() => tell('granny', PSARAS.bench).then(() => once('last', 'granny', PSARAS.last))) && (mem.said = { ...mem.said, bench: true });
       }
       const b = mem.cover && !mem.halting && near(h, P.benchD, 3.2) ? bench : quest(mem) && !old() && !(quest(mem) === 'fisher' ? mem.helper : mem.picky) && near(h, P.benchTwo, 3.4) ? two : null;
       if (b !== hand && !(hand?.held)) { hand = b; buttons(true); }
@@ -578,7 +565,7 @@ export async function createPlace(game) {
       want = g.at; game.goal(g.text, target);
     },
     /* for tools/play/tower.mjs */
-    probe: { lanterns, get help() { return help; }, P, room, bench, two, twin, test, big, punch, levers, trial, WHO, red, get area() { return area; }, get talking() { return talking; }, get busy() { return busy; }, get paper() { return paper; }, get later() { return later.length; }, get film() { return film; } }
+    probe: { lanterns, get help() { return help; }, P, room, bench, two, twin, test, big, punch, levers, trial, WHO, red, get area() { return area; }, get talking() { return talking; }, get busy() { return busy; }, get paper() { return paper; }, get film() { return film; } }
   };
   /** What the player has laid: a plate that is screwed on does not count. */
   function slotsOf(b) { const r = { ...b.read() }; delete r.ask; for (let i = 0; i < 3; i++) delete r[`f${i}`]; return r; }

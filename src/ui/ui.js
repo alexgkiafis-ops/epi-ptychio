@@ -45,6 +45,7 @@
      machine(yes)    a machine is seen from above now. Nothing opens over it by itself, and on a phone on its side what
                       is pressed in a column over the jump button, so that all of the drawing is free between the two thumbs (play.css, «Over a machine»)
      rest()          → { x, y, r } | null: where the stick waits, for a thumb that comes down on it
+     writing         the hall notebook stays closed while he writes, until correction
      exam            true while a sheet of the exam lies over the picture
      lift(where, framed)   framed: a fixed view, with speech below on a phone. With keys the lower middle of the picture belongs to a machine for now, so what is said stands at the 'top' or in the lower
                       'right' corner. null: where it always does. With keys only: under a finger it is at the top anyway. By itself the box
@@ -106,7 +107,8 @@
      on.again()   on.leave()   the two rows of ui.room() were pressed. The game closes the menu itself
      on.chats()       a finger asked for the field of the chat. Answer with ui.chat.open()
      on.write(text)   he has sent that to the others      on.writes(yes)   he began to write, or stopped (optional)
-     on.nick()   on.style()   on.paint(style)   the name he has without having chosen one, the feathers he wears, and others put on (self.js) */
+     on.nick()   on.style()   on.paint(style)   the name he has without having chosen one, the feathers he wears, and others put on (self.js)
+   While he writes in the hall the notebook card tells him why it is closed. Books and progress are still his. */
 import { STICK, TITLE } from '../config.js';
 import { mine, onChange } from '../book/ingame.js';
 import { pickFile } from '../game/transfer.js';
@@ -240,18 +242,30 @@ export function createUI(root, on) {
   /* The others who play (chat.js). He may write while he plays and nothing lies over the picture. While there is a line to them the page
      carries data-with, and makes room for their count beside the other signs (chat.css). */
   const flock = $('.online'), told = $('.chat');
-  const mates = createMates($('.mates'), { pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
+  const reads = () => root.dataset.lap === 'open', lowBook = matchMedia('(max-height: 549px) and (orientation: landscape)');
+  /* 27/12/2026. Leave the tabs and the binding clear as well as the paper. Measure once on opening or resizing. */
+  let paper = [], band = null, bookUp = false;
+  const behind = (x, y, w, h) => paper.some(r => x + w / 2 > r[0] && y > r[1] && x - w / 2 < r[2] && y - h < r[3]);
+  const mates = createMates($('.mates'), { behind, space: () => band, pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
   const chat = createChat({
     sign: flock, count: flock.querySelector('b'), box: told, list: told.querySelector('.lines'), write: told.querySelector('.write'), field: told.querySelector('input'), left: told.querySelector('output'), send: told.querySelector('.send'),
     label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes), ask: () => on.chats ? on.chats() : chat.open(), knows: n => on.set?.('chat', n), rests: () => { moved = true; } }, knows: on.settings?.chat, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
-    can: () => root.dataset.screen === 'play' && !root.hasAttribute('data-bars') && !root.hasAttribute('data-exam') && !notebook.reading && !pages.reading, seen: () => !root.hasAttribute('data-lap'),
-    mark: n => { root.toggleAttribute('data-with', n !== null); stale = true; hang(); }
+    can: () => root.dataset.screen === 'play' && !root.hasAttribute('data-bars') && !root.hasAttribute('data-exam') && !notebook.reading && !pages.reading && (!root.dataset.lap || reads()),
+    reads, blocked: () => root.hasAttribute('data-book-drawer'), one: () => reads() && lowBook.matches,
+    mark: n => { root.toggleAttribute('data-with', n !== null); stale = moved = true; hang(); }
   });
   /* On a phone what they write hangs under whatever has the top left corner: the task, a panel, what is said, the slips. Where that ends
      is read from the page after one of them has changed, and never in a frame. */
   let hung = 0, moved = true;   /* moved: the closed field may stand somewhere else now, or not at all */
-  const hang = () => { hung ||= requestAnimationFrame(() => { hung = 0; moved = true; if (root.dataset.hands !== 'touch' || !root.hasAttribute('data-with')) return; told.style.setProperty('--free', Math.ceil($('.toasts').getBoundingClientRect().bottom) + 'px'); chat.fit(); }); };
+  const hang = () => { hung ||= requestAnimationFrame(() => {
+    hung = 0; moved = true;
+    if (root.dataset.hands !== 'touch' || !root.hasAttribute('data-with')) return;
+    if (!reads()) told.style.setProperty('--free', Math.ceil($('.toasts').getBoundingClientRect().bottom) + 'px');
+    chat.fit();
+  }); };
   new ResizeObserver(hang).observe($('.toasts'));
+  /* The count and field move when the book opens. There need not be a new frame of the world (on the carousel, for instance). */
+  new MutationObserver(() => { stale = moved = true; chat.fit(); }).observe(root, { attributes: true, attributeFilter: ['data-lap', 'data-book-drawer'] });
   /* Esc and a caught mouse: the browser keeps that key for itself and lets the mouse go, and the game takes a mouse that got away for «pause» (lost, in
      src/engine/input.js). While he writes, Esc only puts the field away. So when the mouse goes at that moment, the menu the game asks for in the same breath
      does not come, and the game is told to play on (menu(), below). Where the game frees the mouse itself for as long as he writes (on.writes), Esc reaches
@@ -416,8 +430,9 @@ export function createUI(root, on) {
     const own = mine(), tome = $('.docs .tome'); tome.hidden = !own;
     if (own) tome.querySelector('small').innerHTML = !own.at ? 'Άρχισε' : own.at.chapter ? `Συνέχισε από: ${maths(own.at.chapter)}` : 'Συνέχισε';
     const t = tally(on.model?.()), [crib, books, slip] = root.querySelectorAll('.doc small'), found = shelf(), unread = found.filter(b => b.fresh).length;
-    crib.textContent = t.notes ? many(t.notes, 'σημείωση', 'σημειώσεις') + (t.fresh ? ` · ${many(t.fresh, 'νέα', 'νέες')}` : '') : 'Άδειο ακόμα';
-    crib.parentNode.classList.toggle('fresh', t.fresh > 0);
+    crib.parentNode.disabled = ui.writing;
+    crib.textContent = ui.writing ? root.dataset.closed : t.notes ? many(t.notes, 'σημείωση', 'σημειώσεις') + (t.fresh ? ` · ${many(t.fresh, 'νέα', 'νέες')}` : '') : 'Άδειο ακόμα';
+    crib.parentNode.classList.toggle('fresh', !ui.writing && t.fresh > 0);
     books.textContent = unread ? many(unread, 'αδιάβαστο', 'αδιάβαστα') : found.length ? many(found.length, 'βιβλίο', 'βιβλία') : 'Κανένα ακόμα';
     books.parentNode.classList.toggle('fresh', unread > 0);
     slip.textContent = t.grade === null ? 'Τίποτα ακόμα' : `${percent(t.bar)} του μαθήματος`;
@@ -564,16 +579,44 @@ export function createUI(root, on) {
   /* Where the buttons of a phone are, so that no label is drawn on them. Read from the page only after something changed. */
   const zones = () => {
     stale = false;
-    if (root.dataset.hands !== 'touch' || root.dataset.screen !== 'play') return [];
+    if (reads() || root.dataset.hands !== 'touch' || root.dataset.screen !== 'play') return [];
     return [thumb, $('.jump'), $('.halt'), $('.tomekey'), sign, flock, skip, prompt, hand].filter(el => el !== prompt || el.classList.contains('on')).map(el => el.getBoundingClientRect()).filter(r => r.width)
       .map(r => [r.left - CLEAR, r.top - CLEAR, r.right + CLEAR, r.bottom + CLEAR]);
   };
-  /* The closed field of the chat (chat.js): what one of the others wrote does not stand on it, over his head. It is read in the box then, right under the field.
-     Where it is, is read from the page when it has come, gone or moved (moved), and once a second while it is there: a sheet or a panel may have come meanwhile. */
+  /* The count and closed field keep bubbles away. The words are still in the chat. Measure only when something moved,
+     and once a second in case a sheet or panel came in the meantime. */
   const closed = told.querySelector('.write');
   let looked = 0;
-  const fields = () => { const r = told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed.getBoundingClientRect() : null; return r?.width && r.height > 8 ? [[r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]] : []; };
-  addEventListener('resize', () => { stale = true; low_ = null; hang(); });
+  const fields = () => {
+    const keep = [];
+    const book = reads() && root.querySelector('.held.on')?.shadowRoot;
+    paper = []; band = null;
+    if (book) {
+      const r = book.querySelector('#binding'), controls = book.querySelector('#controls').getBoundingClientRect();
+      /* Offsets stay put while he drags the view. The book returns there as soon as he lets go. */
+      const side = r.offsetWidth > 1000 ? 99 : 9;
+      /* 27/12/2026. A second edge for the arrows, where the binding and tabs begin. */
+      const left = r.offsetLeft + r.offsetWidth + side;
+      band = innerWidth - left >= 165 && r.offsetTop < innerHeight * .26
+        ? { left, right: 0, top: 0, bottom: 0 }
+        : { left: 0, right: 0, top: 0, bottom: innerHeight - r.offsetTop + 57 };
+      if (bookUp) band = { left: 60, right: 0, top: 0, bottom: 0 };
+      else paper.push([r.offsetLeft - side, r.offsetTop - 57, r.offsetLeft + r.offsetWidth + side, r.offsetTop + r.offsetHeight + 14],
+        [controls.left - 6, controls.top - 6, controls.right + 6, controls.bottom + 6]);
+      /* The name can cross an edge before the spring that keeps the bubble inside catches up.
+         Leave the words in the chat until the whole bubble fits, clear of the conversation itself. */
+      paper.push([-Infinity, -Infinity, 3, Infinity], [innerWidth - 3, -Infinity, Infinity, Infinity],
+        [0, -Infinity, innerWidth, 14], [0, innerHeight - 3, innerWidth, Infinity]);
+    }
+    for (const el of [flock.hidden ? null : flock, book ? told : told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed : null]) {
+      const r = el?.getBoundingClientRect();
+      if (r?.width && r.height > 8) keep.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]);
+    }
+    if (book) paper.push(...keep);
+    return book ? paper : keep;
+  };
+  new ResizeObserver(() => { if (reads()) moved = true; }).observe(told);
+  addEventListener('resize', () => { stale = moved = true; low_ = null; hang(); });
   /* The talk box of a phone stands under the panel, and the slips under both, so each has to know how tall the one above it is.
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
      that changes on the root has every element under it styled again, the whole notebook included. */
@@ -675,6 +718,7 @@ export function createUI(root, on) {
     get listening() { return pages.reading; },
     unsaid() { (on.said ?? ui.said)(false); },
     /** Does a sheet of the exam lie over the picture? */
+    get writing() { return root.dataset.exam === 'write'; },
     get exam() { return root.hasAttribute('data-exam'); },
     /** Something that was read and not said, such as an explanation on a sheet: it is written down with the rest. */
     wrote(line) { record.add(line, { where: on.where?.() ?? '', task: goal.text }); record.rest(); },
@@ -735,6 +779,8 @@ export function createUI(root, on) {
     label: options => labels.add(options),
     place(camera, width = innerWidth, height = innerHeight, wide = 1, world = null, me = null) {
       if (stale && !held) labels.keep(zones());
+      const up = reads() && !!root.querySelector('.held.on.up');
+      if (up !== bookUp) { bookUp = up; moved = true; }
       if (moved || performance.now() - looked > 1000) { moved = false; looked = performance.now(); labels.clear(fields()); }
       labels.place(camera, width, height, wide, world, me);
       mates.place(camera, width, height, world);

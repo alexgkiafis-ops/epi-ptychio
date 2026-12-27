@@ -11,5 +11,14 @@
 .mate[data-side=right] b{left:auto;right:36px;bottom:-.75rem;transform:none}
 .mate[data-side=top] b{bottom:auto;top:36px}
 .mate[data-side=bottom] b{bottom:36px}
-#ui:not([data-screen=play]) .mates,#ui:is([data-bars],[data-exam],[data-lap]) .mates{visibility:hidden}
+#ui:not([data-screen=play]) .mates,#ui:is([data-bars],[data-exam]) .mates{visibility:hidden}
+/* 27/12/2026. In the strip beside the page the arrow and its name share a single line. */
+#ui[data-lap] :is(.mate,.label.wrote).off{visibility:hidden;transition:none}
+#ui[data-lap] .mate b{max-width:128px;font-size:16px}
+#ui[data-lap] .mate:not(.tag) b{left:auto;top:auto;bottom:-11px;right:11px;transform:none}
+#ui[data-lap] .mate:not(.tag) i{width:16px;height:18px;left:-8px;top:-9px;transform-origin:center}
+/* 27/12/2026. Read the name at the same size as a line of the spread. */
+@media(min-width:1750px) and (min-height:550px){
+  #ui[data-lap] .mate b{max-width:210px;font-size:22px;box-shadow:0 0 0 1px #fff3}
+}
 @media(prefers-reduced-motion:reduce){.mate{transition:none}}

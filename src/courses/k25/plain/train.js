@@ -7,6 +7,7 @@
      await room.train.go(where, { pass, fast })   it goes, and has come to rest: true. pass(letter, i): this wagon begins to pass the signal, i counts them as one reads the
                                        word that goes by. fast(): true, and it is three times as quick, or how many times. 'away': it is gone at once (land/ride.js has it then).
                                        'west': out over the ditch and on towards the Mountain with whoever sits in it, half a minute, and then it is away
+     room.train.reading()              what the lens must clear when the train stands still and he reads in the open coach
      room.train.seat(i)                { x, y, z, yaw } of a place on the bench that looks west, over the wagon of goods: 0 the player, 1 his grandmother beside him. y: the top of
                                        the bench, for hero.act('seat') and granny.aboard(). The same object every time, and it goes with the train. look: where the
                                        picture should look from there, past the coach that stands behind him
@@ -15,7 +16,7 @@
                                        userData of it: seat { x, y, pose }, trail { y, z } and look, which land/ride.js asks for
      room.train.people(n)              so many are behind the windows, 0 to 8: six while it waits, four after off()     room.train.doors(open)   by themselves they open at the platform and shut when it goes
                                        Four more sit in the open coach as long as it waits (GUESTS), so that one sees in both of them what the b says. Nobody speaks to them: whoever wants to get on hears the driver
-     await room.train.off(first, { now })   they get off and stay on the platform: first an actor of the place, if there is one (Μαρίνα), then the two of room.train.riders: { man, lady }. Those of the open coach hop
+     await room.train.off(first, { now })   they get off and stay on the platform: first an actor of the place, if there is one (Μαρίνα), then the two of room.train.riders: { man, lady }. The lady settles back onto the bench. Those of the open coach hop
                                        down as well, and go away through the station. From then on its benches are empty.
                                        He stands beside the train, she sits down on the bench. Kept when the last one is on the platform. now: they are there already
      await room.train.board()          three others come, one after the other, and get on, and are behind the windows from then on: that is what it waits for while a paper is written, at the light from the
@@ -306,7 +307,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   /* ---------- Where it is ---------- */
   const chain = createChain(STANDS.wait), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3();
   let at = 'wait', middle = STANDS.wait, rolled = 0, going = null, whistling = 0, idle = 0, doorTo = 0, doorAt = 0, flapAt = 0, chuffed = 0, clouded = true, leans = true, spun = null, body = null, wedge = null, flapBody = null, clock = 0;
-  const seats = [{ x: 0, y: RAIL + SEAT, z: LINE - .56, yaw: -Math.PI / 2 }, { x: 0, y: RAIL + SEAT, z: LINE + .5, yaw: -Math.PI / 2 }], step = { x: 0, y: 1, z: LINE + 2.75, yaw: Math.PI }, desk = { x: 0, y: RAIL + 1.08, z: LINE + .68, yaw: 0, lean: .1 }, sill = { x: 0, y: RAIL + SILL.y, z: LINE + SILL.z, yaw: 0, lean: SILL.lean, ground: RAIL + FLOOR };
+  const seats = [{ x: 0, y: RAIL + SEAT, z: LINE - .56, yaw: -Math.PI / 2 }, { x: 0, y: RAIL + SEAT, z: LINE + .5, yaw: -Math.PI / 2 }], step = { x: 0, y: 1, z: LINE + 2.75, yaw: Math.PI }, desk = { ride: true, x: 0, y: RAIL + 1.08, z: LINE + .68, yaw: 0, lean: .1 }, sill = { ride: true, x: 0, y: RAIL + SILL.y, z: LINE + SILL.z, yaw: 0, lean: SILL.lean, ground: RAIL + FLOOR };
   for (const s of seats) s.look = -Math.PI / 2 + .62;
   /** Solid as far as it reaches. While it goes it has a wedge before it, which pushes aside whoever stands on the rails, and the picture goes through it. */
   function fence() {
@@ -346,7 +347,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   }
 
   /* ---------- People ---------- */
-  const none = { x: 0, y: -60, z: 0, yaw: 0 }, away = n => ({ x: -30 - n * 2, z: -36 });   /* away: in an open field, side by side. When a place opens, everybody is put on its floor once (src/main.js), so they go aboard in the first frame after that */
+  const none = { ride: true, x: 0, y: -60, z: 0, yaw: 0 }, away = n => ({ x: -30 - n * 2, z: -36 });   /* away: in an open field, side by side. When a place opens, everybody is put on its floor once (src/main.js), so they go aboard in the first frame after that */
   const driver = game.actor({ id: 'driver', name: 'Μηχανοδηγός', voice: { like: 'argyris', pitch: .82, rough: .3 }, model: bust(await costume(rest, () => person(DRIVER))), ...away(0), give: 0 });
   let opened = false, out = []; const aboard = () => { if (opened) driver.aboard(at === 'away' ? none : desk); };
   const riders = {};
@@ -355,15 +356,23 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   function lean(yes) { leans = yes; if (opened) riders.man.aboard(yes ? sill : none); people(many); }
   const waits = [], later = (secs, each) => new Promise(done => waits.push({ t: 0, secs, each, done }));
   async function off(first = null, { now = false } = {}) {
-    const all = [['first', first], ...Object.entries(riders)].filter(([, a]) => a), down = id => { const [x, z, yaw, seat] = POSTS[id]; if (seat) { const a = riders[id]; a.seat(seat); a.pose('sit'); a.aboard({ x, y: 1.2, z, yaw, ground: 1.2 }); } };
+    const all = [['first', first], ...Object.entries(riders)].filter(([, a]) => a), down = id => { const [x, z, yaw, seat] = POSTS[id]; if (seat) { const a = riders[id]; a.seat(seat); a.pose('sit'); a.aboard({ ride: true, x, y: 1.2, z, yaw, ground: 1.2 }); } };
     out = all.map(([, a]) => a); many = Math.min(many, 4); lean(false);
     if (now) { sits(false); for (const [id, a] of all) { const [x, z, yaw, seat] = POSTS[id]; if (seat) down(id); else a.place(x, z, yaw, 1.2); } return true; }
+    /* She can walk up to the bench. The last step back onto it is visible too. */
+    function sit(id, a) {
+      const [x, z, yaw] = POSTS[id], from = { x: a.x, z: a.z }, deck = { ...from, y: 1.2, yaw, ride: true };
+      a.aboard(deck);
+      later(.32, k => { deck.x = from.x + k * (x - from.x); deck.z = from.z + k * (z - from.z); }).then(() => down(id));
+    }
     hop(); doorTo = 1; heard('doors', { x: chain.x[1] + DOOR.x, y: 2.6, z: LINE + 1.4 }); await later(.7);
     const x = chain.x[1] + DOOR.x;
     for (const [n, [id, a]] of all.entries()) {
       /* Through the door, down two steps, and he is on the platform: from there on he walks by himself. */
-      const deck = { x, y: RAIL + FLOOR + .06, z: LINE + .3, yaw: 0, ground: RAIL + FLOOR }, [to, z, yaw, seat] = POSTS[id]; a.aboard(deck);
-      const way = later(1.15, k => { const u = Math.min(1, k * 1.05); deck.z = LINE + .3 + u * 2.55; deck.y = u < .42 ? RAIL + FLOOR + .06 : u < .62 ? RAIL + .68 : u < .8 ? RAIL + .36 : 1.2; deck.ground = u < .5 ? RAIL + FLOOR : 1.2; }).then(() => { heard('step', { x, y: 1.2, z: LINE + 2.8 }); a.aboard(null); a.place(x, LINE + 2.85, 0, 1.2); a.walk(to, seat ? z - .75 : z, { yaw }).then(ok => { if (seat) down(id); else if (!ok) a.place(to, z, yaw, 1.2); }); });
+      const deck = { x, y: RAIL + FLOOR + .06, z: LINE + .3, yaw: 0, ground: RAIL + FLOOR }, [to, z, yaw, seat] = POSTS[id];
+      if (seat) { a.seat(null); a.pose('idle'); }   /* a second arrival may find her still seated on the platform */
+      a.aboard(deck, { now: true });
+      const way = later(1.15, k => { const u = Math.min(1, k * 1.05); deck.z = LINE + .3 + u * 2.55; deck.y = u < .42 ? RAIL + FLOOR + .06 : u < .62 ? RAIL + .68 : u < .8 ? RAIL + .36 : 1.2; deck.ground = u < .5 ? RAIL + FLOOR : 1.2; }).then(() => { heard('step', { x, y: 1.2, z: LINE + 2.8 }); a.aboard(null); a.walk(to, seat ? z - .75 : z, { yaw }).then(ok => { if (seat) sit(id, a); else if (!ok) a.place(to, z, yaw, 1.2); }); });
       if (n === all.length - 1) await way; else await later(1.35);
     }
     return true;
@@ -445,6 +454,16 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
 
   const me = {
     STANDS, cars, root, lookAt, get at() { return at; }, get moving() { return !!going; }, get x() { return middle; }, chain, put, go, seat: (i = 0) => seats[i] ?? seats[0], door: () => step, coaches, people, off, board, driver, riders, get window() { return sill; },
+    /* 27/12/2026. A walker sees a single long wall. From the seat the lens sees between the boards and over them.
+       Use the same heights as open(), especially the two low sides and the backs of the three benches. */
+    reading() {
+      const x = chain.x[2], wall = (a, b, low, high, z0 = -1.3, z1 = 1.3) => box(x + a, x + b, LINE + z0, LINE + z1, RAIL + low, RAIL + high);
+      const car = (i, top) => wall(chain.x[i] - x - 2.7, chain.x[i] - x + 2.7, 0, top);
+      return { ground: world.ground, solids: solids.filter(o => o.tag !== 'train').concat(car(1, 3.88), car(3, 2.42),
+        wall(-2.7, 2.7, 0, FLOOR + .06), wall(-2.76, -2.58, FLOOR, 1.92), wall(2.62, 2.74, FLOOR, 2.9),
+        wall(-1.76, 2.7, FLOOR, 2.12, -1.35, -1.2), wall(-1.76, 2.7, FLOOR, 2.12, 1.2, 1.35),
+        BENCH.map(u => wall(u + .25, u + .31, SEAT, 2.16, -1.16, 1.16))) };
+    },
     doors(yes) { doorTo = yes ? 1 : 0; return me; }, whistle() { whistling = 1.1; }, flap: () => flapAt, update,
     /** Of one of its wagons, in the metres of the place: for whatever lies in it (room.js). */
     spot: (car, x, y, z = 0) => ({ x: chain.x[car] + x, y: RAIL + y, z: LINE + z })

@@ -101,3 +101,17 @@ test('whoever walks out from under a balcony has the lens rise behind him withou
     for (let t = 0; t < 1.35; t += dt) { track(c, street, { x: x + vx * t, y: 0, z: z + vz * t, yaw: c.yaw, moving: true }, dt, !was); const now = [c.x - x - vx * t, c.y, c.z - z - vz * t]; if (was) assert.ok(Math.hypot(...now.map((v, i) => v - was[i])) < .2, `from ${x}, ${z}, after ${t.toFixed(2)} s: ${Math.hypot(...now.map((v, i) => v - was[i])).toFixed(2)} m in one picture`); was = now; }
   }
 });
+
+test('a turn beside a train comes to rest without bouncing to the other side', () => {
+  const world = { solids: [], narrow: () => ({ z: 2.15 }) };
+  for (const z of [-.2, -.1, 0]) {
+    const c = follow(Math.PI), h = { x: 42, z, y: 1, moving: false };
+    track(c, world, h, 0, true);
+    const side = c.yaw < Math.PI ? 1 : -1;
+    for (let i = 0; i < 80; i++) {
+      const was = c.yaw;
+      swing(c, i < 30 ? -side : 0, 0, 1 / 60); track(c, world, h, 1 / 60);
+      assert.ok((c.yaw - was) * side >= -1e-6, 'the camera turned against the key');
+    }
+  }
+});

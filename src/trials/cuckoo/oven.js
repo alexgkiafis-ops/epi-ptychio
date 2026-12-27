@@ -8,7 +8,7 @@ import { C, knob, lying, moving, thing } from '../../courses/k25/land/tools.js';
 import { COLOURS } from '../look.js';
 
 const { yellow, ink, paper, pencil } = COLOURS, dark = '#34202b', green = '#175257', trim = '#73b69e', brick = '#b3452e', cream = '#ffe1a3';
-const buns = ['#f3ead6', '#e6c488', '#d8922a', '#241f1c'];
+const buns = ['#f3ead6', '#e6c488', '#dfab58', '#dc7526', '#241f1c'];
 const part = (x, y, z, w, h, d, colour, line = true, angle = 0) =>
   [placed(block(-w / 2, w / 2, -h / 2, h / 2, -d / 2, d / 2), pose(x, y, z, 0, 1, 0, angle)), colour, { line }];
 const clamp = x => Math.max(0, Math.min(1, x)), smooth = x => clamp(x) ** 2 * (3 - 2 * clamp(x));
@@ -26,7 +26,7 @@ export function tiles(group, at) {
   group.add(thing(floor));
   const { x, z } = at(0, 0), solid = (a, b, w, d, h) => box(x + a - w / 2, x + a + w / 2, z + b - d / 2, z + b + d / 2, 0, h, { cam: false });
   /* The knob and the hanging lamp stick out past the case. Leave room for his beak when he stands at the chain. */
-  return [solid(0, -5.39, 2.64, 1.8, 1.53), solid(-4.6, -3.9, .38, 1.4, 1.79), solid(5, -4.42, 2, 1.76, 2.3)];
+  return [solid(0, -5.39, 2.64, 1.8, 1.53), solid(-4.6, -3.9, .38, 1.4, 1.79), solid(5.25, -5.02, 2.5, 2.96, 2.3)];
 }
 
 function hearth(group) {
@@ -93,18 +93,21 @@ export function oven(group) {
   const crust = bread.children[0].children[0].material;
   const cuts = move(tray, moving([-.4, 0, .4].flatMap(x => [-1, 1].map(s => part(x + .055 * s, .274, .055, .031, .025, .128, '#ffe8a4', false)))), 0, 0, 0);
   const smoke = Array.from({ length: 7 }, () => move(tray, new THREE.Mesh(new THREE.DodecahedronGeometry(.1), new THREE.MeshBasicMaterial({ color: '#463a3b', transparent: true, depthWrite: false })), 0, 0, 0));
-  let colour = -1, hot = 0, out = 0;
-  function show(n) {
-    if (colour === n) return;
-    colour = n; crust.color.set(buns[n]); cuts.visible = n === 2; hot = 0;
+  let colour = -1, recipe = 2, hot = 0, out = 0;
+  function show(n, ready = 2) {
+    if (colour === n && recipe === ready) return;
+    recipe = ready;
+    colour = n; crust.color.set(buns[n >= ready ? n + 3 - ready : n]); cuts.visible = n === ready || recipe === 3; hot = 0;
+    /* The next recipe is already on the sill when he first mentions it. Three long, scored loaves. */
+    bread.scale.z = cuts.scale.z = recipe === 3 ? 1.48 : 1;
   }
   return { show, get colour() { return colour; }, flip: glass.flip, update(dt, time, up, left, away, empty) {
     glass.update(dt, up, left); flames.scale.y = .91 + .2 * Math.sin(time * 10) + .09 * Math.cos(time * 27);
     tray.visible = !empty; out = clamp(out + (away ? 1 : -1) * dt * 2.6); tray.position.z = -4.91 + .62 * smooth(out);
     tray.position.y = .65 + Math.sin(Math.PI * out) * .07;
     hot += dt;
-    const puff = colour !== 3, lift = Math.sin(Math.PI * clamp(hot / .33));
-    bread.scale.y = (puff ? 1 + .16 * colour : .75) + lift * .3; cuts.position.y = .075 + lift * .07;
+    const puff = colour <= recipe, lift = Math.sin(Math.PI * clamp(hot / .33));
+    bread.scale.y = (puff ? 1 + .32 * colour / recipe : .75) + lift * .3; cuts.position.y = .075 + lift * .07;
     for (const [i, p] of smoke.entries()) {
       p.visible = !puff;
       if (p.visible) {
@@ -143,24 +146,25 @@ export function clock(group, drawing) {
   lamp.traverse(o => { if (o.material?.color) o.material = o.material.clone(); });
   const wave = move(group, new THREE.Mesh(new THREE.RingGeometry(.88, 1, 40), new THREE.MeshBasicMaterial({ color: '#fff889' })), 0, .18, 0);
   wave.rotation.x = -Math.PI / 2; wave.visible = false;
-  let call = 2, winch = 2, glow = 0, falling = false, hung = true, raised = false;
+  let call = 2, winch = 2, glow = 0, fall = 0, hung = true;
   function light(on) { lamp.traverse(o => { if (o.material?.color) o.material.color.setScalar(on ? 1 : .24); }); }
-  function hang() { hung = true; raised = falling = false; winch = call = 2; glow = 0; light(false); }
+  function hang() { hung = true; fall = 0; winch = call = 2; glow = 0; light(false); }
   hang();
-  return { hang, call() { call = 0; }, wind(drop) { winch = 0; raised = true; falling = drop; if (drop) { hung = false; light(true); } },
+  return { hang, call() { call = 0; }, wind(duration) { winch = 0; fall = duration; hung = false; light(true); },
+    get lantern() { return lamp; },
     ripple(x, z) { wave.position.set(x, .23, z); glow = .52; },
-    update(dt) {
+    update(dt, showDoor) {
       winch += dt; call += dt; glow -= dt; wave.visible = glow > 0;
       if (wave.visible) wave.scale.setScalar(1.11 * smooth(1 - glow / .52));
       const f = smooth(call * 8) * (1 - smooth((call - 1.03) * 6)), l = smooth((call - .09) * 5) * (1 - smooth((call - .87) * 5));
-      flap.rotation.y = -1.92 * f; bird.position.x = 4.79 - 1.15 * l; bird.visible = l > .02;
+      flap.rotation.y = showDoor ? -.73 + .24 * Math.sin(call * 4) : -1.92 * f; bird.position.x = 4.79 - 1.15 * l; bird.visible = l > .02;
       bird.rotation.z = .29 * Math.max(0, Math.sin((call - .15) * 2 * Math.PI / .38));
       pull.position.y = .52 - .31 * Math.sin(Math.PI * clamp(winch / .46));
-      weight.position.y = .54 + (raised ? .3 * smooth(winch / .45) : 0);
-      lamp.visible = hung || falling && winch < .8;
+      weight.position.y = .54 + (hung ? 0 : .3 * smooth(winch / .45) * (1 - smooth((winch - .7) / 2)));
+      lamp.visible = hung || winch < fall;
       if (lamp.visible) {
-        const k = hung ? 0 : smooth(winch / .8);
-        lamp.position.set(4.07 - k * 6.17, .41 - Math.min(1, k * 4) * .32, -4.42 + k * 4.02);
+        const k = hung ? 0 : smooth(winch / fall);
+        lamp.position.set(4.07 - k * 7.77, .41 - Math.min(1, k * 4) * .32, -4.42 + k * 3.32);
         lamp.rotation.y = 6 * k;
       }
     } };

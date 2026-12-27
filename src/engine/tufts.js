@@ -23,7 +23,7 @@
                 somebody has gone half a metre through it, that fast, or an eighth of a second if he is slower (first: the one in the middle): for a rustle that belongs to his
                 speed and is gone when he stands
      tufts.group             three things to draw, and none while it sleeps: heads, stalks with the ground between them, and what flies. Add it to the scene
-     tufts.update(dt, time, crowd, camera)   every frame. crowd: [{ x, y, z, lying }…] in the metres of the place, the same objects every time; the first is the one in the
+     tufts.update(dt, time, crowd, camera, reading)   every frame. reading opens the wheat around a seated reader. crowd: [{ x, y, z, lying }…] in the metres of the place, the same objects every time; the first is the one in the
                              middle. Nobody near anything that grows, and nothing that still swings: it sleeps, and costs nine questions to grows()
      tufts.spook()           what lives in there starts up at his next step: for a tool that wants to see it
      tufts.see(camera)       for a tool that looks through a lens of its own, after update() and before it draws
@@ -333,7 +333,7 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
       material.customProgramCacheKey = () => `${key} opens ${inner} ${squares}`; material.needsUpdate = true;
       return material;
     },
-    update(dt, time, crowd, camera = NOBODY) {
+    update(dt, time, crowd, camera = NOBODY, reading = false) {
       const mid = crowd[0], level = levels[detail.step] ?? levels.sharp; frame++;
       /* Is anybody in it, or about to be? He in the middle from two steps away, so that it stands there before he is in it; the others when they touch it, as far as the numbers reach. */
       let wanted = !!mid && close(mid.x, mid.z, 2.2);
@@ -370,12 +370,15 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
       if (known.size > crowd.length) for (const [w, k] of known) if (k.seen !== frame) known.delete(w);
       field.step(dt); if (field.changed) { field.changed = false; numbers.needsUpdate = true; }
       /* What the cards are told. The hole opens as it wakes, and the wind goes in steps, as the place's own. */
-      const eased = wake * wake * (3 - 2 * wake), open = level.hole * Math.min(eased, amid * amid * (3 - 2 * amid)), full = level.full * eased;
+      const eased = wake * wake * (3 - 2 * wake), full = level.full * eased;
+      /* 27/12/2026. On a weak machine the sheet stays whole. Sitting down he could see its underside
+         through the book. Open it for his wings too and lay down the stalks between him and the lens. */
+      const open = Math.max(reading ? 6 : 0, level.hole * Math.min(eased, amid * amid * (3 - 2 * amid)));
       /* The middle of what is open lies a step from him towards the lens: so its rim is behind the lens, also on a screen that is held upright and sees the ground at its own feet. */
       const ex = camera.position.x - mid.x, ez = camera.position.z - mid.z, el = Math.hypot(ex, ez), step = el > .001 ? Math.min(1.2, el * .22) / el : 0, mx = mid.x + ex * step, mz = mid.z + ez * step;
       hole.value.set(mx, mz, 1 / Math.max(.01, open)); gust.value.set(Math.floor(time * 6) / 6 * wind.a[2], Math.floor(time * 6) / 6 * wind.b[2]);
       U.uMid.value.set(mx, mz, open, wake); U.uGrid.value.set(Math.floor(mid.x / row), Math.floor(mid.z / pace), 1 / across, 1 / across);
-      U.uAir.value.set(gust.value.x, gust.value.y, Math.floor(time * 8) / 8, level.keep); U.uRing.value.set(level.reach, 1 / Math.max(.5, level.reach - full), pixel.value, 1); U.uNear.value.set(level.near, 0, level.wide ?? 1, full);
+      U.uAir.value.set(gust.value.x, gust.value.y, Math.floor(time * 8) / 8, level.keep); U.uRing.value.set(level.reach, 1 / Math.max(.5, level.reach - full), pixel.value, 1); U.uNear.value.set(reading ? Math.max(level.near, Math.min(7.5, el + 3.4)) : level.near, 0, level.wide ?? 1, full);
       t.see(camera); fly(dt, time, camera);
     },
     /** What lives in there starts up before him now: for a tool that wants to see it, and not to wait a hundred metres for it. */

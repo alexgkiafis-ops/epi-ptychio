@@ -1,7 +1,7 @@
 /* Looking through a telescope (scope.js is the thing of brass). It stands where it stands, and from there one looks through it: nobody flies anywhere. The picture gets
    narrower, so that what is far comes near, and round it is the dark of the tube. It turns to one thing after the other: the tube clicks, one sentence says what that is,
    and E goes on. Between two things it stands back a little, so that one sees where in the land it goes. First on the hill of the village (docs/feedback.md, 26), and the
-   square of Ρολογάδες has the same one.
+   square of Ρολογάδες has the same one. A step away or a jump closes the tube even while it turns.
      createEyepiece(game, { rim, scope, side, blinks })
        rim(g, w, h, y, open)     paints the end of the tube on the canvas g, w × h dots: all of it but a circle of `open` dots round (w / 2, h · y). Every place has its own
        scope(there)              the telescope itself is not there while one looks through it, where the eye is inside it. Without: it stays
@@ -36,21 +36,24 @@ export function createEyepiece(game, { rim, scope = null, side = SIDE, blinks = 
   }
   async function look(s, eye, sights, at = eye) {
     const { camera } = game.view;
+    const turn = (zoom, shut) => { if (!s.left) narrow(zoom, shut); };
+    s.picture?.(() => narrow(1, 0));
     try {
       for (const t of sights) {
         const p = t.at, [under, over] = t.span ?? [-8, 8], { from, to } = round(), was = { ...sight }, secs = was.shut ? 1.5 : 1;
         const up = over - (.5 - from) / (to - from) * (over - under), d = [p.x - eye.x, p.y + up - eye.y, p.z - eye.z], far = Math.hypot(...d), near = (to - from) * 2 * Math.tan(camera.fov * Math.PI / 360) * far / (over - under);
         game.sound('telescope', at);
-        const dark = blinks && !was.shut; if (dark) await s.wait(CLOSE, k => narrow(1, 2 * soft(k)));
+        const dark = blinks && !was.shut; if (dark) await s.wait(CLOSE, k => turn(1, 2 * soft(k)));
         s.look({ from: eye, at: { x: eye.x + d[0] / far * 4, y: eye.y + d[1] / far * 4, z: eye.z + d[2] / far * 4 }, across: .5 }, { secs: dark ? 0 : secs });
         /* From one thing to the next it stands back a little, so that one sees where in the land it goes. */
-        if (dark) await s.wait(OPEN, k => narrow(near * (.5 + .5 * soft(k)), 2 - soft(k)));
-        else await s.wait(secs, k => narrow((was.near + (near - was.near) * soft(k)) * (1 - (was.shut ? .5 : 0) * Math.sin(Math.PI * k)), Math.max(was.shut, soft(k))));
+        if (dark) await s.wait(OPEN, k => turn(near * (.5 + .5 * soft(k)), 2 - soft(k)));
+        else await s.wait(secs, k => turn((was.near + (near - was.near) * soft(k)) * (1 - (was.shut ? .5 : 0) * Math.sin(Math.PI * k)), Math.max(was.shut, soft(k))));
         await s.say(null, typeof t.text === 'function' ? t.text() : t.text);
+        if (s.left) return;
       }
       const { near } = sight;
-      if (blinks) { await s.wait(CLOSE, k => narrow(near * (1 - .5 * soft(k)), 1 + soft(k))); s.look(null, { secs: 0 }); return void await s.wait(OPEN, k => narrow(1, 2 - 2 * soft(k))); }
-      s.look(null, { secs: .8 }); await s.wait(.8, k => narrow(near + (1 - near) * soft(k), 1 - soft(k)));
+      if (blinks) { await s.wait(CLOSE, k => turn(near * (1 - .5 * soft(k)), 1 + soft(k))); s.look(null, { secs: 0 }); return void await s.wait(OPEN, k => turn(1, 2 - 2 * soft(k))); }
+      s.look(null, { secs: .8 }); await s.wait(.8, k => turn(near + (1 - near) * soft(k), 1 - soft(k)));
     } finally { narrow(1, 0); }
   }
   return { look, round, narrow, get shut() { return sight.shut; }, fit() { if (sight.shut && tube && (tube.width !== game.view.width || tube.height !== game.view.height || width !== game.view.cssWidth || height !== game.view.cssHeight)) narrow(sight.near, sight.shut); } };

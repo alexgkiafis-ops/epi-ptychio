@@ -1,68 +1,170 @@
-/* Three places on the tiles. The ordinary floor knows fingers, feet and how to roll a lantern. Here we decide what may be lifted,
-   keep the previous end until the new one lies, and name the places afresh when an arrow changes the path. */
+/* The tiles use the ordinary floor's hands and rolling lantern. This drawing has only one letter, so we can put its plate
+   near the tail of each arrow. We keep the old end in hand until the pigeon lets go, including on the way out of the square. */
 import { createDiscs } from '../../courses/k25/land/discs.js';
 import { SENTENCES } from '../../courses/k25/land/floor.js';
-import { chain, judge } from './rules.js';
+import { chain } from './rules.js';
 import { KEYS, NAMES, SAY } from './words.js';
 
+const places = [[-3.7, -1.1, 210, 90], [1.3, -1.1, 135, 155], [-1.2, 3.2, 270, 56], [3.8, 3.2, 55, 300]];
+const r = 1.2;
+
+/* A name can move to another disc or go blank and come back. Give each plate its own lettering. On the shared sheet
+   a repaint while the disc is blank can erase the old word for every disc that later needs it. */
+function plate(game, D, id) {
+  const { x, y, w, h } = D.plan.label(id);
+  const sign = game.writing({ on: D.group, face: 'up', at: { ...D.plan.world(x, y), y: .07 }, w, h, ink: '#271b12', ground: '#fff0cc' });
+  let last;
+  function write(words) {
+    sign.show(!!words);
+    if (!words || last === words) return;
+    last = words;
+    sign.draw(p => {
+      p.box(.03, .03, w - .06, h - .06, { line: .06 });
+      if (words.trim()) p.text(D.plan.words(words), w / 2, h / 2, { size: h * .43, wide: w - .18 });
+    });
+  }
+  /* He may be standing on the very word the maker names. Bring just that card to the front while they read it. */
+  function point(yes) {
+    sign.tint(yes ? '#ffdb67' : '#ffffff');
+    if (sign.mesh.isMesh) { sign.mesh.material.depthTest = !yes; sign.mesh.renderOrder = yes ? 10 : 0; }
+  }
+  return { write, point };
+}
+
+/* Use the same parallel lines for the brass, the finger and the lantern. Keep each arrow on its side even before there is
+   an arrow coming the other way. Otherwise lifting one arrow would also move the plate the other foot is standing on. */
+function lanes(plan) {
+  const { rails, path, state } = plan, routes = new Map();
+  function lane(w) {
+    if (w.loop) return w;
+    if (routes.has(w.key)) return routes.get(w.key);
+    const a = state(w.from), b = state(w.to), d = Math.hypot(b.x - a.x, b.y - a.y), x = (b.x - a.x) / d, y = (b.y - a.y) / d;
+    const side = y === 0 && a.id < 'p2' ? -.67 : .67, start = Math.sqrt(r * r - side * side), length = d - 2 * start;
+    const at = k => [a.x + x * (start + k * length) - side * y, a.y + y * (start + k * length) + side * x];
+    const [px, py] = at(.29), v = { ...w, pts: [at(0), at(1)], length, plates: { a: { x: px, y: py } } };
+    routes.set(w.key, v); return v;
+  }
+  let was, list;
+  plan.rails = moves => {
+    const next = rails(moves);
+    if (was !== next) { was = next; list = next.map(lane); }
+    return list;
+  };
+  plan.path = (a, b) => {
+    const pts = path(a, b), w = routes.get(a + '>' + b);
+    return w ? [pts[0], ...w.pts, pts.at(-1)] : pts;
+  };
+}
+
+/* Leave the chevron at the start alone. The dashed end and its small head point into the drawing. */
+function stub(game, group, x, z, angle) {
+  const t = angle * Math.PI / 180, dx = Math.sin(t), dz = -Math.cos(t);
+  const head = game.writing({ on: group, face: 'up', at: { x: x + dx * 2.15, y: .07, z: z + dz * 2.15 }, w: 1.12, h: 1.12,
+    draw(p) {
+      const pt = (u, v = 0) => [.56 + dx * u - dz * v, .56 + dz * u + dx * v];
+      for (const [a, b] of [[-.53, -.41], [-.31, -.19], [-.09, .04]]) p.line([pt(a), pt(b)], { line: .14, ink: '#352012' });
+      p.line([pt(.09, -.24), pt(.48), pt(.09, .24)], { close: true, line: .07, fill: '#ffc430', ink: '#352012' });
+    } });
+  const tile = game.writing({ on: group, face: 'up', at: { x: x + dx * 1.34, y: .13, z: z + dz * 1.34 }, w: 1.15, h: .59, ink: '#261b11', ground: '#ffcb49',
+    draw(p) { p.box(.03, .03, 1.09, .53, { line: .06 }); p.text(KEYS.clack, .575, .3, { size: .44, wide: .99 }); } });
+  return (on, time) => { head.show(on); tile.show(on); if (on) tile.tint(Math.sin(time * 7) > 0 ? '#ffffff' : '#f19c64'); };
+}
+
 export async function drawing({ game, group, at, rest }, laid, marked) {
-  const centre = at(0, 0), places = [[-2.1, -.4, 0, 240], [2.1, -.4, 45, 120], [0, 3.3, 90, 250]].map(([x, z, loop, a], i) =>
-    ({ id: 'p' + i, name: i ? ' ' : NAMES[0], x: x + centre.x, y: z + centre.z, loop, stubs: { a }, side: 'down', wide: i === 2 ? 9 : 7 }));
-  const floor = { id: 'cuckoo', places, face: Math.PI, r: 1.2, pitch: 1.24, rows: 2, near: true, alphabet: ['a'], start: 'p0', post: null,
+  const centre = at(0, 0), slots = places.map(([x, z, loop, a], i) =>
+    ({ id: 'p' + i, name: ' ', x: x + centre.x, y: z + centre.z, loop, stubs: { a }, side: i < 2 ? 'up' : 'down', wide: 13, ...!i && { arms: 270 } }));
+  const floor = { id: 'cuckoo', places: slots, face: Math.PI, r, pitch: 1.24, rows: 2, near: true, alphabet: ['a'], start: 'p0', post: null,
     words: { a: KEYS.clack }, signs: { a: KEYS.clack } };
-  let path, was, red, times, guide, waiting = 0;
+  let path, was, red, times, guide, n = 2, empty, grip, waiting = 0;
+  const walked = new Set(), cuts = new Set();
   const D = await createDiscs(game, floor, { passes: false, silent: true, y: .008, says: {
-    lay: e => SENTENCES.lay({ ...e, letter: KEYS.clack }), mark: e => ({ ...SENTENCES.mark(e), ...!e.there && { verb: KEYS.mark } })
+    lay: e => ({ verb: SENTENCES.lay(e).verb, title: e.fresh ? '' : e.name.trim() }),
+    mark: e => ({ verb: e.there ? KEYS.unmark : KEYS.mark, title: e.name.trim() })
   }, on: {
-    take(e) { was = e.was; if (red?.blame.arrow?.[0] === e.from) D.blame(null); game.sound('pencil'); },
+    take(e) {
+      was = e.was; if (red?.blame.arrow?.[0] === e.from) D.blame(null);
+      game.sound('pencil'); if (empty && n === 2) game.sound('pencil');
+    },
     drop(e) { if (was) D.wire([[e.from, 'a', was]]); D.blame(red?.blame); game.sound('wipe', { gain: .5 }); },
     lay(e) {
       game.sound('pencil'); name();
-      const next = path.to && judge(D.machine);
-      if (red && (red.word !== next?.word || red.type !== next.type || red.target !== next.target || red.blame.arrow?.[0] !== next.blame.arrow?.[0])) clear();
-      else D.blame(red?.blame);
-      laid(e);
+      if (e.to !== was) {
+        walked.delete(e.from);
+        if (red?.blame.arrow?.[0] === e.from || red && path.blank.includes(red.blame.arrow?.[0] ?? red.target)) clear();
+      }
+      D.blame(red?.blame); laid(e);
     },
     final(id, yes) {
-      if (red && (red.target === id || judge(D.machine)?.word !== red.word)) clear();
+      if (red && !red.blame.arrow && red.target === id) clear();
+      walked.delete(id);
+      for (const [from, , to] of D.machine.moves) if (to === id) walked.delete(from);
       const p = D.where({ state: id }); marked(id, yes, p.x - centre.x, p.z - centre.z);
     }
   } }, rest);
-  /* The floor measures from the world's origin. Its parent here already stands at the middle of the square. */
   D.group.position.set(-centre.x, 0, -centre.z); group.add(D.group);
-  D.show({ post: false, plates: 'word' }, { now: true }); D.wake(true);
-  for (const q of places) {
-    const arrow = D.spots.find(s => s.id === 'cuckoo-' + q.id + '-a'), take = D.spots.find(s => s.id === 'cuckoo-' + q.id + '-take');
-    const title = arrow.title;
-    arrow.title = take.title = () => D.machine.moves.some(([id]) => id === q.id) ? title().replace(' a ', ' ' + KEYS.clack + ' ') : KEYS.cut;
-    /* The whole disc can pick up the first broken end. Once he can call, the centre belongs to the ring and the rim to the arrow. */
-    const open = arrow.when, whole = take.when;
-    const mark = D.spots.find(s => s.id === 'cuckoo-' + q.id + '-final'), can = mark.when;
-    mark.when = () => D.there(q.id) && can();
-    take.when = () => whole() && !mark.when();
-    arrow.when = () => open() && !(D.over === q.id && mark.when());
+  D.show({ post: false, plates: 'word', sockets: false, names: false }, { now: true }); D.wake(true);
+  lanes(D.plan);
+  const plates = slots.map(({ id }) => plate(game, D, id));
+  /* The plan belongs to these four tiles alone. A blank plate is still on a real disc. Only one hollow is ever open. */
+  D.plan.crossed = id => id !== empty;
+  const stubs = places.map(([x, z, , a]) => stub(game, D.group, x + centre.x, z + centre.z, a));
+  const dist = q => Math.hypot(game.hero.x - q.x, game.hero.z - q.y);
+  for (const q of slots) {
+    const id = q.id, spot = key => D.spots.find(s => s.id === 'cuckoo-' + id + '-' + key);
+    const arrow = spot('a'), take = spot('take'), mark = spot('final'), can = mark.when;
+    const has = () => D.machine.moves.some(([from]) => from === id);
+    arrow.title = take.title = () => has() ? KEYS.arrow : KEYS.cut;
+    take.verb = arrow.verb; take.do = arrow.do;
+    const allowed = () => !D.held && D.there(id) && (grip === true || grip === id);
+    mark.when = () => D.there(id) && dist(q) <= .5 && can();
+    take.when = () => allowed() && D.over === id && !mark.when();
+    arrow.when = () => allowed() && !D.over;
   }
   function name() {
-    path = chain(D.machine);
-    for (const id of path.drop) D.sink(id);
+    path = chain(D.machine); D.plan.rails(D.machine.moves);
+    empty = slots.slice(0, n + 1).find(q => !D.there(q.id))?.id;
+    for (const id of path.blank) D.name(id, ' ');
     path.ids.forEach((id, i) => D.name(id, NAMES[i]));
+    slots.forEach(({ id }, i) => plates[i].write(D.there(id) && D.words(id)));
+    D.dim(path.blank.map(id => [id, 'a']));
   }
-  function clear() { red = guide = null; D.blame(null); }
+  let pointed;
+  function point(id) {
+    pointed?.point(false); pointed = plates[slots.findIndex(q => q.id === id)]; pointed?.point(true);
+  }
+  function clear() { point(); red = guide = null; D.blame(null); }
   function fail(fault) {
     red = fault; D.blame(red.blame);
-    const which = red.type + (red.blame.arrow?.[0] ?? red.target), n = times[which] = (times[which] ?? 0) + 1;
-    guide = n >= 3;
-    return guide ? SAY.third[red.blame.arrow ? red.target ? 'back' : 'fresh' : red.type] : n === 2 ? SAY.second[red.type] : '';
+    const which = red.type + (red.blame.arrow?.[0] ?? red.target), count = times[which] = (times[which] ?? 0) + 1;
+    guide = count >= 3;
+    /* For a ring the task already says whether to add or remove it. Only an arrow can be laid on the flash. */
+    if (guide) return red.blame.arrow ? SAY.together : '';
+    if (count === 2 && red.blame.arrow) {
+      point(red.to);
+      return SAY.went((path.ids.length - 1) % n + 1, D.words(red.to).split(' ').at(-1));
+    }
+    return '';
   }
-  function controls(cut, rings, edit, dt) {
-    const socket = cut ? [path.last, 'a'] : null, grip = guide ? red.blame.arrow : socket;
-    const to = guide ? red.target ? [red.target] : D.down : null;
+  function controls(cut, rings, edit, choose, dt, talking) {
+    if (pointed && !talking) point();
+    grip = guide ? red.blame.arrow?.[0] : cut ? path.last : edit;
+    const to = guide ? [red.target ?? empty] : null;
     waiting = cut ? waiting + dt : 0;
-    D.may({ arrows: grip ? [grip] : edit && !guide, centre: rings && !(guide && grip) ? 'final' : null, to });
-    D.hint(grip ? D.held ? guide || waiting >= 15 ? { states: to ?? [...D.down, ...D.laid] } : null : { socket: grip } : guide ? { state: red.target } : null);
+    D.may({ arrows: grip === true ? true : grip ? [[grip, 'a']] : false, centre: rings && !(guide && grip) ? 'final' : null, to });
+    D.show({ dents: !!empty && (n === 3 || !!D.held || !!guide) });
+    const hint = guide ? { states: to } : choose ? { states: D.laid } : D.held && waiting >= 15 ? { states: [...D.laid, empty] } : null;
+    D.hint(hint);
+    if (edit) for (const [id] of D.missing) if (D.there(id)) cuts.add(id);
   }
-  function restLamp() { if (D.held) D.drop(); D.hurry(); D.lamp(null); D.may(null); D.hint(null); clear(); }
-  function reset() { restLamp(); D.load(''); name(); times = {}; D.group.visible = false; }
+  function update(dt, time, who) {
+    D.update(dt, time, who);
+    const missing = D.missing;
+    slots.forEach(({ id }, i) => stubs[i](cuts.has(id) && missing.some(([q]) => q === id) && D.held?.from !== id, time));
+  }
+  function restLamp() { point(); if (D.held) D.drop(); D.hurry(); D.lamp(null); D.may(null); D.hint(null); }
+  function recipe(count) { n = count; walked.clear(); times = {}; clear(); name(); }
+  function reset() { restLamp(); cuts.clear(); D.load(''); recipe(2); D.group.visible = false; }
   reset();
-  return { D, reset, restLamp, fail, clear, controls, get red() { return red; }, get guide() { return guide; }, get path() { return path; } };
+  return { D, reset, restLamp, fail, clear, controls, update, recipe, walked, cuts,
+    get red() { return red; }, get guide() { return guide; }, get path() { return path; } };
 }

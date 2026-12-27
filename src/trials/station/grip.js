@@ -4,24 +4,24 @@ import * as THREE from 'three';
 import { route } from '../../people/steer.js';
 import { LANE, RAIL, centre, clamp, lift, put, seat, stopped, width, wordOf } from './line.js';
 import { arc, ease } from './station.js';
-import { rim, wood } from './wood.js';
+import { blockX, blockZ, rim, wood } from './wood.js';
 import { CALL, HAND, TASK } from './words.js';
 
 export function grip(s) {
-  const { group, game, at, yard, sound, call, pos, hold } = s, { hero } = game;
+  const { group, game, at, yard, sound, call, pos } = s, { hero } = game;
   const marks = [rim(group,false),rim(group,true),rim(group,false,true),rim(group,true,true)];
   const b = wood();
   b.bar(0,0,.53,.065,.01,.88,'#285998');
   for (const sign of [-1,1]) b.bar(.127 * sign,0,.855,.065,.01,.39,'#285998',sign * -.78);
   const hint = b.build(group); hint.visible = false;
-  let hand, flight, free, age, lifted, last, knocks, pushing, taking, outcome, step, intent, wall, path, braced = 0;
+  let hand, flight, outside, whole, reply, age, lifted, short, knocks, pushing, taking, outcome, step, intent, wall, path, rolling, braced = 0;
   const carried = () => hand && !hand.rail, close = () => Math.abs(pos().z - RAIL) <= 1.2;
   const distance = v => Math.hypot(pos().x - centre(v),pos().z - v.z);
-  const nearest = () => yard.all.filter(v => distance(v) <= 1.22 && !v.flying).sort((a,b) => distance(a) - distance(b))[0];
+  const nearest = () => yard.nearest();
   const wanted = () => seat(yard.all,hand,pos().x - .36);
   function show() {
     for (const g of marks) g.visible = false;
-    const v = hand || nearest();
+    const v = outside || hand || nearest();
     if (!v || flight || step === 'won') return;
     const x = carried() ? wanted() : v.x, hook = carried() && yard.all.some(o => o.rail && Math.abs(Math.abs(o.x - x) - .8) < .001);
     const m = marks[Number(v.kind === 'π') + 2 * Number(!!hook)];
@@ -30,13 +30,13 @@ export function grip(s) {
   function release() {
     if (braced) { hero.freeze(false); braced = 0; }
     if (hand) hand.car.rotation.x = 0;
-    hand = taking = intent = path = null; hero.speed = 1; hero.jumps = true; hold(false); sound('back');
+    hand = taking = intent = path = null; hero.speed = 1; hero.jumps = true; sound('back');
   }
   function carry(v) {
     if (yard.busy() || v.out && yard.recall([v])) { taking = v; return; }
     if (v.rail) sound('clank');
-    taking = null; lifted = true; hint.visible = false; if (s.bubble === CALL.pull) call('');
-    lift(v); hand = v; hold(true); hero.jumps = false; hero.speed = .69;
+    taking = null; lifted = true; hint.visible = false; short = null;
+    lift(v); hand = v; hero.jumps = false; hero.speed = .69;
     /* The wings turn with the bird. Lift the toy in world space before it follows that turn. */
     const arms = new THREE.Group(), car = v.car;
     car.rotation.set(0,0,0); car.position.set(0,0,0); arms.add(car);
@@ -55,7 +55,7 @@ export function grip(s) {
     const { x,z } = pos();
     for (let r = .94; r < 8; r += .34) for (let i = 0; i < 16; i++) {
       const a = hero.yaw + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 8, u = x + r * Math.sin(a), w = z + r * Math.cos(a);
-      if (Math.abs(u) > 5.94 || w > 5.96 || w < -2.05 || u > 5.2 && w > 3.28 || Math.hypot(u - 4.6,w + 1.4) < 1) continue;
+      if (Math.abs(u) > 5.94 || w > 5.96 || w < -2.05 || w > blockZ - .72 && u > blockX(0) - .72 && u < blockX(2) + .72) continue;
       if (!yard.all.some(o => o !== hand && Math.abs(centre(o) - u) < .82 && Math.abs(o.z - w) < .82)) return [u - .36,w];
     }
     return [wanted(),RAIL];
@@ -88,7 +88,7 @@ export function grip(s) {
       /* From the platform or the roof, get round to the same side as a player who came from the entrance. */
       around(centre(v),v); return;
     }
-    hand = v; hero.speed = .45; hero.jumps = false; hold(true); sound('lift');
+    hand = v; rolling = false; hero.speed = .45; hero.jumps = false; sound('lift');
     const p = at(centre(v),RAIL); hero.face(p.x,p.z);
   }
   function use() { if (flight) return sound('tock'); if (!hand) take(nearest()); else if (carried()) land(close()); else release(); }
@@ -96,13 +96,14 @@ export function grip(s) {
     const row = yard.row(v);
     if (yard.busy() || !(dx < 0 && stopped(row)) && yard.recall(row)) return 0;
     const { moved, hit } = yard.move(v,dx);
+    if (moved) { call(''); short = moved < 0 && !hit ? { v,t:0 } : null; }
     if (hit && pushing !== hit) {
       yard.knock(hit);
       if (hit !== 'hook') {
         /* The motor already has the pose and the grunt of pushing against a wall. Even a quick tap gets one heave. */
         if (hand) { braced = Math.sign(dx); hero.freeze(); }
         else sound('strain');
-        if (hit === 'corner' && ++knocks === 3 && !free) call(CALL.wide);
+        if (hit === 'corner' && wordOf(row).includes('πκ') && ++knocks % 3 === 0) reply = CALL.wide;
       }
     }
     pushing = hit;
@@ -156,23 +157,28 @@ export function grip(s) {
     hand.car.rotation.x = 0;
     const cross = clamp((LANE - z) * 6,-1,1), offset = centre(hand) - x;
     if (Math.abs(cross) > .24 || Math.abs(offset) > .125) return { ...stop,x:clamp(offset * 6,-1,1),z:cross };
+    /* A tap on the engine can leave a little speed from walking up to it. Only a push
+       along the rail may move the wheels and use up the maker's first hint. */
+    if (w.x) rolling = true;
     return { ...stop,x:w.x,z:cross };
   }
   function report(row) {
-    const word = wordOf(row), people = row.filter(v => v.kind === 'κ'), out = people.filter(v => v.out);
-    if (step === 'wait') { step = 'first'; call(CALL.none); last = word; return; }
-    if (!free && word === 'Εκκπ' && out.length === 2) { outcome = true; return; }
-    const allOff = yard.all.every(v => v.kind !== 'κ' || v.out);
-    if (last !== word) {
-      const words = !free && allOff ? CALL.whole : !people.length ? CALL.empty : !out.length ? free ? CALL.none : CALL.again : out.length < people.length ? CALL.some : CALL.all;
-      if (words !== s.bubble) call(words);
-    }
-    last = word;
+    const people = row.filter(v => v.kind === 'κ'), out = people.filter(v => v.out);
+    short = null;
+    if (step === 'wait') { step = 'first'; return; }
+    if (wordOf(row) === 'Εκκπ' && out.length === 2) { outcome = true; return; }
+    if (yard.all.every(v => v.kind !== 'κ' || v.out)) {
+      if (!whole) sound('right');
+      whole = true; reply = CALL.whole;
+    } else if (out.length && out.length === people.length) {
+      outside = yard.all.find(v => v.kind === 'κ' && !v.out); reply = CALL.outside;
+    } else call(!people.length ? CALL.empty : !out.length ? CALL.again : CALL.some);
   }
   function update(dt) {
+    if (!reply) outside = null;
     if (flight) { flight.t += dt; if (flight.t >= .44) finish(); else flight.run(flight.t / .44); }
     if (taking && !yard.busy()) carry(taking);
-    if (hand?.rail && Math.abs(pos().z - LANE) < .09 && Math.abs(pos().x - centre(hand)) <= .28 && Math.abs(game.motor.body.vx) > .01) {
+    if (hand?.rail && rolling && Math.abs(pos().z - LANE) < .09 && Math.abs(pos().x - centre(hand)) <= .28 && Math.abs(game.motor.body.vx) > .01) {
       const d = pos().x - centre(hand);
       if (Math.abs(d) > .0001 && Math.sign(d) === Math.sign(game.motor.body.vx)) {
         const moved = roll(hand,d);
@@ -180,10 +186,20 @@ export function grip(s) {
       }
     }
     for (const row of yard.tick(dt,1.55,!flight)) report(row);
-    if (step === 'first' && !yard.busy()) step = 'free';
-    if (outcome && !yard.busy()) { outcome = false; step = 'won'; release(); call(CALL.won); s.win(); }
-    if (step === 'free' && !free && !lifted && (age += dt) >= 20) {
-      if (!hint.visible) { call(CALL.pull); sound('pencil'); hint.visible = true; }
+    if (short && (short.t += dt) >= 2.5) {
+      if (short.v.rail && !stopped(yard.row(short.v))) call(CALL.short);
+      short = null;
+    }
+    if (step === 'first' && !yard.busy()) { step = 'free'; s.tell(CALL.none); }
+    else if (outcome && !yard.busy()) { outcome = false; step = 'won'; release(); s.tell(CALL.won); s.win(); }
+    else if (reply && !yard.busy()) {
+      const v = outside || (reply === CALL.wide && yard.all[1]);
+      /* The other coach may be anywhere on the wood. Speak on the opposite side. */
+      s.tell(reply,v ? () => s.pointAt(at(centre(v),v.z)) : null,outside ? centre(v) > 0 ? 'left' : 'right' : '');
+      reply = null;
+    }
+    if (step === 'free' && !lifted && (age += dt) >= 20) {
+      if (!hint.visible) { sound('pencil'); hint.visible = true; }
       const v = yard.all.slice(1).sort((a,b) => distance(a) - distance(b))[0]; hint.position.set(centre(v),.12,RAIL + .34);
     }
     show();
@@ -202,20 +218,20 @@ export function grip(s) {
     if (v) return { ...at(centre(v),v.rail ? LANE : v.z + (pos().z > v.z ? .8 : -.8)), spots:[], along:() => take(v) };
     return { ...at(x,z),spots:[] };
   }
-  const action = { id:'station-grip', get x() { return hero.x; },get z() { return hero.z; }, when:() => s.on && step !== 'won' && !s.byBlock() && !!(hand || nearest()),
-    verb:() => hand ? carried() ? close() ? HAND.set : HAND.down : HAND.let : nearest()?.rail ? HAND.grip : HAND.up, title:() => HAND[(hand || nearest())?.kind], do:use };
+  const action = { id:'station-grip', get x() { return hero.x; },get z() { return hero.z; }, when:() => s.on && step !== 'won' && !!(hand || !s.byBlock() && nearest()),
+    verb:() => hand ? carried() ? close() ? HAND.set : HAND.down : HAND.let : nearest()?.rail ? HAND.grip : HAND.up, title:() => yard.name(hand || nearest()), do:use };
   return {
-    drive, update, pointed, spots:[action], get step() { return step; }, get hand() { return hand; }, get free() { return free; }, drop:use,
-    start(again) { path = intent = wall = pushing = null; free = again; lifted = outcome = false; last = null; age = knocks = 0; step = again ? 'free' : 'wait'; yard.set(again ? 'πκκπ' : 'πκκ'); },
+    drive, update, pointed, spots:[action], get step() { return step; }, get hand() { return hand; }, get outside() { return outside; },
+    start() { reply = short = path = intent = wall = pushing = null; whole = lifted = outcome = false; age = knocks = 0; step = 'wait'; yard.set('πκκ',1.6); },
     leave() {
-      path = taking = intent = null; finish();
+      outside = reply = path = taking = intent = null; finish();
       if (carried()) land(true,true); else if (hand) release();
       yard.settle(); for (const m of marks) m.visible = false; hint.visible = false;
       if (step === 'first' || step === 'wait' && yard.all[0].still >= .35) step = 'free';
       /* He can walk off during the last hop. Keep the cheer for his return. */
-      if (!free && step !== 'won' && yard.all.every(v => v.rail) && wordOf(yard.row(yard.all[0])) === 'Εκκπ' && yard.all.filter(v => v.out).length === 2) outcome = true;
+      if (step !== 'won' && yard.all.every(v => v.rail) && wordOf(yard.row(yard.all[0])) === 'Εκκπ' && yard.all.filter(v => v.out).length === 2) outcome = true;
     },
-    talk:() => step === 'wait' ? [CALL.roll] : [CALL.roll,CALL.lift],
-    goal:() => ({ text:step === 'wait' || step === 'first' ? TASK.push : TASK.swap, at:hand ? null : at(centre(yard.all[1]),RAIL) })
+    talk:() => step === 'wait' ? [CALL.roll] : CALL.wide,
+    goal:() => ({ text:step === 'wait' || step === 'first' ? TASK.push : whole ? TASK.whole : TASK.swap, at:hand ? null : at(centre(yard.all[1]),yard.all[1].z) })
   };
 }

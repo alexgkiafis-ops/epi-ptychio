@@ -32,7 +32,7 @@ const { CLOCK } = await import('../src/courses/k25/land/far/north.js');
 const cast = new THREE.Group(), actors = [], hero = { x: 64, y: 1, z: 93, yaw: Math.PI, act() {}, freeze() {}, place(x, z, yaw, y) { Object.assign(this, { x, y, z, yaw }); }, push(...v) { this.thrown = v; } };
 const said = [], heard = [], game = {
   writing({ on = cast, ...o }) { const w = createWriting(o); on.add(w.mesh); return w; }, hero, mem: {}, shared: {}, keep() {}, frame() {}, sound(k) { heard.push(k); }, board(way) { this.trip = way; },
-  scene(id, fn) { return fn({ wait() {}, say(a, line) { said.push([a?.id, line]); } }); },
+  scene(id, fn) { return fn({ picture() {}, wait() {}, say(a, line) { said.push([a?.id, line]); } }); },
   actor(o) { const a = createActor({ ...o, scene: cast, world: { solids: [], floor: 1 } }); actors.push(a); return a; }
 };
 const place = await createPlace(game), { world, scene, spots, roofAt } = place;
@@ -82,6 +82,13 @@ test('the three landings turn, the plank has a floor and one can drop off, climb
   near(run(0, 37.19, -15.25, 0, 1, 10.4).y, 14);
   near(run(5.68, 1, 64, 0, 1, 8).y, 4.2);
   near(run(5.68, 4.2, 72, -1, 0, 15.7).y, 10.18);
+  near(run(2, 5.62, 72, 0, 0, RUN).x, 2);
+  const boards = scene.getObjectByName('still').getObjectByName('plain plank').geometry.attributes.uv;
+  game.shared.lit = { mills: true }; world.beforeDrive(); place.probe.room.update(.1, .1);
+  assert.equal(boards.updateRanges.length, 4);
+  near(run(2, 5.62, 72, 0, 0, RUN * 14).y, 10.18);
+  near(run(2, 5.62, 72, 0, 1, 9).y, 1);
+  delete game.shared.lit; world.beforeDrive();
   near(run(-10, 10.18, 72, 0, 1, 11).y, 1);
   const y = roofAt(7.5, 20.48); near(y, 5.86);
   hero.place(7.5, 20.48, 0, y); place.on.land(); near(hero.thrown[1] ** 2 / (2 * GRAVITY), 2);
@@ -241,7 +248,11 @@ test('every line is in the script and in the plan, and every actor answers again
   assert.deepEqual(replies, new Set(Object.values(LINES).flat().filter(l => !LINES.note.includes(l))));
   for (const s of spots.filter(s => s.id.startsWith('bell-') || s.id === 'cuckoo')) s.do();
   assert.equal(heard.filter(k => k === 'bell').length, 5); assert.ok(heard.includes('clack'));
-  for (const s of spots.filter(s => s.verb === 'Κάτσε')) { s.do(); near(game.trip.tick().x, s.x); game.trip.spot.do(); assert.equal(game.trip, null); }
+  for (const s of spots.filter(s => s.id === 'plank' || s.id.startsWith('bench-'))) {
+    game.input = { ahead: 1 }; s.do(); const at = game.trip.tick(); assert.ok(s.places.some(p => Math.hypot(p.x - at.x, p.z - at.z) < .001), 'on one of the free places');
+    game.input.ahead = 0; game.trip.tick(); game.input.ahead = 1; game.trip.tick(); assert.equal(game.trip, null);
+  }
+  delete game.input;
   near(DAY.post(180).x, DAY.post(0).x); near(DAY.post(90).y, 14);
 });
 

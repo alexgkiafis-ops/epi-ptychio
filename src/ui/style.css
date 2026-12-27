@@ -4,7 +4,8 @@
    Rules that keep it cheap: only transform and opacity ever move, nothing is blurred,
    and nothing moves by itself while you play. Sizes are in rem, and 1rem follows the window.
    Keys or fingers: #ui carries data-hands (ui.hands in ui.js), and whatever differs between the two follows from it,
-   mostly under «Fingers» near the end. It can change in the middle of anything. */
+   mostly under «Fingers» near the end. It can change in the middle of anything.
+   A closed card in the pause menu has no shortcut or colour. The reason stays legible. */
 /* ∈ ≠ ⊆ → ℕ … are not in Commissioner, so each computer took them from a font of its own, and one of them had no ≠ and wrote «=/».
    Here they are one more part of the family Commissioner (its other parts are in index.html): whatever is written in Commissioner,
    or falls back to it, has the same signs everywhere. One face for every weight: faces of a family are only joined when they are
@@ -289,7 +290,8 @@ kbd.wide{min-width:4.6rem}
 .doc.shelf small{color:#ffe3b8}
 .doc.crib::before{content:'';position:absolute;left:50%;top:-.45rem;width:2.4rem;height:.8rem;margin-left:-1.2rem;background:var(--yellow);border:.125rem solid var(--ink);transform:rotate(3deg)}
 .doc kbd{position:absolute;right:.5rem;bottom:.5rem;height:1.3rem;min-width:1.3rem;font-size:1.05rem;background:none;color:#5d4a2c;box-shadow:inset 0 0 0 .1rem rgba(93,74,44,.6)}
-[data-hands=touch] .doc kbd{display:none}
+[data-hands=touch] .doc kbd,.doc:disabled kbd{display:none}
+#ui .doc:disabled{cursor:default;filter:grayscale(1);transform:none}
 .doc.fresh::after{content:'';position:absolute;right:-.3rem;top:-.3rem;width:.9rem;height:.9rem;background:var(--red);border:.125rem solid var(--ink)}
 #ui .doc.slip{border-top:.45rem solid var(--red);padding-top:.3rem;padding-bottom:1.1rem}
 .doc .meter{position:absolute;left:.8rem;right:.8rem;bottom:.5rem;height:.3rem;background:rgba(28,18,8,.18);overflow:hidden}

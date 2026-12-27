@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOX, BUFFER, CORNER, END, admits, beside, known, lift, limit, put, rear, rest, roll, rows, seat, train } from '../src/trials/station/line.js';
-import { answer } from '../src/trials/station/judge.js';
-import { CALL } from '../src/trials/station/words.js';
+import { answer, ROUNDS } from '../src/trials/station/judge.js';
+import { readFileSync } from 'node:fs';
+import { AGAIN, CALL, TASK } from '../src/trials/station/words.js';
 import { differ } from '../src/theory/automata.js';
-import { SCENE, broken, lost, next, read } from '../src/trials/station/reader.js';
-import { TASK } from '../src/trials/station/words.js';
+import { SCENE, FOUR, astray, broken, lost, next, read } from '../src/trials/station/reader.js';
 
 const expected = [
   ['', -5.9], ['κ', -5.9, 1], ['π', -4.2, 0, 0, 1], ['κκ', -5.9, 12], ['κπ', -5, 1, 0, 2], ['πκ', -4.2, 0, 2, 1], ['ππ', -4.2, 0, 0, 12],
@@ -49,9 +49,10 @@ test('hands rearranging the box cannot force an overlap or empty a moving coach'
 });
 
 test('every time for either foot, including after the last wagon', () => {
-  for (const i of [0,1]) for (let n = 0; n <= 4 + i; n++) for (const yes of [true,false]) {
-    const right = i ? !yes && n >= 3 : yes && n === 4;
-    const line = i ? yes ? CALL.who : n < 3 ? CALL.guess : n === 5 ? CALL.late : CALL.quick : !yes ? CALL.why : n < 4 ? CALL.early : CALL.all;
+  assert.deepEqual(FOUR,['κππ','κπκπ','πκκπ','κκππ']);
+  for (const [i,w] of ROUNDS.entries()) for (let n = -1; n <= w.length + 1; n++) for (const yes of [true,false]) {
+    const no = [0,3,2,0][i], right = no ? !yes && n >= no : yes && n >= w.length;
+    const line = no ? yes ? CALL.who : n < no ? CALL.guess : n > w.length ? CALL.late : CALL.quick : !yes ? CALL.why : n < w.length ? CALL.early : CALL.all;
     assert.deepEqual(answer(i,yes,n),{ pass:right,line,next:i + Number(right) });
   }
 });
@@ -89,9 +90,26 @@ test('wrong arrows in the scene, extra circles, shortest failures and old trains
   m.finals.shift(); assert.deepEqual(next(m,SCENE),{ word:'',line:CALL.before });
   m.moves[1][2] = 'a'; assert.deepEqual(lost(m),['b','c']);
 });
-test('the tasks have the words of the scene',() => {
-  assert.equal(TASK.push,'Σπρώξε το ξύλινο τρενάκι μέσα στον μικρό σταθμό');
-  assert.equal(TASK.swap,'Τα βαγονάκια ξεκουμπώνουν. Κάνε να κατέβουν όλα τα ανθρωπάκια στην αποβάθρα');
-  assert.equal(TASK.κ,'Το φως κόλλησε στο βαγονάκι με τα ανθρωπάκια. Τράβα από τον αναμμένο κύκλο το βέλος κ που του λείπει');
-  assert.equal(TASK.arrow,'Γύρνα το στον ίδιο κύκλο, αν μετά από αυτό το βαγονάκι κρατάς στο μυαλό σου το ίδιο με πριν. Αλλιώς τράβα το ως μια άδεια πλάκα');
+test('the first wrong turn takes precedence over changing a ring',() => {
+  for (const [n,q,w,i] of [[1,'a','πκκ',1],[2,'b','πκκ',2],[5,'b','κπκπ',4],[0,'d','κ',0]]) {
+    const m = machine(); m.moves[n][2] = q;
+    assert.deepEqual(astray(m,w),i ? { arrow:m.moves[n].slice(0,2),i } : undefined);
+    assert.notEqual(read(m,w),admits(w));
+    if (i) m.moves[n] = machine().moves[n]; else m.finals.push(q);
+    assert.equal(read(m,w),admits(w));
+  }
+  for (const [w,finals] of [['κκπ',['a']],['πκ',['a','b','c']]]) assert.equal(astray({ ...machine(),finals },w),undefined);
+});
+test('the station script contains both routes, each task and every page of the shorter replies',() => {
+  const script = readFileSync(new URL('../docs/script-station.md',import.meta.url),'utf8');
+  for (const text of [...Object.values(CALL).flat(),...AGAIN.flat(Infinity),...Object.values(TASK).flat(),TASK.astray('κ'),TASK.astray('π'),TASK.ring(true),TASK.ring(false)])
+    if (typeof text === 'string') assert.ok(script.includes(text),text);
+  const replies = new Map(AGAIN);
+  assert.equal(replies.size,22);
+  assert.deepEqual(AGAIN.filter(([, [,last]]) => !last).map(([first]) => first),[CALL.wide,CALL.mine,CALL.another]);
+  assert.deepEqual(replies.get(CALL.wide),['Πάλι σκάλωσαν οι πέτρες στη γωνία.','']);
+  for (const pair of [CALL.early,CALL.guess]) for (const pages of replies.get(pair)) {
+    assert.ok(Array.isArray(pages) && pages.length === 2 && pages.every(Boolean));
+  }
+  assert.notEqual(CALL.all,CALL.outside);
 });

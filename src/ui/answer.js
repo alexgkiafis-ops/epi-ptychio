@@ -4,7 +4,7 @@
      import { createAnswer } from '../../../ui/answer.js';
      import { SEP19_1B } from '../sheets/pumping.js';
      const got = await game.scene('sheet', async s => {
-       paper = createAnswer(game, SEP19_1B, { reader: 'Η γιαγιά', keep });      reader: who reads it like an examiner. Without one it is «Ο διορθωτής»
+       paper = createAnswer(game, SEP19_1B, { reader: 'Η γιαγιά', keep, written });  written(kept) when the finished page appears.      reader: who reads it like an examiner. Without one it is «Ο διορθωτής»
                                     keep(kept): after everything he puts down, so that nothing is lost when he leaves by the menu: kept => { mem.draft = kept; game.keep(); }
        try { return await paper.write(s, mem.draft); } finally { paper.remove(); paper = null; }
      }, { free: true });
@@ -63,7 +63,7 @@ const GUARD = .45, AGAIN = .12, TICK = .03, READS = .42;   /* seconds: before a 
 const span = ([id, t]) => `<span${id ? ` data-id="${id}"` : ''}>${maths(t).replace(/^ | $/g, '&nbsp;')}</span>${id === 'bar' ? '<wbr>' : ''}`;
 const el = (tag, name, html = '') => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = html; return e; };
 
-export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', beside = false, keep: hold = () => {} } = {}) {
+export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', beside = false, keep: hold = () => {}, written } = {}) {
   const root = document.getElementById('ui'), who = reader.charAt(0).toLowerCase() + reader.slice(1);
   const element = el('section', 'exam-sheet answer-sheet', `<i class="crease"></i>
     <header><span>${sheet.head}</span><b>${sheet.title}</b><span>${sheet.points}</span><i class="stamp">${sheet.stamp}</i></header>
@@ -232,9 +232,9 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', be
   }
 
   /** The answer as it gets full marks. */
-  async function finish(done, first = true) {
+  async function finish(done, kept, first = true) {
     element.dataset.phase = 'said'; lay(done); lines.scrollTop = 0; for (const e of lines.querySelectorAll('.ink')) e.classList.add('ok');
-    for (const q of ['.why', '.asked', '.hint', '.tell']) write(q); pieces.replaceChildren(); if (first) sound('right');
+    for (const q of ['.why', '.asked', '.hint', '.tell']) write(q); pieces.replaceChildren(); if (first) { written?.(kept); sound('right'); }
     scrolls = lines; await s.wait(.5); await through(lines, 'Δίπλωσέ το', 'Δίπλωσε το χαρτί: E');
     element.classList.add('away'); sound('page'); await s.wait(.5);
   }
@@ -267,13 +267,13 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', be
         if (!go) { element.classList.add('away'); sound('page'); await s.wait(.4); const kept = keep(saved.slice(0, n + 1)); remove(); return { done: false, first: !wrong.length, wrong, kept }; }
         done.push([part, m]);
       }
-      const kept = keep(saved); await finish(done); remove();
+      const kept = keep(saved); await finish(done, kept); remove();
       return { done: true, first: !wrong.length, wrong, kept };
     },
     async show(scene, kept = null) {
       await begin(scene);
       const own = kept?.of === `${sheet.title} ${sheet.stamp}` && kept.at === sheet.parts.length;
-      await finish(sheet.parts.map((p, i) => [p, open(p, own ? kept.parts[i] : blank(p))]), false); remove();
+      await finish(sheet.parts.map((p, i) => [p, open(p, own ? kept.parts[i] : blank(p))]), kept, false); remove();
     }
   };
 }

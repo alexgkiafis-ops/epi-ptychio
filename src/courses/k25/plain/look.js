@@ -9,7 +9,7 @@
              sheet: every single picture (at.name → its rectangle)   plain: colour only   none: nothing is drawn, only its outline (a hull)
              train: the pictures of the train on a sheet of their own (on.name), 24 dots a metre. on.white: what has only a colour, so that a wagon is one thing to draw
        wind(time)   moves the water of the canal, in steps
-     createWheat(rows, { mat, grows, light, y, lid, on }) → { mesh, tufts, shade(picture, x0, z0), tick(dt, time, crowd, camera) }   the wheat that moves: ears that sway at the edge of every field (rows:
+     createWheat(rows, { mat, grows, light, y, lid, on }) → { mesh, tufts, shade(picture, x0, z0), tick(dt, time, crowd, camera, reading) }   the wheat that moves: ears that sway at the edge of every field (rows:
                [[x0, z0, x1, z1, tall, y]…]), and round whoever walks in it real ears that give way to him (engine/tufts.js). It opens mat.field and mat.stalk round him, and its gusts
                are the bands of light on mat.field. crowd: who walks about, the one the lens follows first
      createShade(casts, { area, heightAt }) → { mesh, at(x, z) }   every shadow as one picture, laid on the ground and on the wheat
@@ -291,6 +291,18 @@ function* palette(extra = {}, signs = {}) {
   /* The crop shares its sheet with crates, shutters and wheels. Keep the soft patches identifiable after batching. */
   sheetMat.userData.straw = s.at.straw;
   sheetMat.userData.soft = [s.at.poppies, s.at.reeds, s.at.tuft, s.at.sail, s.at.linen].filter(Boolean);
+  /* 27/12/2026. A flower can grow through the paper even when the wheat is bent.
+     Lower the nearby crosses, using their parts of the atlas so the field stays one batch. */
+  const reader = { value: new THREE.Vector2(1e4, 1e4) }, paint = sheetMat.onBeforeCompile;
+  const beds = [s.at.poppies, s.at.reeds, s.at.tuft].map(([l, t, r, b]) =>
+    `(uv.x >= ${l} && uv.x <= ${r} && uv.y >= ${t} && uv.y <= ${b})`).join(' || ');
+  sheetMat.onBeforeCompile = function (shader, r) {
+    paint.call(this, shader, r); shader.uniforms.reader = reader;
+    shader.vertexShader = 'uniform vec2 reader;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+       if (distance((modelMatrix * vec4(position,1.)).xz, reader) < 2.4 && (${beds})) transformed.y -= 2.;`);
+  };
+  sheetMat.customProgramCacheKey = () => 'meadow ' + beds;
   const trainMat = lean(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
   yield;
   const mat = { sheet: sheetMat, train: trainMat, plain, none, ...crop(field()) };
@@ -302,7 +314,7 @@ function* palette(extra = {}, signs = {}) {
   for (const [key, f] of Object.entries(pictures)) { yield; mat[key] = rep(f(), key); }
   /* What lies on the ground is painted last, and the upper layers of it before the lower ones: a dot that is behind a house, a wagon or a flag is then not painted at all (built.js, renderOrder). */
   ['pave', 'flag', 'track', 'road', 'dust', 'grass', 'field', 'stalk', 'gravel', 'stubble', 'water'].forEach((n, i) => { mat[n].userData.order = 1 + i / 20; }); mat.beyond.userData.order = mat.field.userData.order;
-  return { at: s.at, on: train.at, mat, wind(time) { mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };
+  return { at: s.at, on: train.at, mat, reader: reader.value, wind(time) { mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };
 }
 
 /** The sheet that is the wheat from far: its picture times the light of its corners, and nothing else that three.js would ask (lean() in engine/batch.js: half the price where there is
@@ -376,7 +388,7 @@ export function createWheat(rows, { mat, grows, light, y = 1, lid = .8, on }) {
   return { mesh, tufts,
     /** The picture of the shadows (createShade) and where it begins. These ears stand upright, so no shadow is laid on them: round a field in the shade of a house they were a bright yellow rim. It has just the colour of the shadow that lies on the sheet. */
     shade(picture, x0, z0) { material.uniforms.uShade.value = picture; material.uniforms.uArea.value.set(x0, z0, PX / picture.image.width, PX / picture.image.height); material.defines = { ...material.defines, SHADED: '' }; material.needsUpdate = true; },
-    tick(dt, time, crowd, camera) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera); } };
+    tick(dt, time, crowd, camera, reading) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera, reading); } };
 }
 
 /* ---------- What shines and what rises ---------- */

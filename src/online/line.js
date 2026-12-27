@@ -13,7 +13,7 @@
        tell(m, flags)             every frame, whatever the game does: his motor (player/motor.js), and { reads, bag, scarf, whom, to, hard, leaves, free, still }. whom: the id of the one he pushes, or 0. to: { x, z } where that one is now, in his picture. hard: he has knocked him over. leaves: he has just let him go, there. free: he can be pushed. still: his game stands (the menu), and so does he
        again()                    the network is back: at once, and not when the next attempt would be due
      }                            hear(a) is called with what comes from the room: ['in', id, style, place, name, looks, deaf], ['out', id], [id, ...pack()] in the metres of the place that his last 'in' named, ['say', id, name, text], ['here', how many others play], ['you', his own id],
-                                  or null for that number when there is no line, and [] when nobody is in his place any more, because he has left it or the line is broken
+                                  ['came', id, name] or ['went', id, name] wherever they are, null for that number when there is no line, and [] when nobody is in his place any more, because he has left it or the line is broken
      pack(m, flags, t), unpack(list)      how he stands, as eight whole numbers, and three more while he pushes somebody; and back, or null if it is no such word:
        { t, x, y, z, yaw, act, doing, part, reads, bag, scarf, whistle, hard, free, leaves, whom, to }   t: ms of his own clock. act: what the legs do. doing, part: the move on top and how far it has come (player/moves.js), or null */
 import { ONLINE } from '../config.js';
@@ -88,7 +88,7 @@ export function createLine({ url = where(), hear, Socket = globalThis.WebSocket,
         const yes = a[0] === 'in' ? !a[6] : null;
         knows(a[1], yes);
         if (yes) { asked.add(a[1]); soon(); } else asked.delete(a[1]);
-      } else if (!['say', 'here', 'you'].includes(a[0]) && !near.has(a[0])) return;
+      } else if (!['say', 'here', 'you', 'came', 'went'].includes(a[0]) && !near.has(a[0])) return;
       hear(a);
     };
   }

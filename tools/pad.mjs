@@ -26,7 +26,7 @@ const NAMES = { space: 'Space', enter: 'Enter', esc: 'Escape', left: 'ArrowLeft'
 const code = k => { const n = String(k ?? '').toLowerCase(), c = NAMES[n] ?? (/^[a-z]$/.test(n) ? `Key${n.toUpperCase()}` : /^\d$/.test(n) ? `Digit${n}` : null); if (!c) throw new Error(`there is no key «${k}»`); return c; };
 await mkdir(folder, { recursive: true });
 
-const site = opt.url ? null : await serve(), chrome = await launch({ width, height, phone, lines: 'sharp' });
+const site = opt.url ? null : await serve(), minutes = Number(opt.minutes ?? 25), chrome = await launch({ width, height, phone, lines: 'sharp', life: 60 * minutes + 90 });
 let p = await chrome.page(opt.url ?? site.url);
 if (opt.storage) {
   const kept = JSON.parse(await readFile(opt.storage, 'utf8'));
@@ -90,4 +90,4 @@ createServer((q, a) => {
     last = last.then(() => play(decodeURIComponent(new URL(q.url, 'http://x').searchParams.get('do') ?? '') || body)).then(t => a.end(t), e => a.end(`not done: ${e.message}\n`));
   });
 }).listen(Number(opt.port ?? 4390), '127.0.0.1', () => console.log(`ready on http://127.0.0.1:${opt.port ?? 4390}`));
-setTimeout(() => end('its time is over'), 60000 * Number(opt.minutes ?? 25));
+setTimeout(() => end('its time is over'), 60000 * minutes);

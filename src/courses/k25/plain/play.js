@@ -33,7 +33,7 @@ export { keepText, steady } from '../coast/play.js';
    judged   0 to 5: for so many of the small trains he has given the right answer. Whoever had an arrow there before they came has 5
    entry    { n, text } the drawing of the entry                         entered  the train stands at the platform
    signs    ['ba', 'a ∪ b', 'a*', '(ba)*'] those he has tried in the yard         star     'round' or 'straight': so he has gone along a*, and it counts when he has done both         known    he knows the signs, he says
-   board    { n, text } what he has written at the telegraph             tries    how often he has sent something          sent     the Mountain knows, and is green
+   board    { n, text } what he has written at the telegraph             lastTry   the last expression marked       tries    how many different attempts in succession          sent     the Mountain knows, and is green
    along    grandma has spoken at the crossing    hung    the new time is up. game.shared.plate: absent before the driver speaks, then 1, 2 in his wings, 3 on the board
    game.shared.whistle    Lena has given it to him, here or in a game saved before one could see it (red)
    red      he sat down in the train, it backed out, and the signal turned red
@@ -108,11 +108,11 @@ export const GOAL = {
     if (asks) return held ? at(G.entry.lay(ENTRY.arrows[asks.join(' ')].asks, to), mark) : at(touch && asks === ASKED[0] ? G.entry.tap : G.entry.take(asks[1], CIRCLES[asks[0]]), mark);
     return at(G.entry.finals[Math.min(1, doubles)], mark);
   },
-  wire(mem, { platform, writes, lost, line = null, mark = null } = {}) {
+  wire(mem, { platform, writes, lost, fifth, line = null, mark = null } = {}) {
     if (mem.sent) return at(platform ? G.wire.paper : G.wire.back, 'lena');
     if ((mem.lena ?? 0) < 2) return at(G.wire.go, 'telegraph');
-    if (writes || (mem.known || (mem.signs?.length ?? 0) > 3) && !lost) return at(G.wire.write, writes ? null : 'telegraph');
-    return at(line ? G.wire[line] : mem.signs?.includes('a*') ? G.wire.try(mem.signs.length + 1) : G.wire.star, mark);
+    if (writes || !line && mem.lastTry?.text || (mem.known || (mem.signs?.length ?? 0) > 3) && !lost) return at(mem.lastTry?.text ? G.wire.fix : G.wire.write, mem.lastTry?.text ? fifth : writes ? null : 'telegraph');
+    return at(line ? G.wire[line] : mem.signs?.includes('a*') ? G.wire.try(4 - mem.signs.length) : G.wire.star, mark);
   },
   hour: (mem, { plate, crossed } = {}) => plate === 2 ? at(G.hour.hang, 'board') : at(G.hour.go, crossed ? 'townBridge' : 'crossing'),
   exit(mem, { sits, here, step = 'turn', turned = 0, started = 0, mark = null } = {}) {

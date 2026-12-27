@@ -1,5 +1,5 @@
 /* The cuckoo on the landing. Every arrow is editable once the path closes. Taking one keeps its old destination until
-   it is laid elsewhere, so cancelling, walking away and leaving by the menu all give the same drawing back. */
+   it is laid elsewhere, so cancelling, walking away and leaving by the menu all give the same drawing back. mark() restores the saved correction after a trial. */
 import { button, row } from '../../../ui/pieces.js';
 import { save } from '../../../game/save.js';
 import { keepText } from '../coast/play.js';
@@ -27,6 +27,7 @@ export async function drawing(game, room, story, test, rest) {
     take(e) { was = e.was; if (red?.blame.arrow?.[0] === e.from) D.blame(null); game.sound('lift'); controls(); },
     drop(e) { if (was) D.wire([[e.from, 'a', was]]); if (red) D.blame(red.blame); controls(); },
     lay(e) {
+      if (e.to === was) { if (red) D.blame(red.blame); controls(); return; }
       game.sound('mark'); store(e.from);
       replay = path.ids.slice(1).concat(path.to ?? []); D.lamp('p0'); controls();
     },
@@ -51,16 +52,14 @@ export async function drawing(game, room, story, test, rest) {
     }
     keepText(mem, 'cuckoo', D.text()); game.keep();
   }
-  function wrong(d) {
-    red = d; mem.red = d; D.blame(d.blame); D.blame({ word: d.word }); game.keep();
-  }
+  function mark() { D.blame(red?.blame); D.blame({ word: red?.word ?? null }); }
   function sign() { D.sign(mem.sheets?.cuckoo ? C.language + '\n' + C.chalk : null); }
   function load() {
     open = replay = first = false; D.load(mem.cuckoo?.text ?? ''); name();
     ready = path.ids.length > 1 || !!path.to; red = mem.red;
-    D.hang(null); D.light(null); D.glow(null); D.blame(red?.blame); D.hint(null); D.may(null);
+    D.hang(null); D.light(null); D.glow(null); D.hint(null); D.may(null);
     WORDS.slice(0, mem.hung ?? mem.called ?? 0).forEach((w, i) => D.hang(w, side(i)));
-    D.blame({ word: red?.word ?? null }); D.lamp(ready ? 'p0' : null); sign();
+    mark(); D.lamp(ready ? 'p0' : null); sign();
   }
   const help = () => red && mem.fails?.[red.type] >= 3;
   const socket = () => path.to ? null : [path.last, 'a'];
@@ -104,12 +103,13 @@ export async function drawing(game, room, story, test, rest) {
     if (!ready) return { ...G.start, at: D.where({ state: 'p0' }) };
     if (D.held) return G.lay;
     if (red) return red.blame.arrow ? G.fix : G.change;
+    if (path.to && D.finals.length && !open) return { ...G.try, text: G.start.text, at: D.where({ state: 'p0' }) };
     if (path.to) return D.finals.length ? G.try : G.ring;
     const g = document.getElementById?.('ui')?.dataset?.hands === 'touch' ? G.touch : G.arrow;
     return { ...g, text: g.text.replace(C.names[0], D.words(path.last)), at: D.where({ socket: socket() }) };
   }
-  const line = () => red ? BIRD.second[red.type] : !path.to || D.held ? BIRD.granny.arrow : D.finals.length ? BIRD.granny.try : BIRD.granny.ring;
-  return { D, load, update, wrong, sign, goal, line, get open() { return open; }, get rolling() { return !!replay; },
+  const line = () => red ? BIRD.second[red.type] : !path.to || D.held ? BIRD.granny.arrow : !D.finals.length ? BIRD.granny.ring : open ? BIRD.granny.try : G.start.text;
+  return { D, load, update, mark, wrong(d) { red = mem.red = d; }, sign, goal, line, get open() { return open; }, get rolling() { return !!replay; },
     begun: () => !mem.sings && !!D.machine.moves.length,
     restart() { delete mem.cuckoo; delete mem.fails; delete mem.red; game.keep(); } };
 }

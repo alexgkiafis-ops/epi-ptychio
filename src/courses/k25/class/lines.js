@@ -10,7 +10,9 @@
      sleepy    the last line. His voice drops and slows with it
      END       the end of the story: asks (what he wakes up to, the end of the very sentence at which he fell asleep), come (to the board),
                go, lamp, write (the goal line; touch: with a finger), done (the three lines for his answer), door, after (goals), exam (whoever talks to him then)
-     back      what he says when one wakes up for the first time, and rules: whoever talks to him then hears this. waking: in place of the first of them, once more than three are awake */
+     back      what he says when one wakes up for the first time, and rules: whoever talks to him then hears this. waking: in place of the first of them, once more than three are awake
+   named gives each part of a lesson its own name, so it can be rewritten or moved between visits. */
+import { named } from '../lines.js';
 
 export const TEXT = {
   goals: { sit: 'Κάθισε στο άδειο θρανίο', listen: 'Άκου τον καθηγητή', on: 'Κάθισε στο θρανίο σου για να ξανακοιμηθείς',
@@ -38,7 +40,7 @@ export const END = {
   lamp: { keys: 'Ζωγράφισε στο κουτί μια τρίτη λάμπα: σύρε την κιμωλία, ή κράτα το E', touch: 'Ζωγράφισε στο κουτί μια τρίτη λάμπα, με το δάχτυλό σου' },
   write: { keys: 'Γράψε δίπλα της ΔΕΝ ΓΝΩΡΙΖΩ: σύρε την κιμωλία, ή κράτα το E', touch: 'Γράψε δίπλα της ΔΕΝ ΓΝΩΡΙΖΩ, με το δάχτυλό σου' },
   later: 'Άσ’ το για λίγο',
-  done: ['Σωστά. Μηχανή που απαντάει σωστά σε όλα δεν υπάρχει.', 'Σε κάποιες ερωτήσεις, και η καλύτερη μηχανή λέει μόνο ΔΕΝ ΓΝΩΡΙΖΩ.', 'Το μάθημα τελείωσε. Η εξέταση είναι τώρα, στο αμφιθέατρο.'],
+  done: named({ impossible: 'Σωστά. Μηχανή που απαντάει σωστά σε όλα δεν υπάρχει.', unknown: 'Σε κάποιες ερωτήσεις, και η καλύτερη μηχανή λέει μόνο ΔΕΝ ΓΝΩΡΙΖΩ.', exam: 'Το μάθημα τελείωσε. Η εξέταση είναι τώρα, στο αμφιθέατρο.' }),
   door: 'Βγες στην αυλή: η εξέταση είναι τώρα, στο αμφιθέατρο', exam: 'Η εξέταση είναι τώρα, στο αμφιθέατρο. Η πόρτα του είναι έξω, στην αυλή.',
   after: 'Μίλα στην τάξη, ή κάθισε στο θρανίο σου'
 };

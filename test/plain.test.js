@@ -75,7 +75,7 @@ test('a goal never goes back: to the station, then why the train does not come i
 
 /** Every state somebody can be in: what he has done of a station, piece by piece, and what may hold at that moment. */
 const PIECES = {
-  road: [{}, { met: true }, { met: true, seen: true }, { met: true, seen: true, stuck: true }], entry: [{}, { judged: 3 }, { judged: 5 }], wire: [{}, { lena: 2 }, { lena: 2, signs: ['ba'] }, { lena: 2, star: 'round' }, { lena: 2, signs: ['a*'] }, { lena: 2, signs: ['a*', 'ba', '(ba)*'] }, { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'] }, { lena: 2, known: true }, { lena: 2, known: true, tries: 3 }, { lena: 2, sent: true }],
+  road: [{}, { met: true }, { met: true, seen: true }, { met: true, seen: true, stuck: true }], entry: [{}, { judged: 3 }, { judged: 5 }], wire: [{}, { lena: 2 }, { lena: 2, signs: ['ba'] }, { lena: 2, star: 'round' }, { lena: 2, signs: ['a*'] }, { lena: 2, signs: ['a*', 'ba', '(ba)*'] }, { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'] }, { lena: 2, known: true }, { lena: 2, known: true, tries: 3, lastTry: { text: 'ba' } }, { lena: 2, sent: true }],
   hour: [{}, { along: true }], exit: [{}, { red: true }, { red: true, copied: true }], switch: [{}, { atSwitch: true }],
   silo: [{}, { atStop: true }, { tasos: 1 }, { tasos: 1, fooled: 1 }, { tasos: 1, fooled: 1, upto: 3 }, { tasos: 1, fooled: 1, upto: 4 }, { tasos: 1, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3, letter: true }], leave: [{}, { gone: true }]
 };

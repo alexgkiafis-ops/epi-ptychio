@@ -1,6 +1,7 @@
 /* Plays the hall (src/courses/k25/hall): in through the upper door, a paper, a seat, four pages written with the hands of a player, away in the middle and back, handed in,
-   corrected, and the exam itself. Run it after any change there.
+   corrected, and the exam itself. Only notes stay shut in the menu. Run it after any change there.
      tools/turn.sh node tools/play.mjs tools/play/hall.mjs /tmp/hall [--phone] [--size=390x844] */
+import { CLOSED, LINES } from '../../src/courses/k25/hall/lines.js';
 import { mark } from '../../src/courses/k25/hall/papers/mark.js';
 import { PAPERS } from '../../src/courses/k25/hall/papers/list.js';
 import { ours } from '../../src/courses/k25/hall/papers/write.js';
@@ -17,9 +18,18 @@ export default async p => {
   ok('and then to a paper', /φύλλο/.test(await goal()), await goal());
   await p.go(-.7, -5.2, { near: .25 }); await p.wait(.3); await p.shot('03-stack');
   ok('the panel says which paper it is', await get(`document.querySelector('.hall-stack')?.textContent.includes('Ιούνιος 2026')`));
-  await p.use('stack-0'); const rules = await p.read(); ok('four lines of rules', rules.length === 4, rules.length);
+  await p.use('stack-0'); const rules = await p.read(); ok('all the rules', rules.length === LINES.rules.length, rules.length);
   ok('now a seat', await goal() === 'Κάθισε σε μια άδεια θέση', await goal());
   await p.use('seat-4'); await p.read(); await p.until(`!!${probe}.sheet`, 10); await p.wait(.8); await p.shot('04-page-1a');
+  if (!p.phone) await p.key('KeyN'); ok('the notebook stays shut while writing', await get("game.mode === 'play' && !game.ui.reading"));
+  await p.key('Escape'); await p.wait(.3);
+  ok('the card says why', await get("document.querySelector('[data-book=notes]:disabled small')?.textContent") === CLOSED);
+  for (const page of ['books', 'progress']) {
+    await p.click(`[data-book=${page}]`); await p.wait(.35);
+    ok(page + ' opens, notes stay shut', await get(`!!document.querySelector('.book[data-tab="${page}"] [data-tab=notes]:disabled')`));
+    await p.click('.book .shut'); await p.wait(.3);
+  }
+  await p.click('.pause .go'); await p.wait(.3);
   ok('nothing sticks out', (await wide()).out === 0 && (await wide()).side <= 1, JSON.stringify(await wide()));
 
   /* ---------- 1(α): a machine, by hand ---------- */

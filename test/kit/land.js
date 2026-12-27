@@ -31,7 +31,7 @@ export async function land({ at: first = 'k25/plain', mem = {}, places = ['k25/p
     const { g } = here, b = g.game.motor.body, who = { x: b.x, y: b.y, z: b.z, yaw: g.hero.yaw, moving: g.game.motor.speed > 1 }, { camera } = g.game.view;
     /* One hero and one lens for all of them: whoever is drawn beside has the lens in his metres, and the hero where he is, in those of the other. */
     for (const r of Object.values(rooms)) if (r !== here) { const d = shift(here.place.scene, r.place.scene); lens(d, camera, r.g.game.view.camera); const o = r.g.game.motor.body; o.x = b.x; o.y = b.y; o.z = b.z; r.g.game.time = g.game.time; }
-    beside.step(1 / 30, g.game.time, who, camera); l.watch?.();
+    beside.step(1 / 30, g.game.time, who, camera); if (beside.on) beside.now.room.g.check(); l.watch?.();
     for (const p of here.place.passages ?? []) if (rooms[p.to] && gap(p, b.x, b.z) <= 0 && beside.whole(p.to)) { cross(rooms[p.to]); break; }
   }
   /** As go() in src/main.js: the old place stops while he is still in it, and the new one begins when he is there. */

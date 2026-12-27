@@ -58,8 +58,7 @@ test('the keeper is in no horse, pole or column, on the floor there is, and noth
     if (!p.seat) assert.ok(Math.hypot(p.x - FAIR[0] - Math.sin(CRATE.a) * CRATE.r, p.z - FAIR[2] - Math.cos(CRATE.a) * CRATE.r) > .3, `${say} in his crate`);
     assert.ok(d / STEP < 2.3, `${say} he goes ${(d / STEP).toFixed(1)} m a second`); quick = Math.max(quick, d / STEP);
     assert.ok(Math.abs(p.y - last.y) < .02 && Math.abs(wrap(p.yaw - last.yaw)) < .075, `${say} he jumps`);
-    if (['walk', 'push'].includes(p.pose) && t < PERIOD) { if (p.gone > last.gone) assert.ok(Math.abs(p.gone - last.gone - d) < .004, `${say} his feet go as fast as he does`); }
-    else if (!p.seat && r < CRATE.r - .5) assert.ok(d < .002, `${say} he slides`);
+    if (p.pose !== 'walk' && p.pose !== 'push' && !p.seat && r < CRATE.r - .5) assert.ok(d < .002, `${say} he slides`);
     if (p.pose === 'push') {
       /* his hands on the rump of the horse before him */
       const ends = HORSES.map(h => onRing(angle + h.at, -.6)).map(q => [Math.hypot(q.x - p.x, q.z - p.z), Math.atan2(q.x - p.x, q.z - p.z)]).sort((a, b) => a[0] - b[0])[0];
@@ -73,9 +72,20 @@ test('the keeper is in no horse, pole or column, on the floor there is, and noth
 });
 
 test('he leans on the horse with both feet on the floor until it gives, begins no walk with one in the air, and rests with his hands on his knees', () => {
-  const model = person({ species: 'bear', build: 'broad' }), g = model.gait, S = { phase: .3, ...g, bounce: 1, swagger: 1, swing: 1 }, q = blank(), feet = t => { const p = keeper(t); POSE[p.pose](q, p.gone / g.speed.walk, S); return [q.fL[1], q.fR[1]]; };
-  for (let t = 6.85; t <= 7.65; t += .05) assert.ok(Math.max(...feet(t)) < .02, `at ${t.toFixed(2)} he stands on one foot: ${feet(t)}`);
-  for (let t = .02; t < PERIOD; t += .02) if (keeper(t).pose === 'walk' && !['walk', 'push'].includes(keeper(t - .02).pose)) assert.ok(Math.max(...feet(t)) < .03, `at ${t.toFixed(2)} he sets out: ${feet(t)}`);
+  const model = person({ species: 'bear', build: 'broad' }), g = model.gait, S = { phase: .3, ...g, bounce: 1, swagger: 1, swing: 1 }, q = blank();
+  /* His real steps, including the pictures while he pushes. The path knows nothing of his legs. */
+  const a = createActor({ model, scene: new THREE.Group(), world: { solids: [] }, shadow: false, ...keeper(0) });
+  const strike = model.strike;
+  model.strike = (pose, t, more) => { POSE[pose](q, t, S); strike(pose, t, more); };
+  for (let i = 0; i < PERIOD * 60; i++) {
+    const t = i / 60, p = keeper(t), d = Math.hypot(p.x - a.x, p.z - a.z), last = a.stride;
+    a.aboard(p); a.pose(p.pose === 'walk' ? 'idle' : p.pose); a.update(1 / 60, t);
+    if (last && a.stride) {
+      const kind = a.posed === 'run' ? 'run' : 'walk';
+      assert.ok(Math.abs((a.stride - last) * g[kind] * g.speed[kind] - d) < 1e-5, `at ${t} his feet go as fast as he does`);
+    }
+    if (!last && a.stride || t >= 7.1 && t <= 7.65) assert.ok(Math.max(q.fL[1], q.fR[1]) < .03, `at ${t} one foot is in the air`);
+  }
   const at = (name, down = 0) => new THREE.Vector3(0, -down, 0).applyMatrix4(model.joints[name].matrixWorld);
   for (let i = 0; i < 40; i++) {
     model.strike('puff', i / 16, { seat: CRATE.high }); model.root.updateMatrixWorld(true); if (i < 2) continue;
@@ -88,7 +98,7 @@ let now = 0;
 const cast = new THREE.Group(), actors = [], m = motor(-13, -4.6, Math.PI, 14), cam = follow(Math.PI), said = [];
 const hero = { get x() { return m.body.x; }, get y() { return m.body.y; }, get z() { return m.body.z; }, get yaw() { return m.yaw; }, act() {}, freeze(on) { m.frozen = on; }, push() {}, place(x, z, yaw, y) { Object.assign(m.body, { x, z, y, ground: y, vx: 0, vy: 0, vz: 0, grounded: true, floor: null }); m.yaw = yaw; } };
 const game = { mem: {}, motor: {}, writing({ on = cast, ...o }) { const w = createWriting(o); on.add(w.mesh); return w; }, hero, shared: {}, camera: cam, input: { ahead: 0, right: 0 }, frame(f) { game.framed = f; }, sound() {}, trip: null, board(way) { game.trip = way; },
-  scene(id, fn) { return fn({ wait() {}, say: (a, line) => new Promise(done => said.push({ a, line, done })) }); }, actor(o) { const a = createActor({ ...o, scene: cast, world: town(), lightAt: null }); actors.push(a); return a; } };
+  scene(id, fn) { return fn({ picture() {}, wait() {}, say: (a, line) => new Promise(done => said.push({ a, line, done })) }); }, actor(o) { const a = createActor({ ...o, scene: cast, world: town(), lightAt: null }); actors.push(a); return a; } };
 const hold = { solids: [], floor: 1 }; const town = () => hold;
 const place = await createPlace(game, { now: () => now }), { world, spots, fair } = place, bear = actors.find(a => a.id === 'bear');
 place.scene.add(cast); place.dress(); place.start();
@@ -143,7 +153,7 @@ test('one sits on the horse that is before him, goes round with it, and gets off
     const from = 3.75, a = 2 + t; hero.place(FAIR[0] + Math.sin(a) * from, FAIR[2] + Math.cos(a) * from, a + Math.PI, 14.19); step(dt);
     const i = fair.nearest(hero.x + Math.sin(hero.yaw) * .6, hero.z + Math.cos(hero.yaw) * .6); cam.yaw = 1; cam.idle = 0;
     assert.ok(Math.hypot(spot.x - fair.seat(i).x, spot.z - fair.seat(i).z) < 1e-9 && Math.hypot(spot.x - hero.x, spot.z - hero.z) < 2.4);
-    spot.do(); assert.ok(game.trip);
+    game.input.ahead = 1; spot.do(); assert.ok(game.trip);
     let last = { x: hero.x, z: hero.z, yaw: hero.yaw };
     for (let s = 0; s < 3; s += dt) {
       cam.idle = 0; const was = cam.yaw - fair.angle; step(dt);
@@ -152,7 +162,7 @@ test('one sits on the horse that is before him, goes round with it, and gets off
       if (s > .5) { const q = seat(i, turned(now)); assert.ok(Math.hypot(hero.x - q.x, hero.y - q.y, hero.z - q.z) < 1e-6 && Math.abs(wrap(hero.yaw - q.yaw)) < 1e-6, 'on his horse, and he looks where it goes'); }
       last = { x: hero.x, z: hero.z };
     }
-    cam.idle = 9; for (let s = 0; s < 2.5; s += dt) step(dt); assert.ok(Math.abs(wrap(cam.yaw - hero.yaw)) < .5, 'left alone, the lens comes behind him');
+    game.input.ahead = 0; cam.idle = 9; for (let s = 0; s < 2.5; s += dt) step(dt); assert.ok(Math.abs(wrap(cam.yaw - hero.yaw)) < .5, 'left alone, the lens comes behind him');
     game.input.ahead = 1; step(dt); game.input.ahead = 0; for (let s = 0; s < .6; s += dt) step(dt);
     assert.equal(game.trip, null); assert.equal(m.frozen, false);
     assert.ok(toHorses(hero, fair.angle) > .3 && Math.abs(hero.y - 14.19) < 1e-6 && out(hero) < EDGE + .1 && m.body.grounded, `off at ${out(hero).toFixed(2)}, ${hero.y}`);

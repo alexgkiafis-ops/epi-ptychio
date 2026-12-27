@@ -5,7 +5,7 @@
    the line at z 4. What is far (the village behind, the bay, the Mountain, the Tower before the sun) stands at its true place: land/country.js.
 
      const room = await createRoom(game)
-       room.scene  room.world { solids, surface, floor }  room.lightAt(x, z)  room.update(dt, time, who)
+       room.scene  room.world { solids, surface, floor, narrow }  room.lightAt(x, z)  room.update(dt, time, who)
        room.spawn  { x, y, z, yaw, look, pitch }   on the bridge, just past its middle: the train and its red light in the middle, the Tower before the sun on the left
        room.exit   { x, z, w, d }                  the bridge from its middle to its southern end: the village's. All of it, for whoever is there before the village is
        room.twice  [Object3D…]                     what is the village's and stands here all the same, for as long as the village itself is not drawn beside the plain (game/next.js, «beside»): the bridge with its chains,
@@ -20,7 +20,7 @@
        await room.ramp.down()               one comes down the chute from the silo and lies behind the others        «sack-slide» «sack-drop»
        await room.ramp.load()               the first one goes over the flap into the wagon, the others move up. false: there is none     «sack-load»
        room.ramp.count                      how many lie there       room.ramp.wagon(n)   so many lie in the wagon, 0 to 15. Without n: how many
-       room.tape(text)                      what the ribbon of the telegraph says, two lines, type by type. '' : nothing. [above, below]: these two, and a line that stands there already is not typed again      «tape»
+       room.tape(text)                      what the ribbon of the telegraph says, two lines, type by type. '' : nothing. [above, below]: these two, and keep the first line and erase a withdrawn answer at once      «tape»
        room.bell()                          the bell over the telegraph rings for two seconds       «bell»
        room.plate(yes)   the red 7:12 over the hour on both faces below the platform clock. room.sign is the plate to carry
        room.mills(on)   room.lantern(i, on)   they burn from the beginning, as they have since yesterday      room.book(id, there)   'expressions' 'guessing' 'closure' 'pumping'
@@ -31,7 +31,7 @@
    WHERE THINGS ARE   room.points, each { x, y, z, yaw }: yaw is where somebody who stands there looks
        bridge arrival: over the platform, over nobody · station crane · crossing townBridge board · lena { platform, signal, wire, train } · granny { bridge, platform, signalIn, yard [4], wire, train, signalOut, switch, silo } · marina { platform, signalOut }
        tasos { ramp, letter } · pebbles: before the box · telegraph: where one writes · driver window: where one stands to talk to him or to the passenger who looks out, they go with the train ·
-       carter · clock millDoor scarecrow tank sacks handcar ribbon: what Λένα has sent, along the wall of the store · lever: where he stands who pulls the one of the first drawing · eye: what one looks at when the
+       carter · clock millDoor scarecrow tank sacks handcar ribbon: what Λένα has sent, along the wall of the store · handle: the lever itself · lever: where he stands who pulls the one of the first drawing · eye: what one looks at when the
        small trains go by as the signal sees them
        signal ditch · mills [3] · bookExpressions bookGuessing bookClosure bookPumping · lanterns [7]
      room.floors   { signalIn signalOut toSilo toMountain counter }: { x0, x1, z0, z1, face }: ground that is swept for a drawing. Nothing stands between it and the lens that reads it
@@ -102,7 +102,7 @@ const LEVER = { x: -.35, z: -1 };
 const LAMPS = { mountain: { x: -51.8, z: 6.35 }, silo: { x: -47.4, z: 1.1 } };
 const LANTERNS = [[30, 9.5], [50, 9.5], [-4, 10.3], [-21, 10.3], [-38, 10.3], [-52.6, -9.2], [-76.2, -18]];
 /** Where somebody stands and speaks, and where one stands to listen: no wheat hides him to the waist (docs/places/plain.md, 8). room.points has them by name, and test/near-plain.test.js holds the two together. */
-const STAND = { lena: { platform: [27.4, 7.5], signal: [15.2, -2.4], wire: [23.2, -29.4], train: [34.6, 7.2] }, granny: { bridge: [41.2, 58.4], platform: [29.6, 8.6], signalIn: [.9, -5.5], wire: [19.3, -29], train: [36.6, 8.3], signalOut: [7, 18], switch: [-48.8, 18.4], silo: [-73.7, 17.6] },
+const STAND = { lena: { platform: [27.4, 7.5], signal: [15.2, -2.4], wire: [19.95, -29], train: [34.6, 7.2] }, granny: { bridge: [41.2, 58.4], platform: [29.6, 8.6], signalIn: [.9, -5.5], wire: [18.4, -28.6], train: [36.6, 8.3], signalOut: [7, 18], switch: [-48.8, 18.4], silo: [-73.7, 17.6] },
   marina: { platform: [45.2, 7.2], signalOut: [23.1, 14.6] }, tasos: { ramp: [-76.5, 8.4], letter: [-75.4, 8.9] }, carter: [49.1, 13.4], tray: [-80.6, 10.8], window: [13, 7.4] };
 /* The ditch that waters the plain runs all round it, DEEP down and WIDE across. EDGE: its near bank. FAR: so far goes the wheat, under the foot of the hills: the far country leaves out its own fields for it. */
 const FAR = 360, EDGE = { west: -99.2, north: -59.8, east: 68.2, south: STRAND.bank }, WIDE = 4.2, WET = .64, BRIDGE = { x0: 38, x1: 42, z1: 70 };
@@ -154,9 +154,12 @@ export async function createRoom(game) {
     const c = Math.cos(a), s = Math.sin(a);
     return (u, v, w, d, low, high, turn = 0) => solids.push(turned(x + u * c + v * s, z + v * c - u * s, w, d, a + turn, y + low, y + high, hide));
   }
+  const benches = [];
   function bench(x, y, z, a, w) {
+    benches.push({ x, y, z, yaw: a, length: w });
     put(T.bench(w), x, y, z, a); const add = parts(x, y, z, a);
     add(0, 0, w, .5, 0, .47); add(0, -.27, w, .06, .45, 1);
+    solids.at(-1).bench = solids.at(-2).bench = true;
   }
   function crates(x, y, z, a) {
     put(T.crates(), x, y, z, a); const add = parts(x, y, z, a);
@@ -553,7 +556,10 @@ export async function createRoom(game) {
     b.add(T.ends(x0, x1, z0 - .2, z1, y + 2.7, y + 3.45), mat.plank, { tint: '#dfe6d2' });
     bench((x0 + x1) / 2, y, 9.45, N, 2); wall(x0, x1, z1 - .12, z1, y + 2.7); for (const x of [x0, x1 - .12]) wall(x, x + .12, z0 + .5, z1 - .12, y + 2.7); solids.push(box(x0 - .35, x1 + .35, z0 - .55, z1 + .35, y + 2.6, y + 3.5, veil)); post(x0 + .08, z0, 3.6); post(x1 - .08, z0, 3.6); casts.push({ box: [x0, x1, z0, z1], h: 2.7, top: 3.4, ridge: 'x' });
     b.add(B.frame('W', x0, x1, z0, z1, y).quad(.55, 1.05, 1.2, 1.9, .02, at.paper), mat.sheet, {}); for (const [x, z] of [[-88.6, 7], [-89.1, 7.3]]) churn(x, G, z); }
-  put(T.board(2.4, 2.4, 2.95), -73.4, STOP.y, 9.6, N); post(-74.7, 9.6); post(-72.1, 9.6); for (const f of [0, N]) game.writing({ at: { x: -73.4, y: G + 2.875, z: 9.6 + (f ? -.07 : .1) }, face: f, w: 2.3, h: .45, ground: C.slate, ink: '#fff2cf', fine: 90, text: 'ΣΤΑΣΗ ΣΙΛΟ' });
+  /* The stop sign can hide both Tasos and the pigeon. The lens goes round its posts at eye level. */
+  put(T.board(2.4, 2.4, 2.95), -73.4, STOP.y, 9.6, N);
+  for (const x of [-74.7, -72.1]) solids.push(circle(x, 9.6, .16, G, 3));
+  for (const f of [0, N]) game.writing({ at: { x: -73.4, y: G + 2.875, z: 9.6 + (f ? -.07 : .1) }, face: f, w: 2.3, h: .45, ground: C.slate, ink: '#fff2cf', fine: 90, text: 'ΣΤΑΣΗ ΣΙΛΟ' });
   /* How the sacks come: down the long chute from the silo, over the rails, onto the table. There they lie in a row, and one after the other goes over the flap into the wagon. */
   put(T.chute(CHUTE.way, CHUTE.w, CHUTE.feet, (x, y, z, u, v) => {
     const add = parts(CHUTE.x, G, z), n = Math.ceil((v - y) / .32);
@@ -600,7 +606,14 @@ export async function createRoom(game) {
 
   /* ---------- What moves ---------- */
   const shore = await createShore({ rest, scene, b, mat, at, T, house, band, lay, solids, casts, west: W1, beyond: W0, far: FAR });
-  const world = { solids, floor: 0, ground, slide: tiles, narrow: () => true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
+  const BESIDE = { sign: { z: Infinity }, ramp: { z: RAMP.z0 - .1 }, train: { z: 2.15 } };   /* z: the eaves of the train hang over its side, and on the ramp lie stones, with the crane over them */
+  function narrow(x, z) {
+    if (x > -79 && x < -68 && z > 6 && z < 14) return BESIDE.sign;
+    if (z < -3.7 || z > 2.6 || x < 27.4 || x > 53.2) return true;
+    if (x < 37.3) return z < RAMP.z0 ? BESIDE.ramp : true;
+    return train.at === 'platform' && !train.moving ? BESIDE.train : true;
+  }
+  const world = { solids, benches, floor: 0, ground, slide: tiles, narrow, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof. Between the small lines and the train there is no room for it behind him: there it turns aside */
   await rest();
   const train = await createTrain({ rest, game, scene, look, solids, world, heard, hides });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */
@@ -661,11 +674,12 @@ export async function createRoom(game) {
   const bag = (i, k = 1) => { const s = slot(i); return { ...s, at: i, k }; };
   function lift(n) { held = Math.max(0, Math.min(FULL, n)); for (let i = 0; i < FULL; i++) { const layer = Math.floor(i / 6), k = i % 6; if (i < held) lie(inside, i, -1.9 + (k % 3) * 1.25 + (layer % 2) * .3, 1.04 + layer * .32, (k > 2 ? .52 : -.52) + (layer % 2 ? .08 : 0), ((i * 37) % 7) * .06 - .18); else { inside[0].setMatrixAt(i, m4.makeScale(0, 0, 0)); inside[1].setMatrixAt(i, m4); } } for (const m of inside) { m.count = held; m.instanceMatrix.needsUpdate = true; m.visible = held > 0; } }
   let visit = 0;   /* what still waits for a sack from before put() waits for nothing */
+  /* Beyond the last visible sack the panel counts the overflow. Load those first. */
   const ramp = {
     get count() { return count; }, wagon(n) { if (n !== undefined) lift(n); return held; },
-    put(n) { visit++; for (const o of [...sliding, ...loading]) o.done(false); sliding.length = loading.length = sacks.length = 0; count = Math.max(0, Math.min(MOST - 4, Math.round(n))); for (let i = 0; i < count; i++) sacks.push(bag(i)); changed = true; return ramp; },
-    down() { if (count >= MOST - 4) return Promise.resolve(false); const i = count++; heard('sack-slide', { x: CHUTE.x, y: 8, z: -4 }); return new Promise(done => sliding.push({ i, d: 0, v: 3.4, t: 0, done })); },
-    load() { if (!count) return Promise.resolve(false); const mine = visit; return new Promise(done => { const go = () => { if (mine !== visit) return void done(false); const s = sacks.shift(); if (!s) return void wait(.05).then(go); count--; sacks.forEach((o, i) => { Object.assign(o, { from: { x: o.x, y: o.y, z: o.z }, ...slot(i), at: i, k: 0 }); }); heard('sack-load', { x: FLAP.x, y: 2, z: FLAP.z }); loading.push({ x: s.x, y: s.y, z: s.z, turn: s.turn, t: 0, done }); }; go(); }); }
+    put(n) { visit++; for (const o of [...sliding, ...loading]) o.done(false); sliding.length = loading.length = sacks.length = 0; count = Math.max(0, Math.round(n)); for (let i = 0; i < Math.min(count, MOST - 4); i++) sacks.push(bag(i)); changed = true; return ramp; },
+    down() { const i = count++; if (i >= MOST - 4) return Promise.resolve(true); heard('sack-slide', { x: CHUTE.x, y: 8, z: -4 }); return new Promise(done => sliding.push({ i, d: 0, v: 3.4, t: 0, done })); },
+    load() { if (!count) return Promise.resolve(false); if (count > MOST - 4) { count--; return Promise.resolve(true); } const mine = visit; return new Promise(done => { const go = () => { if (mine !== visit) return void done(false); const s = sacks.shift(); if (!s) return void wait(.05).then(go); count--; sacks.forEach((o, i) => { Object.assign(o, { from: { x: o.x, y: o.y, z: o.z }, ...slot(i), at: i, k: 0 }); }); heard('sack-load', { x: FLAP.x, y: 2, z: FLAP.z }); loading.push({ x: s.x, y: s.y, z: s.z, turn: s.turn, t: 0, done }); }; go(); }); }
   };
   const waits = [], wait = secs => new Promise(done => waits.push({ secs, done }));
   function carry(dt) {
@@ -729,6 +743,7 @@ export async function createRoom(game) {
   /* Books. */
   await rest();
   const CASE = { platform: [44, PLATFORM.y, 7.4, .5], signalOut: [STAND.marina.signalOut[0], G, STAND.marina.signalOut[1], -1.2] }, suitcase = thing(T.trunk('#b8506e'), 0, -9, 0); suitcase.visible = false;
+  let caseBody = null;   /* She sets it down when she takes her seat. */
   const BOOKS = { expressions: thing(T.book(), 45.9, PLATFORM.y + .47, 9.9, .4), guessing: thing(T.book(), HUT.x - .5, G + 1.06, HUT.z - 1.72, -.3), closure: thing(T.book(), 1.42, .48 + .98, .5, .5, train.cars[2]), pumping: thing(T.book(), COTE.x - .6, G, COTE.z + .5, .9) };
   let millsOn = false, spin = 0, seen = -1, posed = false, shipped = false, now = 0;
   const RAD = Math.PI / 180, walks = FIELD.find(f => f.act === 'walk'), turn = (2 * walks.long) / PACE;
@@ -757,7 +772,7 @@ export async function createRoom(game) {
   /* ---------- Where things are ---------- */
   const P = (x, z, yaw = 0, y = G) => ({ x, y, z, yaw }), PY = PLATFORM.y, out = (m, r, a = 0) => [m.x + Math.sin(m.face + a) * r, m.z + Math.cos(m.face + a) * r], { lena: L_, granny: G_, tasos: T_ } = STAND, onCase = { ...P(...STAND.marina.signalOut, -1.2), seat: .46 };
   const points = {
-    bridge: P(40, 57.6, N), arrival: P(40, 8, 0, PY), lever: P(LEVER.x, LEVER.z - 1.05), eye: P(EYE.x, 0), ribbon: P(RIBBON.x + 1.2, RIBBON.z + .5, N), station: P(40, 15.2, N), signal: P(MAST, 7.2, N), crane: { x: CRANE.x, y: G + 4, z: CRANE.z, yaw: 0 },
+    bridge: P(40, 57.6, N), arrival: P(40, 8, 0, PY), handle: LEVER, lever: P(LEVER.x, LEVER.z - 1.05), eye: P(EYE.x, 0), ribbon: P(RIBBON.x + 1.2, RIBBON.z + .5, N), station: P(40, 15.2, N), signal: P(MAST, 7.2, N), crane: { x: CRANE.x, y: G + 4, z: CRANE.z, yaw: 0 },
     lena: { platform: P(...L_.platform, Wt, PY), signal: P(...L_.signal, Wt), wire: P(...L_.wire, N - .5), train: P(...L_.train, N, PY) },
     granny: { bridge: P(...G_.bridge, N), platform: P(...G_.platform, Wt, PY), signalIn: P(...G_.signalIn, E), yard: [P(44.2, -.7, Wt), P(44.2, -5.6, Wt), P(44, -10.2, Wt), P(45.2, -17, Wt)], wire: P(...G_.wire, 2.6), train: P(...G_.train, N, PY), signalOut: P(...G_.signalOut, E), switch: P(...G_.switch, Wt), silo: P(...G_.silo, Wt) },
     marina: { ...onCase, platform: P(...STAND.marina.platform, .4, PY), signalOut: { ...onCase } },
@@ -778,15 +793,25 @@ export async function createRoom(game) {
     signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : RED); return room; },
     lamp(id, on) { guards[id]?.set(GREEN_, !!on); if (on) bladeTo = id === 'silo' ? -.12 : 0; return room; },
     lever(id, side) { const l = levers[id]; if (id === 'entry') l.to = side === 'yes' ? -.62 : side === 'no' ? .62 : 0; else if (l) l.t = 0; return room; },   /* ΝΑΙ is on the left of whoever stands before it and looks south */
-    tape(text = '') { const rows = Array.isArray(text), key = rows ? text.join('\n') : text = String(text ?? ''); if (key === typed?.key) return room; const from = rows && typed?.text[0] === text[0] ? text[0].length : 0; typed = { key, text, n: from, from, t: 0, long: rows ? text[0].length + text[1].length : text.length }; if (!key) type(''); else heard('tape', { x: WIRE.x, y: 2, z: WIRE.z }); return room; },
+    tape(text = '', now = false) { const rows = Array.isArray(text), key = rows ? text.join('\n') : text = String(text ?? ''); if (key === typed?.key) return room; const from = rows && typed?.text[0] === text[0] ? text[0].length : 0; typed = { key, text, n: from, from, t: 0, long: rows ? text[0].length + text[1].length : text.length }; if (now || from === typed.long) { typed.n = typed.long; type(text); } else heard('tape', { x: WIRE.x, y: 2, z: WIRE.z }); return room; },
     bell() { ringing = 2.2; heard('bell', { x: WIRE.x, y: 4, z: WIRE.z }); return room; },
     mills(on) { millsOn = !!on; return room; },
     lantern(i, on) { const l = LANTERNS[i]; if (l) { flames.setMatrixAt(i, on ? m4.makeTranslation(l[0], i < 2 ? PLATFORM.y : G, l[1]) : m4.makeScale(0, 0, 0)); flames.instanceMatrix.needsUpdate = true; } return room; },
     pebbles(n) { n = Math.max(0, Math.min(5, Math.round(n))); let heardOne = false; for (const p of pebbles) { const inside = p.i < n; if (p.in !== inside) { p.in = inside; p.k = 0; rolling = true; if (!heardOne) heard('pebble', { x: TRAY.x, y: 2, z: TRAY.z }); heardOne = true; } } return room; },
     book(id, there) { if (BOOKS[id]) BOOKS[id].visible = !!there; return room; },
-    suitcase(where) { const c = CASE[where]; suitcase.visible = !!c; if (c) { suitcase.position.set(c[0], c[1], c[2]); suitcase.rotation.y = c[3]; } return room; },
+    suitcase(where) {
+      if (caseBody) { solids.splice(solids.indexOf(caseBody), 1); caseBody = null; world.grid = null; }
+      suitcase.visible = !!CASE[where];
+      if (suitcase.visible) {
+        const [x, y, z, yaw] = CASE[where];
+        suitcase.position.set(x, y, z); suitcase.rotation.y = yaw;
+        solids.push(caseBody = turned(x, z, .96, .54, yaw, y, y + .46, hide)); world.grid = null;
+      }
+      return room;
+    },
     update(dt, time, who) {
-      if (!room.crowd.length) lone[0] = who ?? game.hero; wheat.tick(dt, time, room.crowd.length ? room.crowd : lone, game.view?.camera); far.tick(time); look.wind(time);
+      if (game.lap?.on && who) look.reader.set(who.x, who.z); else look.reader.set(1e4, 1e4);
+      if (!room.crowd.length) lone[0] = who ?? game.hero; wheat.tick(dt, time, room.crowd.length ? room.crowd : lone, game.view?.camera, game.lap?.on); far.tick(time); look.wind(time);
       const hx = who?.x ?? game.hero?.x ?? 40, hz = who?.z ?? game.hero?.z ?? 60, tick = Math.floor(time * 4), step = Math.floor(time * 6) / 6, beat = Math.floor(time * 8);
       const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * pixel.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */
       shore.update(time, close); kitchen.update(time, close);
@@ -829,7 +854,7 @@ const VIEWS = {
   switch: { from: { x: -61, y: 13.4, z: 31 }, at: { x: -61, y: 1, z: 15 }, across: 21 }, counter: { from: { x: -86, y: 11.4, z: 28.4 }, at: { x: -86, y: 1, z: 14.4 }, across: 20 },
   tape: { from: { x: 24.9, y: 3.5, z: -26.2 }, at: { x: 24.9, y: 3.72, z: -31.5 }, across: 7.9 }, keys: { from: { x: 21.4, y: 3.05, z: -29.2 }, at: { x: 21.3, y: 1.95, z: -30.85 }, across: 1.7 },
   ribbon: (w, h) => w > h ? { from: { x: 25.1, y: 5.7, z: -28.2 }, at: { x: 25.1, y: 1, z: -30.6 }, across: 7 } : { from: { x: 25.4, y: 5.4, z: -29 }, at: { x: 25.4, y: 1, z: -30.4 }, across: 6.4 },   /* over the head of Λένα, who stands before the table */
-  talk: (w, h) => w > h ? { from: { x: 19.4, y: 3.3, z: -24.4 }, at: { x: 21.9, y: 2.5, z: -30 }, across: 6 } : { from: { x: 20.2, y: 3.3, z: -23.6 }, at: { x: 21.4, y: 2.3, z: -30 }, across: 5.4 },   /* the three of them at the table: from behind him the little engine of the fifth line stood before them */ pebbles: { from: { x: -80, y: 4.4, z: 14.6 }, at: { x: -80.6, y: 1.8, z: 8 }, across: 4.4 },
+  talk: (w, h) => w > h ? { from: { x: 19.4, y: 3.3, z: -24.2 }, at: { x: 21, y: 2.5, z: -30 }, across: 6 } : { from: { x: 19.6, y: 3.3, z: -23.4 }, at: { x: 20.6, y: 2.3, z: -30 }, across: 5.6 },   /* the three of them at the table: from behind him the little engine of the fifth line stood before them */ pebbles: { from: { x: -80, y: 4.4, z: 14.6 }, at: { x: -80.6, y: 1.8, z: 8 }, across: 4.4 },
   /* On every screen as far to the right as it may look without the train that waits: that would tell him before he has seen it (the user). So the wider the screen, the further to the left. */
   far: (w, h) => { const a = (w > 1.9 * h ? 5 : w > h ? 11 : 15) * N / 180, from = { x: 30, y: 4.8, z: 56.8 }; return { from, at: { x: from.x - 60 * Math.cos(a), y: from.y + 5.4, z: from.z - 60 * Math.sin(a) }, across: 20 }; },
   stands: (w, h) => w > h ? { from: { x: 31.4, y: 3.6, z: 13.6 }, at: { x: 14.6, y: 4.3, z: 5.4 }, across: 12 } : { from: { x: 30, y: 4, z: 20 }, at: { x: 20.4, y: 4.6, z: 3 }, across: 12 }, scarecrow: { from: { x: 7.6, y: 3.1, z: 8.6 }, at: { x: 3, y: 2.3, z: 12.4 }, across: 4 },

@@ -6,9 +6,9 @@
 :host{all:initial;position:fixed;inset:0;z-index:8;display:block;overflow:hidden;user-select:text;-webkit-user-select:text;opacity:0;pointer-events:none;transition:opacity .32s;
 --ink:#332419;--brown:#75402a;--red:#992f26;--gold:#ffce65;--muted:#735e43;--line:#cbb587;--page:#fff4d6;--teal:#265d55;--display:Zero,Handjet,Commissioner,sans-serif;   /* Zero: the zero of the game. In plain Handjet 1091 reads as 1891 */
   color:var(--ink);font:17px/1.35 Commissioner,sans-serif}
-:host(.on){opacity:1;pointer-events:auto}
+:host(.on){opacity:1}
+:host(.on) :is(#binding,#controls,#drawer){pointer-events:auto}
 #reader{outline:0}
-.yard{position:fixed;inset:0;background:radial-gradient(ellipse,#3216151f 45%,#2d160cb8)}
 button,input{font:inherit;color:inherit}
 button{border:0;background:transparent;cursor:pointer;padding:0}
 button:disabled{opacity:.42;cursor:default}
@@ -47,7 +47,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
 .foot b{font:750 27px/1 var(--display);color:var(--brown)}
 .leaf:first-child .foot{flex-direction:row-reverse}
 .scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b79860 transparent;min-height:0;position:relative;padding:13px 0}
-.leaf.more .foot span:after{content:'  ↓';color:var(--red);font-weight:bold}
+/* 27/12/2026. A long section title must never take the arrow with it. */
+.leaf.more .scroll{mask-image:linear-gradient(black calc(100% - 1.55em),transparent)}
+.leaf.more .foot:after{content:'↓';color:var(--red);font-weight:bold;font-size:21px}
+.leaf.more .foot span{flex:1}
 .vivlio.text{font:400 17px/1.48 Commissioner,sans-serif;--size:17px;--paper:#fbefd2;--paper-2:#f6e8c6;--ink:#322518;--cloth:#952e22;--door:#1c5d61;--line:#cdb98d;background:none;min-height:0}
 .vivlio.text :is(.chapter,.contents){max-width:none;padding:0;margin:0;overflow:visible}
 .vivlio.text :is(.chapter,.chapter>section,.lexicon)>:first-child{margin-top:0}
@@ -61,7 +64,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
 .vivlio.text .head .facts{gap:4px;font-size:17px;padding-top:.7em}
 .vivlio.text .sections{font-size:17px;margin:0}
 .vivlio.text .sections ol{border:0}
-.vivlio.text .sections a{padding:.11em 0;gap:7px;align-items:baseline;border:0;border-bottom:1px dotted var(--line)}
+.vivlio.text .sections a{margin-inline:0;padding:.11em 0;gap:7px;align-items:baseline;border:0;border-bottom:1px dotted var(--line)}
 .vivlio.text .sections a:after{content:attr(data-page);margin-left:auto;color:var(--muted);font-weight:550}
 .vivlio.text :is(.draw,.try,.def,.problem,.recipe,.mistake,.pair,.paper,.solved,.game){margin:1em 0}
 .vivlio.text .problem{padding-top:.4em}
@@ -74,7 +77,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
 .imprint i{height:1px;width:62px;background:#ae7840;position:relative}
 .imprint i:after{content:'';position:absolute;right:0;top:-3px;background:#b87b2e;width:7px;height:7px;transform:rotate(45deg)}
 .imprint i:last-child{transform:rotate(180deg)}
-.front img{display:block;width:94%;height:clamp(125px,25vh,258px);object-fit:contain;margin:0 0 4px}
+.front{height:100%;gap:clamp(4px,1vh,12px)}
+.front>*{flex:none}
+.front img{display:block;width:94%;flex:1 1 0;min-height:0;max-height:258px;object-fit:contain;margin:0 0 4px}
 .begin{display:inline-flex;align-items:center;justify-content:center;gap:15px;font-weight:650;font-size:18px;border-radius:5px;border:2px solid #601e15;box-shadow:0 3px #651f16,inset 0 0 0 1px #ea8150;background:#a53222;color:#fff4d6;padding:10px 24px}
 .begin svg{color:#ffdc81}
 .begin:hover{background:#84251b}
@@ -103,6 +108,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
 .entry small{display:block;font-size:15px;color:var(--teal);margin-top:3px}
 #panel input{background:#fffaf0;width:100%;min-width:0;padding:10px;border:1px solid #946b3e;border-radius:5px}
 #panel input[type=search]{position:sticky;top:0}
+/* 27/12/2026. Fit the whole hint without shrinking what the reader types. */
+@media(max-width:480px){
+  #panel input[type=search]{padding-inline:6px}
+  #panel input[type=search]::placeholder{font-size:clamp(12px,3.55vw,16px)}
+}
 .leaf:first-child{transform-origin:right center}
 .leaf:nth-child(2){transform-origin:left center}
 #binding:before,#binding:after{position:absolute;content:'';width:23px;top:-1px;bottom:-1px;background:linear-gradient(125deg,#ffdf81,#c48732,#f1bc58);clip-path:polygon(0 0,100% 0,100% 7px,7px 7px,7px calc(100% - 7px),100% calc(100% - 7px),100% 100%,0 100%,0 calc(100% - 23px),5px calc(100% - 23px),5px 23px,0 23px);border-radius:8px 0 0 8px}
@@ -113,7 +123,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
  .turn{width:36px}
  #prev{right:calc(100% + 6px)}#next{left:calc(100% + 6px)}
 }
-@media(max-width:979px),(max-height:549px){
+@media (max-width: 1749px), (max-height: 549px){
  #binding{width:min(94vw,630px)}
  #spread{grid-template-columns:100%}
  #fold{display:none}
@@ -145,8 +155,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
 }
 @media(max-height:549px){
  #reader{padding:40px 0 13px;grid-template-rows:1fr}
- #binding{width:min(78vw,660px)}
- #controls{position:absolute;right:1%;flex-direction:column;padding:4px;width:9%;bottom:50%;transform:translateY(50%)}
+ #controls{position:absolute;left:max(8px,env(safe-area-inset-left));flex-direction:column;padding:4px;width:76px;bottom:50%;transform:translateY(50%)}
  #controls #position{min-width:0;width:100%;font-size:14px;min-height:68px;border:0}
  #tabs button,#tabs button:hover{height:30px}
  #tabs button.active{height:34px}
@@ -162,6 +171,36 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
 #turning{position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border-radius:5px}
 .vivlio.text .sections a.seen:after{content:'✓ ' attr(data-page);color:#21634d}
 .scroll{touch-action:pan-y pinch-zoom}
-.scroll:has(.table,.stage,.formula,svg){touch-action:auto}
+.scroll :is(.table,.stage,.formula,.run .tape){overscroll-behavior-x:contain}
+.scroll .vivlio :is(.table,.stage,.formula,.run .tape).fits{touch-action:pan-y pinch-zoom}
+@media(min-height:550px) and (max-height:709px){
+ .front h1{font-size:clamp(32px,6vh,42px)}
+ .front .imprint{display:none}
+ .front .showIndex{padding:1px}
+}
+@media(max-height:360px){
+ .front>span{display:none}
+ .front h1{font-size:26px}
+}
 /* In the boxes «Στο παιχνίδι», after their label: has he lived it already? */
 .vivlio.text .game .when{display:inline;margin:0 0 0 .7em;font:650 16px/1 Commissioner,sans-serif;letter-spacing:0;color:var(--muted)}
+
+
+/* 27/12/2026. A spread leaves the view above or beside it. One leaf leaves room to the right, or above the tabs on an upright phone.
+   The layout travels with #reader into the copy that makes the picture on the paper. */
+#reader[data-lay=two]{place-items:end center}
+[data-lay=two] #binding{width:1050px;height:640px}
+#reader[data-lay=two-left]{grid-template-columns:1050px;justify-content:start;padding-left:86px}
+#reader[data-lay=one]{grid-template-columns:520px;justify-content:start;padding-left:28px}
+:is([data-lay=one],[data-lay=two-left]) #binding{width:100%;height:min(100%,640px)}
+[data-lay=one] :is(.runner,.foot span,.front>span){font-size:16px}
+#reader[data-lay=low]{grid-template-columns:min(58vw,520px);justify-content:start;padding-left:calc(max(8px,env(safe-area-inset-left)) + 84px)}
+[data-lay=low] #binding{width:100%}
+#reader[data-lay=band]{padding-top:calc(26vh + 58px)}
+#binding,#controls{transition:transform .22s cubic-bezier(.2,.7,.2,1),opacity .22s}
+:host(.up) :is(#binding,#controls){transform:translate(var(--ux,0px),var(--uy,0px))}
+:host(.up) [data-lay=low] #controls{transform:translateY(50%);opacity:.35}
+#hint{position:absolute;bottom:3%;right:3%;margin:0;padding:.46em .92em;border:1px solid #ffdc93;border-radius:6px;background:#261912d9;color:#fff4da;pointer-events:none;animation:hint .4s backwards}
+[data-lay=band] #hint,[data-lay=low] #hint{font-size:15px}
+[data-lay=band] #hint{bottom:74vh;right:12px}
+@keyframes hint{from{opacity:0;transform:translateY(6px)}}

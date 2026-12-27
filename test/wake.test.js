@@ -1,10 +1,11 @@
 /* Awake at his desk. Whoever woke up («Ξύπνα» in the menu) was offered «Κοιμήσου ξανά» first: the key that had closed the professor's line put him to sleep again, he woke up, and went in a
-   circle. And whoever has closed the page and goes on in class or on the coast has his bag on his back, as in the yard. */
+   circle. And whoever has closed the page and goes on in class or on the coast has his bag on his back, as in the yard.
+   Leave as the eyes close and while the professor explains the answer. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { enter } from './kit/place.js';
-import { TEXT } from '../src/courses/k25/class/lines.js';
+import { END, TEXT } from '../src/courses/k25/class/lines.js';
 
 const room = await import('../src/courses/k25/class/index.js');
 const walked = { sheet: true, lamp: true, seen: true, at: { text: 'tolls' } }, met = all => ({ places: { 'k25/coast': all ? walked : { seen: true, lamp: true, at: { text: 'light' } } }, saved: { argyris: true, ...all && { arrow: true } } });
@@ -26,4 +27,19 @@ for (const [name, all] of [['in the middle of the story', false], ['where the ro
 test('his bag is put on wherever he comes in, and not only in the yard', async () => {
   const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8'), door = /function enter\(room, at\) \{([\s\S]*?)\n  \}/.exec(main)[1];
   assert.match(door, /\bwear\(game\)/, 'every way into a place goes through enter() of main.js');
+});
+
+test('he sleeps only as his eyes close, and only the result outlives a cut', async () => {
+  const g = await enter(room, { name: 'k25', from: 'yard' });
+  await g.read(); g.place.spots.find(s => s.id === 'chair').do(); await g.run(1); await g.read();
+  assert.ok(!g.mem.slept); g.leave(); await g.back({ from: 'yard' });
+  assert.equal(g.place.spots.find(s => s.id === 'chair').verb(), TEXT.chair.verb);
+  await g.read(); g.place.spots.find(s => s.id === 'chair').do(); await g.run(1); await g.read();
+  await g.run(14); assert.ok(g.mem.slept); g.leave();
+  await g.back({ from: 'yard', mem: { slept: true, end: true, twelve: true, text: '[]' } });
+  assert.ok(g.mem.answered); g.leave(); g.said.length = 0; await g.back({ from: 'yard' }); await g.run(2); await g.read();
+  assert.ok(g.mem.answered); assert.deepEqual(g.said, []);
+  const prof = g.place.spots.find(s => s.id === 'professor');
+  g.stand(prof.x, prof.z + 1, Math.PI); await g.run(.3); await g.act(); await g.read();
+  assert.deepEqual(g.said.map(l => l[1]), [END.exam]); g.leave();
 });
