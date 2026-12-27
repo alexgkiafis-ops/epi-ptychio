@@ -93,6 +93,20 @@ test('the three landings turn, the plank has a floor and one can drop off, climb
   const y = roofAt(7.5, 20.48); near(y, 5.86);
   hero.place(7.5, 20.48, 0, y); place.on.land(); near(hero.thrown[1] ** 2 / (2 * GRAVITY), 2);
 });
+test('one can jump out of every balcony, even under a low eave', () => {
+  const balconies = world.solids.filter(s => s.tag === 'balcony');
+  assert.ok(balconies.length);
+  for (const { x0, x1, z0, z1, y1: y } of balconies) {
+    const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+    /* Walk up to the rail before jumping. A beam of the scaffold can rule out one side. */
+    assert.ok([0, 1, -1, .5, -.5].some(turn => {
+      const dx = Math.sin(turn * Math.PI / 2), dz = Math.cos(turn * Math.PI / 2);
+      const b = run(x, y, z, dx, dz, 1), end = run(b.x, b.y, b.z, dx, dz, 6, true);
+      return end.y < y - .15 || Math.hypot(end.x - x, end.z - z) > 2;
+    }), 'balcony at ' + [x, y, z].join(', '));
+  }
+});
+
 test('all houses have an approach, a continuous roof and an edge one can leave, including the last two rows', () => {
   assert.ok(HOUSES.length >= 60);
   for (const h of HOUSES) {

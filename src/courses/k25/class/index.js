@@ -407,7 +407,8 @@ export function createPlace(game = {}) {
       const look = nap ? { ...seat.look, ...nap.look, face: { ...seat.look.face, lids: 1 } } : seat.look;
       const p = seat.cast ? dressed(seat.cast, look) : person(look), gaze = nap ? null : seat.gaze ?? null, hips = p.joints.hips?.position.y ?? p.tall * .4;
       const extra = { seat: SEAT, look: gaze, talk: false, doze: nap && { nod: nap.nod ?? 12, tilt: nap.tilt ?? 0, roll: nap.roll ?? 0, mouth: nap.mouth ?? .12, lean: 50, arms: 'lap' } };
-      p.root.position.set(c.x, 0, c.z + .04); p.root.rotation.y = Math.PI;
+      /* Leave the narrow way between the rows open even when a sleeper leans over the desk. */
+      p.root.position.set(c.x, 0, c.z + .04 + (nap?.back ?? 0)); p.root.rotation.y = Math.PI;
       const fit = nap ? slump(p, extra, nap) : seat.doing === 'hand' ? raised(p) : null;
       /* face: how high its eyes are now that its hips are on the chair. side: where the camera goes when somebody speaks to it from straight
          behind or ahead: to where its two desks have a way past them and not another desk, 1 east, -1 west */

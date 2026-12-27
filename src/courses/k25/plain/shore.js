@@ -230,6 +230,7 @@ export async function createShore({ rest, scene, b, mat, at, T, house, band, lay
     add(loft([[.34, .215], [.38, .215]], 8), WHITE, pot, false, 24);
     add(T.strut([-.14, .3, 0], [.23, .79, .04], .06), WOOD, pot, false, 16);
     add(T.strut([-.1, .34, 0], [.04, .51, .02], .12), '#e6bb82', pot, false, 16);
+    for (const u of [-1.12, 1.12]) solids.push(turned(x + u * Math.cos(angle), z - u * Math.sin(angle), .16, 2.04, angle, 1.59, u < 0 ? 1.72 : 1.77, hidden));
     small(x + 1.3, z + 1.16, .4, .4, .4);
   }
 
@@ -287,7 +288,7 @@ export async function createShore({ rest, scene, b, mat, at, T, house, band, lay
     for (let j = 0; j < n; j++) pic(basket, pose(a, deck + j * .43, z, .11 * Math.sin(j * 5 + k)), true);
     for (let j = 0; j < 5; j++) pic(catchOfDay, pose(a + (j % 2 - .5) * .14, deck + n * .43 + (j > 2 ? .18 : .065), z + (j < 3 ? j - 1 : j - 3.5) * .19, .23 * Math.sin(j + k) + (j % 2 ? Math.PI : 0), 1.09, -.66), false, 25);
   }
-  pic(catchOfDay, pose(heap[0] - .36, heap[1] + .02, heap[2], .33, 1.23, -.28, .45), false, 28);
+  pic(catchOfDay, pose(heap[0] - .2, heap[1] - .06, heap[2], .33, 1.16, -.28, .2), false, 28);
 
   const [nx, nz, turn] = homes[1].net, mend = { x: nx + .46, y: 1, z: nz + .66, yaw: Math.PI + turn };
   const rod = tackle(scene, material, at, catchOfDay, heap);

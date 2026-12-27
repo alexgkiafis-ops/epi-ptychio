@@ -143,7 +143,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     put(by, x, z, o) { if (by !== hero) return by.place(x, z, by.yaw, o?.y); errand = null; by.place(x, z, by.yaw, o?.y ?? footing(world, x, z, m.body.r, m.body.y, m.body.h)); },
     pose(by, pose) { if (by === hero) hero.act(pose); else by.pose(pose); }, fail(id, e) { throw Object.assign(e, { message: `the scene ${id}: ${e.message}` }); }, long() {}
   }, stage = createStage(crew);
-  const nothing = () => {}, written = [], writing = o => (written.push(o), { mesh: new Group(), remove: nothing, show: nothing, draw(f) { o.redraw = f; }, tint: nothing, fade: nothing });
+  const nothing = () => {}, written = [], writing = o => (written.push(o), { mesh: new Group(), remove: nothing, show: nothing, draw(f) { o.redraw = f; }, set() { return this; }, tint: nothing, fade: nothing });
   const game = {
     time: 0, name, hero, stage, mem, shared, ui: { get saying() { return words.saying; }, hush, get asking() { return !!asks; } }, view: { camera, width: size[0] / 2 | 0, height: size[1] / 2 | 0 }, get motor() { return m; }, get place() { return built; }, get spots() { return built.spots; }, mode: 'play', log: calls,
     audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound(id) { observer?.sound(id); }, shake() { observer?.change(); }, flash() { observer?.change(); }, region: nothing, writing, label: () => ({ remove: nothing }), panel(el) { hung = el ?? null; }, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,

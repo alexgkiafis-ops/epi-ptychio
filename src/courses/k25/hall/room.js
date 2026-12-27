@@ -289,11 +289,12 @@ export function createRoom(game = {}) {
   /* ---------- What is solid ---------- */
 
   const hard = (x0, x1, z0, z1, y0, y1, tag, more) => box(x0, x1, z0, z1, y0, y1, { tag, ...more });
+  /* The backs of the doorways are beyond the travel trigger. Keep a last stop while the next room loads. */
   const solids = [
     hard(-W - 2, W + 2, N - 2, N, 0, H, 'wall'), hard(W, W + 2, N, S, 0, H, 'wall'), hard(-W, W, N, S, H, H + 1, 'wall'),
-    hard(-W - 2, -W, N, LOW.z0, 0, H, 'wall'), hard(-W - 2, -W, LOW.z1, S, 0, H, 'wall'), hard(-W - 2, -W, LOW.z0, LOW.z1, LOW.h, H, 'wall'), hard(-W - 3, -W - 1.2, LOW.z0, LOW.z1, 0, H, 'wall'),
+    hard(-W - 2, -W, N, LOW.z0, 0, H, 'wall'), hard(-W - 2, -W, LOW.z1, S, 0, H, 'wall'), hard(-W - 2, -W, LOW.z0, LOW.z1, LOW.h, H, 'wall'), hard(-W - 3, -W - 1.2, LOW.z0, LOW.z1, 0, H, 'wall', { air: true }),
     hard(-W - 2, HIGH.x0, S, S + 2, 0, H, 'wall'), hard(HIGH.x1, W + 2, S, S + 2, 0, H, 'wall'), hard(HIGH.x0, HIGH.x1, S, S + 2, LAND + HIGH.h, H, 'wall'),
-    hard(HIGH.x0, HIGH.x1, S + 1.2, S + 3, 0, H, 'wall'), hard(HIGH.x0, HIGH.x1, S, S + 1.2, -1, LAND, 'landing', { surface: 'wood' }),
+    hard(HIGH.x0, HIGH.x1, S + 1.2, S + 3, 0, H, 'wall', { air: true }), hard(HIGH.x0, HIGH.x1, S, S + 1.2, -1, LAND, 'landing', { surface: 'wood' }),
     /* The camera stays in the hall: in a doorway its picture would have the frame of the door all round it. */
     hard(HIGH.x0, HIGH.x1, S, S + 1.2, LAND, LAND + HIGH.h, 'doorway', { veil: true }), hard(-W - 1.2, -W, LOW.z0, LOW.z1, 0, LOW.h, 'doorway', { veil: true }),
     /* And whoever stands in the doorway himself and turns round: his lens goes no further than the doorway is drawn. Behind that there is nothing. */

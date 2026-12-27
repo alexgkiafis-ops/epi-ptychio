@@ -16,6 +16,7 @@
        has        what lies on its desk, asleep or awake: names from LAID, at most two
        nap        how it sleeps on its desk until it is helped:
                   on      what the head lies on: 'arms' 'desk' 'book' (an open one) 'books' (two closed ones) 'notes' (what it was writing)
+                  back    metres back on the chair so neither hands nor tail stick into the aisle
                   turn    degrees the head is turned to its left: a cheek lies down. 0: the face
                   arms    'fold' under the head, 'reach' one of them out over the desk, 'lap' under the desk. Wings stay at the sides
                   nod, tilt, roll, mouth   for the doze of person()      rest: how high the middle of the head lies, in heads (.4)
@@ -58,7 +59,7 @@ export const SEATS = [
     has: ['notes'], nap: { on: 'arms', turn: 72, nod: 14, arms: 'fold' } },
   { id: 'loop', name: 'Λένα', voice: { like: 'mouse', pitch: 1.05 }, line: 'Ονειρεύτηκα ότι έβαζα βαγόνια στη σειρά.', then: ['k25/plain', 'Ονειρεύτηκα ότι πρόσεχα έναν σταθμό. Μου είχαν αφήσει και σφυρίχτρα.'], row: 0, col: 2, side: -1, doing: 'write', colour: '#d8674a',
     look: { species: 'rabbit', top: ['sweater', '#d8674a'], extras: ['glasses'] }, gaze: [0, -.45],
-    has: ['book'], nap: { on: 'notes', turn: -64, nod: 18, arms: 'reach', mouth: .3 } },
+    has: ['book'], nap: { on: 'notes', back: .14, turn: -64, nod: 18, arms: 'reach', mouth: .3 } },
   { id: 'reverse', name: 'Ξένια', line: 'Ονειρεύτηκα ότι φύλαγα μια πύλη.', row: 2, col: 0, side: -1, doing: 'read', colour: '#5f9a6a',
     look: { species: 'owl', build: 'round', top: ['shirt', '#5f9a6a'], extras: ['papers'] }, gaze: [0, -.2],
     has: ['cup'], nap: { on: 'books', turn: -28, nod: 44, arms: 'lap', rest: .72, look: { extras: [] } } },
@@ -67,10 +68,10 @@ export const SEATS = [
     has: ['notes'], nap: { on: 'desk', turn: -80, nod: 8, arms: 'lap', mouth: .5 } },
   { id: 'sink', name: 'Δάφνη', line: 'Ονειρεύτηκα ότι ήμουν σε έναν πύργο με τρομερή θέα.', row: 2, col: 3, side: 1, doing: 'phone', colour: '#3f5a78',
     look: { species: 'fox', top: ['hoodie', '#3f5a78'], extras: ['phone'] }, gaze: [0, -.6],
-    has: ['case'], nap: { on: 'arms', turn: 78, nod: 10, arms: 'fold', with: 'phone', look: { extras: [] } } },
+    has: ['case'], nap: { on: 'arms', back: -.06, turn: 78, nod: 10, arms: 'fold', with: 'phone', look: { extras: [] } } },
   { id: 'pump', name: 'Τάσος', voice: { like: 'argyris', pitch: .9 }, line: 'Ονειρεύτηκα ότι μετρούσα σακιά. Κουράστηκα και στον ύπνο μου.', row: 1, col: 0, side: 1, doing: 'coffee', colour: '#c9785f',
     look: { species: 'bear', build: 'broad', top: ['tracksuit', '#c9785f'], bottom: 'tracksuit', extras: ['frappe'] }, gaze: [-.3, 0],
-    has: [], nap: { on: 'desk', turn: 84, nod: 6, roll: 6, arms: 'reach', mouth: .35, with: 'frappe', look: { extras: [] } } },
+    has: [], nap: { on: 'desk', back: .14, turn: 84, nod: 6, roll: 6, arms: 'lap', mouth: .35, with: 'frappe', look: { extras: [] } } },
   { id: 'union', name: 'Μαρίνα', voice: { like: 'crow', pitch: 1 }, line: 'Ονειρεύτηκα ότι είχα μείνει σε ένα τρένο που δεν ξεκινούσε.', row: 2, col: 1, side: 1, doing: 'cards', colour: '#b8506e',
     look: { species: 'goat', top: ['sweater', '#b8506e'] }, gaze: [0, -.4],
     has: ['book'], nap: { on: 'arms', turn: -70, nod: 16, arms: 'fold' } },
@@ -79,7 +80,7 @@ export const SEATS = [
     has: ['cup'], nap: { on: 'books', turn: 66, nod: 12, arms: 'lap' } },
   { id: 'tape', name: 'Παύλος', line: 'Ονειρεύτηκα ότι έψαχνα σε ένα αρχείο χωρίς τέλος.', row: 0, col: 3, side: 1, doing: 'tape', colour: '#4a86b8',
     look: { species: 'stork', build: 'tall', top: ['shirt', '#4a86b8'] }, gaze: [.3, -.5],
-    has: ['notes'], nap: { on: 'desk', turn: 90, nod: -4, arms: 'lap', rest: .38 } },
+    has: ['notes'], nap: { on: 'desk', back: .14, turn: 90, nod: -4, arms: 'lap', rest: .38 } },
   { id: 'free', name: 'Ελευθερία', line: 'Ονειρεύτηκα ότι περίμενα ένα τελεφερίκ.', row: 3, col: 0, side: -1, doing: 'back', colour: '#9a7a52',
     look: { species: 'donkey', top: ['tee', '#9a7a52'], extras: ['shades'] }, gaze: [-.5, .5],
     has: ['cup', 'book'], nap: { on: 'arms', turn: 60, nod: 20, roll: -5, arms: 'fold' } },
