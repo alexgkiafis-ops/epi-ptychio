@@ -83,7 +83,8 @@ test('a test is fetched when one comes near, entered and left once from any side
   const wall = box(5, 9, -40, -39, 0, 2), spot = { id: 'far-thing', x: 7, z: -36, do() {} };
   const near = spy('near'), far = spy('far', () => ({ spots: [spot], solids: [wall] })), g = await visit([near, ...[1, 2, 3, 4, 5].map(i => spy('t' + i)), far]), { world } = g.place;
   await g.run(.5); assert.deepEqual([near.loads, far.loads], [1, 0]);
-  g.stand(7, -22); await g.run(.5); assert.equal(far.loads, 1); assert.ok(world.solids.includes(wall) && g.place.spots.includes(spot));
+  g.stand(7, -22); await g.run(.5); assert.equal(far.loads, 1); assert.ok(world.solids.includes(wall) && !g.place.spots.includes(spot));
+  g.stand(lay(6).x,lay(6).z); await g.run(.15); assert.ok(g.place.spots.includes(spot));
   far.made.solids = []; far.made.spots.length = 0; await g.run(.1); assert.ok(!world.solids.includes(wall) && !g.place.spots.includes(spot));
   near.log.length = 0; for (const [x, z] of [[7, -21], [7, -3.2], [-1, ONE.z], [15, ONE.z]]) { g.stand(x, z); await g.run(.2); await g.go(7, ONE.z); await g.go(x, z); }
   assert.deepEqual(near.log, Array.from({ length: 4 }, () => ['enter', 'leave']).flat());
@@ -110,4 +111,36 @@ test('one that does not arrive says so, is asked for again, and keeps nobody els
   const wrong = t.mock.method(console, 'error', () => {}), broken = spy('broken'), fine = spy('fine'), { load } = broken; let net = false; broken.load = async () => { if (net) return load(); throw new Error('no net'); };
   const g = await visit([broken, fine]); await g.read(); assert.ok(fine.made); assert.ok(wrong.mock.callCount() >= 1); g.said.length = 0;
   g.stand(7, ONE.z); await g.run(.2); assert.equal(g.said.length, 1); net = true; assert.ok(await g.until(() => broken.log.includes('enter'), 6), 'and then he is on it'); assert.equal(g.said.length, 1);
+});
+
+test('the nearest sign, the last unfinished game, and no empty message over a square', async () => {
+  const games = ['one','two'].map(name => spy(name,() => ({ begun:() => true })));
+  const g = await visit(games); await g.read();
+  const stand = async (x,z) => { g.stand(x,z); await g.run(.35); };
+  const b = lay(1), gap = lay(2);
+  await stand(b.x,2); assert.match(g.goal.text,/two/);
+  await stand(b.x,b.z); await stand(...START); assert.match(g.goal.text,/two/);
+  await stand(7,ONE.z + 8); assert.match(g.goal.text,/one/);
+  await stand(gap.x,gap.z); assert.ok(g.game.ui.saying);
+  await stand(b.x,b.z); assert.equal(g.probe.on,'two'); assert.ok(!g.game.ui.saying);
+});
+
+test('only the current square borrows the maker, labels and keys, and every loaded test hears the end', async () => {
+  const a = spy('a',({ game,maker }) => ({ spots:[maker.spot({ id:'foreign',do() {} })],
+    papers:() => [{ open() { game.keys({ KeyQ:() => game.keys(null) }); } }] }));
+  let back = false, keys;
+  const b = spy('b',({ game }) => ({ enter() { game.keys({ KeyQ:() => { back = true; } }); } }));
+  const g = await visit([a,b]); g.game.keys = k => { keys = k; };
+  await g.read(); g.stand(lay(1).x,lay(1).z); await g.run(.7);
+  assert.equal(g.probe.on,'b'); assert.ok(!g.place.spots.some(s => s.id === 'foreign'));
+  const other = a.ctx.game;
+  g.game.label = o => o.when;
+  const here = b.ctx.game.label({}), away = other.label({});
+  assert.ok(here() && !away());
+  other.say({ text:'foreign' }); other.panel({}); other.keys(null);
+  assert.ok(!g.game.ui.saying && !g.panel);
+  g.place.papers()[0].open(); assert.ok(!here()); keys.KeyQ(); keys.KeyQ(); assert.ok(back && here());
+  g.place.papers()[0].open(); g.leave();
+  assert.equal(keys,null); assert.ok(!here() && !away());
+  for (const t of [a,b]) assert.equal(t.log.filter(k => k === 'leave').length,1);
 });

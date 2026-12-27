@@ -1,10 +1,11 @@
-/* What can be known at the slit and which answer brings the same train back. */
+/* A coach after stones settles it immediately. Only the red tail light can settle a yes. */
 import { admits, known } from './line.js';
 import { CALL } from './words.js';
 
-export const ROUNDS = ['κππ','κπκπ'];
+export const ROUNDS = ['κππ','κπκπ','πκκπ','κκππ'];
 export function answer(i,yes,n) {
-  const w = ROUNDS[i], end = n > w.length, right = admits(w) === yes, pass = right && (end || n >= known(w));
-  const line = i ? yes ? CALL.who : !pass ? CALL.guess : end ? CALL.late : CALL.quick : !yes ? CALL.why : pass ? CALL.all : CALL.early;
+  const w = ROUNDS[i], good = admits(w), pass = good === yes && n >= Math.min(w.length,known(w));
+  const line = good ? !yes ? CALL.why : pass ? CALL.all : CALL.early
+    : yes ? CALL.who : !pass ? CALL.guess : n > w.length ? CALL.late : CALL.quick;
   return { line,next:i + Number(pass),pass };
 }

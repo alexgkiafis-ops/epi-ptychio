@@ -2,6 +2,7 @@
    Every movement has an end position, so walking away can finish it without running a timer in the empty room. */
 import * as THREE from 'three';
 import { RAIL, centre, clamp, rest, roll, rows, train, width } from './line.js';
+import { HAND } from './words.js';
 import { brass, ink, oak, solid, toy, wood } from './wood.js';
 
 export const unit = t => clamp(t, 0, 1);
@@ -25,7 +26,22 @@ export function station({ group, at, game, sound }) {
   const hook = claw.build(gantry,0,.88,RAIL);
   const pool = Object.fromEntries(['Ε','κ','π'].map(k => [k, Array.from({ length: k === 'Ε' ? 1 : 2 }, (_, i) => toy(group,k,i))]));
   let foot, all = [], jobs = [], crane = null, wheels = 0, locked = 0;
-  function set(word, x) {
+  /* One detachable light. Keep it with the moving piece, so the slit hides the light too. */
+  const bead = wood();
+  bead.bar(.28,.439,.14,.037,.454,.037,ink);
+  bead.turn(.28,.69,.14,[[-.062,.032],[0,.069],[.053,.046]],'#ff2920');
+  bead.turn(.28,.74,.14,[[0,.03],[.014,.021]],'#fff280');
+  const tail = bead.build(group); tail.visible = false;
+  function light(v) {
+    tail.visible = !!v;
+    if (v) { v.car.add(tail); tail.position.set(0,0,0); }
+  }
+  function nearest() {
+    const { x,z,yaw } = game.hero, p = at(0,0);
+    const d = (v,k) => Math.hypot(x + k * Math.sin(yaw) - p.x - centre(v), z + k * Math.cos(yaw) - p.z - v.z);
+    return all.filter(v => v.car.visible && !v.flying && d(v,0) <= 1.22).sort((a,b) => d(a,.35) - d(b,.35))[0];
+  }
+  function set(word, x, lit = false) {
     for (const { car,load } of Object.values(pool).flat()) {
       car.visible = false; car.scale.setScalar(1); group.add(car); car.rotation.set(0,0,0);
       if (load) { car.add(load); load.position.set(0,.234,0); }
@@ -38,7 +54,7 @@ export function station({ group, at, game, sound }) {
       v.car.visible = true;
       paint(v); position(v);
     }
-    resetHook(); return all;
+    light(lit && all.at(-1)); resetHook(); return all;
   }
   function position(v) {
     if (v.car.parent !== group || v.flying) return;
@@ -132,7 +148,7 @@ export function station({ group, at, game, sound }) {
     for (const v of all) if (v.returning) v.still = 0;
     do tick(3); while (busy());
   }
-  return { set, get all() { return all; }, move, tick, settle, knock, busy, recall, row: v => rows(all).find(r => r.includes(v)),
+  return { set, light, tail, nearest, name:v => v?.kind === 'π' && !v.stones ? HAND.bare : HAND[v?.kind], get all() { return all; }, move, tick, settle, knock, busy, recall, row: v => rows(all).find(r => r.includes(v)),
     get solids() {
       if (foot?.at !== gantry.position.x || foot.tip !== arm.position.z) {
         const x = gantry.position.x, tip = arm.position.z, d = tip + .08 + 5.44;

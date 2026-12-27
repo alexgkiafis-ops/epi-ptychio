@@ -1,11 +1,14 @@
 /* The signal reads the player's own drawing, one wagon at a time. A missing arrow pauses that very reading.
    A wrong lamp first shows what it would do to the passengers, then gives the whole drawing back to the player. */
 import * as THREE from 'three';
+import { MAKER } from '../../content/talk.js';
+import { GOAL } from '../lines.js';
+import { box } from './box.js';
 import { createDiscs } from '../../courses/k25/land/discs.js';
 import { admits, centre, RAIL } from './line.js';
-import { FOUR, broken, destination, lost, next } from './reader.js';
+import { FOUR, astray, broken, lost, next } from './reader.js';
 import { ink, rim } from './wood.js';
-import { CALL, KEY, SAYS, TASK } from './words.js';
+import { CALL, KEY, SAYS, TASK, HAND, arrow } from './words.js';
 
 function projector(group) {
   const halo = rim(group,true), from = new THREE.Vector3(1.15,1.3,-4.24), to = new THREE.Vector3(), up = new THREE.Vector3(0,1,0);
@@ -21,146 +24,207 @@ function projector(group) {
 }
 export async function drawing(s) {
   const { group,game,at,rest,yard,run,top,call,sound,hold,maker } = s, { hero } = game;
-  let step, word, seen, t, i, green, right, tour, finished, letters, resume, leaving, serial = 0, intro;
+  let step, word = '', t, i, green, right, tour = -1, finished, open, demo, finale, fault, saved, order, serial = 0, intro;
+  const shown = new Set(), seen = [], stock = box(s,show);
   /* The two rows of ENTRY, scaled about their middle. Importing the whole plain's layout here splits the shipped game into extra downloads. */
+  /* Turn the last loop of each row away from the pieces on that edge. Even two letter tiles must clear them. */
   const places = [-5.51,-1.01,3.49,-3.49,1.01,5.51].map((x,i) => {
     const far = i < 3, p = at(x * 1.1 / 1.4,2.2 + (far ? -2 : 2) * 1.1 / 1.4);
-    return { id:'p' + i,x:p.x,y:p.z,loop:far ? 0 : 180,name:' ',wide:0,stubs:!i ? { κ:0,π:75 } : far ? { κ:75,π:0 } : { κ:90,π:180 } };
+    return { id:'p' + i,x:p.x,y:p.z,arms:i ? undefined : 232,loop:[0,0,65,180,180,240][i],name:' ',wide:0,stubs:!i ? { κ:0,π:75 } : far ? { κ:75,π:0 } : i === 5 ? { κ:225,π:180 } : { κ:90,π:180 } };
   });
   const lamp = projector(group); lamp(null);
-  const key = game.writing({ on:group,at:{ x:-1.95,y:.019,z:-2.65 },face:'up',w:6.85,h:.49,ink,text:KEY });
+  const key = game.writing({ on:group,at:{ x:-1.85,y:.019,z:-2.54 },face:'up',w:7.94,h:.62,ink,text:KEY });
   key.show(false);
   const floor = Object.create(game,{ sound:{ value:sound } });
   const D = await createDiscs(floor,{ id:'station',places,alphabet:['κ','π'],face:Math.PI,r:1.1,near:true,start:'p0' },{
     passes:false,post:null,y:.012,yours:{ start:true,finals:true },says:SAYS,see:[at(-5.9,RAIL),at(6.1,RAIL),{ ...at(1.15,-4.5),up:2.3 }],
-    on:{ take() { D.may({ to:null }); hold(true); }, lay:changed, start:changed, final:changed, drop() { if (!leaving) changed(); } }
+    on:{ take,lay() { for (const id of lost(D.machine)) D.sink(id); changed(true); },start:() => changed(),final:() => changed(),drop }
   },rest);
   /* The floor writes its own world coordinates even though our parent has already moved. */
   const origin = at(0,0);
   D.group.position.set(-origin.x,0,-origin.z); group.add(D.group); D.group.visible = false;
   D.show({ names:false },{ now:true });
-  for (const spot of D.spots) if (typeof spot.title === 'function') {
-    const title = spot.title;
-    spot.title = () => title().replace(/ ·\s*$/,'');
+  const point = state => D.where({ state }), first = point('p0');
+  const idle = () => ['start','stuck','edit','box'].includes(step);
+  const automatic = () => !idle() && !intro && !['end','open','couple','empty'].includes(step);
+  const due = () => fault?.arrow ?? (step === 'stuck' ? [D.lit,word[i - 1]] : null);
+  const target = () => due()?.[0] ?? (step === 'start' ? 'p0' : D.lit);
+  /* The plain lets a nearby plate win at the rim. Here the whole circle has one meaning, for a finger as well as a foot. */
+  for (const spot of D.spots) {
+    const [,id,k] = spot.id.split('-'), when = spot.when, title = spot.title;
+    if (typeof title === 'function') spot.title = () => title().replace(/ ·\s*$/,'');
+    if (k === 'κ' || k === 'π') spot.when = () => !D.over && when() && (step !== 'box' || !stock.action.when());
+    if (k === 'start' || k === 'final') spot.when = () => !D.held && id === D.over && (k === 'start' ? step === 'start' && id === 'p0' : step === 'box' || step === 'edit' && !fault && id === D.lit);
+    if (k === 'take') Object.assign(spot,{ when:() => !D.held && id === D.over && due()?.[0] === id,
+      verb:() => fault ? HAND.up : HAND.grip,title:() => arrow(due()?.[1]),do:() => D.take(...due()) });
   }
-  /* The centre changes the ring. The painted > itself remains a separate handle, also when the drawing is done. */
-  const mark = () => D.plan.world(...D.plan.mark(D.start || 'p0').pts[1]);
-  const remove = { id:'station-mark',get x() { return mark().x; },get z() { return mark().z; },reach:.52,round:.52,
-    ...SAYS.mark({ what:'start',there:true }),when:() => !!D.start && !D.held && ['edit','won'].includes(step),do:() => D.put('start',D.start) };
-  const point = q => D.where({ state:q }), first = point('p0');
-  const idle = () => ['start','stuck','edit','won'].includes(step);
-  const automatic = () => !idle() && !['come','talk'].includes(step);
-  function stage(name) {
-    step = name; t = 0;
-    D.hint(null); D.may(null);
-    if (idle()) { run.reset(); }
-    if (name === 'start') { D.may({ centre:'start',to:D.laid }); D.hint({ state:D.laid[0] }); }
-    if (name === 'stuck') {
-      const socket = [D.lit,word[i - 1]];
-      D.may({ arrows:[socket] }); D.hint({ socket });
+  const beside = stock.action.when;
+  stock.action.when = () => step === 'box' && !D.held && !D.over && beside();
+  const ground = D.spots.find(o => o.ground).ground, pointed = ground.pointed;
+  ground.inside = () => true;
+  ground.pointed = (x,z) => {
+    const id = D.plan.disc(x,z);
+    if (id && (D.held || D.there(id))) return { ...point(id),spots:D.spots.filter(o => o.id === 'station-' + id || o.id.startsWith('station-' + id + '-') && !/[κπ]$/.test(o.id)) };
+    if (step === 'box' && !D.held) {
+      const touch = stock.pointed(x - origin.x,z - origin.z);
+      if (touch) return touch;
     }
-    if (name === 'edit' || name === 'won') D.may({ arrows:true,centre:'final',to:D.laid });
+    return idle() ? pointed(x,z) : { x,z,spots:[] };
+  };
+  const mark = () => D.plan.world(...D.plan.mark('p0').pts[1]);
+  const remove = { id:'station-mark',get x() { return mark().x; },get z() { return mark().z; },reach:.52,round:.52,
+    ...SAYS.mark({ what:'start',there:true }),when:() => !D.over && !!D.start && !D.held && step === 'box',do:() => D.put('start',D.start) };
+  function stage(name) {
+    step = name; t = 0; fault = null;
+    D.hint(null); D.may(null); D.blame(null);
+    if (!idle()) return;
+    run.reset();
+    if (step === 'edit') fault = astray(D.machine,word);
+    if (fault) D.blame(fault);
+    if (due()) D.may({ arrows:[due()] });
+    if (name === 'box') D.may({ arrows:true,centre:'final',to:D.laid });
+    if (name === 'start') D.may({ centre:'start',to:['p0'] });
+  }
+  function take({ from,letter,was }) {
+    saved = { from,letter,was,lit:D.lit };
+    D.may({ to:null }); hold(true); stock.hide();
+    if (fault) { D.lamp(from); lamp(yard.all[fault.i]); top.lamp(null); }
+  }
+  function drop() {
+    const { from,letter,was,lit } = saved;
+    if (was) D.wire([[from,letter,was]]);
+    if (fault) { D.blame(fault); D.lamp(lit); lamp(null); top.lamp(green); }
+    hold(false);
+  }
+  function dark() { lamp(null); D.lamp(null); top.lamp(null); stock.hide(); }
+  function reveal(yes) {
+    /* p0 was built up. Only the five places built down have a spring to raise them after a sink. */
+    key.show(yes); D.group.visible = yes;
+  }
+  function clear() {
+    D.clear(); seen.length = 0; shown.clear(); order = []; open = finished = finale = false; word = ''; tour = -1;
+    reveal(false);
   }
   function begin() {
-    leaving = false; seen = []; tour = -1; word = ''; finished = letters = resume = false; intro = 0;
-    D.clear(); D.lamp(null); D.sink('p0'); D.group.visible = true; D.wake(true);
-    yard.set(''); stage('come');
+    dark(); demo = false;
+    if (open) stock.restore(order); else yard.set(word,undefined,true);
+    intro = !D.start && !D.machine.moves.length;
+    reveal(!intro); stage(intro ? 'come' : open ? 'box' : 'start');
   }
-  function approach() {
-    const p = s.pos(), q = at(Math.min(5.2,p.x + 1.45),Math.max(-2.2,Math.min(4.8,p.z)));
-    maker.walk(q.x,q.z,{ run:true }); maker.look('hero');
+  function enter() {
+    D.wake(true);
+    if (intro) {
+      const p = s.pos(), q = at(p.x + (p.x > 2 ? -1.6 : 1.45),Math.max(-2.2,Math.min(3.1,p.z)));
+      maker.walk(q.x,q.z,{ run:true }); maker.look('hero'); stage('come');
+    } else if (open) stage(D.start ? 'box' : 'start');
+    else if (finale) { stage('end'); call(CALL.end); }
+    else if (!D.start) stage('start');
+    else read();
   }
-  function draw() {
-    maker.face(first.x,first.z); maker.look(first); maker.pose('point'); D.raise('p0',' '); sound('pencil'); stage('pencil');
-  }
-  function away() {
-    maker.pose('idle'); const p = at(2,-4.7); maker.walk(p.x,p.z,{ run:true }); maker.look('hero');
+  function leave(switching) {
+    ++serial;
+    if (step === 'talk') game.ui.hush();
+    D.drop(); dark(); D.hurry(); D.may(null); D.hint(null); D.blame(null); D.wake(false); D.update(0,game.time,hero);
+    if (switching) reveal(false);
+    else begin();
+    run.reset();
   }
   function shine(n) {
-    i = n; lamp(yard.all[i]);
+    i = n; lamp((open ? yard.row(yard.all[0]) : yard.all)[i]);
     sound(!i ? 'whistle' : word[i - 1] === 'κ' ? 'wagon-b' : 'wagon-a',{ gain:.65 });
     stage('read');
   }
   function read() {
+    run.fastFor(!demo && (tour >= 0 || shown.has(word)));
     top.lamp(null); D.lamp(D.start); shine(0);
   }
-  function load(w) {
-    word = w; lamp(null); D.lamp(null); top.lamp(null); stage('pack'); run.pack(true);
+  function load(w,line) {
+    call(line || ''); word = w; dark(); run.fastFor(tour >= 0 || shown.has(w));
+    stage('pack'); run.pack(true);
   }
-  function prune() {
-    if (D.start) for (const id of lost(D.machine)) D.sink(id);
-  }
-  function changed() {
-    if (leaving) return;
-    hold(false);
-    if (!D.start) { D.lamp(null); lamp(null); top.lamp(null); stage('start'); return; }
-    prune();
-    if (step === 'stuck' && D.lit && destination(D.machine,D.lit,word[i - 1])) return shine(i);
-    if (finished) {
+  function changed(laid = false) {
+    hold(false); call(''); top.lamp(null); stock.hide();
+    if (!D.start) { dark(); stage('start'); return; }
+    if (laid && due()) {
+      run.fastFor(shown.has(word));
+      return shine(fault?.i ?? i);
+    }
+    if (open) {
       const w = broken(D.machine);
-      if (w === undefined) { stage('won'); return; }
-      call(CALL.before); if (w !== word) return load(w);
+      if (w === undefined) { stage('box'); return; }
+      open = false; order = []; word = w; stock.empty(); stage('empty'); return;
     }
     read();
   }
-  /* The floor ends a roll by a promise. A leave, restart or switch of game owns the lantern from then on. */
+  /* A leave or restart can finish a roll while its promise still waits. Only the current roll owns the lantern. */
   function roll() {
-    const ticket = ++serial, letter = word[i - 1];
+    const ticket = ++serial;
     stage('rolling');
-    D.roll(letter).then(q => {
-      if (ticket !== serial || leaving) return;
+    D.roll(word[i - 1]).then(q => {
+      if (ticket !== serial) return;
       if (q) stage('read-next');
-      else if (!letters) {
-        letters = true; maker.look(at(-1.95,-2.65)); maker.pose('point');
-        key.fade(0); key.show(true); sound('pencil'); stage('key');
-      }
-      else stage('stuck');
+      else { s.handBack(); stage('stuck'); }
     });
   }
   function verdict() {
-    green = D.finals.includes(D.lit); right = green === admits(word);
+    green = D.finals.includes(D.lit); right = green === admits(word); shown.add(word);
     lamp(null); top.lamp(green); sound('signal'); stage('lamp');
   }
   function comment() {
+    if (demo) return;
     sound(right ? 'right' : 'wrong');
     if (!right) call(green ? CALL.green : word ? CALL.red : CALL.first);
   }
+  function show(w) {
+    if (step !== 'box' || D.held) return;
+    order = stock.order();
+    if (w === undefined) { stage('couple'); return; }
+    demo = true; word = w; read();
+  }
+  function unpack() {
+    maker.look(at(3.2,-4.8)); dark(); stage('unpack');
+    if (yard.all.length > 1) run.pack(true,yard.all.slice(1)); else opening();
+  }
+  function opening() { stock.open(); order = []; stage('open'); }
   function complete() {
-    if (!right) { stage('edit'); return; }
+    if (demo) {
+      demo = false; dark(); stock.restore(order); stage('box'); s.handBack(); return;
+    }
+    if (!right) { stage('edit'); s.handBack(); return; }
     if (finished) {
       const w = broken(D.machine);
-      if (w === undefined) { call(CALL.end); stage('won'); return; }
-      call(CALL.before); return load(w);
+      if (w === undefined) return unpack();
+      return load(w,CALL.before);
     }
     if (tour >= 0) {
       if (++tour < FOUR.length) return load(FOUR[tour]);
-      finished = true; tour = -1; stage('won'); call(CALL.end); s.win(); return;
+      finished = finale = true; tour = -1; stage('end'); run.reset(); call(CALL.end); s.win(); return;
     }
     if (!seen.includes(word)) seen.push(word);
     const pending = next(D.machine,seen);
-    if (pending.line) call(pending.line);
     if (pending.word === undefined) tour = 0;
-    load(pending.word ?? FOUR[0]);
+    load(pending.word ?? FOUR[0],pending.line);
   }
   function update(dt,time) {
     dt *= run.speed; t += dt;
+    if (idle() && !D.held) {
+      const q = step === 'box' ? D.over : target();
+      D.hint({ state:q, ...fault, socket:due() });
+    } else D.hint(null);
     D.update(dt,time,hero);
-    if (step === 'come') {
-      if (Math.hypot(maker.x - hero.x,maker.z - hero.z) < 3 || t > 5) { stage('talk'); game.say({ who:maker,text:CALL.think }); }
+    if (step === 'come' && (!maker.walking || t > 5)) {
+      stage('talk'); game.say({ who:maker,text:s.won[1] ? CALL.think : CALL.alone });
     } else if (step === 'talk' && !game.ui.saying) {
-      if (!intro++) game.say({ who:maker,text:CALL.draw });
+      if (s.won[1] && intro === true) { intro = 2; game.say({ who:maker,text:CALL.draw }); }
       else { maker.walk(first.x,first.z + .85,{ run:true }); stage('walk'); }
-    } else if (step === 'walk' && (!maker.walking || t > 5)) draw();
-    else if (step === 'pencil' && t > .58) { away(); stage('start'); }
+    } else if (step === 'walk' && (!maker.walking || t > 5)) {
+      maker.face(first.x,first.z); maker.look(first); maker.pose('point'); reveal(true); sound('pencil'); stage('pencil');
+    } else if (step === 'pencil' && t > .58) { s.comes(); intro = false; stage('start'); }
     else if (step === 'read' && t >= .38) {
       if (i) roll(); else if (word) shine(1); else verdict();
     } else if (step === 'read-next' && t >= .17) {
       if (i < word.length) shine(i + 1); else verdict();
-    } else if (step === 'key') {
-      key.fade(Math.min(1,t / .52));
-      if (t >= .52) { maker.look('hero'); maker.pose('idle'); stage('stuck'); }
-    }
-    else if (step === 'lamp' && t >= .78) {
+    } else if (step === 'lamp' && t >= .78) {
       if (green || !right && word) { run.start(!green); stage('in'); }
       else { comment(); complete(); }
     } else if (step === 'in') {
@@ -170,51 +234,39 @@ export async function drawing(s) {
     else if (step === 'out') {
       run.tick(dt,4,.9);
       if (run.phase === 'done') { maker.pose('idle'); complete(); }
-    } else if (step === 'pack' || step === 'set') {
+    } else if (['pack','set','unpack'].includes(step)) {
       run.tick(dt);
       if (run.phase === 'done') {
-        if (step === 'pack') { yard.set(word); run.pack(false); stage('set'); }
+        if (step === 'pack') { yard.set(word,undefined,true); run.pack(false); stage('set'); }
+        else if (step === 'unpack') opening();
         else read();
       }
+    } else if (step === 'end' && !s.bubble) unpack();
+    else if (step === 'box' && !D.held) { if (D.over) stock.hide(); else stock.light(); }
+    else if (['open','couple','empty'].includes(step) && stock.tick(dt)) {
+      if (step === 'empty') return load(word,CALL.before);
+      if (step === 'open') {
+        if (finale) { call(CALL.box); finale = false; }
+        maker.look('hero'); open = true; s.handBack();
+      }
+      stage('box');
     }
-  }
-  function enter() {
-    leaving = false; D.group.visible = true; key.show(letters);
-    if (!resume && step === 'come') return approach();
-    if (resume) {
-      resume = false;
-      if (!D.laid.length) { stage('come'); approach(); return; }
-      if (!D.start) stage('start'); else read();
-    }
-  }
-  function leave() {
-    leaving = resume = true; ++serial;
-    if (step === 'talk') game.ui.hush();
-    D.drop(); prune(); hold(false); D.hurry(); D.lamp(null); lamp(null); top.lamp(null);
-    key.show(false); key.fade(1); D.group.visible = false; yard.set(word);
   }
   function goal() {
-    if (D.held) return { text:TASK.arrow };
-    if (step === 'start' || !D.start) return { text:TASK.start,at:point(D.laid[0] || 'p0') };
+    if (intro) return MAKER.goals.hear;
+    if (D.held && due()) return { text:TASK.arrow };
+    if (step === 'start') return { text:TASK.start,at:first };
     if (step === 'stuck') return { text:TASK[word[i - 1]],at:point(D.lit) };
-    if (step === 'edit') return { text:!word && !seen.length ? TASK.double : TASK.fix(admits(word)),at:point(D.lit) };
-    if (step === 'won') return { text:CALL.end };
-    return { text:TASK.watch };
+    if (step === 'edit') return { text:fault ? TASK.astray(fault.arrow[1]) : TASK.ring(admits(word)),at:point(target()) };
+    if (step === 'box' || step === 'couple') return { tag:GOAL.tag,text:TASK.box };
+    if (!['end','open','unpack'].includes(step)) return { text:TASK.watch };
   }
   function view(w,h) {
-    if (['in','there','out'].includes(step)) return s.track(w,h,true);
-    /* A phone on its side has very few lines below the task. Look nearly straight down and keep the near row above the thumbs. */
-    if (w >= h && h < 485) {
-      const south = s.pos().z > 3.95;
-      return { ...D.frame,pitch:1.47,reach:10.64,across:13,up:.27,about:{ ...at(0,south ? 1.85 : -.54),k:1 } };
-    }
-    if (w >= h) return D.frame;
-    /* At 390 px the full 12 m line alone would leave 23 px per vehicle. Crop the end blocks while reading. */
-    return { ...D.frame,pitch:1.49,reach:12.08,across:11.16,up:.32,about:{ ...at(hero.x - origin.x > 5.18 ? .94 : -.04,.38),k:1 } };
+    return { yaw:Math.PI,pitch:1.55,reach:w < h ? 12.45 : 14.76,across:w < h ? 11.6 : 13.7,up:.32,about:{ ...at(w < h ? -.25 : 0,w < h ? .93 : -.38),k:1 } };
   }
   return {
-    drawing:true,D,start:begin,enter,leave,update,view,goal,automatic,drop:() => D.drop(),talk:() => [CALL.missing,CALL.edit],
-    get step() { return step; },get word() { return word; },get i() { return i; },get tour() { return tour; },get green() { return green; },
-    spots:[remove,...D.spots,run.guard],get solids() { return D.solids; }
+    drawing:true,D,start:begin,clear,enter,leave,update,view,goal,automatic,drop:() => D.drop(),talk:() => open ? [] : [CALL.circle],
+    get step() { return step; },get intro() { return intro; },get ending() { return ['end','unpack','open'].includes(step); },get box() { return open; },get word() { return word; },get i() { return i; },get tour() { return tour; },get green() { return green; },
+    get spots() { return [remove,...D.spots,...(D.held || intro ? [] : step === 'box' ? [stock.action] : [run.guard])]; },get solids() { return D.solids; }
   };
 }

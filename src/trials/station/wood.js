@@ -25,6 +25,8 @@ export function solid(at, x, z, w, d, h) {
   const p = at(x, z);
   return box(p.x - w / 2, p.x + w / 2, p.z - d / 2, p.z + d / 2, 0, h, { cam: false });
 }
+/* The three blocks share the lower edge so the portrait view of the drawing can stay still. */
+export const blockX = i => 2.8 + .9 * i, blockZ = 6;
 export function table({ group, at, game }) {
   const b = wood(), { bar, turn } = b, solids = [], solidAt = (...a) => solids.push(solid(at, ...a));
   /* The dark seams and the grain run along the rails. Keep the middle plain enough for the drawing. */
@@ -52,10 +54,13 @@ export function table({ group, at, game }) {
   bar(3.2, .04, -4.8, 1.2, .07, .8, '#854a2b');
   for (const s of [-1, 1]) { bar(3.2, .31, -4.8 + s * .36, 1.2, .59, .08, oak); bar(3.2 + s * .56, .31, -4.8, .08, .59, .64, '#df9050'); }
   bar(3.2, .4, -5.39, 1.2, .8, .08, '#df9050', 0, .34); bar(3.2, .4, -4.394, .18, .15, .026, ink); solidAt(3.2, -4.96, 1.2, 1.14, .75);
+  const paint = wood();
+  paint.bar(0,.512,0,.51,.004,.51,yellow);
+  const top = paint.build(group);
   for (let i = 0; i < 3; i++) {
-    const z = 5.9 - .9 * i;
-    bar(6, .26, z, .5, .5, .5, [teal, red, blue][i]); solidAt(6, z, .5, .5, .51);
-    for (const top of [true, false]) game.writing({ on: group, at: { x: 6, y: top ? .516 : .26, z: z + (top ? 0 : .256) }, face: top ? 'up' : 0, w: .4, h: .42, text: String(i + 1), ink: milk });
+    const z = blockZ, x = blockX(i);
+    bar(x, .26, z, .5, .5, .5, [teal, red, blue][i]); solidAt(x, z, .5, .5, .51);
+    for (const top of [true, false]) game.writing({ on: group, at: { x, y: top ? .516 : .26, z: z + (top ? 0 : .256) }, face: top ? 'up' : 0, w: .4, h: .42, text: String(i + 1), ink: milk });
   }
   /* The upright ends behind the lower board. A post all the way to the top would cover the green lettering. */
   bar(1.15, .925, -4.5, .12, 1.85, .14, ink); bar(1.15, .1, -4.5, .46, .18, .36, ink); solidAt(1.15, -4.5, .38, .36, 2.3);
@@ -72,7 +77,7 @@ export function table({ group, at, game }) {
   const lamp = yes => lamps.forEach((m, i) => m.tint(yes === !i ? '#ffffff' : '#877870'));
   /* The tabletop covers most of the squared paper. Draw it first and spare the software renderer the hidden dots. */
   lamp(null); b.build(group).renderOrder = -1; boards.build(head);
-  return { solids, lamp, head };
+  return { solids, lamp, head, mark(i) { top.position.set(blockX(i),0,blockZ); } };
 }
 function rock(b, x, y, z, i) {
   b.turn(x, y, z, [[0,.124,.12],[.08,.177,.142],[.21,.113,.1,.036],[.246,.064,.043]], ['#70747a', '#535268', '#adb1af'][i % 3], 0, 0, 6);
