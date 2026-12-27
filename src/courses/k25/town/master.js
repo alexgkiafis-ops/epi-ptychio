@@ -11,7 +11,7 @@ const pile = (w, h) => ({ from: { x: 13.84, y: 17.9, z: -9.93 }, at: { x: 11.96,
 export function atMaster(game, room, pop, granny, story) {
   const { mem, shared, hero } = game, { tell } = story;
   story.lessons.add('master', { master: PLATE.first });
-  story.lessons.moment('master', { holds: true, views: { time: pile } });
+  story.lessons.moment('master', { views: { time: pile } });
   pop.says('master', () => {
     const lines = master(mem, shared.plate);
     if (shared.plate !== 1 || mem.master) return lines;
@@ -23,7 +23,7 @@ export function atMaster(game, room, pop, granny, story) {
   return { id: 'pile', ...PILE, w: .34, d: .26, reach: 1.38, when: () => hero.x > PILE.x - .58 || hero.z < -12.1,
     verb: () => take() ? PLATE.take : 'Κοίτα', title: () => take() ? PLATE.title : 'Πινακίδες',
     async do() {
-      if (!take()) return tell(null, PLATE.look, { shows: [pile], holds: true });
+      if (!take()) return tell(null, PLATE.look, { shows: [pile] });
       /* A cut to the end of the bench puts him within reach even if he pressed E at the far end of the prompt. */
       shared.plate = 2; game.keep();
       await story.act(null, async s => {
@@ -40,7 +40,7 @@ export function atMaster(game, room, pop, granny, story) {
         hero.freeze(false); game.ui?.keys?.(false);
       }, { from: { x: 14.64, y: 16.23, z: -10.97 }, at: { x: 12.35, y: 15.07, z: -11.75 }, across: 2.26 });
 
-      if (granny.near(4) && !mem.old) { mem.old = true; game.keep(); await tell(null, old(mem), { hideGoal: true }); }
+      if (granny.near(4) && !mem.old) { mem.old = true; game.keep(); await tell(null, old(mem)); }
     }
   };
 }

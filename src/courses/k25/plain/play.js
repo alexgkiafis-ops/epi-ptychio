@@ -108,10 +108,10 @@ export const GOAL = {
     if (asks) return held ? at(G.entry.lay(ENTRY.arrows[asks.join(' ')].asks, to), mark) : at(touch && asks === ASKED[0] ? G.entry.tap : G.entry.take(asks[1], CIRCLES[asks[0]]), mark);
     return at(G.entry.finals[Math.min(1, doubles)], mark);
   },
-  wire(mem, { platform, writes, lost, line = null, mark = null } = {}) {
+  wire(mem, { platform, writes, lost, fifth, line = null, mark = null } = {}) {
     if (mem.sent) return at(platform ? G.wire.paper : G.wire.back, 'lena');
     if ((mem.lena ?? 0) < 2) return at(G.wire.go, 'telegraph');
-    if (writes || !line && mem.lastTry?.text || (mem.known || (mem.signs?.length ?? 0) > 3) && !lost) return at(mem.lastTry?.text ? G.wire.fix : G.wire.write, writes ? null : 'telegraph');
+    if (writes || !line && mem.lastTry?.text || (mem.known || (mem.signs?.length ?? 0) > 3) && !lost) return at(mem.lastTry?.text ? G.wire.fix : G.wire.write, mem.lastTry?.text ? fifth : writes ? null : 'telegraph');
     return at(line ? G.wire[line] : mem.signs?.includes('a*') ? G.wire.try(4 - mem.signs.length) : G.wire.star, mark);
   },
   hour: (mem, { plate, crossed } = {}) => plate === 2 ? at(G.hour.hang, 'board') : at(G.hour.go, crossed ? 'townBridge' : 'crossing'),

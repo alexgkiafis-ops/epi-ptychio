@@ -30,6 +30,7 @@ import { PerspectiveCamera, Group, Scene } from 'three';
 registerHooks({
   load(url, context, next) {
     if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
+    if (url.endsWith('/hall/papers/sheet.js')) return { format: 'module', source: 'export const createSheet = (...a) => globalThis.examSheet(...a);', shortCircuit: true };
     const [, sheet] = /\/src\/ui\/(exam|answer)\.js$/.exec(url) ?? []; if (sheet) return { format: 'module', source: `export const ${{ exam: 'createExam', answer: 'createAnswer' }[sheet]} = (...a) => globalThis.examSheet(...a);`, shortCircuit: true };
     return next(url, context);
   }
@@ -150,7 +151,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound(id) { observer?.sound(id); }, shake() { observer?.change(); }, flash() { observer?.change(); }, region: nothing, writing, label: () => ({ remove: nothing }), panel(el) { hung = el ?? null; if (hung) hung.pressed = button => observer?.view.act(button.dataset.key ?? button); }, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
     get camera() { return cam; }, board(way) { trip = way; }, input: { get right() { return want.x; }, get ahead() { return -want.z; } },
     keep: () => save.keep(), won: nothing, lost() { observer?.view.wrong(); }, stuck: nothing, award: id => { all.awards[id] ??= 1; }, rescue: id => { all.saved[id] ??= 1; }, progress: () => ({ saved: Object.keys(all.saved).length, seats: 12, bar: 0 }),
-    goal(text, o = {}) { game.hasGoals = true; game.asked = text ? { text, ...o } : null; }, asked: null, travel: async to => { calls.push(to); return true; },
+    goal(text, o = {}) { game.hasGoals = true; game.card = text ? { text, ...o } : null; }, get asked() { return stage.reading ? null : game.card; }, travel: async to => { calls.push(to); return true; },
     say(l, o = {}) { const one = Array.isArray(l) ? l[0] : l; crew.say(o.who ?? one.who ?? null, one.text ?? one, null, crew.task()); stage.single(); },
     frame(f, secs = .8) { fixed = f?.from ? f : null; reframe(cam, fixed ? null : f); lens.go(secs); }, scene: (id, script, o) => stage.play(`${name}/${id}`, script, o),
     actor(o) { const a = createActor({ scene, world, lightAt: () => 1, ...o }), { remove } = a; a.remove = () => { actors.splice(actors.indexOf(a), 1); remove.call(a); }; watchLegs(a); actors.push(a); return a; }
@@ -179,7 +180,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     stage.update(DT, !trip && !errand && !m.flight && !m.frozen && m.body, w.jump);
     feel(); track(cam, built.world, who, DT);
     if (game.mode === 'read') built.alive?.(DT, game.time, who); else built.update?.(DT, game.time, who);
-    stage.expire();
+    stage.expire(); if (stage.released) lens.go(0);
     for (let i = actors.length; i--;) actors[i]?.update(DT, game.time, who);
     frames++; g.check(); bird?.show(m, DT); aim(DT);
     observer.frame(DT, want, !on && !errand, shot || fixed || cam.frame?.about);
@@ -206,7 +207,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
       }); want = { x: 0, z: 0 }; await g.run(.15); return ok;
     },
     here: () => stage.holds || asks ? null : trip ? trip.spot ?? null : nearest(built.spots, m.body.x, m.body.z, m.yaw, spot, m.body.y), offered: () => g.here()?.id ?? null,
-    async act(wait = .05) { if (next()) return void await g.run(wait); const s = g.here(); if (!s) return void hush(); observer.act(s.id); if (s.peck) { hero.face((s.who ?? s).x, (s.who ?? s).z); await Promise.race([hero.act('peck'), g.run(.6)]); } stage.again(s.speaker ?? s.who ?? s.id, () => { if (s.when?.() !== false) s.do(); }) || s.do(); await g.run(wait); },
+    async act(wait = .05) { if (next()) return void await g.run(wait); const s = g.here(); if (!s) return void hush(); observer.act(s.id); if (s.peck) { hero.face((s.who ?? s).x, (s.who ?? s).z); await Promise.race([hero.act('peck'), g.run(.6)]); } stage.use(s); await g.run(wait); },
     async read(secs = 40) { let quiet = 0; await g.run(secs, () => { if (asks) return true; if (words.saying && game.time - since > .12) { next() || hush(); quiet = 0; } else quiet += DT; return quiet > .5; }); },
     answer(i) { if (asks) asks.done(i); else answers.push(i); },
     takes(old, d, from) {

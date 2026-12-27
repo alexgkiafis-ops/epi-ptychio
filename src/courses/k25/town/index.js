@@ -58,7 +58,7 @@ export async function createPlace(game, more) {
   const room = await createRoom(game, more), spots = [], h = game.hero;
   const WHO = {}, marks = { bridge: { x: 64, y: 2.6, z: 96 }, pile: { ...PILE, y: 15.6 } };
   const point = id => { if (story.talking) return null; if (typeof id === 'object') return id; const a = WHO[id]; return a ? { x: a.x, y: a.y + (id === 'master' ? 3.36 : a.tall + .5), z: a.z } : marks[id] ?? null; };
-  const story = createStory(game, WHO, { camera, point, occupied: () => !!seat, linger: false, always: true });
+  const story = createStory(game, WHO, { camera, point, occupied: () => !!seat, release: () => bird.leaveTalk(), linger: false, always: true });
   const pop = await residents(game, room, spots, story), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
   const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: () => bird.line() ?? (game.shared.plate === 1 && h.y > 13 ? LINES.granny : PLATE.granny[game.shared.plate - 1] ?? LINES.granny),   /* up on the square she does not tell him that the painter is on the square */
      may, posts, talks: () => pop.speaking, wanted: () => WHO[story.want] ?? null, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
@@ -120,7 +120,7 @@ export async function createPlace(game, more) {
   const glass = createEyepiece(game, { rim, blinks: true });
   spots.push({ id: 'glass', title: 'Κιάλι', verb: 'Κοίτα', ...at(GLASS), w: .5, d: .5, reach: 1.55, async do() {
     looks = true;
-    try { await game.scene('telescope', s => glass.look(s, EYE, sights(game.shared.plate, game.shared.lit).map(t => ({ ...SIGHTS[t.at], text: t.text })), at(GLASS)), { always: true }); } finally { looks = false; spoken = game.time; }
+    try { await game.scene('telescope', s => glass.look(s, EYE, sights(game.shared.plate, game.shared.lit).map(t => ({ ...SIGHTS[t.at], text: t.text })), at(GLASS)), { always: true, free: true }); } finally { looks = false; spoken = game.time; }
   } });
   const rest = slices(game.breathe); await rest();
   const bird = await createCuckoo(game, room, pop, granny, story, spots, rest); await rest();

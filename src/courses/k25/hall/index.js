@@ -47,11 +47,11 @@ export function createPlace(game) {
     sheet = createSheet(game, paper, { kept: draft.kept, clock: () => draft?.secs ?? 0, changed: save, leave: rise });
     room.sheet?.(seat?.n ?? null);
   }
-  async function sit(s) {
+  function sit(s) {
     seat = s; h.place(s.x, s.z, s.yaw, s.y); h.freeze('calm'); h.act('sit');
-    if (!mem.rules) await explain('rules');
-    if (!mem.page) await explain('page');
-    if (seat === s && draft && !sheet) { sat = true; open(); }
+    sat = true; open();
+    if (!mem.rules) explain('rules');
+    if (!mem.page) explain('page');
   }
   function rise() {
     if (!sheet || !seat) return;
@@ -65,13 +65,11 @@ export function createPlace(game) {
   const talk = () => game.scene(exam() && !mem.metExam ? 'talk-exam' : mem.met ? 'talk' : 'talk-first', async s => {
     talking = true;
     try {
-      await s.look(her, { dist: 3.4, height: 1.6, side: .5 });
-      if (exam() && !mem.metExam) await say(s, LINES.exam);
-      else if (!mem.met) await say(s, isNew() ? LINES.meetNew : LINES.meet);
-      else await say(s, LINES.again[draft ? sat ? 'write' : 'sit' : result ? result.pass ? 'pass' : 'fail' : 'take']);
-      met();
+      const lines = exam() && !mem.metExam ? LINES.exam : !mem.met ? isNew() ? LINES.meetNew : LINES.meet
+        : LINES.again[draft ? sat ? 'write' : 'sit' : result ? result.pass ? 'pass' : 'fail' : 'take'];
+      met(); await s.look(her, { dist: 3.4, height: 1.6, side: .5 }); await say(s, lines);
     } finally { talking = false; }
-  });
+  }, { free: true });
   function take(paper) {
     game.sound('page', P.table);
     draft = begin(mem, paper); sat = false; result = null; game.keep();
@@ -82,8 +80,9 @@ export function createPlace(game) {
     const yes = await game.scene(`hand-${mem.draft.n}`, async s => {
       await s.look(her, { dist: 3.4, height: 1.6, side: .5 });
       if (left) await s.say(her, left);
+      if (s.left) return false;
       return await s.ask(her, LINES.hand, [LINES.handYes, LINES.handNo]) === 0;
-    });
+    }, { free: true });
     if (!yes || !draft) return;
     const r = mark(paper, draft.kept), was = draft.kept, real = exam();
     hand(mem, draft, r, real); draft = null; sat = false; result = r;
@@ -109,8 +108,8 @@ export function createPlace(game) {
     await s.look(her, { dist: 3.4, height: 1.6, side: .5 });
     if (r.pass && real) { room.knock?.(3); game.sound('stamp', P.table); }
     await say(s, verdict(paper, r, real));
-    if (r.pass) s.pose(h, 'cheer');
-  });
+    if (r.pass && !s.left) s.pose(h, 'cheer');
+  }, { free: true });
   /** Whoever writes lifts his head and nods. The first time she says why nobody answers. */
   function hush(s) { room.nod?.(s.id); if (!mem.hushed) { mem.hushed = true; game.keep(); game.say(LINES.quiet, { who: her }); } }
   /** The newest corrected sheet, once more. */
@@ -124,7 +123,7 @@ export function createPlace(game) {
   /** The stack he stands before: the panel and the E mean the same one. -1: he is not at the table. */
   const before = () => Math.abs(h.z - P.stacks[0].z) > 2 || Math.abs(h.x - P.stacks[1].x) > 1.6 ? -1 : P.stacks.reduce((a, s, k) => Math.abs(s.x - h.x) < Math.abs(P.stacks[a].x - h.x) ? k : a, 0);
   const spots = [
-    { id: 'proctor', x: P.table.x, z: P.table.z, w: .8, d: .9, reach: 2, verb: 'Μίλα', title: 'Επιτηρήτρια', when: () => idle() && !draft && !mem.met || idle() && exam() && !mem.metExam, do: () => talk() },
+    { id: 'proctor', speaker: her, x: P.table.x, z: P.table.z, w: .8, d: .9, reach: 2, verb: 'Μίλα', title: 'Επιτηρήτρια', when: () => idle() && !draft && !mem.met || idle() && exam() && !mem.metExam, do: () => talk() },
     { id: 'chat', speaker: her, x: P.proctor.x - 2.1, z: P.proctor.z + .6, w: .5, d: .8, reach: 1.5, verb: 'Μίλα', title: 'Επιτηρήτρια', when: () => idle() && !!mem.met, do: () => talk() },
     { id: 'hand', x: P.table.x, z: P.table.z, w: 2.4, d: .9, reach: 1.9, verb: 'Παράδωσε', title: 'Φύλλο', when: () => idle() && !!draft, do: give },
     ...PAPERS.map((p, i) => ({ id: `stack-${i}`, x: P.stacks[i].x, z: P.stacks[i].z, w: .4, d: .4, reach: 1.7, verb: 'Πάρε', title: `Φύλλο ${p.of}`, when: () => idle() && !draft && !!mem.met && (!exam() || !!mem.metExam) && [-1, i].includes(before()), do: () => take(p) })),

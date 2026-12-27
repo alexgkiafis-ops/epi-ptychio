@@ -55,7 +55,7 @@ export async function createPlace(game) {
   async function film(s, shot, secs) {
     let free = false, ready = false; const go = () => { free = ready; }; setTimeout(() => { ready = true; }, 600);
     game.keys({ KeyE: go, Enter: go, Space: go }, { free: false }); shown = 'film'; game.panel(row(button('Συνέχισε', go, { key: 'KeyE' }))); s.look(shot, { secs: 1 });
-    try { for (let t = 0; t < secs && !free && !s.skipped; t += .1) await s.wait(.1); } finally { game.keys(null); game.panel(null); shown = null; s.look(null); }
+    try { for (let t = 0; t < secs && !free && !s.left && !s.skipped; t += .1) await s.wait(.1); } finally { game.keys(null); game.panel(null); shown = null; s.look(null); }
   }
 
   /* ---------- What stands there ---------- */
@@ -145,11 +145,10 @@ export async function createPlace(game) {
     if (no) { bad.post = no; S.blame(['seek', '⊔']); game.lost([no.plate ? 'recursive-language' : 'runs-forever'], { spot: 'post' }); keep(); return tell('xenia', L.POST.wrong[no.plate]); }
     if (mem.lights) return;
     game.audio.layer('search', 0, 1); does('switch', 'free'); game.sound('unlock', P.switch);
-    await tell('xenia', L.POST.no);
     does('switch', 'on'); game.sound('lamps', P.switch); lamps(true); did('lights'); shared.lit = { ...shared.lit, lights: true }; keep(); game.audio.layer('lights', 1, 5);
-    busy = 'Κοίτα τα φώτα του δρόμου'; await film(s, { from: { x: 44, y: 3.4, z: -.4 }, at: { x: -50, y: 3, z: -1.5 }, across: 10 }, 5);
+    tell('xenia', L.POST.no); busy = 'Κοίτα τα φώτα του δρόμου'; await film(s, { from: { x: 44, y: 3.4, z: -.4 }, at: { x: -50, y: 3, z: -1.5 }, across: 10 }, 5);
     game.won(['runs-forever', 'recursive-language'], { spot: 'post' });
-    busy = 'Άκου τη γιαγιά'; await tell('granny', L.POST.decides); S.may({ plates: false, swap: true }); tell(null, L.POST.swap);
+    busy = 'Άκου τη γιαγιά'; S.may({ plates: false, swap: true }); await tell('granny', L.POST.decides); tell(null, L.POST.swap);
   });
   function swapped() {
     store('post', S.text());
@@ -174,7 +173,7 @@ export async function createPlace(game) {
   let awake = false;
   function wake() {
     if (awake) return; awake = true;
-    act('Κοίτα τον τοίχο με τις λάμπες', async (s, fast) => { game.audio.layer('wall', 1, 4); watch = W; await W.wake({ fast }); }).then(() => tell(null, L.WALL.hello)).then(() => { W.may(mem.first ? true : [0]); });
+    act('Κοίτα τον τοίχο με τις λάμπες', async (s, fast) => { game.audio.layer('wall', 1, 4); watch = W; await W.wake({ fast }); }).then(() => { W.may(mem.first ? true : [0]); tell(null, L.WALL.hello); });
   }
   function flipped({ i }) {
     bad.wall = null; W.blame(null); store(mem.june ? 'row' : 'wall', W.text());
@@ -229,7 +228,7 @@ export async function createPlace(game) {
     try {
       if (!await sit(id, sheet)) return;
       mem.sheets = { ...sheets(), [id]: true }; keep(); game.award(award); game.rescue(seat); game.won(skills, { spot: `sheet-${id}`, hard: 2 });
-      await tell(id, after);
+      tell(id, after);
       const one = WHO[id]; WHO[id] = null; one?.pose('idle'); one?.walk(one.x + 12, id === 'pavlos' ? -5 : 0).then(() => one.remove());
     } finally { giving = false; }
   }
@@ -253,7 +252,7 @@ export async function createPlace(game) {
         return;
       }
       if (!mem.opened) {
-        did('opened'); busy = 'Άκου τη γιαγιά'; await tell('granny', L.GATE.or); busy = 'Κοίτα την πύλη που ανοίγει'; game.audio.layer('gate', 1, 4); G.want = 'and'; opens('gate'); game.won(['run-in-turns'], { spot: 'gate', hard: fresh ? 2 : 1 });
+        did('opened'); tell('granny', L.GATE.or); busy = 'Κοίτα την πύλη που ανοίγει'; game.audio.layer('gate', 1, 4); G.want = 'and'; opens('gate'); game.won(['run-in-turns'], { spot: 'gate', hard: fresh ? 2 : 1 });
         await film(s, { from: { x: -36, y: 4.2, z: 2.4 }, at: { x: -52, y: 3.4, z: 0 }, across: 8 }, 3.6);
         busy = 'Άκου τη γιαγιά'; return tell('granny', L.GATE.inner);
       }
@@ -298,7 +297,7 @@ export async function createPlace(game) {
     ['heardAway', () => mem.diagonal && !mem.june && !near(P.granny.wall, h, 6.5), 'granny', L.WALL.away],
     ['heardGate', () => area === 'gate' && !mem.opened && h.x < -24, null, L.GATE.hello], ['heardDesk', () => mem.heardGate && !mem.opened && near(M.gate.at, h, 5.5), 'granny', L.GATE.desk]
   ];
-  const later = () => { if (!talking && !busy && !paper) for (const [key, when, by, lines] of LATER) if (!mem[key] && when()) { did(key); return tell(by, lines).then(() => { if (key === 'heardSemi') game.won(['recursively-enumerable'], { spot: 'post' }); }); } };
+  const later = () => { if (!talking && !busy && !paper) for (const [key, when, by, lines] of LATER) if (!mem[key] && when()) { did(key); if (key === 'heardSemi') game.won(['recursively-enumerable'], { spot: 'post' }); return tell(by, lines); } };
 
   /* ================ Who stands where, and what is on the screen ================ */
   let area = null, shown = null, frameOn = null, watched = null;
@@ -350,7 +349,7 @@ export async function createPlace(game) {
   function talkGranny() {
     if (!mem.met) return void hello();
     const b = BOOKS.find(b => hasBook(game, b) && !mem.shown?.[b]);
-    if (b) return void tell('granny', L.IDLE.book[b]).then(() => { mem.shown = { ...mem.shown, [b]: true }; keep(); });
+    if (b) { mem.shown = { ...mem.shown, [b]: true }; keep(); return void tell('granny', L.IDLE.book[b]); }
     const say = area === 'gate' ? done.gate(mem) ? 'end' : 'gate' : area === 'shelves' && !done.shelves(mem) ? num('shelved') < 3 ? 'shelves' : 'wall' : area === 'post' && !done.post(mem) ? 'post' : !done.yard(mem) ? area !== 'yard' ? 'station' : !mem.little ? 'little' : mem.yes ? 'lever' : D.now.gap || bad.diary ? 'gap' : 'walk' : done.post(mem) ? 'wall' : 'road';
     tell('granny', L.IDLE[say]);
   }
@@ -383,16 +382,17 @@ export async function createPlace(game) {
       game.sound('telescope', P.telescope);
       await s.look({ from: { x: P.telescope.x + (at.x - P.telescope.x) * k, y: 9 + (y - 9) * k, z: P.telescope.z + (at.z - P.telescope.z) * k }, at, across: 26 }, { secs: .7 });
       await s.say(null, t.lit && shared.lit?.[t.lit[0]] ? t.lit[1] : t.text);
+      if (s.left) return;
     }
     await s.look(null);
-  });
+  }, { free: true });
 
   /* ================ What can be used ================ */
   function free() { return !busy && !paper && !giving; }
   const thing = (id, p, verb, title, f, o = {}) => p && spots.push({ id, x: p.x, z: p.z, w: .5, d: .5, reach: 1.5, verb, title, do: f, ...o, when: () => free() && (!o.when || o.when()) });
   spots.push(granny.spot({ id: 'granny', when: () => free() && !walking, do: talkGranny }));
-  if (WHO.pavlos) spots.push(WHO.pavlos.spot({ id: 'pavlos', when: () => free() && !!WHO.pavlos && !walking, do: talkPavlos }));
-  if (WHO.xenia) spots.push(WHO.xenia.spot({ id: 'xenia', reach: 2.6, when: () => free() && !!WHO.xenia, do: talkXenia }));
+  if (WHO.pavlos) spots.push(WHO.pavlos.spot({ id: 'pavlos', due: () => mem.june > 4, when: () => free() && !!WHO.pavlos && !walking, do: talkPavlos }));
+  if (WHO.xenia) spots.push(WHO.xenia.spot({ id: 'xenia', due: () => mem.july > 2, reach: 2.6, when: () => free() && !!WHO.xenia, do: talkXenia }));
   thing('telescope', P.telescope, 'Κοίτα', 'Κιάλι', telescope); thing('clock', P.clock, 'Κοίτα', 'Ρολόι', () => tell(null, L.LOOKS.clock)); thing('cart', P.cart, 'Κοίτα', 'Καρότσι με κορδέλες', () => tell(null, L.LOOKS.cart), { reach: 2, when: () => room.cartAt !== 'station' });
   thing('tray', P.tray ?? P.sill, 'Βάλε', () => mem.bba ? 'Σημερινή κορδέλα' : 'Κορδέλα bba', ribbon, { reach: 1.7, when: () => !!mem.xenia && !mem.today && !mem.lights });
   thing('switch', P.switch, 'Κοίτα', 'Διακόπτης των φώτων', () => tell(null, L.LOOKS.switch), { when: () => !mem.lights });
@@ -445,7 +445,7 @@ export async function createPlace(game) {
     hidePanel();
   }
   return {
-    task: () => [mem.pavlos, mem.little, mem.yes, mem.bba, mem.strip, mem.xenia, mem.lights, mem.shelved, mem.diagonal, mem.june, mem.july].join('/'),
+    site: () => area, task: () => [mem.pavlos, mem.little, mem.yes, mem.bba, mem.strip, mem.xenia, mem.lights, mem.shelved, mem.diagonal, mem.june, mem.july].join('/'),
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url),
     leave: { to: 'k25' },
     passages: [{ ...room.exits.mountain, to: 'k25/mountain' }, { ...room.exits.tower, to: 'k25/tower', when: () => !!mem.inner }],

@@ -1,7 +1,7 @@
 /* One stride for both pictures of a person. The small people keep their
    own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale.
    hold(id, fn) borrows somebody from DAY: fn(dt) gives a point as DAY does and may supply its own tool. With null he walks back and his watch starts again.
-   says(id, fn) answers E with fn() instead of his own lines: a line, a list, or { lines or lesson, shows, hideGoal, holds }. Null gives him his lines back.
+   says(id, fn) answers E with fn() instead of his own lines: a line, a list, or { lines or lesson, shows, keep }. Null gives him his lines back.
    visit() lets each standing neighbour greet grandma once, as soon as his hands are free. tick gets her only on this bank. */
 import { slices } from '../../../game/next.js';
 import { costume } from '../../../engine/paint.js';

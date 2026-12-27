@@ -343,7 +343,14 @@ async function start() {
   /** What to do now, in one sentence with a verb, at the top left for as long as it holds. at: { x, y, z }, or a function that gives one
       or null: an arrow stands over that point, and at the edge of the screen when it is out of the picture. null: nothing is asked.
       It is gone when the player leaves the place. */
-  function goal(text, { at = null, want = null, why = null, parts = null, tag = null } = {}) { asked = { text: text ?? null, at, want, why, parts, tag }; if (ui.goal(asked.text, at, asked) && asked.text && !PASSES.test(asked.text) && !ui.exam) does(asked.text); }
+  /* Some places set the card only on entry. Keep it even while the dialogue hides it. */
+  let hidden = false;
+  function showGoal() {
+    hidden = stage.reading;
+    if (hidden) ui.goal(null);
+    else if (ui.goal(asked.text, asked.at, asked) && asked.text && !PASSES.test(asked.text) && !ui.exam) does(asked.text);
+  }
+  function goal(text, { at = null, want = null, why = null, parts = null, tag = null } = {}) { asked = { text: text ?? null, at, want, why, parts, tag }; showGoal(); }
   /* What he is about to do is remembered for the start screen (onward). What passes by itself is not that, and neither is a question on a sheet: he gets the sheet again. */
   const PASSES = /^(Άκου|Δες|Περίμενε|Σήκω:)/, does = text => { if (recalled(here.name)) progress.does(PLACES[here.name].course ?? CAMPUS, here.name, text); };
   /** Where «Συνέχισε» leads: { name, from, called, text }. The last place of a course he was in, as he left it: into the classroom of a country he comes by waking up. Before there is
@@ -562,7 +569,7 @@ async function start() {
         hero.face(at.x, at.z);
         if (!await hero.act('peck') || here !== room) return;
       }
-      if (!stage.again(spot.speaker ?? spot.who ?? spot.id, () => { if (here === room && spot.when?.() !== false) spot.do(); })) await spot.do();
+      await stage.use(spot);
     } catch (e) { fault(e); }
   }
   /** from: 'talk' when it was a finger on the talk box itself, which only ever sends the line on. */
@@ -603,7 +610,7 @@ async function start() {
   }
   function pause() {
     if (state !== 'play') return;
-    stage.interrupt(); state = 'menu'; progress.kept();   /* also what he was about to do: a browser that is put away may never come back */
+    state = 'menu'; progress.kept();   /* also what he was about to do: a browser that is put away may never come back */
     input.clear(); input.unlock(); ui.room(out()); ui.menu(settings); audio.pause(); tells();
   }
   /** Where he lays down what he carries while he reads: at his side, or behind him, where it is level and nothing stands. */
@@ -914,6 +921,8 @@ async function start() {
     track(cam, around, who, dt);
     try { place.update?.(dt, game.time, who); } catch (e) { fault(e); }
     stage.expire();
+    if (hidden !== stage.reading) showGoal();
+    if (stage.released) lens.go(0);
     if (talker?.company && talker !== talker.company.current?.who) mouth(talker.company.current?.who);
     for (let i = actors.length; i--;) actors[i]?.update(dt, game.time, who);
     m.whistle = !!(here.course !== CAMPUS && !PLACES[here.name].inner && here.game.shared.whistle);

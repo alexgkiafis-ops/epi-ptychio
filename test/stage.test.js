@@ -1,4 +1,5 @@
 /* Scenes, played without a screen: their order, their clock, the task they belong to, skipping them, and leaving in the middle. */
+import { createStory } from '../src/courses/k25/story.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStage } from '../src/game/stage.js';
@@ -238,4 +239,85 @@ test('one shot ends at three metres, and E cannot bring back a completed task', 
   assert.ok(stage.again('A')); await run(.2); assert.ok(crew.saying);
   task = 'two'; await run(.1); assert.ok(!crew.saying);
   task = 'one'; assert.ok(!stage.again('A')); assert.ok(!log.includes('A: last'));
+});
+
+/* The same stage and course queue used by the frame watchers. Neither words nor
+   lengths identify a task. Hold the first line for as many frames as we want. */
+function conversation() {
+  const t = theatre(), { crew, stage } = t, feet = crew.feet = { x: 0, z: 0 };
+  const game = { mem: {}, keep() {}, scene: stage.play, panel() {}, goal(text) { game.card = text; },
+    place: { task: () => 'same' }, hero: { freeze(on) { game.held = !!on; } } };
+  crew.task = game.place.task;
+  const story = createStory(game, { A: 'A', B: 'B' }, { camera() {}, point() {} });
+  async function frames(n = 10, jump = false) {
+    for (let i = 0; i < n; i++) {
+      stage.update(.05, feet, jump && !i); stage.expire(); await t.turn();
+      story.goal(.05, () => ({ text: 'next' }));
+    }
+  }
+  async function read() { for (let i = 0; i < 10 && stage.playing; i++) { stage.next(); await frames(2); } assert.ok(!stage.playing); }
+  return { ...t, story, game, feet, frames, read };
+}
+
+test('one E does the offered action even with an unfinished reply and no second to spare', async () => {
+  for (const [verb, due] of [['Πάρε', false], ['Γράψε', false], ['Δείξε', false], ['Μίλα', true], ['Μίλα', false]]) {
+    const { story, frames, stage, read, log } = conversation();
+    story.tell('A', 'old'); await frames(5, true);
+    stage.use({ id: 'A', verb: () => verb, due: () => due, when: () => false, do: () => log.push('acted') });
+    const talk = verb === 'Μίλα' && !due;
+    if (!talk) assert.equal(log.at(-1), 'acted');
+    await read(); assert.deepEqual(log, ['A: old', talk ? 'A: old' : 'acted', ...talk ? ['acted'] : []]);
+  }
+});
+
+test('the paper opens on the request, while the first line is still up', async () => {
+  const { game, crew, frames } = conversation();
+  let open = 0;
+  const other = createStory(game, { A: 'A' }, { camera() {}, point() {}, createExam() {
+    return { write: s => { open++; return s.wait(2); }, remove() {} };
+  } });
+  other.exam('A', { machine: {} }, { give: ['give', 'explain'] });
+  await frames(2); assert.equal(open, 1); assert.ok(crew.saying && other.paper);
+  await frames(2, true); assert.equal(open, 1); assert.ok(other.paper);
+});
+
+test('the new card waits for the last line or his departure', async () => {
+  for (const leave of [true, false]) {
+    const { story, frames, game, read, feet } = conversation();
+    story.tell('A', ['first', 'second']); await frames(); assert.equal(game.card, null);
+    if (leave) feet.x += 3; else await read();
+    await frames(); assert.equal(game.card, 'next');
+  }
+});
+
+test('the game clock and a pause cannot consume a line', async () => {
+  const { story, frames, crew, turn, log, read } = conversation();
+  story.tell('A', ['first', 'second']); await frames(500);
+  await turn(); await turn(); assert.deepEqual(log, ['A: first']); assert.ok(crew.saying);
+  await read(); assert.deepEqual(log, ['A: first', 'A: second']);
+});
+
+test('leaving on line one keeps later speakers too, only while their account is true', async () => {
+  for (const valid of [false, true]) {
+    const { story, stage, frames, read, log } = conversation(); let here = true;
+    story.act(null, async () => {
+      await story.tell('A', 'one', { keep: () => here });
+      await story.tell('B', ['two', 'three']);
+    });
+    await frames(8, true); here = valid; stage.expire(); here = true;
+    assert.equal(!!stage.again('A'), valid); await read(); assert.ok(stage.again('B')); await read();
+    assert.deepEqual(log, ['A: one', ...valid ? ['A: one'] : [], 'B: two', 'B: three']);
+    assert.ok(!stage.again('B'));
+  }
+});
+
+test('a close shot can always be left by walking or jumping', async () => {
+  for (const jump of [false, true]) {
+    const { story, game, frames, feet, crew } = conversation();
+    story.tell('A', ['first', 'last'], { shows: ['shot'] }); await frames();
+    assert.ok(!game.held); assert.equal(story.shown, 'shot');
+    feet.z = 2.99; await frames(); assert.ok(crew.saying);
+    if (!jump) feet.z = 3;
+    await frames(4, jump); assert.ok(!crew.saying && !story.shown);
+  }
 });

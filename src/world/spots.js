@@ -58,7 +58,7 @@ function grannyOf(game, granny, needles = null, other = () => null) {
   const done = () => GRANNY.stripes.filter(id => lit()[id] || id === 'sun' && over()).length;
   let stitch = 1, busy = false, spoken = -9, asks = { want: null, why: null };   /* spoken: when the last line was still on the screen */
   /** The goal line, and what it asks and why: the tools read that back (probe.asks). */
-  const goal = (text, o) => { asks = { want: o?.want ?? null, why: o?.why ?? null }; const now = other(); if (now) game.goal(now.text, now); else game.goal(text, o); };
+  const goal = (text, o) => { asks = { want: o?.want ?? null, why: o?.why ?? null }; const now = other(); if (now) game.goal(now.text, now); else game.goal(game.ui.saying ? null : text, o); };
   /** The offer is there from the moment he asks. The lines may be cut short. */
   const tell = (id, lines, begin) => game.scene(id, async s => {
     if (!near()) return;
@@ -71,7 +71,7 @@ function grannyOf(game, granny, needles = null, other = () => null) {
     if (calling) return;
     const first = !mem.called, { x, z, yaw } = SEAT, before = (d, turn, y) => ({ x: x + Math.sin(yaw + turn) * d, y, z: z + Math.cos(yaw + turn) * d });
     calling = mem.called = mem.told = true; game.keep(); granny.offer(true);
-    game.scene('call', async s => { try { if (first) s.look({ from: before(3.9, .3, 1.7), at: before(.4, .3, 1.25) }, { secs: .6 }); await s.say(granny, GRANNY.calls); } finally { calling = false; } }, { free: !first });
+    game.scene('call', async s => { try { if (first) s.look({ from: before(3.9, .3, 1.7), at: before(.4, .3, 1.25) }, { secs: .6 }); await s.say(granny, GRANNY.calls); } finally { calling = false; } }, { free: true });
   }
   /** sent: he has heard that she will be on the hill (the coast asks for it). Whoever has been there already is not told. */
   function take() { granny.give(game.hero, () => { takeBag(game); tell('door', GRANNY.then, () => { mem.sent = true; game.keep(); }); }); }
@@ -94,16 +94,17 @@ function grannyOf(game, granny, needles = null, other = () => null) {
     game.scene('exam', async s => {
       try {
         if (!mem.examTold) {
-          await s.say(granny, E.asks);
           mem.examTold = 'grade'; game.keep();   /* she has seen the grade, only the story page is still owed */
+          await s.say(granny, E.asks);
           game.hero.carry(leaf(best), { weight: .1, hold: true }); await s.wait(1.2);
           await s.say(granny, E.passed); s.pose(game.hero, 'cheer'); await s.wait(.8);
           await s.say(granny, E.warm);
         }
+        if (s.left) return;
         mem.examTold = true; game.keep();
         game.panel(story(K(), () => game.panel(null))); game.sound('page');
       } finally { busy = false; game.hero.carry(null); }
-    });
+    }, { free: true });
   }
   function talk() {
     if (answered()) return ending();

@@ -71,7 +71,9 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
       t.look = LOOK; t.out = seen(who) ? 0 : t.out + LOOK;
       const lost = t.out > .4 && !near(who, h, LOST);
       who.haste = lost ? 2 : moving && hides(who) ? .45 : 1;
-      if (!lost || !t.gone && farFromLens(t.p) < TINY && seen(t.p)) continue;
+      /* Even if a post hides the centre of an actor the two ends of a
+         shortcut must never both be in the frame. */
+      if (!lost || !t.gone && (seen(t.p, true) && seen(who, true) || farFromLens(t.p) < TINY && seen(t.p))) continue;
       if (!t.gone) who.place(t.p.x, t.p.z, t.p.yaw, t.p.y);
       over(who, t);
     }

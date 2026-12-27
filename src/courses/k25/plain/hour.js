@@ -10,17 +10,16 @@ export function createHour(ctx) {
   const { mem, shared, hero, P, WHO, room, game, tell, act, keep, views, near, busy, talking, lines: { HOUR: T, GOALS, LOOKS, IDLE } } = ctx;
   /* From the side of the clock: where the lens stands elsewhere Marina waits for her suitcase, and hung before it like a ghost of dots. */
   const engine = (w, h) => { const v = views.driver(w, h); return { from: { x: P.driver.x + 1.1, y: v.from.y, z: 9.1 }, at: { x: P.driver.x - .1, y: v.at.y, z: v.at.z }, across: v.across, cut: true }; };
-  /* He cannot walk while the lens is at the other end of the platform. Put away the stick as well:
-     the slips earned on Lena's paper wait with it, clear of the cab and the clock on a phone. */
+  /* Only the toss of the board takes his feet. */
   const watch = yes => { hero.freeze(yes ? 'calm' : false); game.ui?.keys?.(yes); };
   ctx.lessons.add(null, { hour: T.first });
   ctx.lessons.add('driver', { ready: T.ready });
   ctx.lessons.moment('hour', {
-    views: { ready: engine, sign: clock, clock, errand: hill }, before() { watch(true); }, finish() { watch(false); }
+    views: { ready: engine, sign: clock, clock, errand: hill }
   });
   ctx.lessons.moment('ready', { view: engine });
   function first() { if (!busy() && !talking() && !shared.plate) { shared.plate = 1; keep(); return ctx.lessons.say('hour'); } }
-  const driver = () => !shared.plate ? first() : tell('driver', T.driver[shared.plate - 1], { shows: [engine], holds: true });
+  const driver = () => !shared.plate ? first() : tell('driver', T.driver[shared.plate - 1], { shows: [engine] });
   const put = () => shared.plate === 2;
   /* P.board is the post. He can also stand directly under the time at the far end of the board. */
   const under = { ...P.board, x: P.board.x + 1.62, w: 2.44, d: .6, reach: 1.6 };
@@ -37,8 +36,7 @@ export function createHour(ctx) {
       room.plate(true); shared.plate = 3; mem.hung = true; keep(); game.sound('mark');
       await s.wait(.48);
     }, { from: { x: 55.73, y: 2.84, z: 12.92 }, at: { x: 51.98, y: 3.08, z: 9.94 }, across: 3.64, cut: true });
-    await ctx.lessons.say('ready');
-    await ctx.whistle(); hanging = false; watch(false);
+    watch(false); hanging = false; ctx.lessons.say('ready'); ctx.whistle();
   }
   return {
     /* Until the driver says why, the only thing he knows is where Lena went. */
@@ -50,7 +48,7 @@ export function createHour(ctx) {
       granny: () => tell('granny', !shared.plate ? IDLE.toLena : put() ? IDLE.hang : IDLE.toTown)
     },
     boardSpot: { id: 'departure', ...under, verb: 'Κοίτα', title: 'Πινακίδα', when: () => !put(),
-      do: () => tell(null, LOOKS.board[Number(shared.plate === 3)], { shows: [clock], holds: true }) },
+      do: () => tell(null, LOOKS.board[Number(shared.plate === 3)], { shows: [clock] }) },
     spots: [{ id: 'hang', ...under, verb: T.hang, title: T.title, when: () => put() && !talking(), do: hang }],
     update(dt, time, who, mine) {
       if (!mine || busy() || talking()) return;

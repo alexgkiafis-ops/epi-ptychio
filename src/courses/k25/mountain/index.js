@@ -75,7 +75,7 @@ export function createPlace(game) {
   const hoist = settle(HOIST, floors.hoist), cargo = settle(CARGO, floors.cargo), door = settle(DOOR, floors.door);
   F.hoist = lay(createStacker(game, hoist, { ...ground(floors.hoist), pile: hoist.pile, legend: { x: 45.7, z: 17.5 }, on: {
     ready() { if (walkOn && walked() === 0 && !plates.a) plate('a'); }, step(e) { if (walkOn && walked() === 0 && e.n === 2) plate('b'); refresh(); },
-    end: ended, wrong: astray, stuck() { if (!walkOn || stuck) return; stuck = true; tell('granny', L.WALK[walked()].stuck ?? L.WALK[2].stuck).then(() => F.hoist.end()); }, panel: () => refresh()
+    end: ended, wrong: astray, stuck() { if (!walkOn || stuck) return; stuck = true; const line = L.WALK[walked()].stuck ?? L.WALK[2].stuck; F.hoist.end(); tell('granny', line); }, panel: () => refresh()
   } }));
   F.hoist.group.traverse(o => { const u = o.material?.uniforms; if (u?.k && u.tint && u.ext) u.tint.value = new THREE.Color(C.dust); });   /* here it is the dust of cut stone, not the sand of the coast */
   F.cargo = lay(createStacker(game, cargo, { ...ground(floors.cargo), pile: cargo.pile, on: {} }));
@@ -214,7 +214,7 @@ export function createPlace(game) {
   let ended_ = 0, called = false;
   SHAFTS.skill = 'grammar-side-by-side'; LIFT.skill = 'grammar-split-sum';
   lift('shafts', SHAFTS, {
-    rule({ rule }) { if (rule[0] === 'Y' && rule[1].includes('Y') && B.shafts.missing && ++ended_ > 1 && !mem.tried) { did('tried'); tell('granny', L.SHAFTS.dead).then(() => B.shafts.hint('heap')); } },
+    rule({ rule }) { if (rule[0] === 'Y' && rule[1].includes('Y') && B.shafts.missing && ++ended_ > 1 && !mem.tried) { did('tried'); B.shafts.hint('heap'); tell('granny', L.SHAFTS.dead); } },
     take(e) { B.shafts.hint(null); if (e.from !== null) changed('shafts')(); }, lay: changed('shafts'), drop: changed('shafts')
   });
   const pullShafts = () => act('Κοίτα τι κάνει το διπλό ασανσέρ', async s => {
@@ -225,7 +225,7 @@ export function createPlace(game) {
     room.sign('shafts', [...SHAFTS.sign, SHAFTS.language]);
     did('out'); shared.lit = { ...shared.lit, shafts: true }; keep(); game.audio.layer('shafts', 1, 4); B.shafts.lock(true);
     game.rescue('stack'); game.won(['grammar-side-by-side', 'language-of-grammar'], { spot: 'shafts' }); game.note('grammar-side-by-side');
-    const one = WHO.stavros; tell('stavros', L.SHAFTS.out).then(() => { WHO.stavros = null; one?.walk(6, 2.4).then(() => one.walk(26, 0)).then(() => one.remove()); });
+    const one = WHO.stavros; tell('stavros', L.SHAFTS.out); WHO.stavros = null; one?.walk(6, 2.4).then(() => one.walk(26, 0)).then(() => one.remove());
     tell('granny', L.SHAFTS.right); tell('granny', L.SHAFTS.after);
   });
 
@@ -241,7 +241,7 @@ export function createPlace(game) {
     did('up'); liftSign(); shared.lit = { ...shared.lit, lift: true }; keep(); game.audio.layer('lift', 1, 4); B.lift.lock(true);
     /* Right at the first pull, and nobody told him how: he knew it. */
     game.won(['grammar-split-sum', 'grammar-side-by-side'], { spot: 'lift', hard: mem.pulled === 1 && !mem.helped ? 2 : 1 }); game.note('grammar-split-sum');
-    tell('mitsos', L.LIFT.right); if (!sheet('A') && !mem.offered) tell('eleftheria', L.SHEET_A.give).then(() => did('offered'));
+    tell('mitsos', L.LIFT.right); if (!sheet('A') && !mem.offered) { did('offered'); tell('eleftheria', L.SHEET_A.give); }
   });
   const begin = () => { mem.helped = true; keep(); liftSign(); return tell('granny', L.LIFT.help); };   /* the two pieces of the way on the board take two colours */
 
@@ -252,7 +252,7 @@ export function createPlace(game) {
     giving = true;
     const o = id === 'A' ? L.SHEET_A : L.SHEET_B, key = `sheet${id}`;
     try {
-      if (!mem[key] && !(id === 'A' && mem.offered)) await tell('eleftheria', o.give);
+      if (!mem[key] && !(id === 'A' && mem.offered)) tell('eleftheria', o.give, { keep: () => !!paper });
       refresh();
       const done = await game.scene('sheet', async s => {
         paper = createAnswer(game, id === 'A' ? june2a(mem.lift?.text) : JUN26_2B, { reader: 'Η γιαγιά', keep: kept => { mem[key] = { n: (mem[key]?.n ?? 0) + 1, kept }; keep(); } });
@@ -266,7 +266,7 @@ export function createPlace(game) {
       if (!done) return;
       if (id === 'A') { game.award('june-2a'); game.won(['exam-grammar-answer'], { spot: 'lift', hard: 2 }); }
       else { game.award('june-2b'); game.rescue('free'); game.won(['exam-closure-answer'], { spot: 'top', hard: 2 }); room.lights(true); shared.lit = { ...shared.lit, cable: true }; keep(); }
-      await tell(null, o.after);
+      tell(null, o.after);
       if (id === 'B') { const one = WHO.eleftheria; WHO.eleftheria = null; one?.walk(P.west.x, P.west.z).then(() => one.remove()); }
     } finally { giving = false; refresh(); }
   }
@@ -275,7 +275,7 @@ export function createPlace(game) {
   const trials = () => mem.trials ?? 0;
   const pullDeck = async () => {
     if (busy) return;
-    if (!mem.deck) { await tell('mitsos', L.DECK.mitsos); did('deck'); }
+    if (!mem.deck) { did('deck'); await tell('mitsos', L.DECK.mitsos); }
     if (!trials()) await tell('granny', L.DECK.lever);
     const n = Math.min(trials(), 2), w = TRIALS[n];
     return act(`Κοίτα τα δύο δάπεδα: διαβάζουν τη λέξη ${w}`, async s => {
@@ -330,7 +330,7 @@ export function createPlace(game) {
   const lamp = i => act('Ένα φανάρι του δρόμου', async s => {
     const { skill, level: l = 1, say, after, red, more } = LAMPS[i], at = room.lanterns[i], n = mem.turns?.[i] ?? 0, other = more && burns(i) && n % 2;
     if (after && !after[1](mem)) await s.say(null, L.LAMP.later[after[0]]);
-    if (say && !mem.told?.[i]) { for (const t of L.LAMP.first[say]) await s.say(near(granny, h, 9) ? granny : null, t); mem.told = { ...mem.told, [i]: true }; }
+    if (say && !mem.told?.[i]) { mem.told = { ...mem.told, [i]: true }; keep(); for (const t of L.LAMP.first[say]) await s.say(near(granny, h, 9) ? granny : null, t); }
     let x; try { x = exercise({ region: 'mountain', skill: other ? more : skill, level: other ? 1 : l, seed: i * 97 + n * 13 + 1, not: lamp.last }); } catch (e) { console.error(e); return; }
     lamp.last = x.key; mem.turns = { ...mem.turns, [i]: n + 1 }; keep();
     const what = x.show && exhibit(x.show);
@@ -400,12 +400,12 @@ export function createPlace(game) {
   const meet = () => { did('met'); return tell('granny', L.STATION); };
   function talkGranny() {
     if (!mem.met && area === 'station') return void meet();
-    if (area === 'hoist') { if (mem.rode > 1 && !mem.drawn) return sweep(); if (walked() > 2) return void tell('granny', L.PAPER).then(() => did('paper')); if (!mem.rode) return void tell('granny', L.HOIST.begin); return void tell('granny', mem.drawn ? L.IDLE.hoist : L.HOIST.down.slice(1)); }
+    if (area === 'hoist') { if (mem.rode > 1 && !mem.drawn) return sweep(); if (walked() > 2) { did('paper'); return void tell('granny', L.PAPER); } if (!mem.rode) return void tell('granny', L.HOIST.begin); return void tell('granny', mem.drawn ? L.IDLE.hoist : L.HOIST.down.slice(1)); }
     if (area === 'yard' && made() < 3) return void tell('granny', made() || !mem.despo ? L.IDLE.yard : L.YARD.first);
     if (area === 'shafts' && !mem.out) return void tell('granny', mem.tried ? L.SHAFTS.dead.slice(1) : L.SHAFTS.bench);
     if (area === 'lift' && !mem.up) return void (mem.helped ? tell('granny', L.LIFT.hint) : begin());
     const b = BOOKS.find(([b]) => hasBook(game, b) && !mem.shown?.[b]);
-    if (b) return void tell('granny', L.IDLE.book[b[0]]).then(() => { mem.shown = { ...mem.shown, [b[0]]: true }; keep(); });
+    if (b) { mem.shown = { ...mem.shown, [b[0]]: true }; keep(); return void tell('granny', L.IDLE.book[b[0]]); }
     if (area === 'deck') return void tell('granny', mem.both ? L.IDLE.ready : trials() < 3 ? L.DECK.lever : L.IDLE.deck);
     tell('granny', L.IDLE[area === 'yard' ? 'road' : area] ?? L.IDLE.road);
   }
@@ -414,9 +414,9 @@ export function createPlace(game) {
     did('despo'); B.yard.want(MADE[made()]); tell('despo', L.DESPO.hello);
   }
   function talkMitsos() {
-    if (area === 'deck') return void tell('mitsos', L.DECK.mitsos).then(() => did('deck'));
+    if (area === 'deck') { did('deck'); return void tell('mitsos', L.DECK.mitsos); }
     if (mem.mitsos) return void tell('mitsos', mem.up ? L.LIFT.works : L.LIFT.mitsos);
-    tell('mitsos', L.LIFT.mitsos); tell('eleftheria', L.LIFT.wait).then(() => did('mitsos'));
+    did('mitsos'); tell('mitsos', L.LIFT.mitsos); tell('eleftheria', L.LIFT.wait);
   }
   const talkEleftheria = () => !mem.up && !sheet('A') && area === 'lift' ? void tell('eleftheria', L.IDLE.eleftheria) : sheet('A') ? area === 'upper' ? exam('B') : void tell('eleftheria', L.LIFT.wait) : exam('A');
   const telescope = (list, from) => game.scene('telescope', async s => {
@@ -426,9 +426,10 @@ export function createPlace(game) {
       game.sound('telescope', from);
       await s.look({ from: { x: from.x + (at.x - from.x) * k, y, z: from.z + (at.z - from.z) * k + 4 }, at: { x: at.x, y: at.y + 2, z: at.z }, across: 10 }, { secs: .7 });
       await s.say(null, t.done && mem[t.done[0]] ? t.done[1] : t.text);
+      if (s.left) return;
     }
     await s.look(null);
-  });
+  }, { free: true });
   const arrive = () => game.scene('arrive', async s => {
     let free = false, ready = false; const on = () => { free = ready; }; setTimeout(() => { ready = true; }, 700);
     game.keys({ KeyE: on, Enter: on, Space: on }, { free: false }); shown = 'film'; game.panel(row(button('Συνέχισε', on, { key: 'KeyE' })));
@@ -441,9 +442,9 @@ export function createPlace(game) {
   /* ================ What can be used ================ */
   const free = () => !busy && !paper && !giving, held = () => Object.values(B).some(b => b.held || b.busy);
   const thing = (id, p, verb, title, f, o = {}) => p && spots.push({ id, x: p.x, z: p.z, w: .4, d: .4, reach: 1.5, verb, title, do: f, ...o, when: () => free() && !held() && (!o.when || o.when()) });
-  const talks = (id, f, when = () => true) => WHO[id] && spots.push(WHO[id].spot({ id, when: () => free() && !!WHO[id] && !held() && when(), do: f }));
+  const talks = (id, f, when = () => true) => WHO[id] && spots.push(WHO[id].spot({ id, due: () => id === 'eleftheria' && (sheet('A') ? area === 'upper' : mem.up || area !== 'lift'), when: () => free() && !!WHO[id] && !held() && when(), do: f }));
   talks('granny', talkGranny, () => !turning && !sweeping); talks('despo', talkDespo); talks('mitsos', talkMitsos); talks('eleftheria', talkEleftheria);
-  if (WHO.stavros) spots.push({ id: 'stavros', x: (P.leftDoor ?? P.stavros).x + .4, z: P.stavros.z, w: .6, d: .6, reach: 1.7, verb: 'Μίλα', title: 'Σταύρος', when: () => free() && !!WHO.stavros && !mem.out && h.y < 2, do: () => tell('stavros', mem.heard4 ? L.SHAFTS.waits : L.SHAFTS.call).then(() => { mem.heard4 = true; keep(); }) });
+  if (WHO.stavros) spots.push({ id: 'stavros', x: (P.leftDoor ?? P.stavros).x + .4, z: P.stavros.z, w: .6, d: .6, reach: 1.7, verb: 'Μίλα', title: 'Σταύρος', when: () => free() && !!WHO.stavros && !mem.out && h.y < 2, do() { const line = mem.heard4 ? L.SHAFTS.waits : L.SHAFTS.call; mem.heard4 = true; keep(); tell('stavros', line); } });
   thing('telescope', P.telescope, 'Κοίτα', 'Κιάλι', () => telescope(L.TELESCOPE, P.telescope)); thing('telescope2', P.telescope2, 'Κοίτα', 'Κιάλι', () => telescope(L.TELESCOPE_2, P.telescope2));
   thing('wagon', P.wagon, 'Κοίτα', 'Βαγονέτο', () => tell(null, L.LOOKS.wagon), { reach: 2.2 }); thing('train', { x: room.exits.plain.x, z: room.exits.plain.z }, 'Γύρνα', 'Στον Κάμπο, με το τρένο', () => travel('k25/plain', L.LOOKS.crane), { reach: 1.9 });
   thing('hoist-down', P.hoistDown, 'Τράβα', 'Κάτω', () => pull(1), { peck: true, reach: 1.3, when: () => !turning && onHoist() }); thing('hoist-up', P.hoistUp, 'Τράβα', 'Πάνω', () => pull(-1), { peck: true, reach: 1.3, when: () => !turning && onHoist() });
@@ -488,7 +489,7 @@ export function createPlace(game) {
     if (STATIONS[to] && mem.met && mem.at?.text !== to) { keepText(mem, 'at', to); keep(); }
   }
   return {
-    task: () => [mem.met, mem.rode, mem.drawn, mem.walked, mem.lang, mem.gave, mem.made, mem.out, mem.up, mem.pulled, mem.both].join('/'),
+    site: () => area, task: () => [mem.met, mem.rode, mem.drawn, mem.walked, mem.lang, mem.gave, mem.made, mem.out, mem.up, mem.pulled, mem.both].join('/'),
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url),
     leave: { to: 'k25' },
     spawn(from) { const key = restarted ?? (from === 'k25/plain' ? null : from === 'k25/plateau' ? 'west' : mem.at?.text); restarted = null; return STATIONS[key === 'deck' && (mem.trials ?? 0) < 3 ? 'lever' : key] ?? room.spawn; },

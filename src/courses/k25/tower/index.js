@@ -91,7 +91,7 @@ export async function createPlace(game) {
     press(i, order) {
       const first = !pressed(mem);
       mem.keys = { ...mem.keys, [i]: true }; keepText(mem, 'order', JSON.stringify(order)); keep(); punch.hint(null);
-      if (first) return void tell('granny', [...PUNCH.first[i], PUNCH.codes]).then(() => pressed(mem) < 3 && punch.hint(true));
+      if (first) { if (pressed(mem) < 3) punch.hint(true); return void tell('granny', [...PUNCH.first[i], PUNCH.codes]); }
       if (pressed(mem) < 3) return void punch.hint(true);
       punch.crown(true); punchLever.hint(true);
       tell('granny', [...order.join() === '0,1,2' ? [] : [PUNCH.order], ...PUNCH.whole]);
@@ -287,10 +287,10 @@ export async function createPlace(game) {
   function asks(who) {
     return game.scene(`queue-${who}`, async s => {
       for (const l of QUEUE[who]) await s.say(WHO[who], l);
-      if (mem.lamp) return;
+      if (mem.lamp || s.left) return;
       if (await s.ask(WHO[who], QUEUE.know.ask, QUEUE.know.answers)) return void await s.say(WHO[who], QUEUE.know.no);
       mem[`${who}Met`] = true; keep(); dressTwo(false);
-    });
+    }, { free: true });
   }
   const meet = { fisher() {
     if (mem.fisher) return tell('fisher', mem.night ? PSARAS.boat : PSARAS.pier);
@@ -305,23 +305,23 @@ export async function createPlace(game) {
     if (!mem.lamp) return asks('mirror').then(() => mem.mirrorMet && begun());
     mem.mirrorMet = true; keep(); dressTwo(false); begun(); tell('mirror', KATHREFTOU.asks);
   }, dafni() {
-    if (mem.mirror && mem.lamp && !mem.daphne) return void tell('dafni', DAFNI.up).then(() => { mem.daphne = true; keep(); climbs(); });
+    if (mem.mirror && mem.lamp && !mem.daphne) { mem.daphne = true; keep(); climbs(); return void tell('dafni', DAFNI.up); }
     if (mem.daphne && !mem.night) return area === 'top' ? last() : tell('dafni', DAFNI.up);
     if (mem.night) return tell('dafni', DAFNI.answer[0][1]);
     if (mem.met) return tell('dafni', DAFNI.again);
     mem.met = true; keep(); tell('dafni', DAFNI.queue); tell('dafni', DAFNI.tip); tell('granny', HERE);
   }, stationmistress() { tell('stationmistress', QUEUE.station); }, lefteris() { tell('lefteris', mem.said?.lefteris ? TOP.waits : TOP.lefteris); mem.said = { ...mem.said, lefteris: true }; keep(); },
   miller() {
-    if (!mem.miller) return void tell('miller', QUEUE.miller).then(() => { mem.miller = 1; keep(); });
+    if (!mem.miller) { mem.miller = 1; keep(); return void tell('miller', QUEUE.miller); }
     game.scene('miller', async s => {
       const p = document.createElement('p'); p.className = 'piece asks'; p.textContent = MILLER.join(', '); game.panel(p); shown = 'miller';
       const got = await s.ask(WHO.miller, 'Πόσες καταστάσεις γράφει η κορδέλα μου;', ['Δύο', 'Τρεις', 'Τέσσερις']);
-      for (const l of got === 1 ? QUEUE.states : QUEUE[got ? 'four' : 'two']) await s.say(WHO.granny, l);
       hide();
-      if (got !== 1) return void game.lost(['machine-code'], { spot: 'miller' });
-      await s.say(WHO.miller, QUEUE.goes);
-      mem.miller = 2; keep(); game.won(['machine-code'], { spot: 'miller' }); leaves('miller', DOWN.miller);
-    });
+      if (got !== 1) game.lost(['machine-code'], { spot: 'miller' });
+      else { mem.miller = 2; keep(); game.won(['machine-code'], { spot: 'miller' }); leaves('miller', DOWN.miller); }
+      for (const l of got === 1 ? QUEUE.states : QUEUE[got ? 'four' : 'two']) await s.say(WHO.granny, l);
+      if (got === 1) await s.say(WHO.miller, QUEUE.goes);
+    }, { free: true });
   } };
   /** Daphne goes up before him. If he is faster, or she is held up, she is there all the same. */
   async function climbs() {
@@ -333,19 +333,23 @@ export async function createPlace(game) {
   const begun = () => old() ? tell('granny', KATHREFTOU.old) : tell('granny', KATHREFTOU.rows);
 
   /* ================ 6: Daphne, and the sun ================ */
-  const last = () => movie('last', async s => {
-    await s.say(WHO.dafni, DAFNI.asks);
-    film = 'Δες ποια λάμπα θα ανάψει'; room.lamp('unknown', false); s.look(SHOTS.lamps, { secs: 1 });
-    big.run(1.4); await s.wait(2.6); big.stop(); room.lamp('unknown', true); game.sound('third', P.unknown ?? P.hook); await s.wait(1.6); await s.look(null); film = null;
-    for (const [who, l] of DAFNI.answer) await s.say(WHO[who], l);
-      }).then(() => tell('granny', DAFNI.sun)).then(() => mem.night || movie('sunset', async s => {
-    film = 'Ο ήλιος δύει'; room.lamp('unknown', false); room.lamp('yes', true); game.sound('yes', P.unknown ?? P.hook);
-    s.look(SHOTS.sun, { secs: 1.4 });
-    night = Math.max(night, .001); game.audio.layer('whole', 1, 6); game.sound('sunset'); await s.wait(4.5); await s.look(null);
-    film = null;
-    mem.night = true; shared.lit = { ...shared.lit, sun: true }; keep(); game.rescue('sink'); game.award('sunset');
-    tell('granny', DAFNI.night);
-  }));
+  /* Only the two shots hold him. He can walk away from either conversation. */
+  async function last() {
+    await tell('dafni', DAFNI.asks);
+    await movie('last', async s => {
+      film = 'Δες ποια λάμπα θα ανάψει'; room.lamp('unknown', false); s.look(SHOTS.lamps, { secs: 1 });
+      big.run(1.4); await s.wait(2.6); big.stop(); room.lamp('unknown', true); game.sound('third', P.unknown ?? P.hook); await s.wait(1.6); await s.look(null);
+    });
+    await tell('granny', [...DAFNI.answer, ...DAFNI.sun]);
+    if (!mem.night) await movie('sunset', async s => {
+      film = 'Ο ήλιος δύει'; room.lamp('unknown', false); room.lamp('yes', true); game.sound('yes', P.unknown ?? P.hook);
+      s.look(SHOTS.sun, { secs: 1.4 });
+      night = Math.max(night, .001); game.audio.layer('whole', 1, 6); game.sound('sunset'); await s.wait(4.5); await s.look(null);
+      film = null;
+      mem.night = true; shared.lit = { ...shared.lit, sun: true }; keep(); game.rescue('sink'); game.award('sunset');
+      tell('granny', DAFNI.night);
+    });
+  }
   /** The first time the boat is the way home: over the bay in the dark, with grandma beside him and nobody talking. Half way his eyelids close, and he
       wakes up in the classroom. After that it is the boat of the country, over to the coast. Without the light of the coast it goes nowhere. */
   let trip = null;
@@ -440,7 +444,7 @@ export async function createPlace(game) {
     if (read) return once(`book-${read}`, 'granny', IDLE.book[read]);
     tell('granny', idle());
   }
-  for (const id of ['dafni', 'miller', 'stationmistress', 'fisher', 'mirror', 'lefteris']) if (WHO[id]) own_.push(WHO[id].spot({ id, when: () => !!WHO[id] && !gone[id] && free(), do: () => meet[id](),
+  for (const id of ['dafni', 'miller', 'stationmistress', 'fisher', 'mirror', 'lefteris']) if (WHO[id]) own_.push(WHO[id].spot({ id, due: () => id === 'fisher' && mem.helper || id === 'mirror' && mem.picky, when: () => !!WHO[id] && !gone[id] && free(), do: () => meet[id](),
     ...id === 'fisher' || id === 'mirror' ? { reach: 3.3, verb: () => (id === 'fisher' ? mem.helper && !mem.fisher : mem.picky && !mem.mirror) ? told(mem, SHEETS[id].draft) ? 'Συνέχισε' : 'Πάρε' : 'Μίλα', title: () => (id === 'fisher' ? mem.helper && !mem.fisher : mem.picky && !mem.mirror) ? 'Χαρτί της εξέτασης' : WHO[id]?.name ?? '' } : id === 'miller' ? { verb: () => mem.miller ? 'Διάβασε' : 'Μίλα', title: () => mem.miller ? 'Κορδέλα' : 'Μυλωνάς' } : {} }));
   const spot = (id, p, verb, title, act, when = () => true) => ({ id, x: p.x, z: p.z, y: p.y, w: .5, d: .5, reach: 1.5, verb, title, when: () => when() && free(), do: act });
   own_.push(
@@ -458,16 +462,17 @@ export async function createPlace(game) {
   );
   const lanterns = createLanterns(game, room, { tell, busy: () => !free() || talking || !!film, helped(i) { if (help !== i) return; help = null; tell('granny', LANTERN.back); } });
   own_.push(...lanterns.spots); fill();
-  const telescope = () => movie('telescope', async s => {
+  const telescope = () => game.scene('telescope', async s => {
     for (const t of TELESCOPE) {
       const p = P[t.at];
       game.sound('telescope', P.telescope);
       const a = P.telescope, d = Math.hypot(p.x - a.x, p.z - a.z), k = 1 - t.near / d;
       await s.look({ from: { x: a.x + (p.x - a.x) * k, y: p.y + t.over, z: a.z + (p.z - a.z) * k }, at: p, across: t.near * .5 }, { secs: .7 });
       await s.say(null, t.text);
+      if (s.left) return;
     }
     await s.look(null);
-  });
+  }, { free: true });
 
   /* ================ What to do now ================ */
   const now = { slots: {} }, mark = { x: 0, y: 0, z: 0 };
@@ -492,7 +497,7 @@ export async function createPlace(game) {
   /* ================ The place ================ */
   let glint = 0, restarted = null;
   return {
-    task: () => [mem.met, mem.sent, mem.ran, mem.cover, mem.halting, mem.lamp, mem.fisherMet, mem.helper, mem.fisher, mem.mirrorMet, mem.old, mem.picky, mem.mirror, mem.daphne, mem.night].join('/'),
+    site: () => area, task: () => [mem.met, mem.sent, mem.ran, mem.cover, mem.halting, mem.lamp, mem.fisherMet, mem.helper, mem.fisher, mem.mirrorMet, mem.old, mem.picky, mem.mirror, mem.daphne, mem.night].join('/'),
     scene, world, spots, lightAt: room.lightAt, mood: 'silence',
     sounds: new URL('./sounds.js', import.meta.url),
     leave: { to: 'k25' }, passages: [{ ...room.exit, to: 'k25/plateau' }],
@@ -541,7 +546,7 @@ export async function createPlace(game) {
       if (night > 0 && night < 1) { night = Math.min(1, night + dt / 20); room.night(night); }
       /* What waits for a step of the player. It does not wait for one who is in the middle of something. */
       if (!talking && !paper && !busy) {
-        if (area === 'punch' && !mem.sent && !pressed(mem)) once('table', 'granny', PUNCH.table)?.then(() => punch.hint(0));
+        if (area === 'punch' && !mem.sent && !pressed(mem) && once('table', 'granny', PUNCH.table)) punch.hint(0);
         if (area === 'top' && !mem.lamp && WHO.lefteris && near(h, WHO.lefteris, 9)) once('lefteris', 'lefteris', TOP.lefteris);
         if (area === 'landing' && quest(mem) === 'fisher' && near(h, P.benchTwo, 3)) once('plan', 'granny', PSARAS.plan)?.then(() => tell('granny', PSARAS.bench).then(() => once('last', 'granny', PSARAS.last))) && (mem.said = { ...mem.said, bench: true });
       }

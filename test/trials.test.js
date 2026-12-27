@@ -41,8 +41,9 @@ test('it belongs to no course: nothing of a course, its awards or the start scre
 
 test('in, to the stand-in, used, begun again, out, and back', async () => {
   const g = await visit(EMPTY), { probe } = g, [t] = probe.all;
+  assert.equal(g.goal, null); await g.read();
   assert.equal(g.goal.text, 'Πάτα στο τετράγωνο, δίπλα στην πινακίδα «Άδεια δοκιμή»'); assert.ok(g.goal.want && g.goal.why && outside(ONE, g.goal.at.x, g.goal.at.z) < 2, 'one is told where to go'); assert.ok(await g.until(() => t.trial, 5), 'it arrives while he is on his way');
-  assert.equal(g.place.begun(), null); await g.read(); g.said.length = 0;
+  assert.equal(g.place.begun(), null); g.said.length = 0;
   assert.ok(await g.go(7, ONE.z + 1.1, { near: .2 })); assert.equal(probe.on, 'empty'); assert.equal(g.goal.text, 'Πάτα το κουμπί στη μέση');
   g.face(ONE); assert.equal(g.offered(), 'empty-button'); await g.act(); assert.match(g.said.at(-1)[1], /^Άναψε/); assert.equal(g.goal, null); assert.ok(ways('trials', g.place).restart.name); assert.deepEqual(t.won, [true]);
   assert.ok(await g.until(() => Math.hypot(probe.maker.x - 9, probe.maker.z - ONE.z - .6) < .5, 12), 'the maker has come along'); g.face(ONE); await g.act(); assert.deepEqual(g.said.at(-1), [probe.maker.name, 'Έσβησε.']);
@@ -104,8 +105,8 @@ test('what a test has taken it gives back, whatever it forgot: the panel, the fr
 
 test('the arrow goes on to the first test that is not won, and what was won stays won while he is here', async () => {
   let won = [false, false]; const a = spy('a', () => ({ won: () => won, restart() { won = [false, false]; } }), 2), b = spy('b', () => ({}), 1), g = await visit([a, b]), at = () => g.goal.at.x;
-  await g.run(.5); assert.ok(at() < 12); g.stand(7, ONE.z); await g.run(.2); won = [true, false]; await g.run(.1); won = [false, true]; await g.run(.1); assert.deepEqual(g.probe.all[0].won, [true, true]);
-  g.stand(...START); await g.run(.1); assert.ok(at() > 16, 'on to the second'); g.stand(7, ONE.z); await g.run(.1); g.leave(); assert.deepEqual(won, [false, true], 'and nobody asks a test to forget because he goes'); await g.back({ from: 'yard' }); assert.ok(at() > 16);
+  await g.read(); assert.ok(at() < 12); g.stand(7, ONE.z); await g.run(.2); won = [true, false]; await g.run(.1); won = [false, true]; await g.run(.1); assert.deepEqual(g.probe.all[0].won, [true, true]);
+  g.stand(...START); await g.run(.1); assert.ok(at() > 16, 'on to the second'); g.stand(7, ONE.z); await g.run(.1); g.leave(); assert.deepEqual(won, [false, true], 'and nobody asks a test to forget because he goes'); await g.back({ from: 'yard' }); assert.equal(g.goal, null); await g.read(); assert.ok(at() > 16);
 });
 
 test('one that does not arrive says so, is asked for again, and keeps nobody else waiting', async t => {

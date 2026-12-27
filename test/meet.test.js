@@ -65,7 +65,7 @@ test('in every state of Φανή, and wherever she is in it, E comes as long as 
   for (const [size, goal, mem] of [[[1280, 720], 'Μίλα στη Φανή, στα διόδια', M.lit], ...[[1280, 720], ...PHONES].map(s => [s, 'Πάρε το χαρτί από τη Φανή', M.down])]) {
     const g = await enter(coast, { mem: copy({ ...mem, ...at('tolls') }), size }), { her, fani } = g.probe; await arrives(g);
     for (const [state, places] of Object.entries(states(g.probe.P))) for (const [i, p] of places.entries()) {
-      g.leave(); await g.back(); await g.run(1.1); her.at = state;
+      await g.back({ mem: copy({ ...mem, ...at('tolls') }) }); await g.run(1.1); her.at = state;
       if (['booth', 'sill'].includes(state)) fani.aboard({ ...p, ground: 1 }); else fani.place(p.x, p.z, p.yaw ?? 0, 1);
       beside(g, 'fani', { to: p.from }); await g.run(.05); g.face(fani); await g.run(1 / 60);
       const now = g.goal.text, who = `${size.join('×')}, «${state}» ${i}`;
@@ -174,7 +174,7 @@ test('in the yard and in the class it is the same', async () => {
     assert.ok(to(g, 'granny'), `${name}: E beside her is ${g.offered()}`); await g.act(); await g.read(); await g.run(3); assert.notEqual(g.goal?.text, goal, `${name}: he has talked to her, and it still says so`);
   }
   const g = await enter(room, { name: 'k25', mem: { slept: true, back: true }, ...met() }); await g.run(1.5); assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν');
-  for (const id of ['argyris', 'arrow']) { assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν'); assert.ok(to(g, `seat-${id}`), `beside ${id} E is ${g.offered()}`); await g.act(); assert.ok(!g.mem.met?.[id]); assert.ok(g.goal.at); await g.read(); assert.ok(g.mem.met[id]); await g.run(1.5); }
+  for (const id of ['argyris', 'arrow']) { assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν'); assert.ok(to(g, `seat-${id}`), `beside ${id} E is ${g.offered()}`); await g.act(); assert.ok(g.mem.met[id]); assert.equal(g.goal, null); await g.read(); assert.ok(g.mem.met[id]); await g.run(1.5); }
   assert.equal(g.goal?.text, 'Αυτά ήταν για την ώρα');
   /* and whoever has just woken up there, at his desk */
   g.leave(); await g.back({ from: last, mem: { slept: true, back: true }, ...met() }); await g.run(4); assert.match(g.goal.text, /μίλα σε όσους ξύπνησαν/); assert.ok(to(g, 'seat-argyris'));
@@ -241,7 +241,7 @@ test('the pier remembers the word and lets him walk another after the lesson', a
   await b(); beside(g, 'granny'); await g.act(); await settle(g); assert.equal(g.said.at(-1)[1], 'Τώρα ανέβα στο βέλος a.');
   await step({ plate: ['open', 'a'] }); await step({ state: 'locked' }); assert.equal(g.mem.walked, 3);
   g.leave(); await g.back({ mem: { ...M.words, walked: 3, empty: true, ...at('turnstile') } });
-  await b(); g.panel.querySelector('button').click(); assert.equal(g.mem.walked, 5); assert.ok(g.mem.hung.b);
+  await b(); g.panel.querySelector('button').click(); assert.equal(g.mem.walked, 6); assert.ok(g.mem.hung.b);
   g.leave(); await g.back({ mem: { ...M.learnt, ...at('turnstile') } });
   await step({ state: 'open' }); assert.equal(g.offered(), 'drawing'); await g.act(); await settle(g);
   await b(); assert.equal(T.reading.word, 'b'); g.panel.querySelector('button').click(); assert.ok(T.reading.over); assert.ok(!g.mem.hung);
@@ -259,8 +259,8 @@ test('the lighthouse keeps a lifted end and a repair, and the telescope sees the
   L.take('low', 'a'); L.drop(); assert.equal(g.mem.light.text, L.text());
   g.leave(); await g.back({ mem: { ...M.called, light: text({ moves: [['low', 'a', 'off']] }), ...at('light') } }); await use('up'); assert.ok(!g.mem.light.text);
   g.leave(); await g.back({ mem: { ...M.called, ...at('light') } }); const woke = []; g.game.rescue = id => woke.push(id);
-  await use('up'); assert.ok(!g.mem.lamp); await g.run(3); assert.ok(g.mem.lamp); assert.deepEqual(woke, []);
-  await g.until(() => g.talking); await g.act(); await g.until(() => g.talking?.text === SAID.shines); assert.deepEqual(woke, []);
+  await use('up'); assert.ok(!g.mem.lamp); await g.run(3); assert.ok(g.mem.lamp); assert.deepEqual(woke, ['argyris']);
+  await g.until(() => g.talking); await g.act(); await g.until(() => g.talking?.text === SAID.shines); assert.deepEqual(woke, ['argyris']);
   await g.read(); assert.deepEqual(woke, ['argyris']);
   g.leave(); await g.back({ mem: { ...M.lit, ...at('light') } });
   for (let i = 0; i < 2; i++) { await use('down'); await g.run(3); }

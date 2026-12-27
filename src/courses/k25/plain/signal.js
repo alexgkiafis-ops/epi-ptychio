@@ -43,9 +43,9 @@ export function createEntry(ctx) {
   lessons.add('granny', { doubles: T.finals.say, arrows: T.first });
   lessons.moment('platform', { once: true, views: { crane: room.views.crane, lever: room.views.lever } });
   lessons.moment('arrows', {
-    once: true, view: D, before() { D.lamp('p0'); },
+    once: true, view: D, before() { told = true; may(); D.lamp('p0'); },
     between(key) { D.hint(key === 'other' ? { states: D.down } : null); },
-    finish() { told = true; may(); }
+    finish: may
   });
   lessons.moment('doubles', { once: true, view: D, before: () => may(), finish: () => may() });
   lessons.moment('entry', { view: D, before(k) { D.lamp(id(goes(...k.split(' ')))); } });
@@ -90,8 +90,10 @@ export function createEntry(ctx) {
     (async () => {
       D.lamp(from); await pause(.15); await D.roll(letter); if (here !== visit) return;
       if (good) {
+        const trap = fresh && q === 'mess';
+        if (trap) { for (const l of ['a', 'b']) D.write(to, l, to); store(); D.close(true); }
         await lessons.say('entry:' + k);
-        if (fresh && q === 'mess') { for (const l of ['a', 'b']) { D.write(to, l, to); await pause(.5); } store(); D.close(true); await lessons.say('trap'); }
+        if (trap) await lessons.say('trap');
       } else {
         const n = wrong(`entry ${k}`); game.lost(['dfa-design'], { spot: 'signal' }); D.blame({ arrow: [from, letter] });
         const to_ = id(right) && right !== 'fresh' && (!fresh || there) ? right : 'fresh';
@@ -131,6 +133,7 @@ export function createEntry(ctx) {
     const i = judged(), w = TRAINS[i], by = i > 2, first = known !== i; small = { i, w, by, there: false }; doing = true; if (first) only = null;
     try {
       if (by && !eyed) { eyed = true; spells(GONE); await tell('granny', J.eye); }   /* whoever comes back in the middle is at the lever before her */
+      if (!atLever()) return;   /* He left during the explanation. The train waits at its end of the line. */
       await act(by ? GOALS.entry.eye : GOALS.entry.judge(i + 1), async s => {
         const fast = () => s.skipped; spells(GONE); hangs();
         if (by) { D.goes(false); await s.wait(.9); await D.train(w, { eye: P.eye, fast, each: l => spells(l ?? GONE) }); return; }
@@ -187,10 +190,11 @@ export function createEntry(ctx) {
       await D.passed; if (comes.on !== run) return;   /* he has left while it came: when he is back it stands outside again, and comes once more */
       D.light('yes'); tape.look('good'); game.sound('yes', { x: 14, z: -3 });
       mem.entered = true; store(); game.audio.layer('signal', 1, 4); game.won(['dfa-design', 'dfa-state-meaning'], { spot: 'signal', hard: Object.keys(mem.fails ?? {}).some(k => k.startsWith('entry')) ? 1 : 2 }); game.note('dfa-design');
-      await s.wait(1); panel(null);
+      room.train.off(WHO.marina); room.suitcase?.('platform');
+      panel(null);
       /* Queue the passenger before releasing the station, or Lena can call ahead of her on the next frame. */
       comes.on = false; D.light(null); D.lamp(null);
-      room.train.off(WHO.marina); room.suitcase?.('platform'); tell('marina', T.comes.parts.passenger[1], { shows: [VIEWS.marina] }); lessons.say('complete');
+      tell('marina', T.comes.parts.passenger[1], { shows: [VIEWS.marina] }); lessons.say('complete');
     }, VIEWS.comes);
   }
 
@@ -228,21 +232,21 @@ export function createEntry(ctx) {
       if (D.held && !D.inside(who.x, who.z, 3)) D.drop();   /* an arrow does not leave its machine */
       const here = D.inside(who.x, who.z, 3.5), close = near(WHO.lena, h, 9) && near(WHO.granny, h, 9);
       waited = here ? waited + dt : 0;
-      if (!hello.on && !talking() && !told && here && !who.moving && (close || waited > 5)) { hello.on = true; lessons.say('platform').then(() => { hello.said = true; }); }
-      if (hello.said && judged() < 5) return void judges();
+      if (!hello.said && !talking() && !told && here && !who.moving && (close || waited > 5)) { hello.said = true; lessons.say('platform'); }
+      if (hello.said && !talking() && judged() < 5) return void judges();
       if (hello.said && !told && !hello.first && !doing && !talking() && D.over === 'p0') first();
       if (told && !thinks && !talking() && (here || now().ready)) next();
       if (!busy()) asks();
     },
     load() {
-      visit++; sampling = null; sample = 0; hello.on = hello.said = hello.first = comes.on = thinks = false; said = help = null; waited = 0;
+      visit++; sampling = null; sample = 0; hello.said = hello.first = comes.on = thinks = false; said = help = null; waited = 0;
       D.load(mem.entered && !whole() ? WHOLE.entry : mem.entry?.text ?? ''); D.blame(null); D.hint(null); D.light(null);
       /* He may have left on the fourth answer, before the two automatic loops. */
       const trap = id('mess');
       if (trap && D.missing.some(([q]) => q === trap)) { for (const [q, l] of D.missing) if (q === trap) D.write(q, l, q); store(); }
       small = only = null; known = -1; asking = doing = eyed = false; D.train(null); room.lever('entry', null);
       told = D.machine.moves.length > 0 || lessons.heard('arrows'); if (told) mem.judged = 5;   /* whoever has laid an arrow has no more to do with the small trains */
-      hello.on = hello.said = told || judged() > 0 || lessons.heard('platform'); D.hang(null); for (const w of TRAINS.slice(0, judged())) D.hang(w, lets(w) ? 'yes' : 'no');
+      hello.said = told || judged() > 0 || lessons.heard('platform'); D.hang(null); for (const w of TRAINS.slice(0, judged())) D.hang(w, lets(w) ? 'yes' : 'no');
       D.close(!!id('mess'), { now: true }); may(); D.lamp(mem.entered ? null : 'p0');
     },
     get thinks() { return thinks || doing; }, begun: () => !mem.entered && D.machine.moves.length > 0, restart() { lessons.forget('entry trap ring doubles arrows'); D.clear(); keepText(mem, 'entry', ''); }, stop() { if (asking) rests(); D.drop(); },
@@ -303,7 +307,7 @@ export function createExit(ctx) {
     trial();
   }
   /** abb, letter by letter: two arrows ε, so two lanterns. */
-  const demonstration = 'trial split out yes name';
+  lessons.moment('trial split out', { keep: () => !!trial.on });
   /* The trial runs once. A later conversation may light the lanterns but cannot
      start a second trial, change the signal or take charge of the drawing. */
   for (const [id, lights] of Object.entries({ trial: [], split: ['clear', 'cargo'], out: ['cargo'], yes: ['clear'], name: ['clear'] }))
@@ -321,9 +325,9 @@ export function createExit(ctx) {
       await caption('trial');
       const r = await X.run('abb', { fast, split: () => caption('split'), out: ({ i }) => !i && caption('out'), each: (l, i) => { v.at(i + 1); } });
       if (trial.on !== run) return;
+      room.signal('out', true); game.sound('signal', { x: 25.5, z: 5.6 });
       v.look(r.yes ? 'good' : 'bad'); X.shine(r.way); await lessons.say('yes');
       X.shine(null); X.hint({ state: 'cargo', arrow: ['cargo', 'a'] }); await lessons.say('name'); X.hint(null); panel(null);   /* it has its name while one looks at it */
-      room.signal('out', true); game.sound('signal', { x: 25.5, z: 5.6 });
     }, X).then(() => { if (trial.on !== run) return; trial.on = false; may(); X.lamps(null); tell('driver', T.green, { shows: [views.driver] }); });
   }
 
@@ -352,10 +356,10 @@ export function createExit(ctx) {
   const bye = () => ctx.leaves('marina', [[27, 13], [34, 16.6], [40, 24], [40, 46]].map(([x, z]) => ({ x, z })));
   return {
     whistle, bye,
-    goal: () => thinks || backs ? null : GOAL.exit(mem, !X ? {} : { sits: !!ctx.sits(), here: on(X, 1), step: step(), turned: turned(), started: laid(), mark: marks() }),
+    goal: () => thinks || backs ? null : GOAL.exit(mem, !X ? {} : { sits: !!ctx.sits(), here: on(X, 1) && (mem.copied || lessons.heard('backwards')), step: step(), turned: turned(), started: laid(), mark: marks() }),
     talk: {
       granny() { tell('granny', !mem.red ? IDLE.train : !on(X, 1) ? IDLE.exit : !mem.copied ? IDLE.copy : { turn: IDLE.turn, away: T.trap, begin: T.from, start: IDLE.start, single: IDLE.single }[step()]); },
-      marina() { if (!mem.out) return false; exam('marina', SEP25_1B, { ...MARINA_SHEET, award: 'sept-1b', seat: ctx.seat('marina'), skills: ['rewire-arrows', 'exam-regular-property'], view: VIEWS.paper, shows: [VIEWS.hers] }).then(ok => { if (ok) bye(); }); }
+      marina() { if (!mem.out) return false; exam('marina', SEP25_1B, { ...MARINA_SHEET, award: 'sept-1b', seat: ctx.seat('marina'), written: bye, skills: ['rewire-arrows', 'exam-regular-property'], view: VIEWS.paper, shows: [VIEWS.hers] }); }
     },
     people: () => ({ granny: mem.red ? aside() : 'beside' }),
     view: () => X && !mem.out && mem.red && on(X) ? X : null,

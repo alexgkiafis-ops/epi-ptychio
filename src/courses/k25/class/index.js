@@ -437,7 +437,7 @@ export function createPlace(game = {}) {
       try {
         one.heeds = true; one.extra.look = look;
         s.look(one, { yaw, dist: tall ? Math.min(reach, PORTRAIT.tall) : reach, height: one.face + (innerHeight < 480 ? PORTRAIT.low : 0), side: PORTRAIT.side, pitch: PORTRAIT.pitch, secs: PORTRAIT.secs });
-        await s.say(one, COURSES[COURSE].saved[seat.id].line); greets(seat.id);
+        greets(seat.id); await s.say(one, COURSES[COURSE].saved[seat.id].line);
       } finally { one.heeds = false; one.extra.look = one.gaze; }
     }, { free: true });
   }
@@ -749,11 +749,11 @@ export function createPlace(game = {}) {
         await s.say(prof, END.asks, { slow: 1.5 });
         heads(h);
         await s.look(SHOTS.room(), { secs: 1.3 });
+        mem.twelve = true; game.keep();
         await s.wait(1.8);
         prof?.pose('idle'); prof?.look('hero');
         s.look(prof, { secs: .1, dist: 3.4, side: .5 });
         await s.say(prof, END.come);
-        mem.twelve = true; game.keep();
       } finally { heads(null); staging = false; h.freeze(false); prof?.look(null); clear(); }
     });
   }

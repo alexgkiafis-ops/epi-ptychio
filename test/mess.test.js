@@ -455,7 +455,7 @@ test('one push too soon at the disc, crossing the engine, playing past unfinishe
   }
   await visit('entry', { lena: 1, owed: ['lena'] });
   const q = p.things.entry.where({ state: 'p0' }); g.stand(q.x, q.z);
-  assert.ok(await g.until(() => g.talking, 9)); assert.ok(g.goal?.text);
+  assert.ok(await g.until(() => g.talking, 9)); assert.equal(g.goal, null); await g.read(); assert.ok(g.goal?.text);
   await visit('silo', { atStop: true, owed: ['closure'] });
   const t = p.WHO.tasos; g.stand(t.x + 1.2, t.z + .6); assert.ok(await g.until(() => g.talking));
   await g.push(1, 0, 5); await g.run(3); assert.ok(g.goal?.at && !g.talking);

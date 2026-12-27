@@ -35,7 +35,8 @@ export function createSwitch(ctx) {
       help = null; keepText(mem, 'mountain', M.text()); const left = right.some(q => !M.finals.includes(q));
       if (!left) { lit(); room.lamp('mountain', true); }
       thinks = true; may();
-      return void lessons.say('mountain:' + id).then(() => left && lessons.say('more')).then(() => { thinks = false; may(); if (!left) lights(); });
+      if (!left) lights();
+      return void lessons.say('mountain:' + id).then(() => left && lessons.say('more')).then(() => { thinks = false; may(); });
     }
     const n = wrong('switch final'); game.lost(['dfa-complement'], { spot: 'switch' });
     thinks = true; may(); M.blame({ final: id });
@@ -88,7 +89,7 @@ export function createSwitch(ctx) {
     practice: () => walking && M,
     spots: [silo, M].map((f, i) => ({ id: i ? 'look-mountain' : 'look-silo', get x() { return h.x; }, get z() { return h.z; }, reach: 1, verb: 'Κοίτα', title: i ? 'Σχέδιο για το Βουνό' : 'Σχέδιο για το σιλό',
       when: () => walking === f && !f.reading?.ready, do: () => tell(null, ctx.lines.LOOKS.start) })),
-    goal: () => stops ? false : lights.on || thinks ? null : GOAL.switch(mem, { sits: !!ctx.sits(), here: here(), doubles: M.finals.length, mark: help ? ['mountain', { state: help }] : M.finals.length ? null : ['mountain', { post: true }] }),   /* over the board that says which of the two */
+    goal: () => stops ? false : lights.on || thinks ? null : GOAL.switch(mem, { sits: !!ctx.sits(), here: heard() && here(), doubles: M.finals.length, mark: help ? ['mountain', { state: help }] : M.finals.length ? null : ['mountain', { post: true }] }),   /* over the board that says which of the two */
     talk: { granny() { tell('granny', mem.atSwitch ? IDLE.lamps : IDLE.train); }, driver() { if (!mem.atSwitch) return false; tell('driver', T.again); } },
     people: () => ({ granny: mem.atSwitch ? between : 'beside' }), view: () => !mem.lamp && mem.atSwitch && (on(M) || on(silo)) ? M : null, board,
     update(dt, time, who, turn) {

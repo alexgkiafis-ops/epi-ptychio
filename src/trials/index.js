@@ -86,10 +86,12 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
     const yes = await game.scene('maker', async s => {
       try {
         if (!on) { stand.close(true); s.look(maker, { dist: 3.1, height: 1.45 }); }
-        s.pose(maker, 'talk'); await s.say(maker, SAYS.talks[Math.min(talks++, 1)]); s.pose(maker, 'idle'); asking = WORDS.goals.answer;
+        s.pose(maker, 'talk'); await s.say(maker, SAYS.talks[Math.min(talks++, 1)]); s.pose(maker, 'idle'); if (s.left) return;
+        asking = WORDS.goals.answer;
         return await s.ask(maker, SAYS.ask, SAYS.answers) === 0;
       } finally { asking = null; if (!on) maker.pose('think'); }
-    }, { always: true });
+    }, { always: true, free: true });
+    if (yes === undefined) { stand.close(false); return; }
     if (yes) { if (!await back()) stand.close(false); return; } stand.close(false); game.say({ who: maker, text: SAYS.no });   /* his board stays whole until the sheet lies over it */
   }
   /** What he says as one arrives, while one walks. Nobody is told twice, and nobody who has gone on to a test. */

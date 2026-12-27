@@ -9,7 +9,8 @@
                   what follows `await game.scene(…)` never happens after the player has left. null: it was for once, and has been seen.
                   once: one time for ever. free: the player keeps walking, without bars. always: what one does as often as one likes, as looking through
                   the telescope: it is as new every time, so E sends on the line and never the whole scene. A scene that is already on does not start again.
-     update(dt, feet, jump)   a jump or three metres on foot end a free talk and its picture. again(who) on E alone continues it, for this task in this visit.
+     update(dt, feet, jump)   a jump or three metres on foot end a free talk and its picture. use(spot) continues only a talk, while its task and setting still hold.
+     released   cut straight back to him this frame if he left a picture on foot
      expire()   after the place has acted, before drawing the frame: drop any words about a task it just finished.
      next()   what E does: the rest of the words, then the next line. true if there was something to do
      skip()       a scene that has been seen before: every `await s.…` is over at once, so the world ends up as if it had been watched.
@@ -73,7 +74,7 @@ export function createStage(crew) {
 
   /* A speaker can finish one interrupted answer on request. The task is a
      name supplied by the place, independent of its wording and of the goal card. */
-  let single = null;   /* one-line game.say outside a scene */
+  let released = false, single = null;   /* one-line game.say outside a scene */
   const rest = new Map(), id = who => who?.id ?? who?.who ?? who;
   function leave(c) {
     if (c.left || !c.free || !c.at) return;
@@ -87,23 +88,27 @@ export function createStage(crew) {
     const p = crew.feet;
     if (c.free && !c.at) c.at = p ? { x: p.x, z: p.z } : {};
   }
-  function save(c, who, text, more) {
-    if (!who || c.dead || c.task !== crew.task?.()) return;
-    const by = id(who);
-    if (!c.saved) { c.saved = { task: c.task, lines: [] }; rest.set(by, c.saved); }
-    c.saved.lines.push([who, text, more]);
+  const valid = keep => !keep || keep();
+  function save(c, who, text) {
+    if (!who || c.dead || c.task !== crew.task?.() || !valid(c.keep)) return;
+    const by = id(who), old = rest.get(by); c.group ??= {};
+    /* One conversation can change hands, including after the player has left.
+       Each speaker keeps only their own words, never the action or its shot. */
+    const t = old?.group === c.group && old?.task === c.task ? old : { group: c.group, task: c.task, lines: [] };
+    t.lines.push({ who, text, keep: c.keep }); rest.set(by, t);
   }
 
   /** What a script gets. who: a character, { who, voice }, or null for the pigeon's own thought. A call may carry further than ordinary speech (range). */
   const tools = c => ({
     get left() { return !!c.left; },
     get dead() { return c.dead; },
-    picture(release, task) {
+    picture(release, task, { action, keep } = {}) {
+      c.keep = keep; c.group = action ?? (c.reply ??= {});
       if (task != null && (!c.left || c.task !== task)) {
-        c.task = task; c.saved = c.at = null; c.left = false;
+        c.task = task; c.at = null; c.left = false;
       }
       mark(c); c.release = release;
-      if (task != null && task !== crew.task?.()) leave(c);
+      if (action?.left || task != null && task !== crew.task?.()) leave(c);
     },
     /** Never put displaced words back over a new talk. */
     say(who, text, more) {
@@ -111,7 +116,7 @@ export function createStage(crew) {
       mark(c);
       if (!c.free || c.task == null) c.task = crew.task?.();
       if (!c.left && c.free && who?.model && crew.feet && !c.shot && !more?.framed && far(who, crew.feet) > (more?.range ?? 18)) return Promise.resolve(false);
-      if (c.left) { save(c, who, text, more); return Promise.resolve(false); }
+      if (c.left) { save(c, who, text); return Promise.resolve(false); }
       const w = { line: 0,
         begin() {
           if (c.free && c.task !== crew.task?.()) leave(c);
@@ -120,7 +125,7 @@ export function createStage(crew) {
         tick() {
           if (asker) return false;
           if (c.free && (w.line && crew.line !== w.line || c.task !== crew.task?.())) leave(c);
-          if (c.left) { save(c, who, text, more); w.value = false; return true; }
+          if (c.left) { save(c, who, text); w.value = false; return true; }
           if (!w.line) w.begin();
           else if (crew.line !== w.line || !crew.saying) return true;
           return false;
@@ -192,13 +197,24 @@ export function createStage(crew) {
 
   const stage = {
     single() { single = { free: true, line: crew.line, task: crew.task?.() }; mark(single); },
+    use(spot) {
+      const who = spot.speaker ?? spot.who ?? spot.id, verb = typeof spot.verb === 'function' ? spot.verb() : spot.verb;
+      /* The offer was accepted now. Never ask when() again during the quiet
+         second after a line, and never turn a handover into a conversation. */
+      if (verb === 'Μίλα' && !spot.due?.() && stage.again(who, () => spot.do())) return;
+      rest.delete(id(who));
+      return spot.do();
+    },
     again(who, answer) {
       const by = id(who), t = rest.get(by);
       if (!t || t.task !== crew.task?.() || crew.saying) return false;
       rest.delete(by);
+      if (!t.lines.some(l => valid(l.keep))) return false;
       return stage.play('continue-' + by, async s => {
-        for (const args of t.lines) await s.say(...args);
-        if (!s.left && t.task === crew.task?.()) answer?.();
+        for (const l of t.lines) if (valid(l.keep)) {
+          s.picture(null, t.task, { keep: l.keep }); await s.say(l.who, l.text);
+        }
+        if (!s.left && t.task === crew.task?.()) await answer?.();
       }, { free: true });
     },
     interrupt() { if (!asker) { if (single) leave(single); for (const c of on) leave(c); } },
@@ -212,14 +228,20 @@ export function createStage(crew) {
     },
     expire() {
       if (rest.size) for (const [by, t] of rest) if (t.task !== crew.task?.()) rest.delete(by);
+      else {
+        for (let i = t.lines.length; i--;) if (!valid(t.lines[i].keep)) t.lines.splice(i, 1);
+        if (!t.lines.length) rest.delete(by);
+      }
       if (single && (!crew.saying || single.line !== crew.line)) single = null;
       if (single && single.task !== crew.task?.()) leave(single);
       if (crew.saying) for (const c of on) if (c.free && c.line === crew.line && c.task !== crew.task?.()) leave(c);
     },
+    get released() { return released; },
     update(dt, feet, jump) {
+      released = false;
       if (feet && !asker && !holder) {
         if (single?.at && (jump || far(feet, single.at) >= 3)) leave(single);
-        for (const c of on) if (c.at && (jump || far(feet, c.at) >= 3)) leave(c);
+        for (const c of on) if (c.at && !c.left && (jump || far(feet, c.at) >= 3)) { leave(c); released = true; }
       }
       for (let i = 0; i < on.length; i++) tick(on[i].waits, dt);
       for (let i = after.length; i--;) { tick(after[i].waits, dt); if (!after[i]?.waits.length) after.splice(i, 1); }
@@ -241,6 +263,7 @@ export function createStage(crew) {
       for (const c of after.splice(0)) drop(c);
       settle(0);
     },
+    get reading() { return !asker && crew.saying && on.some(c => c.free && !c.left && c.line === crew.line); },
     get playing() { return !!on.length; },
     get holds() { return !!holder; },
     get asking() { return !!asker; },

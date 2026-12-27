@@ -64,14 +64,14 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   }
   /** Only whoever had something in her hands is told to let them down. As he leaves the town all this is put away, and she walks beside him with nothing: told to stand there she glided into the plain without moving a leg (the user, 27/12/2026). */
   function carry(what) { const held = lady.carry(what); if (what || held) lady.pose(what ? 'hold' : 'idle'); }
-  lessons.moment('bun', { holds: true, views: { bun: basket, black: bun, clock: closed }, between(key) { if (key === 'black') carry(oven.bun); }, finish() { carry(null); } });
+  lessons.moment('bun', { views: { bun: basket, black: bun, clock: closed }, between(key) { if (key === 'black') carry(oven.bun); }, finish() { carry(null); } });
   lessons.moment('listen drawing', { before() { stand(BASKET); } });
   lessons.moment('sheet-cuckoo', { before() { stand(EDGE); } });
-  lessons.moment('drawing', { views: { memory: bakery, drawing: D }, between(key) { if (key === 'drawing') send(EDGE); } });
+  lessons.moment('drawing', { views: { memory: bakery, drawing: D } });
   lessons.moment('burnt offer', { view: bakery, before() { stand(BASKET); } });
   const resumeBaking = () => { if (!work) baker.release(); };
   lessons.moment('gold', { before() { stand(EDGE); day = null; baker.greet(); oven.basket('gold').put('counter', 'gold').steam(true); }, finish: resumeBaking, views: { gold: bakery, memory: D } });
-  lessons.moment('parcel', { before() { stand(BASKET); day = null; baker.offer(); baker.carry('parcel'); }, finish: resumeBaking, views: { give: bakery, thanks: bakery, paper: parcel, ask: bakery }, between(key) { if (key !== 'give') { baker.carry(null); carry(oven.parcel); } } });
+  lessons.moment('parcel', { before() { stand(BASKET); day = null; baker.carry(null); carry(oven.parcel); }, finish: resumeBaking, views: { give: bakery, thanks: bakery, paper: parcel, ask: bakery } });
   const done = () => !story.talking;
   function hurry() { if (story.talking) return false; fast = true; }
   function begin(name, steps) {
@@ -131,7 +131,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     yield .68; view = bakery;
     lessons.say('burnt'); yield* quick(baker.flip(true)); yield* quick(baker.take('black')); yield* read();
     yield* quick(baker.serveBurnt()); baker.clear();
-    lessons.say('offer'); yield done; waiting = true;
+    waiting = true; lessons.say('offer');
   }
   /* A word and the buttons are one panel, so the thumbs and the goal always leave room for both. */
   function choose(y) {
@@ -199,7 +199,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
       }
     }
     panel(null); D.light(null); question = 5;
-    lessons.say('drawing'); yield done; send(EDGE);
+    lessons.say('drawing'); send(EDGE);
   }
 
   /* ---------- A real bake. Under the awning for the work, overhead for each pull. ----------
@@ -247,21 +247,19 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
       }
     }
     yield* brisk(BAKES, baker.approach());
-    lessons.say('gold'); yield done;
+    lessons.say('gold');
   }
   function* wrap() {
     view = bakery; stand(BASKET); day = served = null; baker.clear();
     yield* brisk(BRISK, baker.wrap(() => { mem.took = true; game.keep(); }));
-    lessons.say('parcel');
-    yield done; send(EDGE);
+    lessons.say('parcel'); send(EDGE);
   }
   async function write() {
     const v = visit; opening = true;
     try {
       const { JUN15_1A } = await import('./papers.js');
       if (v !== visit || now() !== 'paper') return;
-      await story.exam('cuckoo', JUN15_1A, { by: 'granny', after: [B.solved], view: paper, tag: G.paper.tag, skills: ['exponent-pattern', 'empty-word', 'one-letter-lengths', 'exam-regular-answer'] });
-      if (v === visit && mem.sheets?.cuckoo) { design.sign(); carry(null); }
+      await story.exam('cuckoo', JUN15_1A, { by: 'granny', written() { design.sign(); carry(null); }, after: [B.solved], view: paper, tag: G.paper.tag, skills: ['exponent-pattern', 'empty-word', 'one-letter-lengths', 'exam-regular-answer'] });
     } finally { if (v === visit) opening = false; }
   }
 
@@ -307,10 +305,11 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     const here = near(), free = !story.busy() && !story.talking && !game.ui?.saying;
     stood = game.input?.ahead || game.input?.right ? 0 : stood + dt;
     if (!here && (post || waiting || work || design.open)) away();
-    if (!mem.baker && here && free && door() <= 9 && h.y < 3.6 && h.z >= 19.3 && h.z < 24.7 && granny.near(4)) first();
+    if (!mem.baker && here && free && stood > .15 && door() <= 9 && h.y < 3.6 && h.z >= 19.3 && h.z < 24.7 && granny.near(4)) first();
     if (work) {
-      if (leaves(dt)) { gone = true; return away(); }
+      if (!story.talking && leaves(dt)) { gone = true; return away(); }
       if (work(dt * (fast ? HURRY : task === 'trays' && mem.fails?.[tray(question)] ? AGAIN : 1))) end();
+      else h.freeze(story.talking ? false : 'calm');
       return;
     }
     /* Whoever went away and comes back does what the goal says, and she begins. As soon as he stands there, or the last step he takes to it would take him away again. Who has just pushed himself out of it may stop for breath. */
@@ -339,7 +338,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
       case 'paper': return { ...G.paper, at: 'granny' };
     }
   }
-  return { start, update, goal, stop: away, D, design, get view() { return view ?? (watching ? D : null); },
+  return { start, update, goal, stop: away, leaveTalk() { if (work) { gone = true; away(); } }, D, design, get view() { return view ?? (watching ? D : null); },
     get task() { return task; }, get showingTray() { return view === shownTray; }, get asking() { return asking; }, get blocked() { return !!work || opening; },
     line: () => now() === 'tray' ? B.granny.tray : now() === 'drawing' ? design.line() : now() === 'buns' ? LINES.granny : null,
     alive(dt, time, who, here) { D.update(dt * (fast ? 3 : design.rolling ? 1.85 : 1.55), time, who); if (mem.sings && !work && !story.talking) forever(dt, here); }

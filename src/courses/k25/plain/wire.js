@@ -120,8 +120,8 @@ export function createWire(ctx) {
       const yes = await ask('lena', SAY.ask, SAY.options);
       mem.lena = 2; if (yes) mem.known = true; keep();
       if (!yes) yard[STAR].board(true);
-      try { await tell('lena', yes ? SAY.yes : SAY.no, { shows: yes ? [] : [FOUR] }); } finally { yard[STAR].board(false); }
       if (yes && near(h, P.telegraph, 3)) sits();
+      try { await tell('lena', yes ? SAY.yes : SAY.no, { shows: yes ? [] : [FOUR] }); } finally { yard[STAR].board(false); }
     } finally { asking = false; }
   }
 
@@ -234,7 +234,7 @@ export function createWire(ctx) {
     return act(null, async s => {
       await film(s, [{ ...ARM, secs: 1.2, hold: 2.2, each: k => { if (k > .4) room.signal('out', true); } }]); room.signal('out', true); s.look(null, { secs: .9 });
       game.audio.layer('board', 1, 4);
-      await ctx.lessons.say('telegram'); await ctx.lessons.say('expression'); if (tidy(text) !== SHORT) await ctx.lessons.say('simpler');
+      await ctx.lessons.say('telegram', { keep: () => near(WHO.lena, P.lena.wire, 6) }); await ctx.lessons.say('expression'); if (tidy(text) !== SHORT) await ctx.lessons.say('simpler');
     });
   }
 
@@ -271,9 +271,10 @@ export function createWire(ctx) {
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
   return {
     goal(now) {
+      if (about && !writing) return null;   /* the engine has stopped, the wagons are still arriving */
       const r = line === null ? null : yard[line], R = r?.reading, on = R?.ready && !R.over, begin = to => to.where({ start: true });
       const due = r && owes(line), full = on && !!R.word, done = !!r && signs().includes(YARD[line].sign), what = !r || done ? null : due === 'straight' || due === 'round' && !full && !r.led ? due : on ? 'walk' : above.r === r ? 'begin' : null;   /* one that counts already is done with, also while he plays on it: the arrow is over another, and the words say so too. «On the left» is the start only where one sees the line from above. Whoever does not yet is told what he is told in the yard, and may step onto it wherever he likes */
-      return GOAL.wire(mem, { ...now, platform: onPlatform(), writes: writing, lost: lostStar(), line: writing ? null : what,
+      return GOAL.wire(mem, { ...now, platform: onPlatform(), writes: writing, fifth: begin(five), lost: lostStar(), line: writing ? null : what,
         /* straight past: as long as there is a wagon on it the train has to go back to the > */
         mark: writing || !r || done ? begin(toTry()) : what === 'round' ? r.where({ disc: r.net.discs[0].path }) : on && !(what === 'straight' && full) ? r.next() ?? r.where({ end: true }) : begin(r) });
     },

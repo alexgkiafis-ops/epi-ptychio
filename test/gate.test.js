@@ -23,9 +23,8 @@ test('the end of the road: he is told that the little gate is still there, he go
   assert.match(g.goal.text, /^Πήγαινε στο πορτάκι του μόλου/); assert.ok(Math.hypot(g.goal.at.x - P.bar.x, g.goal.at.z - P.bar.z) < 3, 'its arrow stands at the bar');
   g.stand(1.5, 5, -Math.PI / 2); await g.go(-1.5, 2, { near: .8 }); const n = g.said.length;
   assert.ok(await until(g, heard(g, HANDS.mind.parts.plan, n)), 'she explains the drawing');
-  assert.equal(g.mem.hands, 4); assert.ok(g.goal?.text, 'the next task is there while she speaks');
+  assert.equal(g.mem.hands, 4); assert.equal(g.goal, null, 'the next task waits until she finishes'); await g.read();
   assert.ok(await until(g, () => /κέρμα|σπρώξε/i.test(g.goal?.text)), g.goal?.text);
-  await g.read();   /* The goal can arrive before her last line. */
   const said = g.said.slice(n).map(([, t]) => t); assert.ok(said.includes(HANDS.late) && !said.includes(HANDS.mind.parts.light), 'and does not promise him a lighthouse that shines already');
   assert.ok(Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z) < 13, 'she is there'); assert.doesNotMatch(g.goal.why, /φάρο/);
   /* he does what the goal says, and the lantern goes along its arrow */

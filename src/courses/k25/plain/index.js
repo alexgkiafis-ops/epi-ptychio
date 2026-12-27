@@ -31,14 +31,14 @@
      WHO                                             { granny, lena, marina, tasos, driver, carter, reaper, ewe, uncle, elder, lad, captain, wife, man, lady }: the characters, null for somebody who is not here (yet, or
                                                      any more). The five from reaper to lad work in the fields: farm.js makes them. shore.js makes the captain and his wife
      keep()   did(key, value = true)                 writes the memory down · mem[key] = value, and writes it down
-     tell(who, lines, { between, shows, still, first, hideGoal })   → a promise of whether he stayed to read it. who: a name of WHO, or null for what the pigeon thinks. lines: a text, a list, or [[who, text]…].
+     tell(who, lines, { between, shows, still, first, keep })   → a promise of whether he stayed to read it. who: a name of WHO, or null for what the pigeon thinks. lines: a text, a list, or [[who, text]…].
                                                      between(i): before each line. shows: [null, picture]: what the camera shows while line i is there. still(): false, and what is left is not said.
-                                                     first: before everything else that waits to be said. hideGoal: the task is done, the new one waits for the last word
+                                                     first: before everything else that waits to be said. keep(): is this still true if he asks again?
      ask(who, text, options)                         → a promise of 0 for the first answer
      act(goal, async s => { … }, view)               something happens and he looks on: nothing answers his E, `goal` is the goal line ({ text, want, why }), and the camera has `view`, if there is one. One at a
                                                      time → a promise of what it returns. s: as in game.scene
      film(s, [{ from, at, across, secs, hold, each }…])   inside act(): the camera shows something for some seconds, and E gives it back
-     exam(id, sheet, { give, after, award, seat, skills, view, shows })   a paper, `give` before (with the pictures `shows`) and `after` afterwards, said by WHO[id]. It writes mem.sheets[id] → true when it is written. The letter: { key: 'letter' }.
+     exam(id, sheet, { give, written, after, award, seat, skills, view, shows })   a paper, `give` on opening (with the pictures `shows`) and `after` afterwards, said by WHO[id]. It marks mem.sheets[id] and calls written() on completion, before anyone speaks. The letter: { key: 'letter' }.
                                                      Put away it stays with him, and the train waits no longer for it
      lay(machine, id)                                puts it on the ground: its picture, what is solid, its spots, and its update() in every frame → the machine.      things[id]
      on(machine, more)                               is he on it? A little further out than in, so that nobody stands on the line
@@ -237,7 +237,7 @@ export async function createPlace(game) {
     bench.may = bench.haste = false;
     let rolling = true, speaking = false;
     if (say.length) pause(1.6).then(() => {
-      if (rolling) tell('granny', say, { still: () => rolling, between: () => { speaking = true; }, after: () => { speaking = false; } });
+      if (rolling) tell('granny', say, { still: () => rolling, between: () => { speaking = true; } }).then(() => { speaking = false; });
     });
     return room.train.go(where, { pass, fast: () => bench.haste }).then(() => {
       rolling = false; if (speaking) game.ui.hush();
@@ -272,7 +272,7 @@ export async function createPlace(game) {
   lessons.add('lena', { lena: L.ROAD.lena }); lessons.add(null, { arrival: L.ROAD.seen });
   lessons.add('granny', { crossing: L.ROAD.bridge });
   lessons.moment('lena', { views: { signal: VIEWS.light, where: room.views.signalIn } });
-  lessons.moment('arrival', { views: { train: room.views.stands }, between(key) { h.freeze(key === 'train' ? 'calm' : false); }, finish() { h.freeze(false); } });
+  lessons.moment('arrival', { views: { train: room.views.stands } });
   lessons.moment('crossing', { view: room.views.far });
   const road = {
     goal: () => GOAL.road(mem),
@@ -383,21 +383,19 @@ export async function createPlace(game) {
   if (room.town) spots.push(...atCrossing(game, S.hour).map(rested));   /* he stands right below the board when Lena hands him the whistle, and one E more showed it to him once again */
   /** The station whose paper he still has. */
   const paperOf = who => { const p = PAPERS[who]; return p && mem[p.after] && !mem.sheets?.[who] ? S[p.station].talk?.[who] : null; };
+  /* On the platform Lena gives the errand once. A paper he left with her
+     then takes precedence over repeating the errand. */
+  const due = who => !(id === 'hour' && who === 'lena' && !shared.plate) && paperOf(who);
   function speak(who) {
     if (fishers.who[who]) return fishers.speak(who, tell);
     walks.asked(WHO[who]); farm.asked(who);
     if (who === 'granny') { const b = BOOKS.find(b => hasBook(game, b) && !mem.shown?.[b]); if (b) { mem.shown = { ...mem.shown, [b]: true }; keep(); return void tell('granny', L.IDLE.book); } }
-    /* Lena answers about the sign first. If he left his drawing with her, she still has it, even now. */
-    if (id === 'hour' && who === 'lena') {
-      const left = shared.plate && paperOf(who);
-      return S.hour.talk.lena().then(() => { if (left) left(); });
-    }
-    const own = paperOf(who) ?? S[id].talk?.[who]; if (own && own() !== false) return;
+    const own = due(who) || S[id].talk?.[who]; if (own && own() !== false) return;
     if (who === 'driver') red();
     const text = says[who]?.(); if (text) tell(who, text, ['driver', 'man'].includes(who) && !mem.entered ? { shows: [who === 'driver' ? views.driver : text === L.ROAD.early.window[1] ? room.views.scarecrow : views.window] } : {});
   }
   spots.push(...fishers.spots(tell).map(rested));
-  for (const who of Object.keys(WHO)) if (WHO[who] && who !== 'driver') spots.push(rested(WHO[who].spot({ id: who, do: () => speak(who), when: () => !!WHO[who] && WHO[who].model.root.visible && !gone.has(who) && !S.wire.rides() && (!RIDERS.includes(who) || !!mem.entered) })));   /* on the small lines E is for the round, and for nobody he runs past */
+  for (const who of Object.keys(WHO)) if (WHO[who] && who !== 'driver') spots.push(rested(WHO[who].spot({ id: who, due: () => due(who) || who === 'tasos' && mem.fooled === 2 && !mem.letter, do: () => speak(who), when: () => !!WHO[who] && WHO[who].model.root.visible && !gone.has(who) && !S.wire.rides() && (!RIDERS.includes(who) || !!mem.entered) })));   /* on the small lines E is for the round, and for nobody he runs past */
   /* Whoever looks out of the train is spoken to from below. */
   spots.push(rested({ id: 'window', speaker: WHO.man, get x() { return P.window.x; }, get z() { return P.window.z; }, w: .6, d: .6, reach: 1.5, verb: 'Μίλα', title: WHO.man?.name, when: () => !mem.entered && room.train.at === 'wait' && !room.train.moving, do: () => speak('man') }));
   if (WHO.driver) spots.push(rested({ id: 'driver', get x() { return P.driver.x; }, get z() { return P.driver.z; }, w: .6, d: .6, reach: 1.7, verb: 'Μίλα', title: WHO.driver.name, when: () => room.train.at !== 'away' && !room.train.moving, do: () => speak('driver') }));   /* he is up in his cabin, and one talks to him from below */
@@ -500,7 +498,7 @@ export async function createPlace(game) {
     entry: { x: 16.8, y: 1, z: -9, yaw: -E }, wire: mem.sent ? train : (mem.lena ?? 0) > 1 ? { ...P.telegraph, z: P.telegraph.z + 2.4 } : { x: 16.8, y: 1, z: -9.4, yaw: 0 },
     hour: { ...train, x: room.train.STANDS.platform + 1 }, exit: mem.red ? { x: 22.4, y: 1, z: 18.6, yaw: -E } : train, switch: mem.atSwitch ? { x: -51, y: 1, z: 20.4, yaw: -E } : train, silo: mem.atStop ? { x: -75.4, y: 1, z: 13, yaw: -E } : { x: -60, y: 1, z: 8.4, yaw: -E }, leave: train }[id]; };
   return {
-    task: () => [turn(mem), mem.lena, mem.judged, mem.entry?.n, mem.star, mem.signs?.length, mem.tries, mem.sent, shared.plate, mem.red, mem.copied, mem.exit?.n, mem.atSwitch, mem.mountain?.n, mem.atStop, mem.tasos, mem.fooled, mem.upto, mem.round, mem.letter, mem.pebbles].join('/'),
+    task: () => [turn(mem), mem.lena, mem.judged, mem.entry?.n, mem.star, mem.signs?.length, mem.tries, mem.sent, shared.plate, mem.red, mem.copied, mem.exit?.n, mem.atSwitch, mem.mountain?.n, mem.tasos, mem.fooled, mem.upto, mem.round, mem.letter, mem.pebbles].join('/'),
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [...(room.town ? [room.town] : []), { ...room.exit, to: 'k25/coast', beside: true, twice: room.twice },
       { x: 71.95, z: 36, w: 1.5, d: 3.4, to: 'k25/wheel', beside: true, open: () => OPEN.includes('k25/wheel'), see: 26 }] : [],   /* twice: what is the village's and stands here too, until the village itself is drawn beside the plain (docs/engine.md, «Περάσματα») */
     spawn(from) { const p = from === 'k25/coast' ? null : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
