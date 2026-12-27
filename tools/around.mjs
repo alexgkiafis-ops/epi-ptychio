@@ -41,8 +41,8 @@ export async function tour(places, { ok, server, chrome }, side = 2) {
     fine     'room', 'land' or 'rough' (reach.mjs)      from   [x, z] of more points to begin from
     gap      metres between two standpoints    yaws, pitches   where he looks from each
     closed   a room: any sky is a hole         lens   the boxes in which the lens has to stay, [x0, x1, y0, y1, z0, z1] each        walls   false: nobody can tell its walls from its things (look.js)
-    corners  so many triangles may be in one picture, if not LIMIT: only where its time has been measured and is good      rim   [[x, y, z]…] where he can stand on the outermost rim of a wall, and it is known */
-async function around(page, ok, { what, inside = null, doors = null, taken = [], fine = 'room', from = [], gap, yaws = 12, pitches = [-.42, .1, .6], closed = false, lens = null, walls = true, corners = LIMIT.triangles, rim = [] }) {
+    corners  so many triangles may be in one picture, if not LIMIT: only where its time has been measured and is good      memory   so many MB of pictures, likewise      rim   [[x, y, z]…] where he can stand on the outermost rim of a wall, and it is known */
+async function around(page, ok, { what, inside = null, doors = null, taken = [], fine = 'room', from = [], gap, yaws = 12, pitches = [-.42, .1, .6], closed = false, lens = null, walls = true, corners = LIMIT.triangles, memory = LIMIT.memory, rim = [] }) {
   const began = Date.now(), show = list => { const worst = list.sort((a, b) => b.n - a.n).slice(0, 5); return list.length ? `${list.length} views. Worst (x,y,z,yaw,pitch): ` + worst.map(w => `${place(w)} (${w.n} dots, first at ${w.at}% of the picture, camera ${w.cam})`).join('; ') : ''; };
   const land = await page.run(async ({ inside, taken, fine, from, gap }) => {
     const [{ explore, spread }, layout, { floorAt }, { within }, { prepare }] = await Promise.all(['/tools/reach.mjs', '/src/world/layout.js', '/src/engine/physics.js', '/src/world/spots.js', '/tools/look.js'].map(f => import(f))), { world, exit, passages } = game.place, b = game.motor.body;
@@ -92,7 +92,7 @@ async function around(page, ok, { what, inside = null, doors = null, taken = [],
   await page.run(async was => { (await import('/src/engine/samples.js')).soft.on = was; return 1; }, card);
   ok(`${what}: objects in the heaviest view`, most.calls.n <= LIMIT.calls, `${most.calls.n} of ${LIMIT.calls}`);
   ok(`${what}: triangles in the heaviest view`, most.triangles.n <= corners, `${most.triangles.n} of ${corners}${from_(most.triangles)}`);
-  ok(`${what}: its pictures`, ...pictures(await page.run(() => edge.pictures())));
+  ok(`${what}: its pictures`, ...pictures(await page.run(() => edge.pictures()), memory));
   ok.note(`${what} took ${((Date.now() - began) / 1000).toFixed(0)} s`);
 }
 
@@ -100,7 +100,7 @@ async function around(page, ok, { what, inside = null, doors = null, taken = [],
 /* The town stores one byte per quarter metre of the 200 × 120 m sun projection, including the clock tower. */
 const SIZES = [[/^town light$/, 800, 480], [/^(far )?sky$/, 1536, 192], [/^sheet$/, 256, 1024], [/^light$/, 320, 160], [/ shade$/, 384, 384], [/^(writing|floor letters)$/, 1024, 1024]];
 /** list: { name, w, h, mb } each. → what ok() wants to know */
-function pictures(list) {
+function pictures(list, most = LIMIT.memory) {
   const big = list.filter(t => { const [, w, h] = SIZES.find(([name]) => name.test(t.name)) ?? []; return w ? t.w > w || t.h > h : t.w * t.h > 128 * 128; }), mb = list.reduce((s, t) => s + t.mb, 0);
-  return [!big.length && mb <= LIMIT.memory, `${list.length}, ${mb.toFixed(1)} of ${LIMIT.memory} MB` + (big.length ? '. Too big: ' + big.map(t => `${t.name || 'no name'} ${t.w}×${t.h}`).join(', ') : '')];
+  return [!big.length && mb <= most, `${list.length}, ${mb.toFixed(1)} of ${most} MB` + (big.length ? '. Too big: ' + big.map(t => `${t.name || 'no name'} ${t.w}×${t.h}`).join(', ') : '')];
 }
