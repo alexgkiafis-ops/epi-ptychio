@@ -33,6 +33,9 @@ export default async p => {
       const box = b => b.getBoundingClientRect(), shown = du.floor.now;
       const bubble = document.querySelector('.duel-bubble'), talk = document.querySelector('.talk.on');
       const bad = buttons.filter(b => box(b).height < 55.9 || box(b).width < 55.9 || box(b).top < box(strip).bottom && box(b).right > box(strip).left || box(b).left < 0 || box(b).right > innerWidth + 1);
+      /* No button over another, whatever was open before. */
+      const seen=buttons.filter(b=>getComputedStyle(b).visibility==='visible').map(b=>[b,box(b)]);
+      for (const [i,[b,p]] of seen.entries()) if (seen.some(([,q],j)=>j<i && Math.min(p.right,q.right)-Math.max(p.left,q.left)>2 && Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top)>2)) bad.push(b);
       const flag=document.querySelector('.duel-flag'), caption=strip?.querySelector('.duel-caption');
       const visible=e=>e && e.offsetWidth && getComputedStyle(e).visibility==='visible';
       const camera=game.view.camera;

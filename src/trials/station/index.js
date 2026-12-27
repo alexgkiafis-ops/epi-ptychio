@@ -47,8 +47,9 @@ export async function createTrial(ctx) {
   const home = [[.42,-2.14],[2.05,-4.48],[2.07,-5.34]];
   function pointAt(p) { maker.face(p.x,p.z); maker.look(p); maker.pose('point'); }
   function comes() {
+    greets = false;
     const p = at(...home[part]);
-    if (first()) hurry({ view:game.view,maker,to:p,far:7,beside:[[-8.4,-1],[8.4,-1],[-8.4,3],[8.4,3]].map(([x,z]) => at(x,z)) });   /* nobody waits for his explanation longer than he has to */
+    if (first()) hurry({ view:game.view,maker,to:p,far:7,beside:[[8.4,5.6],[-8.4,5.6],[8.4,-1],[-8.4,-1],[8.4,8],[-8.4,8]].map(([x,z]) => at(x,z)) });   /* nobody waits for his explanation longer than he has to */
     maker.pose('idle'); maker.walk(p.x,p.z,{ run:true }); maker.look('hero');
   }
   function begin(i, pack = false) {
@@ -66,7 +67,8 @@ export async function createTrial(ctx) {
   const games = [grip(s),slit(s),await drawing(s)]; begin(0);
   /* He speaks first, always. Whoever walked straight to the little train pushed it all the way in and never heard what it is, because he only explained it to those who waited for him
      («in the minigame he doesnt explain anything just starts playing», the user about the duel, 27/12/2026). Until he has said it nothing on the table can be taken. */
-  let waited = 0;
+  let waited = 0, greets = false;
+  const shows = () => pointAt(at(-4.65,-4.5));
   const first = () => !part && !seen;
   const quietNow = () => first() || voice.speaking || cool > 0 || speeding || next || active.ending;
   const talk = maker.spot({ id:'station-maker',when:() => on && !quietNow() && (!held || active.talk().length) && !active.hand && !maker.walking && !active.intro && !game.ui.saying,do:async () => {
@@ -117,11 +119,12 @@ export async function createTrial(ctx) {
       if (game.stage.holds) { heldScene = true; return; }
       if (heldScene && held) hold(true);
       heldScene = false; cool = Math.max(0,cool - dt);
-      /* If something holds him up he says it from where he is. */
-      if (!seen && (!maker.walking || (waited += dt) > 6)) {
-        const greet = first(); seen = true; waited = 0;
-        if (greet) tell(CALL.hello,() => { top.bright(true); pointAt(at(-4.65,-4.5)); },pos().x < 0 ? 'right' : 'left');
+      /* He begins while he is still running up, and points when he has arrived: nobody stands before a toy that he may not touch and waits. */
+      if (!seen && (!maker.walking || (waited += dt) > 1.6)) {
+        const greet = first(); seen = true; waited = 0; greets = greet && maker.walking;
+        if (greet) tell(CALL.hello,() => { top.bright(true); if (!greets) shows(); },pos().x < 0 ? 'right' : 'left');
       }
+      if (greets && !maker.walking) { greets = false; if (voice.speaking) shows(); }
       if (voice.update(dt)) { active.during?.(dt,time); return; }
       if (next && (next -= dt) <= 0) { next = 0; begin(part + 1,part === 0); }
       active.update(dt,time);
@@ -132,7 +135,7 @@ export async function createTrial(ctx) {
       if (!task) return null;
       return { ...task,want:TASK.want[part],parts:PARTS.map((text,i) => ({ text,done:won[i] })) };
     },
-    won:() => won, begun:() => begun && MENU, restart() { voice.clear(); begin(0); games[2].clear(); seen = false; waited = 0; },
+    won:() => won, begun:() => begun && MENU, restart() { voice.clear(); begin(0); games[2].clear(); seen = greets = false; waited = 0; },
     probe:{ yard,label:voice.label,get speaking() { return voice.speaking; },get locked() { return voice.speaking || cool > 0 || speeding; },get part() { return part + 1; },get play() { return active; },get bubble() { return voice.bubble; },pos }
   };
 }
