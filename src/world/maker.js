@@ -1,5 +1,5 @@
 /* The one who makes the game, in the yard: he stands at his easel and draws the yard (MAKER in layout.js says where). He is there for everybody and always, and asks nothing: no goal, no arrow, no call.
-   Whoever talks to him may go to the test floor (src/trials), and comes back beside him. What he says is MAKER in src/content/talk.js, how he looks is in src/people/cast.js and maker.js there.
+   Whoever talks to him may go to the test floor (src/trials), and comes back beside him. What he says is MAKER in src/content/talk.js, how he looks is `maker` in src/people/cast.js: the only human here, and his paper is src/people/maker.js.
      createMaker(game, yard) → Promise of { him, spot, goal, start(from), stop(), update(dt) }   put into the yard by src/world/spots.js, a moment after the yard itself is there
        start(from): whoever comes back from the floor the first time hears a word      goal: what the task line says while he talks with him, { text }, and else null: then it is the yard's own */
 import { MAKER as SAYS } from '../content/talk.js';
@@ -13,8 +13,8 @@ import { easel } from './easel.js';
 const ROUND = 9, DRAWS = 5.5, STROKE = .75;   /* seconds: once round, of that at the board, and from one stroke to the next */
 const NEAR = 6, ASIDE = 1.1, HEARD = 9;       /* metres within which his eyes follow the player, how far round (radians) without turning his body after them, and metres from which nobody hears a pencil */
 /* Metres from which one may talk to him, whichever way one looks. Granny sits on a kerb that stops whoever comes, so one stands before her face and looks at her. He stands free with his back to the yard, and one comes to stand beside
-   him looking past him: a stranger tapped on him twice there and nothing happened (27/12/2026). */
-const REACH = 2, TAP = 7;   /* TAP: and a finger on him from further off, as far as this, brings one to him (called() in src/main.js) */
+   him looking past him: a stranger tapped on him twice there and nothing happened (27/12/2026). OWN: the least light on him, of 1 in the sun. */
+const REACH = 2, TAP = 7, OWN = .45;   /* TAP: and a finger on him from further off, as far as this, brings one to him (called() in src/main.js) */
 
 /** Eyes that follow whoever is near, while the body goes on with what it does. to: { x, z, y }, where they are else. Also for the test floor. */
 export function follows(actor, hero, to) {
@@ -26,7 +26,8 @@ export async function createMaker(game, yard) {
   const { x, z, draws, looks, easel: E } = MAKER, wall = { ...DOORS.find(d => d.id === 'k25'), y: 5 }, board = { x: E.x, y: 1.35, z: E.z }, mem = game.mem;
   const rest = slices(game.breathe), stand = await costume(rest, () => easel(E)), who = await costume(rest, () => role('maker'));
   yard.scene.add(stand);
-  const him = game.actor({ ...who, x, z, yaw: draws, give: 0 });
+  /* He is in black and stands in the shade of the south building, before a dark window: with the light of that place alone he would be a hole in the picture. As his easel, he has some of his own. */
+  const him = game.actor({ ...who, x, z, yaw: draws, give: 0, lightAt: (px, pz) => Math.max(OWN, yard.lightAt?.(px, pz) ?? 1) });
   let clock = 0, stroke = 0, at = null, busy = false, said = false, trips = 0, goal = null;   /* at: 'write' or 'think', null: he begins anew. busy: he is asked something. said: his last word is still on the screen */
   const word = text => { said = true; him.pose('talk'); him.look(null); game.say({ who: him, text }); };
   async function talk() {
@@ -35,7 +36,7 @@ export async function createMaker(game, yard) {
     const first = !mem.maker, [yes, no] = SAYS.answers;
     const go = await game.scene('maker', async s => {
       try {
-        stand.close(true); s.look(him, { dist: 3.1, height: 1.45 });
+        stand.close(true); s.look(him, { dist: 3.5, height: 1.68 });
         if (first) { mem.maker = true; game.keep(); s.pose(him, 'talk'); for (const line of SAYS.first) await s.say(him, line); }
         s.pose(him, 'idle'); if (s.left) return;
         goal = SAYS.goals.answer; return await s.ask(him, first ? SAYS.ask : SAYS.again, [yes, no]) === 0;

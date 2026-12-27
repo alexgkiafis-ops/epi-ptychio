@@ -1,5 +1,6 @@
 /* The poses that every person shares, whatever it looks like. Numbers only, no three.js, so the tests can check them.
-     POSE[name](q, t, style)   fills the record q with the pose at t seconds (hop: fraction of the leap)
+     POSE[name](q, t, style)   fills the record q with the pose at t seconds (hop: fraction of the leap). style: { phase, walk, run, mow, bounce, swagger, swing }, and hip, chin for whoever stands in a way of his own (idle),
+                               palm for whoever takes his head in his hand where a mower wipes his brow (wipe)
      NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop push puff hop
      gait(leg)                 how fast legs of that length walk and run, and go on behind a scythe, so that feet do not skate
    A record holds angles in degrees and lengths in leg lengths (hip to sole), so one set of poses fits a creature of
@@ -80,16 +81,22 @@ const SWING = [54, 47, 30, 6, -22, -46, -61, -68, -68, -55, -14, 32, 57, 61, 57,
 export const SCYTHE = { reach: .95, ahead: .1, open: 7, low: .024 };
 /* The left arm at the brow, for somebody of the usual build. Whoever is built otherwise has his own brow elsewhere, and people.js takes his wrist there. */
 export const WIPE = [112, 14, 128, 74];
+/* The left arm across the belly of whoever thinks, the hand under the other elbow. Whoever has hands and a narrow body lays his own there (people.js). */
+export const ACROSS = [12, -2, 88, 80];
 
 export const POSE = {
   /* Breathing, and the weight going slowly from one leg to the other. */
   idle(q, t, S) {
     stand(q);
-    const u = t / 4 + S.phase, b = wave(u, 1.5), w = wave(u);
-    q.hx = .085 * w; q.pelvis[2] = 3 * w; q.roll = -2.2 * w; q.hy = .972 - .012 * Math.abs(w) + .008 * b;
+    /* S.hip: he stands on one leg, 1 his left and -1 his right, with that hip out and his shoulders the other way, and the other foot is set out before him. His weight stays there, and sways only a little */
+    const u = t / 4 + S.phase, b = wave(u, 1.5), w = S.hip ? S.hip * (1.08 + .1 * wave(u)) : wave(u), tilt = S.hip ? 1.6 : 1;
+    if (S.hip) { const free = S.hip > 0 ? q.fR : q.fL, firm = S.hip > 0 ? q.fL : q.fR; free[0] = .04; free[2] = .1; free[4] = 24; firm[2] = -.03; firm[4] = 6; }
+    q.hx = .085 * w; q.pelvis[2] = 3 * w * tilt; q.roll = -2.2 * w * tilt; q.hy = .972 - .012 * Math.min(1, Math.abs(w)) + .008 * b;
     q.squash = 1 + .024 * b; q.lean = 1.5 + 1.2 * b;
     q.aL[0] = 2 + 3 * wave(u, 1, .2); q.aR[0] = 2 - 3 * wave(u, 1, .2); q.aL[1] = q.aR[1] = 9 + 2.5 * b;
     q.head[2] = 2 * wave(u, 1, .3); q.head[0] = -1.5 * b;
+    /* S.chin: degrees his head is bowed while his eyes stay on what is before him: a look over the rim of his glasses */
+    if (S.chin) { q.head[0] += S.chin; q.gaze[1] = S.chin / 10; }
     q.tail[1] = .6 * wave(u, 2); q.tail[0] = .1 * b;
   },
 
@@ -226,7 +233,7 @@ export const POSE = {
     stand(q);
     const u = t / 4 + S.phase, tap = Math.max(0, at([0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0], u)), toe = Math.max(0, wave(t, 2));
     q.hx = .08; q.pelvis[2] = 4; q.roll = -3; q.lean = -1 + wave(u, 1.5); q.squash = 1 + .02 * wave(u, 1.5);
-    set(q.aR, 60, -8, 134 - 9 * tap, 42); set(q.aL, 12, -2, 88, 80);
+    set(q.aR, 60, -8, 134 - 9 * tap, 42); set(q.aL, ...ACROSS);
     set(q.head, -7 + 2 * wave(u), 13, -8 - 2 * tap);
     set(q.fL, 0, 0, -.03, 0, 12); set(q.fR, .04, 0, .12, -16 * toe, 18);
     q.brow = .1; q.frown = .35; set(q.gaze, .7, .7); q.ears = .4; set(q.tail, .2, .5 * wave(u, 2));
@@ -303,12 +310,14 @@ export const POSE = {
     q.brow = .15 + .2 * cut; q.frown = .25 * cut; q.mouth = .22 * Math.max(0, at(CUT, u - .22)); q.ears = -.2 * cut; set(q.tail, .2, -.8 * k);
   },
 
-  /* A breath between two rows: he stands up straight, the back of his left arm goes over his brow, twice, and comes down again. After that he only stands and breathes. */
+  /* A breath between two rows: he stands up straight, the back of his left arm goes over his brow, twice, and comes down again. After that he only stands and breathes.
+     S.palm: somebody who does not mow. His head comes down by so many degrees into his left hand, which lies up his face (people.js), and he shakes it there, slowly, and breathes out. */
   wipe(q, t, S) {
     POSE.idle(q, t, S);
     const up = Math.max(0, Math.min(1, t / .45)) * Math.max(0, Math.min(1, (2.6 - t) / .5)), e = up * up * (3 - 2 * up), rub = e * Math.sin(Math.max(0, t - .45) * TAU / 1.05), puff = Math.max(0, Math.min(1, (t - 2.5) / .5)) * Math.max(0, Math.min(1, (4 - t) / .9));
     set(q.aL, q.aL[0] + (WIPE[0] - q.aL[0]) * e + 3 * rub, 9 + (WIPE[1] - 9) * e + 8 * rub, 16 + (WIPE[2] - 16) * e, 12 + (WIPE[3] - 12) * e);
     q.lean += -4 * e + 5 * puff; q.squash += .03 * e - .05 * puff; q.head[0] += -9 * e + 7 * puff; q.head[2] += 5 * e - 4 * rub;
+    if (S.palm) { q.lean += 7 * e; q.head[0] += (S.palm + 9) * e; q.head[2] -= 5 * e - 4 * rub; q.head[1] += 3 * rub; q.aL[0] -= 3 * rub; q.aL[1] -= 8 * rub; set(q.gaze, 0, -.5 * e); }
     q.brow = .75 * e + .2 * puff; q.mouth = .3 * puff; q.ears = -.3 * e;
   },
 

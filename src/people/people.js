@@ -1,26 +1,35 @@
 /* People: one skeleton and one set of poses for every creature of the game, from one that fits in a hand to one of three metres.
-   Two draw calls each (body and outline), up to 700 triangles. Metres, facing +z, its left is +x.
+   Two draw calls each (body and outline), up to 700 triangles, and 900 for the one human, whose hair is made of pieces (`most` in heads.js). Metres, facing +z, its left is +x.
 
      person(look) → { root, joints, triangles, strike(pose, t, extra), free(), hold, tall, eye, r, girth, berth, nose, gait, poses, body, line }
        look.species   an animal from SPECIES (heads.js): dog bulldog cat goat owl frog tortoise hedgehog fox rabbit crow fish …
                       crow owl stork gull pigeon are birds all over (bird.js): an egg of feathers with a breast and a tail on thin legs, and
                       one wing from each shoulder. Never an arm, a sleeve or a hand. What they wear goes round the breast, and no trousers
-       look.build     a name from BUILDS, or { tall, round, legs, head, arms, broad, neck } over 'student', or [name, { … }]
+                      human: the only one, who makes the game (cast.js). Skin for fur, hands that go into a pocket, look.hair, and glasses made for his face
+       look.build     a name from BUILDS, or { tall, round, legs, head, arms, broad, neck, stand } over 'student', or [name, { … }]
        look.fur, alt  colours of the coat and of its paler parts         look.eye, look.nose
        look.top, bottom, shoes   a name from wear.js, or [name, colour, second colour]. A bird wears no bottom: socks in its shoes
        look.extras    names from EXTRAS: glasses shades beanie cap straw headphones backpack frappe phone clipboard papers lanyard tie scythe …
-                      and their colours: frames hat hat2 phones pack lanyard tie scarf scarf2 shawl shawl2 hair
+                      and their colours: frames glass hat hat2 phones pack lanyard tie scarf scarf2 shawl shawl2 hair band paint
+                      ponytail: hair tied high behind the head (band), on joints of its own, `hair` and `hairEnd`: it stands up from its band and falls to his left shoulder, swings
+                      after him when he turns and walks, streams back when he runs and hangs however he holds his head. brush: stuck through its band (paint: what is on it).
+                      pencil: in the right hand. pocket: the left hand is in it, not drawn meanwhile, and comes out for whatever needs that arm or the whole body.
+                      glass: the glasses of a human catch the light
                       scythe: he works with it in both hands. At work the pose says where the heel of its blade is ('mow'), so it lies flat over the
                       ground whoever he is, and his hands are brought to its two grips. While he walks it is over his right shoulder, and while he
                       stands it stands beside him on its blade with his right hand at it: the left one talks. Only for whoever has hands
        look.face      { lids: 0 wide … 1 shut, frown: 1 cross … -1 sorry }, and look.marks: bags blush freckles scar patch
        look.style     { bounce, swagger, swing } for the walk, mow: seconds for a stroke of the scythe. look.seed: so that a crowd does not breathe together
+                      walk, run: seconds for two steps, a whole number of sixteenths, for whoever takes longer over them than his legs would
+                      hip: 1 or -1, he stands on his left or his right leg. chin: degrees his head is bowed while he stands, with his eyes on you all the same (poses.js, idle)
+                      palm: degrees his head comes down into his left hand, which lies up his face then, where others wipe their brow ('wipe')
        look.tail      wag long bushy stub puff thin rope curl fan, if not the animal's own. look.ears: 'flop' (rabbit), look.pattern: 'plain' (cat)
      strike(pose, t, extra)   takes the pose at t seconds. Call it only when the picture should change: 16 times a second.
        pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop push puff hop (poses.js)
                mow: he goes on meanwhile, gait.speed.mow metres a second: whoever moves him so has no foot that skates (aboard() of an actor)
                stoop: down to the ground with both hands and up again. With carry, what he carries goes down and comes up in his hands
                push: both hands on what he pushes, and he walks. t is metres gone / gait.speed.walk then, so no foot skates however slowly it gives      puff: sit, out of breath
+               think: whoever has hands lays his left forearm before his belly, not through it, with the hand under his other elbow
                A pose is written for arms. A wing has no elbow: it points to where the wrist of that arm is, and folds a little when that is
                near. So a bird points with a stretched wing, waves with a raised one, and writes and shows with the tip of it
        extra   { look: [to its left, up, aside] in radians or null, talk: the mouth moves, seat: height of what it sits on, carry: arms under hold,
@@ -49,8 +58,8 @@ import { armTo, plumage, rooted, wings } from './bird.js';
 import { RAD, lens, tube } from './form.js';
 import { MARKS, coat, head, ramp } from './heads.js';
 import { miss } from './names.js';
-import { NAMES, POSE, WIPE, blank, gait, mixed } from './poses.js';
-import { BODY, EXTRA, EXTRAS, dress, plume } from './wear.js';
+import { ACROSS, NAMES, POSE, WIPE, blank, gait, mixed } from './poses.js';
+import { BODY, EXTRA, EXTRAS, armWith, dress, plume } from './wear.js';
 import { fill } from '../engine/paint.js';
 import { paint } from '../world/kit.js';
 
@@ -59,9 +68,10 @@ export { NAMES as POSES } from './poses.js';
 export { BOTTOMS, EXTRAS, SHOES, TOPS } from './wear.js';
 
 /** tall: metres to the top of the skull. round: 0 a rake, 1 a ball. legs, head: their share of the height.
-    arms, broad: 1 as usual. neck: in heads. */
+    arms, broad: 1 as usual. neck: in heads. stand: how high it carries its hips in everything it does. 1 as usual, with its knees bent a little: on long legs that is somebody who
+    crouches, and 1.045 has them straight when he stands. */
 export const BUILDS = {
-  student: { tall: 1.6, round: .5, legs: .36, head: .31, arms: 1, broad: 1, neck: 0 },
+  student: { tall: 1.6, round: .5, legs: .36, head: .31, arms: 1, broad: 1, neck: 0, stand: 1 },
   thin: { tall: 1.74, round: .12, legs: .42, head: .27 },
   round: { tall: 1.48, round: 1, legs: .3, head: .31 },
   short: { tall: 1.18, round: .6, legs: .3, head: .38 },
@@ -81,7 +91,7 @@ function measure(build) {
   const rx = H * (.085 + .125 * b.round), rz = rx * (.8 + .06 * b.round), br = rx * (.84 + .12 * (1 - b.round)) * b.broad;
   const ar = H * (.03 + .02 * b.round), lr = H * (.04 + .028 * b.round), ankle = H * .04, thigh = (hipY - ankle) * .51;
   return {
-    H, S, hipY, headY, headZ: rz * .1, neck, T, rx, rz, br, ar, lr, ankle, thigh, shin: thigh, bulge: rx * .2 * b.round, round: b.round,
+    H, S, hipY, headY, headZ: rz * .1, neck, T, rx, rz, br, ar, lr, ankle, thigh, shin: thigh, bulge: rx * .2 * b.round, round: b.round, stand: b.stand,
     ua: H * .165 * b.arms, fa: H * .15 * b.arms, hand: H * .075, armX: br * .96 + ar * .35, armY: T * .86, armZ: 0,
     hipW: rx * .42, stance: rx * .46, footL: H * .115, footW: lr * 1.08
   };
@@ -95,7 +105,7 @@ const TAILS = {
 
 /* Everything a look may say: the extras' colours too. */
 const LOOK = ['species', 'build', 'fur', 'alt', 'eye', 'nose', 'top', 'bottom', 'shoes', 'extras', 'face', 'marks', 'style', 'seed', 'tail', 'ears', 'pattern',
-  'frames', 'hat', 'hat2', 'phones', 'pack', 'lanyard', 'tie', 'scarf', 'scarf2', 'shawl', 'shawl2', 'hair'];
+  'frames', 'glass', 'hat', 'hat2', 'phones', 'pack', 'lanyard', 'tie', 'scarf', 'scarf2', 'shawl', 'shawl2', 'hair', 'band', 'paint'];
 const list = v => [v ?? []].flat();
 
 /* Which arms a pose needs for itself, so that a hand with a coffee in it does not let go. */
@@ -139,14 +149,20 @@ export function person(look = {}) {
     add('chest', tube([[-rx * .34, rx * .55, rz * .55], [T * .08, rx * .97, rz * .97, 0, bulge * .6], [T * .42, rx, rz, 0, bulge], [T * .9, br, br * .76], [T * 1.03, br * .5, br * .45]], 8, { spin: .5, ends: [false, true] }), D.torso);
     if (D.skirt) add('hips', tube([[-B.thigh * D.skirt.part, rx * D.skirt.flare, rz * D.skirt.flare], [T * .1, rx * .99, rz * .99, 0, bulge * .5]], 8, { spin: .5, ends: [false, false] }), D.skirt.pic);
     if (D.hood) add('chest', lens(br * .72, T * .2, 6, rz * .4, 0), D.hood, pose(0, T * .93, -br * .55, Math.PI, 1, .55));
+    /* a collar that stands: off the neck all round, and open in front, where its two ends go in to the throat */
+    if (D.collar) add('chest', tube([[T * .97, br * .6, br * .54], [T * 1.03 + Math.max(B.neck, B.S * .1) * .62, B.S * .235, B.S * .225, 0, -B.S * .02]], 8, { spin: .5, ends: [false, false], warp: (i, j) => j && (i === 3 || i === 4) ? .7 : 1 }), D.collar);
     const hr = ar * 1.4;
     const hands = {
       paw: [[[-B.hand, hr * .6], [-B.hand * .5, hr], [0, hr * .82]], plain(C.fur, (g, w, h) => { g.fillStyle = C.fur[0]; for (const u of [.38, .5, .62]) g.fillRect(w * u - .5, h - 5, 1, 5); })],
       hoof: [[[-B.hand * .9, hr * .8], [-B.hand * .45, hr * .95], [0, hr * .8]], plain(C.fur, (g, w, h) => { g.fillStyle = '#3a2c2a'; g.fillRect(0, h - 6, w, 6); g.fillStyle = '#1c1208'; g.fillRect(w / 2 - .6, h - 6, 1.2, 6); })],
-      web: [[[-B.hand, hr * 1.5, hr * .5], [-B.hand * .5, hr * 1.3, hr * .7], [0, hr * .8]], plain(C.fur, (g, w, h) => { g.fillStyle = C.fur[0]; for (const u of [.3, .5, .7]) g.fillRect(w * u - .5, h - 6, 1, 6); })]
+      web: [[[-B.hand, hr * 1.5, hr * .5], [-B.hand * .5, hr * 1.3, hr * .7], [0, hr * .8]], plain(C.fur, (g, w, h) => { g.fillStyle = C.fur[0]; for (const u of [.3, .5, .7]) g.fillRect(w * u - .5, h - 6, 1, 6); })],
+      /* of a human: narrower than a paw, with a back and a palm, and thick enough not to be a blade when it is seen from its edge */
+      hand: [[[-B.hand, hr * .3, hr * .42], [-B.hand * .52, hr * .44, hr * .62, 0, hr * .04], [0, hr * .44, hr * .5]], plain(C.fur, (g, w, h) => { g.fillStyle = C.fur[1]; for (const u of [.36, .5, .64]) g.fillRect(w * u - .4, h - 5, .8, 5); g.fillRect(0, 0, w, 1.4); })]
     }[kind];
+    /* a sleeve that ends flat on top is a box at each side of somebody narrow: a human's shoulder is round */
+    const upper = kind === 'hand' ? [[-B.ua, ar * .88], [-ar * .1, ar * 1.08], [ar * .62, ar * .6]] : [[-B.ua, ar * .88], [ar * .3, ar * 1.08]];
     for (const s of ['L', 'R']) {
-      add('arm' + s, tube([[-B.ua, ar * .88], [ar * .3, ar * 1.08]], 6, { ends: [false, true] }), D.upper);
+      add('arm' + s, tube(upper, 6, { ends: [false, true] }), D.upper);
       add('fore' + s, tube([[-B.fa, ar * .82, ar * .82], [0, ar * .98]], 6, { ends: [false, true] }), D.fore);
       add('hand' + s, tube(hands[0], 5, { ends: [true, false] }), hands[1]);
       const thin = !D.shod && R.feet === 'claw' ? .42 : 1, wide = !D.shod && R.feet === 'web' ? 1.5 : 1, fl = B.footL * (D.shod || R.feet !== 'hoof' ? 1 : .7), fw = B.footW;
@@ -176,7 +192,7 @@ export function person(look = {}) {
 
   const joints = {
     hips: [null, 0, B.hipY, 0], chest: ['hips', 0, 0, 0], head: ['chest', ...base], ...J,
-    ...Object.fromEntries(Object.entries(k.joints).map(([n, p]) => [n, ['head', ...p]]))
+    ...Object.fromEntries(Object.entries(k.joints).map(([n, p]) => [n, typeof p[0] === 'string' ? p : ['head', ...p]]))
   };
   for (const [s, side] of [['L', 1], ['R', -1]]) Object.assign(joints, {
     ['arm' + s]: ['chest', side * B.armX, B.armY, B.armZ], ['fore' + s]: ['arm' + s, 0, -B.ua, 0], ['hand' + s]: ['fore' + s, 0, -B.fa, 0],
@@ -186,19 +202,28 @@ export function person(look = {}) {
   const r = rig(joints, parts, { line: Math.min(.02, B.H * .0125), tall: B.H * 1.25 }), j = r.joints, hold = new THREE.Group();
   r.root.add(hold);
   if (fowl) rooted(r, fowl.wing);
-  if (r.triangles > 700) console.warn(`A ${look.species} of ${r.triangles} triangles: 700 is the limit.`);
+  if (r.triangles > R.most) console.warn(`A ${look.species} of ${r.triangles} triangles: ${R.most} is the limit.`);
   j.head.rotation.order = j.foreL.rotation.order = j.foreR.rotation.order = 'YXZ';
   /* A wing has no elbow, so a hand at the chin is a wing folded into a lump at the shoulder. A bird that thinks lays its right wing across
      its breast instead, long, with its tip under its beak */
   const chin = fowl && armTo(B, [-B.armX * .08, B.headY + B.S * .1, B.headZ + B.S * .5]);
   /* An arm is as long as it is, and a brow as high: whoever wipes his has the wrist before it, a little to that side */
-  const temple = k.skin.at(.5, .58).p, brow = !fowl && armTo(B, [B.S * .08, B.headY + temple[1], B.headZ + temple[2] + B.S * .05 + B.hand * .3]);
+  /* style.palm: he does not wipe it, he takes his head in his hand (poses.js, wipe). His head comes down by so much, and his wrist is before his nose then, a glass off it: from there the hand
+     turns at the wrist and lies up his face, along `way` as his chest sees it. Short arms do not reach a brow that is half a head above the shoulders, and a hand that goes on as the forearm does
+     points past the face */
+  const bows = ((look.style?.palm ?? 0) + (look.style?.chin ?? 0) - 3) * RAD, ahead = k.skin.at(.5, .5).p[2] + B.S * .1, up = B.S * .3;
+  const palm = !fowl && look.style?.palm ? { to: [B.S * .05, B.headY + up * Math.cos(bows) - ahead * Math.sin(bows), B.headZ + up * Math.sin(bows) + ahead * Math.cos(bows)], way: new THREE.Vector3(-.12, Math.cos(bows), Math.sin(bows) - .12).normalize() } : null;
+  const temple = k.skin.at(.5, .58).p, brow = !fowl && armTo(B, palm ? palm.to : [B.S * .08, B.headY + temple[1], B.headZ + temple[2] + B.S * .05 + B.hand * .3]);
+  /* A forearm laid across the belly as the pose has it ('think') is in the ribs of somebody narrow, and its hand comes out of his other side. Whoever has hands lays it before his belly, from an
+     elbow that is out beside him, and the hand is under his other elbow */
+  const across = kind === 'hand' && armWith(B, [-rx * .12, T * .44, rz + ar * 1.25], [1, -.4, .2]);
   const fly = fowl && wings(j, fowl.wing), bottom = fowl ? fowl.sit : rx * .36, forth = fowl ? clamp(fowl.behind - BACK, 0, EDGE) : 0;
 
   /* ---------- Posing ---------- */
   const seed = look.seed ?? ++born, L = B.hipY, g = gait(L), face = { lids: R.lids, frown: R.frown, ...look.face };
   const S = { phase: seed * .618 % 1, walk: g.walk, run: g.run, mow: g.mow, bounce: 1.25 - B.round * .5, swagger: .55 + B.round * .9, swing: 1 - B.round * .3, ...look.style };
-  if (S.mow !== g.mow) { g.speed.mow *= g.mow / S.mow; g.mow = S.mow; }
+  /* whoever takes his time over two steps, or over a stroke, gets on that much slower: so no foot skates */
+  for (const k of ['walk', 'run', 'mow']) if (S[k] !== g[k]) { g.speed[k] *= g[k] / S[k]; g[k] = S[k]; }
   const q = blank(), shown = blank(), gaze = [0, 0, 0], limbs = [['L', 1, 'aL', 'fL'], ['R', -1, 'aR', 'fR']], droop = [...FOLDED], bent = [0, 0, 0, 0];
   const eyes = k.eyes.map(o => {
     const E = new THREE.Matrix4().makeBasis(new THREE.Vector3(...o.X), new THREE.Vector3(...o.Y), new THREE.Vector3(...o.Z)), back = E.clone().transpose();
@@ -286,7 +311,7 @@ export function person(look = {}) {
   function apply(s, name, extra) {
     const sit = s.sit > .5, seat = extra.seat ?? 0, chair = sit && seat > B.shin * .5, own = OWN[name] ?? '', squash = s.squash, wide = 1 / Math.sqrt(squash);
     /* hips and legs */
-    j.hips.position.set(s.hx * L, sit ? seat + bottom : s.hy * L, sit ? (chair ? forth : -L * .2) : s.hz * L);
+    j.hips.position.set(s.hx * L, sit ? seat + bottom : s.hy * L * B.stand, sit ? (chair ? forth : -L * .2) : s.hz * L);
     j.hips.rotation.set(s.pelvis[0] * RAD, s.pelvis[1] * RAD, s.pelvis[2] * RAD);
     qp.copy(j.hips.quaternion);
     leg('L', 1, s.fL, sit, chair, s.pelvis[1] * RAD * .5); leg('R', -1, s.fR, sit, chair, s.pelvis[1] * RAD * .5);
@@ -319,12 +344,16 @@ export function person(look = {}) {
       j.earL.rotation.set(back, 0, out + twitch); j.earR.rotation.set(back, 0, -out);
     }
     if (j.tail) { j.tail.rotation.set(s.tail[0] * .45, s.tail[1] * .5, 0); j.tip.rotation.set(s.tail[0] * .4, s.tail[1] * .7, 0); }
+    if (j.hair) swing(name);
     /* a bird on a chair: its tail is short and level behind it, however it leans, so that it is in no backrest */
     /* and the tails of its coat are drawn up from whatever it sits on */
     if (j.skirt) j.skirt.scale.y = sit ? fowl.tuck : 1;
     if (fowl?.joints.tail) { j.tail.scale.setScalar(chair ? SHORT : 1); if (chair) j.tail.rotation.x = (TUCK - fowl.down) * RAD - j.chest.rotation.x - j.hips.rotation.x; }
     /* brows, on whoever has them: up when the eyes open wide, down and in when it is cross, out when it is sorry */
-    if (j.browL) for (const o of eyes) { const b = j['brow' + o.s]; b.position.y = k.joints['brow' + o.s][1] + B.S * (.05 * clamp(-s.brow, -.6, 1) - .02 * Math.abs(frown)); b.rotation.z = -o.side * frown * 1.5; }
+    /* as the lids do: cross, their inner ends go down, and sorry, their outer ones */
+    if (j.browL) for (const o of eyes) { const b = j['brow' + o.s]; b.position.y = k.joints['brow' + o.s][1] + B.S * (.05 * clamp(-s.brow, -.6, 1) - .02 * Math.abs(frown)); b.rotation.z = o.side * frown * 1.5; }
+    /* the corner of a mouth that is turned up (heads.js, human) is not, on somebody who is sorry */
+    if (j.smirk) j.smirk.scale.setScalar(frown < -.15 ? .001 : 1);
 
     /* arms. A hand that holds something keeps it, unless the pose needs that arm */
     /* a bird whose left wing is full shows and gives with its right one */
@@ -333,11 +362,13 @@ export function person(look = {}) {
       if (grip > (side === 'R' ? 0 : 1)) continue;   /* that hand is at its work */
       let a = lend && side === 'R' ? s.aL : s[arm], sip = 0;
       /* what a bird presses to its breast with both wings is not let go: the left one keeps it, whatever the right one is asked to do */
-      const h = habit[side], kept = h && !extra.carry && !(lend && side === 'R') && (!own.includes(side) || !!fly && h.press && side === 'L');
+      /* and a hand that is only in a pocket comes out of it for whatever is done with the whole body (loose, in wear.js) */
+      const h = habit[side], kept = h && !extra.carry && !(lend && side === 'R') && !h.loose?.includes(name) && (!own.includes(side) || !!fly && h.press && side === 'L');
       /* whoever bends down with something in his arms takes it down with him: they go where the pose has them, by as much as he bends */
       if (extra.carry && name === 'stoop' && !fly) { const b = clamp((s.lean - 3) / 60, 0, 1); for (let i = 0; i < 4; i++) bent[i] = CARRY[i] + (a[i] - CARRY[i]) * b; a = bent; }
       else if (extra.carry) a = fly ? ROUND : CARRY;
       else if (brow && name === 'wipe' && side === 'L' && !kept) { const f = clamp((a[2] - 16) / (WIPE[2] - 16), 0, 1); for (let i = 0; i < 4; i++) bent[i] = a[i] + (brow[i] - WIPE[i]) * f; a = bent; }
+      else if (across && name === 'think' && side === 'L' && !kept) { const f = clamp((a[2] - 16) / (ACROSS[2] - 16), 0, 1); for (let i = 0; i < 4; i++) bent[i] = a[i] + (across[i] - ACROSS[i]) * f; a = bent; }
       else if (fly && name === 'think' && !kept) a = side === 'R' ? chin : FOLDED;
       else if (fly && name === 'sit' && !kept && extra.doze?.arms !== 'crossed') { a = FOLDED; if (extra.doze) { droop[0] = FOLDED[0] + s.lean * .6; a = droop; } }   /* a bird on a seat keeps its wings at its sides. Asleep over a desk they hang from its shoulders */
       else if (kept) {
@@ -347,6 +378,12 @@ export function person(look = {}) {
       const to = kept && sip ? h.sip : a;
       j['arm' + side].rotation.set(-(a[0] + (to[0] - a[0]) * sip) * RAD, 0, sign * (a[1] + (to[1] - a[1]) * sip) * RAD);
       j['fore' + side].rotation.set(-(a[2] + (to[2] - a[2]) * sip) * RAD, -sign * (a[3] + (to[3] - a[3]) * sip) * RAD, 0);
+      /* a hand in a pocket is not there (wear.js, pocket), and one that holds a head lies on it */
+      if (h?.hidden) j['hand' + side].scale.setScalar(kept ? .001 : 1);
+      if (palm && side === 'L') {
+        const f = name === 'wipe' && !kept && !extra.carry ? clamp((s.aL[2] - 16) / (WIPE[2] - 16), 0, 1) : 0, hand = j.handL.quaternion.identity();
+        if (f) { qt.copy(j.armL.quaternion).multiply(j.foreL.quaternion).invert(); hand.slerp(qs.setFromUnitVectors(Y.set(0, -1, 0), Z.copy(palm.way).applyQuaternion(qt)), f); }
+      }
       /* a cup stays upright whatever the arm does */
       const prop = j['prop' + side];
       if (fly) { fly[side](!!(kept && h.press)); prop.quaternion.copy(qp).multiply(j.chest.quaternion).invert(); }
@@ -361,6 +398,19 @@ export function person(look = {}) {
       r.root.worldToLocal(hold.position);
       hold.position.y += B.hand * .6;
     }
+  }
+
+  /* A tail of hair (wear.js, ponytail) hangs, and is worked out anew with every pose: two pendulums, one from side to side and one from front to back. It stays behind when his head turns, with him or on
+     his neck, and when his hips go from one foot to the other, comes after it and swings out, twice or so. It flies up when he comes down from a jump, streams back when he runs, and hangs
+     straight down whichever way his head is bowed or tilted: but not into his own collar, so with a head bowed far it goes along. HANGS: metres from the knot to the middle of it. */
+  const mane = { yaw: null, x: 0, y: 0, side: 0, go: 0, back: 0, rise: 0 }, HANGS = B.S * .8;
+  function swing(name) {
+    const yaw = r.root.rotation.y + j.hips.rotation.y + j.chest.rotation.y + j.head.rotation.y, bow = j.hips.rotation.x + j.chest.rotation.x + j.head.rotation.x, x = j.hips.position.x, y = j.hips.position.y;
+    const first = mane.yaw === null, turned = first ? 0 : Math.atan2(Math.sin(yaw - mane.yaw), Math.cos(yaw - mane.yaw)), hang = clamp(-bow, -Math.min(.3, Math.max(0, .75 - bow)), .5) + (name === 'run' ? .42 : name === 'walk' ? .06 : 0);
+    mane.go += clamp(turned, -.9, .9) * .5 - (first ? 0 : clamp((x - mane.x) / HANGS, -.3, .3)) * .6 - mane.side * .3 - mane.go * .45; mane.side = clamp(mane.side + mane.go, -.6, .6);
+    mane.rise += (first ? 0 : clamp((mane.y - y) / HANGS, -.3, .3)) * .7 - (mane.back - hang) * .16 - mane.rise * .3; mane.back = first ? hang : clamp(mane.back + mane.rise, hang - .2, hang + .9);
+    mane.yaw = yaw; mane.x = x; mane.y = y;
+    j.hair.rotation.set(mane.back, 0, mane.side - j.head.rotation.z * .8); j.hairEnd.rotation.set(Math.max(0, mane.back - hang) * .5 + Math.abs(mane.side) * .2, 0, mane.side * .9);
   }
 
   /** Out cold in his chair: the pose is as it was, the head goes where it falls, and he breathes slowly. */

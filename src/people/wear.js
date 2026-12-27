@@ -1,6 +1,6 @@
 /* What people wear and carry. Clothes are paint on the body, plus a few pieces where the outline has to change.
      TOPS, BOTTOMS, SHOES, EXTRAS    the names that person() understands
-     dress(look, C, B) → { torso, upper, fore, thigh, shin, foot, skirt }   pictures for the body (people.js)
+     dress(look, C, B) → { torso, upper, fore, thigh, shin, foot, skirt, collar }   pictures for the body (people.js)
      plume(look, C) → { garment, hood, tails, foot, sock, shod, colours }      the same for a bird (bird.js): no sleeves, no trousers
      EXTRA[name]                      { before(x), make(x) }: before may ask for paint on the chest or the face, make adds pieces.
    x is { add, B, C, k, look, chest: [], habit: { L, R }, tall }. B: the measures of the body, C: colours, k: the head (heads.js).
@@ -10,23 +10,31 @@
    rims of its glasses have depth.
    x.tool: what is worked with in both hands, a scythe. It follows a joint of its own, and people.js says where that is and brings the hands
    to its grips: { long, lie, grips: { L, R }, far }. Only for whoever has hands.
+   x.habit.L, R: what a hand does when no pose needs it, { arm, sip, every, head, tilted, press }, and loose: the poses for which it lets go all the same (a hand in a pocket). hidden: that
+   hand is not drawn meanwhile.
+   armWith(B, to, pole) → the arm of a pose whose wrist is at a point of the chest, with its elbow where one wants it.     TAIL: the line of a tail of hair, for whoever asks where it is.
+   x.k.joints: the head's own, and an extra may add to them: a tail of hair hangs on `hair` and `hairEnd`, which people.js swings. k.rim: a head that has glasses made for it (human).
    A picture is drawn upright: its top is the top of the piece. The chest is 64 × 40 with its middle in front. */
 import { fill } from '../engine/paint.js';
 import { pose, shape } from '../engine/shapes.js';
 import { INK } from '../engine/ink.js';
-import { mix, paint } from '../world/kit.js';
+import { mix, paint, pipe, tones } from '../world/kit.js';
 import { armTo, ends, girth } from './bird.js';
 import { RAD, TAU, disc, lens, slab, tube } from './form.js';
 import { ramp } from './heads.js';
-import { miss } from './names.js';
+import { colour, miss } from './names.js';
 
 const WHITE = ramp('#f1ede2'), PAPER = '#f7f2e4';
+/* The four tones of black cloth. It takes little light: with the tones of ramp() the lit folds of a black jacket are grey patches, and the black is gone (the first look at the maker: «navy with grey
+   rectangles»). A top or a bottom that is meant to be worn black says `tones: dim`. */
+const dim = c => tones(colour(c), .6, .8, 1, 1.05);
 const cloth = (w, h, colours, draw, grain = 8, pattern) => paint(w, h, colours, draw, { grain, pattern });
 const plain = (c, w = 16, h = 12, draw) => cloth(w, h, [...c, INK, PAPER], (g, a, b) => { fill(g, a, b, c[3], c[2], c[1]); draw?.(g, a, b); }, 8, !draw && 'plain');
 
 /* ---------- Tops ---------- */
-/* sleeves: 'long', 'short' or 'none'. chest(g, w, h, c, a): c is the colour of the cloth as [deep, dark, mid, light], a the second colour.
-   arm(g, w, h, c, a, lower): the sleeve, upper or lower half. waist: how far down the chest it reaches, 1 covers the trousers. */
+/* sleeves: 'long', 'short' or 'none'. chest(g, w, h, c, a): c is the colour of the cloth as [deep, dark, mid, light], a the second colour. tones(colour) → those four, where they are not ramp()'s (dim).
+   arm(g, w, h, c, a, lower): the sleeve, upper or lower half. waist: how far down the chest it reaches, 1 covers the trousers.
+   skirt: it hangs from the hips by so much of a thigh, and hem(g, w, h, c, a) is drawn on that. collar: a ring stands round the neck, with neck(g, w, h, c, a, skin) on it. */
 const collar = (g, w, c, open = 7, deep = 12) => { g.fillStyle = c; g.beginPath(); g.moveTo(w / 2 - open, 0); g.lineTo(w / 2, deep); g.lineTo(w / 2 + open, 0); g.fill(); };
 const buttons = (g, w, c, from, to, n) => { g.fillStyle = c; for (let i = 0; i < n; i++) g.fillRect(w / 2 - 1, from + (to - from) * i / Math.max(1, n - 1) - 1, 2, 2); };
 const cuff = c => (g, w, h, k, a, lower) => { if (lower) { g.fillStyle = c ?? k[0]; g.fillRect(0, h - 3, w, 3); } };
@@ -117,6 +125,35 @@ export const TOP = {
       g.fillStyle = a[3]; g.fillRect(w / 2 - 11, 8, 22, h); g.fillRect(w / 2 - 9, 0, 2.4, 9); g.fillRect(w / 2 + 6.6, 0, 2.4, 9); g.fillRect(0, 24, w, 2.4);
       g.fillStyle = a[1]; g.fillRect(w / 2 - 6, 22, 12, 1.2); g.fillStyle = '#b8742a'; g.beginPath(); g.ellipse(w / 2 + 5, 15, 3, 2, .4, 0, TAU); g.fill();
     }, arm: cuff() },
+  /* Black, and plain, as somebody is drawn who wears black: a short jacket done up to the breast over a pale shirt (the second colour), with a collar that stands, ribbing at its cuffs and at its hem,
+     which hangs over the hips, the welt of a pocket at each side and a zip. What tells it from a black lump is its cut and the white in its neck: its seams and its two folds are only a tone off the cloth. */
+  blouson: { sleeves: 'long', waist: 1, skirt: .3, collar: true, tones: dim,
+    chest(g, w, h, c, a) {
+      const m = w / 2;
+      /* the shirt in the open neck, and its band */
+      g.fillStyle = a[2]; g.beginPath(); g.moveTo(m - 6.4, 0); g.lineTo(m + 6.4, 0); g.lineTo(m + .8, 14); g.lineTo(m - .8, 14); g.fill();
+      g.fillStyle = a[1]; g.fillRect(m - 5, 3, 10, 1);
+      /* the two edges of the front, turned back a little, and the zip below them */
+      for (const s of [-1, 1]) { g.fillStyle = c[3]; g.beginPath(); g.moveTo(m + s * 6.4, 0); g.lineTo(m + s * 8.4, 0); g.lineTo(m + s * 1.1, 15); g.lineTo(m + s * .8, 14); g.fill(); }
+      g.fillStyle = WHITE[0]; g.fillRect(m - .5, 14, 1, h); g.fillStyle = WHITE[2]; g.fillRect(m - 1, 14, 2, 2.4);
+      /* shoulders and a yoke across the back, a seam down each side, a pocket on the breast with its own zip, and a fold under each arm */
+      g.fillStyle = c[0]; for (const u of [.25, .75]) g.fillRect(w * u - 6, 3.4, 12, 1); g.fillRect(0, 9, w * .2, 1); g.fillRect(w * .8, 9, w * .2, 1); g.fillRect(-.5, 9, 1, h); g.fillRect(w - .5, 9, 1, h);
+      g.fillStyle = WHITE[0]; g.fillRect(m + 7, 12.6, 6, 1);
+      g.strokeStyle = c[3]; g.lineWidth = 1; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(m + s * 15, 14); g.lineTo(m + s * 12, 21); g.stroke(); }
+    },
+    arm(g, w, h, c, a, lower) {
+      g.fillStyle = c[0]; g.fillRect(w / 2 - .5, 0, 1, h);
+      if (lower) { g.fillStyle = c[0]; g.fillRect(0, h - 4.2, w, 4.2); g.fillStyle = c[2]; for (let x = .5; x < w; x += 2) g.fillRect(x, h - 3.4, 1, 3.4); }
+    },
+    /* what hangs over the hips: 32 × 16, its middle in front. The welt of each pocket is where a hand goes into it (pocket, below). Its ribbing is darker than the cloth, as that of the cuffs: lighter, it is a grey band round him */
+    hem(g, w, h, c) {
+      g.fillStyle = c[0]; g.fillRect(w / 2 - .4, 0, .8, h); g.fillRect(-.5, 0, 1, h); g.fillRect(w - .5, 0, 1, h);   /* no zip down here: one dot of this picture is as wide as a belt buckle, and a pale one is a grey block on his belly */
+      g.strokeStyle = c[0]; g.lineWidth = 1.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2 + s * 5.4, 1.4); g.lineTo(w / 2 + s * 8.6, 9.6); g.stroke(); }
+      g.strokeStyle = c[3]; g.lineWidth = .8; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2 + s * 4.6, 1.4); g.lineTo(w / 2 + s * 7.8, 9.6); g.stroke(); }
+      g.fillStyle = c[0]; g.fillRect(0, h - 5.2, w, 5.2); g.fillStyle = c[2]; for (let x = .5; x < w; x += 2) g.fillRect(x, h - 4.4, 1, 4.4);
+    },
+    /* what stands round the neck: 16 × 8, open in front, where one sees the shirt */
+    neck(g, w, h, c, a, skin) { fill(g, w, h, c[3], c[2], c[1]); g.fillStyle = c[0]; g.fillRect(0, h - 1.4, w, 1.4); g.fillStyle = skin[1]; g.fillRect(w / 2 - 2, 0, 4, h); g.fillStyle = a[2]; g.fillRect(w / 2 - 2, h - 3, 4, 3); } },
   bare: { sleeves: 'none', waist: 1, chest(g, w, h, c, a) { g.fillStyle = a[3]; g.beginPath(); g.ellipse(w / 2, h * .56, 12, 15, 0, 0, TAU); g.fill(); } }
 };
 
@@ -125,6 +162,11 @@ export const BOTTOM = {
   jeans: { leg(g, w, h, c, a, lower) { g.fillStyle = c[1]; g.fillRect(w * .25 - .6, 0, 1.2, h); g.fillRect(w * .75 - .6, 0, 1.2, h); if (lower) { g.fillStyle = c[3]; g.fillRect(0, h - 3, w, 3); } } },
   trousers: { leg(g, w, h, c) { g.fillStyle = c[3]; g.fillRect(w / 2 - .5, 0, 1, h); } },
   tracksuit: { leg(g, w, h, c, a, lower) { g.fillStyle = a[3]; for (const x of [.25, .75]) { g.fillRect(w * x - 2.4, 0, 1.6, h); g.fillRect(w * x + .8, 0, 1.6, h); } if (lower) { g.fillStyle = c[0]; g.fillRect(0, h - 3, w, 3); } } },
+  /* Black jeans, narrow, worn for years and turned up at the ankle: a seam down each side, one crease down the front of the shin, and nothing else. Two black legs are still two legs: the black line does that. */
+  worn: { tones: dim, leg(g, w, h, c, a, lower) {
+    g.fillStyle = c[0]; g.fillRect(w * .25 - .5, 0, 1, h); g.fillRect(w * .75 - .5, 0, 1, h);
+    if (lower) { g.fillStyle = c[3]; g.fillRect(w / 2 - .5, 2, 1, h - 6); g.fillRect(0, h - 3.4, w, 2.4); g.fillStyle = c[0]; g.fillRect(0, h - 4.2, w, .8); g.fillRect(0, h - 1, w, 1); }
+  } },
   shorts: { bare: true, leg(g, w, h, c) { g.fillStyle = c[0]; g.fillRect(0, h - 2, w, 2); } },
   skirt: { bare: true, skirt: .8, leg() {} },
   bare: { bare: true, fur: true, leg() {} }
@@ -152,7 +194,7 @@ const named = (v, what, table, names) => { const [name, colour, second] = Array.
 export function dress(look, C, R) {
   const t = named(look.top ?? 'bare', 'top', TOP, TOPS), b = named(look.bottom ?? 'bare', 'bottom', BOTTOM, BOTTOMS), s = named(look.shoes ?? 'bare', 'shoes', SHOE, SHOES);
   const top = TOP[t.kind], bottom = BOTTOM[b.kind], fur = C.fur, bare = t.kind === 'bare';
-  const tc = bare ? fur : ramp(t.colour ?? '#7a2a3a'), ta = bare ? C.alt : ramp(t.second ?? '#f1ede2'), bc = bottom.fur ? fur : ramp(b.colour ?? '#3d4f7a'), ba = ramp(b.second ?? '#f1ede2');
+  const tc = bare ? fur : (top.tones ?? ramp)(t.colour ?? '#7a2a3a'), ta = bare ? C.alt : ramp(t.second ?? '#f1ede2'), bc = bottom.fur ? fur : (bottom.tones ?? ramp)(b.colour ?? '#3d4f7a'), ba = ramp(b.second ?? '#f1ede2');
   const sc = ramp(s.colour ?? '#d8321f'), sa = ramp(s.second ?? '#f1ede2'), waist = top.waist ?? 1;
   const torso = cloth(64, 40, [...tc, ...ta, ...bc, ...WHITE, INK, PAPER, '#d8321f', '#2a4fa8', '#b8742a', '#f2c230', ...(look.chest?.colours ?? [])], (g, w, h) => {
     fill(g, w, h, tc[3], tc[2], tc[2], tc[1]);
@@ -166,11 +208,12 @@ export function dress(look, C, R) {
   const shod = s.kind !== 'bare', kind = R.feet in FEET ? R.feet : 'paw', bird = R.hands === 'wing';
   const foot = shod ? cloth(24, 12, [...sc, ...sa, INK, PAPER, '#d8d2c0', '#d8321f'], (g, w, h) => { fill(g, w, h, sc[3], sc[2], sc[1]); SHOE[s.kind](g, w, h, sc, sa); }, 8, ['shoe', s.kind])
     : cloth(24, 12, [...fur, '#3a2c2a', '#5a4a44', INK, '#f0b23a', '#e89a1e', '#b8741a', '#8a5412', '#f0a23a', '#e8861e', '#b8641a', '#8a4a12'], (g, w, h) => { fill(g, w, h, fur[3], fur[2], fur[1]); FEET[kind](g, w, h, fur, C.alt, bird); });
-  const skirt = top.skirt ? { part: top.skirt, pic: plain(tc, 32, 16, (g, w, h) => { g.fillStyle = tc[1]; g.fillRect(w / 2 - .6, 0, 1.2, h); g.fillRect(0, h - 1.6, w, 1.6); }), flare: 1.12 }
+  const skirt = top.skirt ? { part: top.skirt, pic: top.hem ? cloth(32, 16, [...tc, ...ta, ...WHITE], (g, w, h) => { fill(g, w, h, tc[2], tc[2], tc[1]); top.hem(g, w, h, tc, ta); }) : plain(tc, 32, 16, (g, w, h) => { g.fillStyle = tc[1]; g.fillRect(w / 2 - .6, 0, 1.2, h); g.fillRect(0, h - 1.6, w, 1.6); }), flare: 1.12 }
     : bottom.skirt ? { part: bottom.skirt, pic: plain(bc, 32, 16, (g, w, h) => { g.fillStyle = bc[1]; for (let x = 2; x < w; x += 5) g.fillRect(x, 3, 1.2, h); g.fillStyle = bc[0]; g.fillRect(0, h - 1.6, w, 1.6); }), flare: 1.35 } : null;
   const legs = kind === 'claw' || kind === 'web' && bird ? plain(ramp('#e89a1e')) : skin;
   return {
     torso, skirt, shod, hood: top.hood ? plain(tc, 16, 12, (g, w, h) => { g.fillStyle = tc[0]; g.fillRect(0, h - 2, w, 2); }) : null,
+    collar: top.collar ? cloth(16, 8, [...tc, ...ta, ...fur], (g, w, h) => top.neck(g, w, h, tc, ta, fur)) : null,
     upper: top.sleeves === 'none' ? skin : arm(sleeve, false), fore: top.sleeves === 'long' ? arm(sleeve, true) : skin,
     thigh: bottom.fur ? (bird ? plain(fur) : skin) : bottom.skirt ? legs : leg(false), shin: bottom.bare ? legs : leg(true), foot
   };
@@ -182,7 +225,7 @@ export function dress(look, C, R) {
 export function plume(look, C) {
   const t = named(look.top ?? 'bare', 'top', TOP, TOPS), s = named(look.shoes ?? 'bare', 'shoes', SHOE, SHOES), top = TOP[t.kind], bare = t.kind === 'bare';
   if (look.bottom) named(look.bottom, 'bottom', BOTTOM, BOTTOMS);   /* a wrong name is said all the same */
-  const tc = ramp(t.colour ?? '#7a2a3a'), ta = ramp(t.second ?? '#f1ede2'), sc = ramp(s.colour ?? '#d8321f'), sa = ramp(s.second ?? '#f1ede2'), waist = top.waist ?? 1, shod = s.kind !== 'bare';
+  const tc = (top.tones ?? ramp)(t.colour ?? '#7a2a3a'), ta = ramp(t.second ?? '#f1ede2'), sc = ramp(s.colour ?? '#d8321f'), sa = ramp(s.second ?? '#f1ede2'), waist = top.waist ?? 1, shod = s.kind !== 'bare';
   const garment = bare ? null : cloth(64, 40, [...tc, ...ta, ...WHITE, INK, PAPER, '#d8321f', '#2a4fa8', '#b8742a', '#f2c230', ...(look.chest?.colours ?? [])], (g, w, h) => {
     fill(g, w, h, tc[3], tc[2], tc[2], tc[1]);
     g.save(); g.scale(1, 1 / waist); top.chest(g, w, h, tc, ta); g.restore();
@@ -259,6 +302,23 @@ const sunhat = (x, colour, second, wide = .42) => {
   add('head', tube(rings, 8, { spin: .5, ends: [false, true] }), pic, pose(0, y, cz - S * .02, 0, 1, -.13));
 };
 const inHand = (x, side, shape, picture, at = pose(), habit) => { x.add('prop' + side, shape, picture, at); if (habit) x.habit[side] = habit; };
+/** The left arm of poses.js, [forwards, out, elbow, forearm turned inwards], whose wrist is at `to` on the chest, [to its left, up, forwards], with its elbow towards `pole`, a way as the chest
+    sees it: out behind him for a hand at his own hip, out beside him for a forearm that lies across his belly. armTo() of bird.js bends an arm in the plane of its shoulder, and there the elbow
+    would be in his back, or the forearm in his ribs. */
+export function armWith(B, to, pole) {
+  const { ua, fa } = B, s = [to[0] - B.armX, to[1] - B.armY, to[2] - B.armZ], long = Math.hypot(...s), far = Math.max(.02, Math.min(long, (ua + fa) * .999)), d = s.map(v => v / long);
+  /* the elbow is somewhere on a circle round the line from shoulder to wrist: at the point of it that is furthest that way */
+  const along = (ua * ua - fa * fa + far * far) / (2 * far), off = Math.sqrt(Math.max(0, ua * ua - along * along)), dot = pole[0] * d[0] + pole[1] * d[1] + pole[2] * d[2], side = pole.map((v, i) => v - d[i] * dot), l = Math.hypot(...side) || 1;
+  const e = d.map((v, i) => v * along + side[i] / l * off), out = Math.asin(e[0] / ua), fore = Math.atan2(e[2], -e[1]), f = d.map((v, i) => (v * far - e[i]) / fa);
+  /* the forearm as the upper arm sees it */
+  const y = f[1] * Math.cos(fore) - f[2] * Math.sin(fore), z = f[1] * Math.sin(fore) + f[2] * Math.cos(fore), x = f[0] * Math.cos(out) + y * Math.sin(out), up = -f[0] * Math.sin(out) + y * Math.cos(out);
+  return [fore / RAD, out / RAD, Math.acos(Math.max(-1, Math.min(1, -up))) / RAD, Math.atan2(-x, z) / RAD];
+}
+/** A tail of hair (ponytail, below), in heads: the piece that stands up from the band, and the one that falls from where that ends. Each [to his left, up, forwards, how thick]. The second begins
+    a little wider than the first ends, round it, so that no edge of the first shows where the tail bends. */
+export const TAIL = { UP: [[0, -.04, .04, .085], [0, .07, -.09, .12], [.02, .1, -.19, .135], [.06, .03, -.28, .135]], DOWN: [[-.006, .012, .014, .142], [.07, -.26, -.03, .125], [.18, -.56, -.01, .105], [.28, -.82, .05, .07], [.34, -1, .1, 0]] };
+/* The poses for which a hand comes out of its pocket. */
+const LOOSE = ['run', 'sit', 'sleep', 'sad', 'show'];
 const size = x => x.B.H / 1.6 * (x.B.H > 2.2 ? .75 : 1);
 /* What a bird carries with both wings is before its breast, in the middle, pressed to it, and the end of a wing is at each side of it
    (bird.js): low, or higher where a broad bird is narrower. w, h, d: the size of the thing. → where it stands on the chest.
@@ -283,6 +343,16 @@ const strap = (points, half, up = [0, 1, 0]) => shape(tri => {
   const lo = p => [...sum(p, up, -half), .5, .5], hi = p => [...sum(p, up, half), .5, .5];
   for (let i = 0; i + 1 < points.length; i++) { const a = points[i], b = points[i + 1]; tri(lo(a), lo(b), hi(b)); tri(lo(a), hi(b), hi(a)); }
 }, { flat: true });
+/** The rim of a glass that is an oblong, w × h to each side of its middle: `thick` above and at its sides, and `under` of that below, where a thick rim is a moustache for whoever stands far off.
+    With a wall behind its outer edge, as hoop() has one. */
+const frame = (w, h, thick, under, deep) => shape(tri => {
+  const O = [[-w, h], [w, h], [w, -h], [-w, -h]], low = h - thick * under, I = [[thick - w, h - thick], [w - thick, h - thick], [w - thick, -low], [thick - w, -low]], p = ([x, y], z = 0) => [x, y, z, .5, .5];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    tri(p(O[j]), p(O[i]), p(I[i])); tri(p(O[j]), p(I[i]), p(I[j]));
+    tri(p(O[i]), p(O[j]), p(O[j], -deep)); tri(p(O[i]), p(O[j], -deep), p(O[i], -deep));
+  }
+});
 /** A lens in its rim, for a disc() of SIDES corners: the glass is the coat seen through it, a shade lighter. thick: the rim's share. */
 const glass = (rim, coat, thick) => cloth(16, 16, [...rim, coat, '#ffffff'], (g, w, h) => {
   g.fillStyle = rim[2]; g.fillRect(0, 0, w, h);
@@ -339,6 +409,19 @@ function spectacles(x, dark) {
       add('head', disc(R, ry, SIDES), lens, turned(X, Y, Z, sum(c, Z, S * .004)));
       add('head', disc(R, ry, SIDES), lens, turned(sum([0, 0, 0], X, -1), Y, sum([0, 0, 0], Z, -1), sum(c, Z, -S * .004)));   /* and seen from behind */
     }
+  } else if (k.rim && !dark) {
+    /* a face of two planes (heads.js, human): a glass that lay on each would be a visor. His are two oblongs, turned out only a little, as glasses are, a little down his nose, with depth
+       for whoever stands beside him. look.glass: a colour, and then each catches the light: a pale band across its outer lower corner, in front of nothing he looks through */
+    const { wide, high, low, wrap, thin, under } = k.rim, R = S * wide * Math.SQRT1_2, ry = R * high, t = thick * thin, shine = x.look.glass && plain(ramp(x.look.glass), 8, 8);
+    pair = k.eyes.map(e => {
+      const X = [Math.cos(wrap), 0, -e.side * Math.sin(wrap)], Y = [0, 1, 0], Z = [e.side * Math.sin(wrap), 0, Math.cos(wrap)];
+      return { e, X, Y, Z, R, ry, c: sum(sum(e.c, Z, e.r * .7), Y, -S * low) };   /* R, ry: half of how wide and high it is */
+    });
+    for (const { e, X, Y, Z, c } of pair) {
+      add('head', frame(R, ry, t, under, thick * 1.2), rim, turned(X, Y, Z, c));
+      if (shine) { const u = R - t, top = ry - t, foot = ry - t * under, p = (a, b) => [e.side * a * u, b, -t * .4, .5, .5], band = [p(1, top * .7), p(-.25, -foot), p(1, -foot)]; add('head', shape(tri => tri(...(e.side > 0 ? band : band.reverse()))), shine, turned(X, Y, Z, c)); }
+    }
+    front = k.skin.at(.5, k.eyes[0].v).p[2] + S * .03;
   } else {
     pair = k.eyes.map(e => { const R = Math.max(e.r * (dark ? 1.5 : 1.4), S * (dark ? .14 : .125)); return { e, X: e.X, Y: e.Y, Z: e.Z, R, ry: R * (dark ? .86 : .92), c: sum(e.c, e.Z, e.r * .62) }; });
     /* a bird's eyes are large and turned outwards: its rims are seen from the side more than anybody's, and have depth */
@@ -355,8 +438,10 @@ function spectacles(x, dark) {
   };
   const [l, r] = pair, il = edge(l, -1, .3), ir = edge(r, -1, .3);
   add('head', strap([ir, [0, Math.max(il[1], ir[1]) + thick * .3, Math.max(il[2], front)], il], thick / 2), rim);
-  add('head', strap([edge(l, 1, .1), ear(l)], thick / 2), rim);
-  add('head', strap([ear(r), edge(r, 1, .1)], thick / 2), rim);
+  /* a face of two planes is wider at the ears than its glasses: there an arm goes round the corner of the face a finger off the skin, and one sees all of it from beside him */
+  const by = (o, a, lift) => { const q = k.skin.at(.5 + o.e.side * a, o.e.v); return sum(q.p, q.n, S * lift); }, arm = o => k.rim && !dark ? [edge(o, 1, .1), by(o, .17, .04), by(o, .262, .028)] : [edge(o, 1, .1), ear(o)];
+  add('head', strap(arm(l), thick / 2), rim);
+  add('head', strap(arm(r).reverse(), thick / 2), rim);
 }
 
 export const EXTRA = {
@@ -407,8 +492,8 @@ export const EXTRA = {
     g.fillStyle = PAPER; g.fillRect(w / 2 - 3.4, 16, 6.8, 8.6); g.fillStyle = x.C.fur[2]; g.fillRect(w / 2 - 1.6, 17.6, 3.2, 3); g.fillStyle = INK; g.fillRect(w / 2 - 2.2, 22, 4.4, .9);
   }); } },
   tie: { before(x) { x.chest.push((g, w) => { const c = ramp(x.look.tie ?? '#d8321f'); g.fillStyle = c[2]; g.beginPath(); g.moveTo(w / 2 - 2.4, 1); g.lineTo(w / 2 + 2.4, 1); g.lineTo(w / 2 + 3, 20); g.lineTo(w / 2, 24); g.lineTo(w / 2 - 3, 20); g.fill(); g.fillStyle = c[0]; g.fillRect(w / 2 - 2.6, 3.6, 5.2, 1.2); }); } },
-  /* The whites of somebody who paints: what has dripped on them, in the pencils of the coat, the red and the yellow of every chest, and the colour of its collar. */
-  splashes: { before(x) { x.chest.push((g, w, h, c, a) => { for (const [k, u, v, r] of [['#f2c230', .4, .5, 2.2], [a[2], .62, .6, 2], ['#d8321f', .56, .38, 1.3], ['#2a4fa8', .35, .64, 1.4], ['#f2c230', .7, .42, 1.5], ['#f2c230', .08, .5, 2], [a[2], .92, .58, 1.8], ['#d8321f', .16, .36, 1.2]]) { g.fillStyle = k; g.beginPath(); g.ellipse(u * w, v * h, r, r * .8, .5, 0, TAU); g.fill(); } }); } },
+  /* What has dripped on somebody who paints, whatever he wears: a few flecks low on his right side, where he wipes his hand, and one on his breast, in the red, yellow and blue of every chest. */
+  splashes: { before(x) { x.chest.push((g, w, h) => { for (const [k, u, v, r] of [['#f2c230', .37, .64, 1.5], ['#d8321f', .31, .7, 1.1], ['#2a4fa8', .4, .74, 1], ['#f2c230', .29, .58, .9], ['#d8321f', .34, .3, .9]]) { g.fillStyle = k; g.beginPath(); g.ellipse(u * w, v * h, r, r * .85, .5, 0, TAU); g.fill(); } }); } },
   badge: { before(x) { x.chest.push((g, w) => { g.fillStyle = '#f2c230'; g.beginPath(); g.arc(w / 2 - 10, 12, 3, 0, TAU); g.fill(); g.fillStyle = '#b8742a'; g.fillRect(w / 2 - 11, 11, 2, 2); }); } },
   scarf: { make(x) {
     const { B, add } = x, c = ramp(x.look.scarf ?? '#d8a02a'), a = ramp(x.look.scarf2 ?? '#7a2a3a'), y = B.T * .9, r = B.br * .78;
@@ -485,6 +570,40 @@ export const EXTRA = {
     }, { flat: true }), cloth(16, 8, ['#e9eef0', '#b9c1c6', '#8d979e', '#5e686f'], (g, w, h) => { fill(g, w, h, '#8d979e', '#b9c1c6', '#b9c1c6'); g.fillStyle = '#5e686f'; g.fillRect(0, 0, w, 1.4); g.fillStyle = '#e9eef0'; g.fillRect(0, h - 2, w, 2); }, 4));
     x.tool = { long, lie, grips, far: .66 * k };
   } },
+  /* A tail of hair, tied high on the back of the head. It stands up out of its band, over the top of the head, so that whoever is before him sees that there is one, and falls from there in one
+     curve to his left shoulder, where its end shows beside his neck. It is two pieces, on two joints of its own: `hair` at the band and `hairEnd` where it begins to fall, and people.js swings
+     it: behind him when he turns and walks, back when he runs. Each piece is bent as the tail is, and closed where it meets the other, so there is no corner and no gap where they meet.
+     look.hair: its colour, look.band: what ties it. */
+  ponytail: { make(x) {
+    const { k, add } = x, S = k.S, c = ramp(x.look.hair ?? '#4a3430'), b = ramp(x.look.band ?? '#c8442a'), at = k.skin.at(0, .78).p, knot = [0, at[1], at[2] - S * .03], whole = [0, 0, 1, 1];
+    const pic = cloth(8, 16, c, (g, w, h) => { fill(g, w, h, c[3], c[2], c[1]); g.fillStyle = c[0]; for (const u of [1, 4, 6]) g.fillRect(u, 0, .8, h); }, 6), metres = line => line.map(p => p.map(v => v * S)), { UP, DOWN } = TAIL;
+    k.joints.hair = knot; k.joints.hairEnd = ['hair', ...UP[3].slice(0, 3).map(v => v * S)];
+    add('head', tube([[-S * .05, S * .1], [S * .07, S * .12]], 5, { ends: [false, false] }), plain(b, 8, 8), pose(...knot, 0, 1, -.82));
+    add('hair', pipe(metres(UP), 5, whole, { ends: [null, whole] }), pic);
+    add('hairEnd', pipe(metres(DOWN), 5, whole, { ends: [whole, null] }), pic);
+  } },
+  /* A paintbrush through the band of that tail, as others wear a pin, with paint on it still: it lies along the back of the head, and both its ends are free, the wet one up over his right ear and
+     the other down behind his left. Or behind the left ear of whoever has no tail of hair. look.paint: the paint. */
+  brush: { make(x) {
+    const { k, add } = x, S = k.S, k2 = size(x), wet = x.look.paint ?? '#d8321f', tied = k.joints.hair, ear = k.skin.at(.76, .56).p;
+    const pic = cloth(8, 24, ['#e9c46a', '#b98a4c', '#c9ccd2', '#8d939c', '#3a2c2a', wet, mix(wet, '#ffffff', .35)], (g, w, h) => {
+      fill(g, w, h, '#e9c46a', '#b98a4c'); g.fillStyle = '#3a2c2a'; g.fillRect(0, 0, w, 8.4); g.fillStyle = wet; g.fillRect(0, 0, w, 4.4); g.fillStyle = mix(wet, '#ffffff', .35); g.fillRect(2, .6, 2, 2);
+      g.fillStyle = '#c9ccd2'; g.fillRect(0, 8.4, w, 3.6); g.fillStyle = '#8d939c'; g.fillRect(0, 11.4, w, .8);
+    }, 3);
+    const stick = tube([[-.17 * k2, .008 * k2], [.07 * k2, .012 * k2], [.095 * k2, .017 * k2], [.125 * k2, .02 * k2], [.17 * k2, .004 * k2]], 3);
+    /* along: the way it points, up to his right and a little forwards, as the skull goes there. It passes a finger off the skull, through the foot of the tail */
+    const along = [-.85, .43, .25].map(v => v / Math.hypot(.85, .43, .25)), across = [along[1], -along[0], 0].map(v => v / Math.hypot(along[0], along[1])), third = [across[1] * along[2] - across[2] * along[1], across[2] * along[0] - across[0] * along[2], across[0] * along[1] - across[1] * along[0]];
+    add('head', stick, pic, tied ? turned(across, along, third, [tied[0] + along[0] * S * .2, tied[1] + S * .025 + along[1] * S * .2, tied[2] - S * .044 + along[2] * S * .2]) : pose(ear[0] + S * .03, ear[1], ear[2] + S * .06, 0, 1, 1.25, .1));
+  } },
+  /* A yellow pencil in the right hand, which does with it whatever the pose asks. Its blunt end is of its own wood: a pink one is a sore on his finger when that hand is at his chin. */
+  pencil: { make(x) {
+    const k = size(x), pic = cloth(8, 16, ['#f2c230', '#c99a1e', '#1c1208', '#e8d6b0'], (g, w, h) => { g.fillStyle = '#f2c230'; g.fillRect(0, 0, w, h); g.fillStyle = '#c99a1e'; g.fillRect(2, 0, 1.4, h); g.fillRect(6, 0, 1.4, h); g.fillRect(0, h - 2, w, 2); g.fillStyle = '#e8d6b0'; g.fillRect(0, 0, w, 3.2); g.fillStyle = '#1c1208'; g.fillRect(0, 0, w, 1.4); }, 3);
+    inHand(x, 'R', tube([[-.1 * k, .014 * k], [.07 * k, .014 * k], [.105 * k, .003 * k]], 4), pic, pose(0, -.01 * k, .05 * k, 0, 1, 1.35));
+  } },
+  /* The left hand in the pocket of whatever he wears, with the elbow out behind him: for whoever is in no hurry. The sleeve goes in at the welt and the hand is gone (hidden, people.js): one that
+     only lies under the cloth comes out of it somewhere. It comes out for what is done with both arms or the left one, as every habit of a hand does, and also for LOOSE: what is done with the
+     whole body. Only for whoever has hands. */
+  pocket: { make(x) { const { B } = x; if (!x.fowl) x.habit.L = { arm: armWith(B, [B.rx * .84, B.thigh * .06, B.rz * .12], [.4, .1, -.9]), loose: LOOSE, hidden: true }; } },
   moustache: { make(x) { const { k, add } = x, S = k.S, t = k.lip ?? [0, S * .3, S * .5]; for (const s of [1, -1]) add('head', lens(S * .15, S * .055, 5, S * .03, S * .01), plain(ramp(x.look.hair ?? '#3a2a22'), 8, 8), pose(s * S * .12, t[1], t[2], 0, 1, 0, -s * .3)); } }
 };
 export const EXTRAS = Object.keys(EXTRA);
