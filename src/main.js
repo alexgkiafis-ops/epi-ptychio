@@ -30,7 +30,7 @@ import { createInput } from './engine/input.js';
 import { createPace, detail, trial } from './engine/pace.js';
 import { gather } from './engine/sight.js';
 import { LEVEL, aside, behind, createLens, portrait, still, title, toward, wide } from './engine/shot.js';
-import { LIGHT, affords, createView } from './engine/view.js';
+import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
 import { attach, openAt } from './book/ingame.js';
@@ -803,21 +803,15 @@ async function start() {
     }
     return best;
   }
-  /** Every pixel of the screen, for whoever can. In a small window it was always drawn like that, and full screen looked coarser («why the game looks better when I have the browser at window mode so screen smaller compared
-      to when I have it full screen?», the user, 27/12/2026). Asked behind a curtain, where nobody sees the picture change, and only where it makes a difference. Whoever has got it keeps it in this browser for good: a busy moment
-      takes nothing back, and whoever has not is asked again behind the next curtain. */
-  function every() {
-    if (settings.every || soft.on || window.studyLines || pace.step === 'low') return;
-    const was = view.width, now = cost(); view.setLines(LINES.every);
-    if (view.width === was) return void view.setLines(LINES[pace.step]);
-    if (affords(now, cost())) { settings.every = true; keep(); } else view.setLines(LINES[pace.step]);
-  }
-  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(settings.every && step !== 'low' && !soft.on && !window.studyLines ? LINES.every : LINES[step]), cost }), {
+  /** Every pixel of the screen for everybody who has a graphics card. In a small window it was always drawn like that, and full screen looked coarser («why the game looks better when I have the browser at window mode so
+      screen smaller compared to when I have it full screen?», the user, 27/12/2026). For an hour it was measured first whether the computer can: ours were all at work, his failed, and he got the coarse picture without a word. */
+  const linesOf = step => step !== 'low' && !soft.on && !window.studyLines ? LINES.every : LINES[step];
+  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(linesOf(step)), cost }), {
     fps: 0, count: 0, span: 0,
     /** The number at the top left (F3). */
     beat(dt) {
       this.count++; this.span += dt;
-      if (this.span >= 1) { this.fps = Math.round(this.count / this.span); this.count = this.span = 0; if (settings.fps) ui.fps(this.fps); }
+      if (this.span >= 1) { this.fps = Math.round(this.count / this.span); this.count = this.span = 0; if (settings.fps) ui.fps(this.fps, `${view.width}×${view.height}`); }
     }
   });
 
@@ -980,6 +974,7 @@ async function start() {
   const first = await rooms(FIRST);
   enter(first, spawn(first.place, null));
   pace.reset(settings.lines);
+  view.setLines(linesOf(pace.step));   /* the pace only speaks when the step changes, and at the beginning it does not: full screen stayed as coarse as it was, and the user saw it before we did */
   const on = onward();
   if (on && on.name !== FIRST) {
     if (PLACES[on.name].inner) rooms.fetch(on.name);
@@ -992,7 +987,7 @@ async function start() {
   function draw(dt) {
     if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); pace.tick(dt, !!company || beside.on); }
     dirty = false;
-    if (peek && state !== 'menu') { peek = false; measured = detail.reach; pace.look(); every(); preview(); }
+    if (peek && state !== 'menu') { peek = false; measured = detail.reach; pace.look(); preview(); }
     view.draw(here.place.scene);
   }
   let last = performance.now();

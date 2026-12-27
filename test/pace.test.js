@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createPace, detail } from '../src/engine/pace.js';
 import { LINES } from '../src/config.js';
-import { affords, whole } from '../src/engine/view.js';
+import { whole } from '../src/engine/view.js';
 
 function computer(cost, choice = 'auto', reach) {
   const asks = [], p = createPace({ show() {}, cost() { asks.push(detail.reach); return cost(detail.reach); }, reach });
@@ -66,10 +66,7 @@ test('«Κανονική» has every dot of the best picture, and «Πρόχει
   const kept = computer(() => 40, 'normal'); kept.p.look(); kept.run(12, 30); assert.equal(detail.step, 'normal', 'whoever has chosen it keeps it'); kept.p.reset('auto');
 });
 
-test('full screen is as sharp as a small window for whoever can («why the game looks better when I have the browser at window mode», the user, 27/12/2026), and nobody gets less than before', () => {
+test('full screen is as sharp as a small window («why the game looks better when I have the browser at window mode», the user, 27/12/2026), and nobody gets less than before', () => {
   const small = whole(1100, 620, LINES.normal); assert.equal(small, 1, 'in a small window every pixel was drawn all along');
   for (const [w, h, now, then] of [[1920, 1080, 2, 1], [1920, 950, 2, 1], [1920, 1200, 2, 1], [1366, 768, 1, 1], [2560, 1440, 3, 2], [3840, 2160, 4, 2], [2880, 1800, 3, 2], [1170, 2532, 3, 2]]) assert.deepEqual([whole(w, h, LINES.normal), whole(w, h, LINES.every)], [now, then], `${w} x ${h}`);
-  /* a card that hardly feels it, one that has room for it, one that would fall below sixty, and a processor that draws by itself */
-  assert.deepEqual([[9, 10.5], [6, 11], [8, 16], [7, 14], [30, 95]].map(([now, then]) => affords(now, then)), [true, true, false, false, false]);
-  assert.ok(affords(18, 19.5), 'where the drawing itself is what takes long, the dots cost nothing');
 });

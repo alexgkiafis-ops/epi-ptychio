@@ -19,9 +19,6 @@ export function whole(w, h, lines) {
   return lines > LINES.low ? Math.max(1, Math.min(k(lines), k(LINES.low) - 1)) : k(lines);
 }
 
-/** Is there room to draw every pixel of the screen (LINES.every)? now, then: ms for one picture as it is, and with every pixel. Either it is hardly dearer, or it still leaves time for the rest of a sixtieth of a second. */
-export const affords = (now, then) => then - now <= 2 || then <= 15 && then - now <= 6;
-
 export function createView(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
