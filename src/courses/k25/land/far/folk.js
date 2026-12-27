@@ -110,8 +110,10 @@ function north(kit, p) {
   p.folk(WHEEL.x + BANK[0], WHEEL.z + BANK[1], { of: 'wheel', act: 'stand', yaw: 230, size: 1.8 });   /* they stand under the wheel and look up */
   p.folk(-236, -92, { act: 'walk', yaw: 90, long: 60, small: true, size: 1.8 });
 }
+/* They keep to the open bay, over 40 m from every pier: nearer than that everybody has paint and a black line (LINED of engine/rig.js), and these have neither. The first of them rowed from one pier of
+   the plain to the other, five metres before whoever sat there («there is a boat near me that renders low resolution even though its so close», the user, 27/12/2026). test/far-near.test.js */
 function water(p) {
-  p.folk(-100, -33, { act: 'row', y: .1, yaw: 98, long: 46, coat: '#3f6fae', size: 1.25 }); p.folk(-26, 54, { act: 'row', y: .1, yaw: 292, long: 40, coat: '#b8483e', size: 1.3 }); p.folk(-190, 6, { act: 'row', y: .1, yaw: 62, long: 50, coat: '#4f7d6a', size: 1.5 });
+  p.folk(-160, 4, { act: 'row', y: .1, yaw: 98, long: 46, coat: '#3f6fae', size: 1.25 }); p.folk(-56, 62, { act: 'row', y: .1, yaw: 285, long: 40, coat: '#b8483e', size: 1.3 }); p.folk(-190, 6, { act: 'row', y: .1, yaw: 62, long: 50, coat: '#4f7d6a', size: 1.5 });
 }
 
 /** On a way of points [x, z], so many metres from its beginning: [x, z, heading]. */

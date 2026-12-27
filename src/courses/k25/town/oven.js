@@ -244,6 +244,8 @@ export function fixtures(t, q) {
   /* Leaves first, flat on the wall: the case stands before them. */
   for (const [u, y, a, len, wide, k] of LEAVES) { const at = t.move(pose(CX + u, y, .04, 0, 1, 0, a * D)); at.put(rim(len, wide), INK); at.move(pose(0, 0, .012)).put(leaf(len, wide), greens[k]); }
   t.rect(CX, BODY.y, DEEP / 2, BODY.w, BODY.top - BODY.y, DEEP, OAK, 'plank', false, undefined, 'z');
+  /* It hangs as high as his head, and he is told to stand under it: without a body of its own it was over his ears (the user, 27/12/2026). */
+  t.solid(CX, BODY.y, DEEP / 2, BODY.w, ROOF.top - BODY.y, DEEP, { cam: false });
   /* The gable, up to the underside of the two slopes of the roof. */
   const slope = Math.atan2(ROOF.drop, ROOF.out), long = Math.hypot(ROOF.out, ROOF.drop), under = ROOF.thick / Math.cos(slope) + .004, half = BODY.w / 2, eave = ROOF.top - under - half * Math.tan(slope);
   const G = [[-half, BODY.top], [half, BODY.top], [half, eave], [0, ROOF.top - under], [-half, eave]].map(([u, y]) => [CX + u, y, DEEP, u / WALL, y / WALL]);

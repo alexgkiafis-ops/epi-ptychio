@@ -473,3 +473,12 @@ test('the buried backs of terrace houses have no ink to poke through the paving'
     assert.equal(faces(0), 2, h.id); assert.equal(faces(-h.d), 0, h.id);
   }
 });
+
+test('one walks round the big clock on its ledge, on both levels of the scaffold, and nobody has the brass rim in his head', async () => {
+  const { glide } = await import('../src/people/steer.js'), { floorAt } = await import('../src/engine/physics.js'), { enter } = await import('./kit/place.js'), g = await enter(await import('../src/courses/k25/town/index.js'), { name: 'k25/town' }), { world } = g.place;
+  let y = 37; const way = [[9, -19], [7.75, -20.4], [7.6, -21.35], [7.52, -28], [7.52, -34.65], [0, -34.65], [-7.52, -34.65], [-7.52, -28], [-7.5, -21.35], [0, -21.35], [7.4, -21.35], [7.75, -20.4]];
+  for (let i = 1; i < way.length; i++) { y = glide(world, ...way[i - 1], ...way[i], .34, y, 1.65); assert.ok(y > 36.9 && y < 37.2, `from ${way[i - 1]} to ${way[i]} he gets to ${y}`); }
+  assert.ok(46 - 7.19 - floorAt(world, 0, -21.35, .2, 37.3) > 1.73, 'the rim of the dial hangs lower than he is tall');
+  for (const [x, z] of [[7.2, -28], [0, -34.8], [-7.2, -28]]) assert.ok(Math.abs(floorAt(world, x, z, .2, 24.8) - 24.47) < .01, `the lower ledge at ${x}, ${z}`);
+  g.leave();
+});
