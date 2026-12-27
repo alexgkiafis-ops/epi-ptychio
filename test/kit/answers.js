@@ -1,5 +1,6 @@
 /* Three promises of a playable frame. A full place has two seconds to put up its card
-   outside scenes, films, papers and menus. Isolated machines have no story card. A
+   outside scenes, films, papers and menus. Isolated machines have no story card.
+   A place can allow a blank card with goalOptional. Any card it shows still counts. A
    destination must resolve to an arrow. Local instructions and the end have no destination.
    E has a second to change the picture, paper, speech, player or machine. A held direction
    has half a second to move him, stop at a marked choice, rattle or meet a solid obstacle.
@@ -48,7 +49,7 @@ export function answers(g) {
         else if (game.time - press.t >= 1) { fail('silent E ' + press.id); press = null; }
       }
       free &&= !m.frozen && !m.flight && !game.stage.holds && !g.sheet && !g.asked && game.mode === 'play';
-      if (free && game.hasGoals && !game.stage.playing && !g.talking && !p?.film && !p?.doing) {
+      if (free && game.hasGoals && (game.asked || !place.goalOptional) && !game.stage.playing && !g.talking && !p?.film && !p?.doing) {
         const a = game.asked;
         if (a?.text?.trim() && (!a.at || Number.isFinite(g.goal.at?.x + g.goal.at?.z))) quiet = 0;
         else if ((quiet += dt) > 2.001) fail(a?.text ? 'missing arrow' : 'missing goal');

@@ -95,9 +95,11 @@ test('a test is fetched when one comes near, entered and left once from any side
 test('what a test has taken it gives back, whatever it forgot: the panel, the frame, the maker and his word', async () => {
   const t = spy('greedy', ctx => ({ spots: [ctx.maker.spot({ id: 'duel', do() {} })], view: (w, h) => ({ pitch: .9, reach: w > h ? 9 : 12 }), enter() { ctx.game.panel({}); ctx.maker.walk(ctx.at(0, 0).x, ctx.at(0, 0).z); ctx.maker.pose('think'); } })), g = await visit([t]), frames = [], { frame } = g.game;
   g.game.frame = (f, s) => { frames.push(f); frame(f, s); };
-  await g.run(.3); g.stand(7, ONE.z + 2); await g.run(8); assert.ok(g.panel); assert.deepEqual(frames, [{ pitch: .9, reach: 9 }], 'the same view is asked for once');
+  await g.run(.3); assert.equal(g.place.goalOptional, false);
+  g.stand(7, ONE.z + 2); await g.run(8); assert.ok(g.place.goalOptional && !g.goal); assert.ok(g.panel); assert.deepEqual(frames, [{ pitch: .9, reach: 9 }], 'the same view is asked for once');
   g.face(g.probe.maker); assert.equal(g.offered(), 'duel', 'before his usual question');
   g.stand(...START); await g.run(.1); assert.equal(g.panel, null); assert.equal(frames.at(-1), null); assert.ok(await g.until(() => home(g), 20));
+  assert.ok(!g.place.goalOptional && g.goal.at);
 });
 
 test('the arrow goes on to the first test that is not won, and what was won stays won while he is here', async () => {

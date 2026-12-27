@@ -7,7 +7,8 @@ import { steady } from './coast/play.js';
 
 /* A saved name identifies an example and a passage, never its position in the text. A
    fresh success can read it in its own time. update() also offers it on a quiet frame or
-   on E at its speaker, skipping distant lessons. Walking away leaves the open line unread. */
+   on E at its speaker. when gates the start of an offer, near also decides when he
+   walks away. A walk away leaves the open line unread and read() returns false. */
 export function createLessons(game, tell, idle = () => true, cast = {}) {
   const { mem, hero } = game, book = new Map(), films = new Map(), stage = new Map();
   const owed = () => Array.isArray(mem.owed) ? mem.owed : [];
@@ -65,7 +66,7 @@ export function createLessons(game, tell, idle = () => true, cast = {}) {
       }
     });
     if (!interrupted && !left.some(([key]) => owed().includes(key))) { if (how.once) once(id); how.finish?.(arg); }
-    return true;
+    return !interrupted;
   }
   function say(id, options) {
     if (stage.get(name(id))?.once && heard(id)) return Promise.resolve();
@@ -79,7 +80,9 @@ export function createLessons(game, tell, idle = () => true, cast = {}) {
       const id = typeof key === 'string' && key.split('#')[0], by = book.get(name(id || ''))?.by;
       if (!id) { drop(key); continue; }
       if (speaker !== undefined && speaker !== by) continue;
-      if ((speaker === undefined || stage.get(name(id))?.near) && !near(id, by)) continue;
+      const how = stage.get(name(id));
+      if ((speaker === undefined || how?.near) && !near(id, by)) continue;
+      if (how?.when && !how.when()) continue;
       if (!films.has(id) && !parts(id).some(item => item[0] === key && keepPart(item))) { drop(key); continue; }
       return read(id, null, false);
     }

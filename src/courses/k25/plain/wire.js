@@ -10,7 +10,8 @@
    and nothing counts before · he writes even during a reply (mem.board), and sends each correction once (mem.lastTry, mem.tries) until it is right (mem.sent). The bell rings when an answer comes, and only then. The answer stays beside that telegram alone, and the explanation continues beside the speaker · Lena goes to the platform with the paper.
    The four lines lie two by two, so that each has its train right behind it and nothing of another one before it. While he is on any of the five nobody walks beside him there: apart(), posts(). guide() lets the rails take his feet (land/along.js). Whoever only stops on them is free.
    A train that comes to the end is answered by itself, every time (land/rails.js). Then somebody may say something to it, once: grandma what the sign does (tells() of wire-text.js), and at the fifth line Lena
-   what the station says to such a train (sees()). It is said to that train: if he goes back with it, or it rolls off, before she has begun, it is not said, and a remark goes when the next one is there. */
+   what the station says to such a train (sees()). It is said to that train: if he goes back with it, or it rolls off, before she has begun, it is not said, and a remark goes when the next one is there.
+   An explanation once begun stays while he walks the line. If he leaves it unread she explains again before any remark. */
 import { parse } from '../../../theory/regex.js';
 import { createRails, guide } from '../land/rails.js';
 import { picture } from '../land/track.js';
@@ -73,7 +74,7 @@ export function createWire(ctx) {
   for (const [i, r] of yard.entries()) for (const w of ['a', '']) {
     const sign = YARD[i].sign, id = rail(sign, w);
     ctx.lessons.add('granny', { [id]: SAY.signs[sign](w) });
-    ctx.lessons.moment(id, { near: () => !about && !r.reads && r.reading?.over && !!w === !!r.wagons && r.inside(h.x, h.z, .8) });
+    ctx.lessons.moment(id, { near: () => r.inside(h.x, h.z, .8), when: () => !about && !r.reads && r.reading?.over && !!w === !!r.wagons });
   }
   /** She says it to the train that has just come to the end of r, as soon as it has been read and she is there: list as from tells(). far: from further away nobody says anything. lesson: what the list teaches. A new train gets its own words. */
   async function remarks(r, who, list, { far = Infinity, shows, lesson = null } = {}) {
@@ -83,7 +84,15 @@ export function createWire(ctx) {
     try {
       for (let t = 0; t < 4 && stands() && (r.reads || !near(WHO[who], h, 6)); t += .1) await pause(.1);   /* she is on her way there */
       const rest = lesson ? list.filter(l => !TEACHES.includes(l.key)) : list;
-      if (lesson && stands()) await ctx.lessons.read(lesson, { view: null, before: () => arrives(r, WHO[who]), still: stands, between: () => { remark = false; for (const l of list) if (!rest.includes(l)) l.said(); } });
+      if (lesson && stands()) {
+        /* A second train can arrive while she speaks. Reserve the explanation until he reads it or leaves. */
+        const teaching = list.filter(l => TEACHES.includes(l.key));
+        let begun = false;
+        const read = await ctx.lessons.read(lesson, { still: () => begun || stands(), before() {
+          begun = true; remark = false; arrives(r, WHO[who]); for (const l of teaching) l.said();
+        } });
+        if (read === false) for (const l of teaching) l.said(false);
+      }
       if (rest.length && stands() && near(WHO[who], h, far)) await tell(who, rest.map(l => l.text), { shows, still: stands, between: n => { remark = !rest[n].stays; rest[n].said?.(); } });
     } finally { if (about === mine) { about = 0; remark = false; } }
   }
@@ -94,7 +103,7 @@ export function createWire(ctx) {
     /* a* counts once he has gone past its star and round it, whichever comes first: that it may be no time at all he has to see. The other star counts with its first round. What he has done counts at once, before anybody speaks. */
     const { sign } = YARD[i], had = signs().includes(sign), how = word ? 'round' : 'straight', half = i === STAR && !had && (mem.star ?? how) === how, { ended, said } = told[i], before = new Set(ended); ended.add(word);
     if (half) mem.star = how; if (!had && (i === STAR ? !half : !star(sign) || !!word)) { mem.signs = [...signs(), sign]; chalks(i); } keep();
-    const list = tells(sign, word, { ended: before, said, owes: owes(i) }).map(l => ({ ...l, said: () => said.add(l.key) })), lesson = list.some(l => TEACHES.includes(l.key)) ? rail(sign, word) : null;
+    const list = tells(sign, word, { ended: before, said, owes: owes(i) }).map(l => ({ ...l, said: (yes = true) => yes ? said.add(l.key) : said.delete(l.key) })), lesson = list.some(l => TEACHES.includes(l.key)) ? rail(sign, word) : null;
     /* The new example replaces the old one for this sign. Never replace his train. */
     ctx.lessons.forget(rail(sign, !word));
     if (lesson) ctx.lessons.owe(lesson);
