@@ -18,6 +18,7 @@ import { LINES, PLATE } from './lines.js';
 import { HOUSES, inside as housed, street } from './plan.js';
 import { residents, air } from './life.js';
 import { BENCHES, GLASS, PLANK } from './square.js';
+import { createNotice } from './notice.js';
 import { DECK, FAIR, HORSES, RING, SADDLE } from './carousel.js';
 import { PILE, SHADE } from './workshops.js';
 
@@ -116,6 +117,7 @@ export async function createPlace(game, more) {
   } });
   const rest = slices(game.breathe); await rest();
   const bird = await createCuckoo(game, room, pop, granny, story, spots, rest); await rest();
+  const notice = createNotice(game);
   const ring = (id, x, y, z) => spots.push({ id, x, y, z, w: .3, d: .3, reach: 1.3, verb: 'Χτύπα', title: 'Καμπανάκι',
     do() { h.act('peck'); game.sound('bell', { x, y: y + 1.72, z }); } });
   for (const { id, x, y, z } of SHOPS) ring('bell-' + id, x + 1.54, y, z + .32);
@@ -150,6 +152,7 @@ export async function createPlace(game, more) {
       if (story.talking) spoken = game.time;
       /* The open goal would hide his hands on a small screen while the camera is at the bench. */
       const taking = game.shared.plate === 1 && h.carrying === room.sign;
+      notice.show(h.y);
       glass.fit(); bird.update(dt); story.goal(dt, () => !taking && !looks && (bird.goal() ?? goal(game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }

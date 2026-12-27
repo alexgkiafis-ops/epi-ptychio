@@ -13,7 +13,10 @@ import { bend, HOUSES, BEDS } from './plan.js';
 
 const TAU = Math.PI * 2, EARTH = '#e6cfa6';
 export const BENCHES = [[7, 14, 3.32, 0], [17.6, 14, -4.58, -.64], [-13, 8.5, 2.8, 1.57]];
-export const GLASS = [18.8, 14, 3.86], PLANK = [0, 37.19, -15.25];
+/* The plank that the apprentice has run out over the square: x, top, z of its middle, wide, thick, deep. Whoever sits on it sits as on the pier of the plain, a hand's breadth from its edge, or his shins
+   go through the wood («when sitting there my legs are going through the floor», the user, 27/12/2026: it was half a metre). test/seats.test.js looks at every seat there is. */
+export const RUNOUT = [0, 37, -15.92, 3.4, .19, 2.26];
+export const GLASS = [18.8, 14, 3.86], PLANK = [RUNOUT[0], RUNOUT[1] + RUNOUT[4], RUNOUT[2] + RUNOUT[5] / 2 - .17];
 
 /* What stands still of the carousel. All that goes round is in fair.js. */
 function fair(t) {

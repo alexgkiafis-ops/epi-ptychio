@@ -6,15 +6,18 @@ import { pose } from '../../../engine/shapes.js';
 import { tones } from '../../../world/kit.js';
 import { C } from '../plain/look.js';
 import { GOLD, GREEN, INK, MILK, OAK, PALE, STONE, WALL, face, quad } from './kit.js';
+import { RUNOUT } from './square.js';
 const DULL = tones(GOLD, .78)[0];
 
 export function clock(t) {
   const tau = 2 * Math.PI;
   /* The last ledge carries the roof. What one sees over the bell are the boards of that roof, and only the edge of the ledge is stone: a ceiling of stone hid them, and from the square nothing told that a roof lay on it. */
   for (const [j, y] of [[0, 24.3], [1, 37], [2, 55.2], [3, 60.58]]) {
-    const w = j === 0 ? 14.8 : j === 3 ? 14.4 : 16.3;
-    t.rect(0, y - .12, -28, w, .29, j === 3 ? 14.4 : 14.2, PALE, 'stone', true, 0, j === 3 ? 'yY' : '');
+    const w = j === 0 ? 14.8 : j === 3 ? 14.4 : 16.3, thick = j === 1 ? .17 : .29;   /* the one under the dial is thinner, or whoever walks there has the brass rim in his head */
+    t.rect(0, y - .12, -28, w, thick, j === 3 ? 14.4 : 14.2, PALE, 'stone', true, 0, j === 3 ? 'yY' : '');
     if (j < 3) t.rect(0, y - .42, -28, w - .2, .28, 14.12, GOLD, 'plain', false, 0, 'yY');
+    /* From the scaffold one steps on the two lower ones and walks round the tower on them: they were a picture, and he fell through («this floor around the clock has no collision», the user, 27/12/2026). */
+    if (j < 2) t.solid(0, y - .42, -28, w, .3 + thick, 14.2, { surface: 'stone' });
   }
   t.put(quad([-7.2, 60.46, -35.2], [7.2, 60.46, -35.2], [7.2, 60.46, -20.8], [-7.2, 60.46, -20.8], [0, 0, 14.4 / WALL, 14.4 / WALL]), C.plank, 'plank');
   for (const s of [-1, 1]) {
@@ -34,12 +37,13 @@ export function clock(t) {
     back.pic('chain', s * 1.25, 29.26, .13, .22, 6.85, MILK, 55, 'sign');
     back.round(1.25 * s, 27.1, .34, [[0, .34], [2.26, .39], [2.46, .22]], 7, GOLD, true, 55);
   }
-  back.pic('great', 0, 40.1, .018, 5.3, 5.3, DULL, 66, 'sign');
-  back.pic('rear', 0, 40.9, .036, 3.7, 3.7, '#fff', 65, 'ink', false);
+  back.pic('great', 0, 40.65, .018, 5.3, 5.3, DULL, 66, 'sign');   /* over the notice (notice.js) */
+  back.pic('rear', 0, 41.45, .036, 3.7, 3.7, '#fff', 65, 'ink', false);
   const disc = t.move(pose(0, 46, -21.42, 0, 1, Math.PI / 2));
   disc.round(0, 0, 0, [[-.5, 6.92], [0, 7.19], [.38, 6.85]], 32, DULL, true);
   /* The lens can stand with its back to the hands when one looks south from the scaffold. */
-  t.solid(0, 38.7, -21, 14.4, 14.6, 2.2, { veil: true });
+  /* In five pieces, as round as the dial is: under it, at its sides, there is room for the lens behind whoever walks on the ledge. */
+  for (const [x, wide, y] of [[0, 5, 38.7], [-3.4, 1.8, 39.2], [3.4, 1.8, 39.2], [-5.75, 2.9, 40.5], [5.75, 2.9, 40.5]]) t.solid(x, y, -21, wide, 53.3 - y, 2.2, { veil: true });
   /* The porcelain in its four quarters (paint.js): a dot of it is as large as on every sign of the town. */
   for (const [q, x, y] of [[0, -1, 1], [1, 1, 1], [2, -1, 0], [3, 1, 0]]) t.pic('dial' + q, x * 3.42, 39.16 + y * 6.84, -21.015, 6.84, 6.84, '#ffffff', 0, 'ink', false);
   for (const [angle, r, w, z] of [[7.2 / 12, 3.85, .58, -20.84], [.2, 5.68, .38, -20.7]]) {
@@ -70,8 +74,7 @@ export function clock(t) {
     t.beam([a, y + .84, z], [b, end + .84, z], .13, GOLD, 'plain', 80);
     for (const k of [0, .25, .5, .75, 1]) t.rect(a + (b - a) * k, y + k * (end - y) - .16, z, .11, 1.04, .11, OAK, 'plain', false, 75);
   }
-  t.rect(0, 37, -15.92, 3.4, .22, 2.26, C.plank, 'plank', true);
-  t.solid(0, 37, -15.92, 3.4, .19, 2.26, { surface: 'wood' });
+  { const [x, y, z, wide, thick, deep] = RUNOUT; t.rect(x, y, z, wide, thick + .03, deep, C.plank, 'plank', true); t.solid(x, y, z, wide, thick, deep, { surface: 'wood' }); }
   for (const s of [-1, 1]) {
     t.beam([s * 1.35, 36.7, -15.5], [s * 1.35, 37, -14.9], .16, OAK);
     t.pic('stripes', s * 8.86, 28.72, -15.59, 2.1, 1.65, '#fff', 78, 'sign');
