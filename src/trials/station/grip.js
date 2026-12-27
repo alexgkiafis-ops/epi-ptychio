@@ -2,7 +2,7 @@
    A tap supplies a destination for the very same walk, so a thumb can reach past the end of a long train. */
 import * as THREE from 'three';
 import { route } from '../../people/steer.js';
-import { LANE, RAIL, centre, clamp, lift, put, seat, stopped, width, wordOf } from './line.js';
+import { LANE, RAIL, centre, clamp, lift, put, seat, stop, stopped, width, wordOf } from './line.js';
 import { arc, ease } from './station.js';
 import { blockX, blockZ, rim, wood } from './wood.js';
 import { CALL, HAND, TASK } from './words.js';
@@ -15,7 +15,7 @@ export function grip(s) {
   for (const sign of [-1,1]) b.bar(.127 * sign,0,.855,.065,.01,.39,'#285998',sign * -.78);
   const hint = b.build(group); hint.visible = false;
   let hand, flight, outside, whole, reply, age, lifted, short, knocks, pushing, taking, outcome, step, intent, wall, path, rolling, braced = 0, lean = 0;
-  const carried = () => hand && !hand.rail, close = () => Math.abs(pos().z - RAIL) <= 1.2;
+  const carried = () => hand && !hand.rail, close = () => Math.abs(pos().z - RAIL) <= 1.46;
   const distance = v => Math.hypot(pos().x - centre(v),pos().z - v.z);
   const nearest = () => yard.nearest();
   const wanted = () => seat(yard.all,hand,pos().x - .36);
@@ -197,11 +197,16 @@ export function grip(s) {
       }
     }
     for (const row of yard.tick(dt,1.55,!flight)) report(row);
-    if (short && (short.t += dt) >= 2.5) {
+    /* When only a wheel's width is left, let the train coast into the stop. */
+    if (short && short.v.rail && !flight && !yard.busy()) {
+      const row = yard.row(short.v), gap = row[0].x - stop(row);
+      if (gap > .00001 && gap < .25) roll(short.v,-Math.min(gap,dt * 1.45));
+    }
+    if (short && (short.t += dt) >= .64) {
       if (short.v.rail && !stopped(yard.row(short.v))) call(CALL.short);
       short = null;
     }
-    if (step === 'first' && !yard.busy()) { step = 'free'; s.tell(CALL.none); }
+    if (step === 'first' && !yard.busy()) { step = 'free'; s.tell(CALL.none,() => s.pointAt(at(centre(yard.all[1]),RAIL))); }
     else if (outcome && !yard.busy()) { outcome = false; step = 'won'; release(); s.tell(CALL.won); s.win(); }
     else if (reply && !yard.busy()) {
       const v = outside || (reply === CALL.wide && yard.all[1]);
@@ -244,6 +249,6 @@ export function grip(s) {
       if (step !== 'won' && yard.all.every(v => v.rail) && wordOf(yard.row(yard.all[0])) === 'Εκκπ' && yard.all.filter(v => v.out).length === 2) outcome = true;
     },
     talk:() => step === 'wait' ? [CALL.roll] : CALL.wide,
-    goal:() => ({ text:step === 'wait' || step === 'first' ? TASK.push : whole ? TASK.whole : TASK.swap, at:hand ? null : at(centre(yard.all[1]),yard.all[1].z) })
+    goal:() => ({ text:carried() ? TASK.fit : step === 'wait' || step === 'first' ? hand ? TASK.roll : TASK.push : whole ? TASK.whole : TASK.swap, at:hand ? null : at(centre(yard.all[1]),yard.all[1].z) })
   };
 }

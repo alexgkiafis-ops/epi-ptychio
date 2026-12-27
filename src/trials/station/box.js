@@ -1,25 +1,20 @@
 /* After the last demonstration the same four pieces belong to the player. Keep their places on the table
    even while they are away, so taking the middle wagon out and coming back later both work. */
 import { Vector3 } from 'three';
-import { BOX, LANE, LENGTH, PITCH, RAIL, WAIT, centre, put } from './line.js';
+import { BOX, admits, LANE, LENGTH, PITCH, RAIL, WAIT, centre, put } from './line.js';
 import { arc, ease, unit } from './station.js';
-import { ink, milk, rim } from './wood.js';
-import { HAND } from './words.js';
+import { rim } from './wood.js';
+import { HAND, TALLY } from './words.js';
 
 export function box({ yard,group,game,at,sound,pos,byBlock },show) {
   const { hero } = game, rings = [rim(group,false),rim(group,true)];
-  const tally = game.writing({ on:group,at:{ x:4.97,y:.05,z:-4.98 },w:2.06,h:1.55,face:'up',ground:ink });
+  /* The letters are the same ones on the arrows. No new colour code at the last minute. */
+  let counting = false;
+  const tally = game.label({ at:{ ...at(-2.51,RAIL),y:.16 },look:'slate hot',through:true,far:60,when:() => counting });
   function count(n) {
-    tally.show(n > 0);
-    if (!n) return;
-    const word = BOX[n-1];
-    tally.draw(p => {
-      p.text(n + ' / ' + BOX.length,1.03,.47,{ size:.72,ink:milk });
-      for (let i=0;i<=word.length;i++)
-        p.box(.86 - word.length*.19 + i*.38,1,.34,.36,{ fill:!i ? '#ff6045' : word[i-1] === 'π' ? '#a99b8a' : '#63cbff' });
-    });
+    counting = n > 0;
+    if (counting) tally.set?.(TALLY(n,BOX.length,BOX[n-1],admits(BOX[n-1])));
   }
-  count(0);
   let train = [], jobs, time, hop, waiting;
   const place = (v,i) => {
     const n = train.indexOf(v);

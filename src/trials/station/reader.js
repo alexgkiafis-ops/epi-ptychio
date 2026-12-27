@@ -8,7 +8,9 @@ export const SCENE = ['', 'κ', 'κκ', 'κκπ', 'πκκ', 'κππ','κπκπ']
    even in front of the stones it wouldn't fit alongside this platform. */
 export function parade(seen) {
   const fresh = [...BOX,'πππ','κπππ','πκππ','ππκπ','πππκ'].filter(w => !seen.includes(w) && !ROUNDS.includes(w));
-  return [...fresh.slice(0,3),'κππκπ'];
+  /* The pigeon usually finishes drawing on the circle for a trapped passenger.
+     The last prediction needs a different answer even with three loads of stone. */
+  return [...fresh.slice(0,3),'κκπππ'];
 }
 export const destination = (m,q,c) => m.moves.find(([p,l]) => q === p && l === c)?.[2];
 export function read(m,w) {

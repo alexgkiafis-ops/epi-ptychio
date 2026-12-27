@@ -7,7 +7,8 @@ import { CALL, HAND } from './words.js';
 export function passing(s) {
   const { yard, pos, sound, game, call } = s;
   let t, phase, speed, quick, flights, waiting, hand;
-  const blocks = (x0,x1) => Math.abs(pos().z - RAIL) < .72 && pos().x >= x0 - .72 && pos().x <= x1 + .72;
+  /* Beside the rails, where E shows it to the signal, he is not in its way. */
+  const blocks = (x0,x1) => Math.abs(pos().z - RAIL) < .62 && pos().x >= x0 - .72 && pos().x <= x1 + .72;
   function release() {
     if (hand) { s.maker.pose('idle'); s.maker.look('hero'); hand = false; }
   }
@@ -88,5 +89,5 @@ export function passing(s) {
   const guard = { id:'station-mine',get x() { return game.hero.x; },get z() { return game.hero.z; },verb:HAND.grip,title:() => yard.name(near()),when:() => s.on && !s.box() && !s.automatic() && !!near(),do() { call(CALL.mine); sound('tock'); } };
   function near() { return yard.all.find(v => v.car.visible && !v.flying && Math.hypot(centre(v) - pos().x,RAIL - pos().z) < 1.05); }
   reset();
-  return { tick, start, out, pack, reset, blocks, fast, guard, get phase() { return phase; }, fastFor(seen) { quick = seen; }, get speed() { return quick ? 3 : speed; } };
+  return { tick, start, out, pack, reset, blocks, wait, fast, guard, get phase() { return phase; },get waits() { return !!waiting; }, fastFor(seen) { quick = seen; }, get speed() { return quick ? 3 : speed; } };
 }

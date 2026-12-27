@@ -78,10 +78,11 @@ export function table({ group, at, game }) {
     boards.bar(0,y,z,.88,.53,.12,ink,0,-.7);
     return game.writing({ on: head, at: { x: 0, y:y + .052, z:z + .065 }, tilt:.7,w: .8, h: .4, text, ground: i ? '#ed3022' : '#1ab871', ink: '#ffffff' });
   });
-  const lamp = yes => lamps.forEach((m, i) => m.tint(yes === 'both' || yes === !i ? '#ffffff' : '#877870'));
+  let lit;
+  const lamp = yes => { lit = yes; lamps.forEach((m, i) => m.tint(yes === 'both' || yes === !i ? '#ffffff' : '#877870')); };
   /* The tabletop covers most of the squared paper. Draw it first and spare the software renderer the hidden dots. */
   lamp(null); b.build(group).renderOrder = -1; boards.build(head);
-  return { solids, lamp, bright, head, mark(i) { top.position.set(blockX(i),0,blockZ); } };
+  return { solids, lamp, get lit() { return lit; }, bright, head, mark(i) { top.position.set(blockX(i),0,blockZ); } };
 }
 function rock(b, x, y, z, i) {
   b.turn(x, y, z, [[0,.124,.12],[.08,.177,.142],[.21,.113,.1,.036],[.246,.064,.043]], ['#70747a', '#535268', '#adb1af'][i % 3], 0, 0, 6);
