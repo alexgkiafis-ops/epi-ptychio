@@ -91,7 +91,7 @@ export function createCircles({ group, paint, mesh, glow }) {
     if (state.intro) {
       /* First the whole machine, and later only the circle where the light is. */
       halo.count = 0;
-      for (let i = 1; i <= n; i++) if (state.intro === 1 || i === m.at) put(halo, x(i), z(i), .051, radius + .11, height + .11, '#ffffff');
+      for (let i = 1; i <= n; i++) if (state.intro === 1 || state.intro === 3 || i === m.at) put(halo, x(i), z(i), .051, radius + .11, height + .11, '#ffffff');
       halo.instanceMatrix.needsUpdate = true; halo.instanceColor.needsUpdate = true;
     }
     if (prev?.n !== n || snap) { age = snap ? 1 : 0; birth = n || 0;

@@ -324,7 +324,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
      so even someone who looks up after reading can follow it. */
   let elapsed = 0;
   /* For each of his first lines: what lights up, and how he stands. */
-  const ABOUT = [['', 'idle'], ['circles', 'point'], ['board', 'teach'], ['row', 'point'], ['light', 'talk'], ['light', 'point'], ['light', 'show'], ['light', 'show'], ['', 'cheer'], ['light', 'point'], ['', 'sad']];
+  const ABOUT = [['', 'idle'], ['circles', 'point'], ['board', 'teach'], ['circles', 'show'], ['row', 'point'], ['light', 'talk'], ['light', 'point'], ['light', 'show'], ['light', 'show'], ['', 'cheer'], ['light', 'point'], ['', 'sad']];
   function highlight(line, dt) {
     elapsed = dt === undefined ? 0 : elapsed + dt;
     const [about] = ABOUT[line], topic = about === 'row' && elapsed % 2.4 >= 1.2 ? 'keys' : about;
@@ -335,7 +335,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
     function draw(s) {
       if (s.intro || shown.intro) {
         highlight(s.intro);
-        maker.look(s.intro === 1 || s.intro > 3 && ABOUT[s.intro][0] === 'light' ? { ...at(0, -1.65), y: 0 } : 'hero');
+        maker.look(s.intro === 1 || s.intro > 4 && ABOUT[s.intro][0] === 'light' ? { ...at(0, -1.65), y: 0 } : 'hero');
         if (s.intro) maker.pose(ABOUT[s.intro][1]);
         if (s.intro) game.say({ who: maker, text: STARTING.intro[s.intro - 1] });
       }

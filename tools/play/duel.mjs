@@ -186,11 +186,11 @@ export default async p => {
   }
   await p.go(7, -9.65, { near: .22 });
   /* What stands on the table while he says each of his first lines: the word, where the light is, what glows, and the machine's answer. */
-  const STANDS = [['', 1, 'circles'], ['', 1, 'board'], ['', 1, 'row'], ['', 1, 'light'], ['a', 2, 'light'], ['ab', 4, 'light', 'first'], ['abb', 3, 'light', 'shortNo'], ['abb', 3, '', 'shortNo'], ['aa', 2, 'light'], ['aab', 4, '', 'lost']];
+  const STANDS = [['', 1, 'circles'], ['', 1, 'board'], ['', 1, 'circles'], ['', 1, 'row'], ['', 1, 'light'], ['a', 2, 'light'], ['ab', 4, 'light', 'first'], ['abb', 3, 'light', 'shortNo'], ['abb', 3, '', 'shortNo'], ['aa', 2, 'light'], ['aab', 4, '', 'lost']];
   for (const [j, text] of S.intro.entries()) {
     const here = () => until('du.seated && du.floor.now.intro===' + (j + 1) + ' && game.ui.saying');
     await here();
-    if (intro && j === 2) {
+    if (intro && j === 3) {
       await p.wait(.2); await key('q'); await p.go(7, -8.05, { near:.22 });
       p.ok('interrupted', await run('!du.seated && !game.ui.saying && !document.querySelector(".duel-hands")'));
       await p.go(7, -9.65, { near:.22 }); await here();
@@ -199,12 +199,12 @@ export default async p => {
     await p.wait(.34);
     const [word, at, topic, k] = STANDS[j], waiting = { task:S.watch, word, n:4, at, big:KEYS.go, line:text, banner:k && BANNER[k] };
     await shot('intro-' + (j + 1), { ...waiting, topic });
-    if (j === 2) {
-      await p.wait(1.2); await shot('intro-3-keys', { ...waiting, topic:'keys' });
-      if (intro) { await key('a'); await key('b'); await p.wait(5); p.ok('still waiting', await run('du.floor.now.intro===3 && !du.floor.now.cells.length')); }
+    if (j === 3) {
+      await p.wait(1.2); await shot('intro-4-keys', { ...waiting, topic:'keys' });
+      if (intro) { await key('a'); await key('b'); await p.wait(5); p.ok('still waiting', await run('du.floor.now.intro===4 && !du.floor.now.cells.length')); }
     }
     await go();
-    if ('faults' in p.options && j > 3 && j < 9) { await key('b'); await go(); }   /* in a hurry while his hands are at work */
+    if ('faults' in p.options && j > 4 && j < 10) { await key('b'); await go(); }   /* in a hurry while his hands are at work */
   }
   await until("du.opening?.scene==='turn'");
   const stage = name => until("du.opening?.scene==='" + name + "'", 16);

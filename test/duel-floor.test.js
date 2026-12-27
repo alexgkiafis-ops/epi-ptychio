@@ -100,11 +100,11 @@ test('he says what each thing is before it moves, lights it up as he says it, an
   await g.sit(); assert.ok(await g.until(() => g.talking, 8));
   assert.ok(maker(g, PLACES.north)); assert.equal(g.probe.maker.posed, 'point');
   /* What is lit, and what stands on the row, while he says each line. */
-  const lines = [['circles', ''], ['board', ''], ['row', ''], ['light', ''], ['light', 'a'], ['light', 'ab'], ['light', 'abb'], ['', 'abb'], ['light', 'aa'], ['', 'aab']];
+  const lines = [['circles', ''], ['board', ''], ['circles', ''], ['row', ''], ['light', ''], ['light', 'a'], ['light', 'ab'], ['light', 'abb'], ['', 'abb'], ['light', 'aa'], ['', 'aab']];
   const row = () => d.floor.now.cells.map(c => c.c).join('');
   for (const [i, [topic, word]] of lines.entries()) {
     assert.ok(await g.until(() => g.talking, 6)); assert.equal(g.talking.text, STARTING.intro[i]); assert.deepEqual([g.panel.dataset.topic, row()], [topic, word], STARTING.intro[i]);
-    if (i === 2) {
+    if (i === 3) {
       await g.run(1.3); assert.equal(g.panel.dataset.topic, 'keys');
       await g.key('KeyQ'); assert.ok(!g.talking && !g.panel && !g.hero.frozen);
       await g.go(7, -8.05, { near: .25 }); g.leave(); await g.back({ from: 'yard' }); await g.sit();
@@ -114,7 +114,7 @@ test('he says what each thing is before it moves, lights it up as he says it, an
     assert.equal(g.goal.text, STARTING.watch); assert.equal(g.talking.text, STARTING.intro[i]);
     await g.key('KeyE');
     /* Up in the middle of what he does, and back: it goes on from there. */
-    if (i === 5) { assert.equal(row(), 'abb'); await g.key('KeyQ'); await g.run(3); assert.ok(!g.talking); await g.act(); }
+    if (i === 6) { assert.equal(row(), 'abb'); await g.key('KeyQ'); await g.run(3); assert.ok(!g.talking); await g.act(); }
   }
   assert.equal(d.opening.scene, 'turn'); assert.equal(row(), ''); assert.equal(g.panel.dataset.topic, '');
   g.leave(); g.place.restart(); await g.back({ from: 'yard' }); await g.sit(); await g.listen();

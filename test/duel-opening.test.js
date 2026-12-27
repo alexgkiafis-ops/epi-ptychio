@@ -9,8 +9,8 @@ import { BANNER, CALL, LINE, NO, STARTING as S, plate } from '../src/trials/duel
 test('nothing on the table is used before he has said what it is', () => {
   /* What the user missed: «he started playing without having explained what I'm even looking at». For each thing, the line that names it, and that it is not needed before. */
   const line = w => S.intro.findIndex(l => l.includes(w)) + 1;
-  const names = { machine: line('κύκλοι'), word: line('λέξη από a και b'), answers: line('ΝΑΙ αν'), right: line('Ποιες λέξεις είναι σωστές'), row: line('στη σειρά'), letters: line('δύο γράμματα'), light: line('κίτρινο φως'), arrows: line('πορτοκαλί βέλος'), green: line('πράσινο κύκλο'), red: line('κόκκινο κύκλο'), stake: line('έχασα'), round: line('βόλτα'), loss: line('λάθος λέξη!') };
-  assert.ok(Object.values(names).every(Boolean), JSON.stringify(names)); assert.ok(Math.max(names.machine, names.word, names.answers, names.right, names.row, names.letters, names.light) <= 4, 'all of this before the first letter');
+  const names = { machine: line('κύκλοι'), word: line('λέξη από a και b'), answers: line('ΝΑΙ αν'), right: line('Ποιες λέξεις είναι σωστές'), row: line('στη σειρά'), letters: line('δύο γράμματα'), light: line('κίτρινο φως'), arrows: line('πορτοκαλί βέλος'), green: line('πράσινο κύκλο'), red: line('κόκκινο κύκλο'), stake: line('κερδίζεις'), round: line('βόλτα'), loss: line('λάθος λέξη!') };
+  assert.ok(Object.values(names).every(Boolean), JSON.stringify(names)); assert.ok(Math.max(names.machine, names.word, names.answers, names.right, names.stake, names.row, names.letters, names.light) <= 5, 'what one sees and how one wins, before the first letter (the user\'s notebook, page 42)');
   assert.ok(names.green > names.light && names.red > names.green && names.loss === S.intro.length);
 });
 
@@ -51,7 +51,7 @@ function play() {
   const o = createOpening({}, { draw: noop, call: t => calls.push(t), sound: noop, move: noop, flash: noop, pose: noop, blink: noop, cheer: noop, end: noop });
   o.arrive(); o.update(10); o.sit(); assert.equal(o.goal().want, undefined);
   /* What stands on the table while he says each line: his word, where the light is, and what the machine has answered. */
-  const HEARD = [['', 1], ['', 1], ['', 1], ['', 1], ['a', 2], ['ab', 4, 'first'], ['abb', 3, 'shortNo'], ['abb', 3, 'shortNo'], ['aa', 2], ['aab', 4, 'lost']];
+  const HEARD = [['', 1], ['', 1], ['', 1], ['', 1], ['', 1], ['a', 2], ['ab', 4, 'first'], ['abb', 3, 'shortNo'], ['abb', 3, 'shortNo'], ['aa', 2], ['aab', 4, 'lost']];
   assert.equal(HEARD.length, S.intro.length);
   HEARD.forEach(([word, light, answer], j) => {
     const i = j + 1, stands = () => [o.row.intro, o.row.cells.map(c => c.c).join(''), o.row.machine.at, o.row.machine.banner?.text];

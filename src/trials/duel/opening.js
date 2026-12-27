@@ -107,7 +107,7 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
   }
   const wipe = () => { word = ''; answered = {}; sound('wipe'); show(); };
   /* His lines, and between them what he does. The next line waits for his hands, and his hands wait for the line to be read. */
-  const LESSON = ['say', 'say', 'say', 'say', () => hop('a', .7), 'say', () => { hop('b', .7); answer(.9, true); }, 'say', () => { hop('b', .7); answer(.9, true); }, 'say', 'say',
+  const LESSON = ['say', 'say', 'say', 'say', 'say', () => hop('a', .7), 'say', () => { hop('b', .7); answer(.9, true); }, 'say', () => { hop('b', .7); answer(.9, true); }, 'say', 'say',
     () => { after(.4, wipe); hop('a', .7); hop('a', .8); }, 'say', () => { hop('b', .7); answer(1.2); }, 'say'];
   function onward() {
     const next = LESSON[++step];
