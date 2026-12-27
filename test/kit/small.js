@@ -3,7 +3,7 @@
      await plays(g, r, ...plan)      r: one of g.probe.S.wire.probe.yard, or five. Step by step:
        '>'      he comes to stand on the >, from wherever he was       'in'   the same at its end, from the side
        '1'      to that disc and once round it, with E. '0'…: from the left. He may come from either side        'u' 'd'   up or down at the fork before him
-       'back'   one push back, held until he stands still again        'on'   the same to the right: to the end, a fork, or a disc where he is asked for a round
+       'back'   one push back, held until he stands still again        'on'   the same to the right: to the end or a fork
        'home'   E beside the end, as soon as it is offered             'read' E until nobody says anything
      rounds(word, disc)   ['0', '0'…] for so many */
 import assert from 'node:assert/strict';

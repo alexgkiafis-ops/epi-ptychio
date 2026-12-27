@@ -121,3 +121,30 @@ test('whoever watches stands beside the end, away from the train, and Lena has r
     r.walk(); await plays(g, r, '>'); await g.run(9); const e = r.where({ end: true }), p = r.net.page(lena.x, lena.z), q = r.net.page(e.x, e.z); assert.ok(p.x > q.x && p.y > q.y + .8, `${text}: she stands at ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, the end is at ${q.x.toFixed(1)}`); assert.ok(Math.min(...r.net.edges.map(k => closest(k.pts, p.x, p.y).d)) > .9); assert.ok(free(ground(), lena.x, lena.z, lena.r, 1, lena.tall)); assert.ok(Math.hypot(lena.x - granny.x, lena.z - granny.z) > .8);
   }
 });
+
+test('the goal keeps the missing round through the approach and the return to the start', async () => {
+  await comes({ star: 'straight' }); const r = line(2); await begins(r);
+  await plays(g, r, 'on'); await g.run(1); await g.read();
+  assert.ok(await g.until(() => g.offered()?.endsWith('-home'), 12)); await g.act();
+  await g.run(.4); assert.ok(r.led); assert.equal(g.probe.S.wire.goal({}).text, L.GOALS.wire.round.text);
+});
+
+test('seven rounds fit on the toy track with the engine and all fourteen wagons', async () => {
+  await comes(); const r = line(3); await begins(r);
+  await plays(g, r, ...rounds(7)); await g.run(1);
+  assert.equal(r.wagons, 'ba'.repeat(7));
+  const train = r.group.children[0].children.filter(o => o.isGroup && o.position.z < -1 && o.position.y > .1 && o.position.y < .2);
+  assert.equal(train.filter(o => o.visible && o.position.x >= -.1 && o.position.x <= r.net.box.x1 + 1).length, 15);
+});
+
+test('the speaker fits in the shot with the train at the end of ba', async () => {
+  const { Vector3 } = await import('three');
+  await comes(); const r = line(0); await begins(r); await plays(g, r, 'on');
+  const e = r.where({ end: true }); g.probe.WHO.granny.place(e.x + 3.8, e.z + 3.8, 0, 1); g.stand(g.hero.x, g.hero.z, Math.PI);
+  assert.ok(await g.until(() => !!g.talking, 4));
+  const a = g.probe.WHO.granny;
+  for (const y of [0, a.tall]) {
+    const v = new Vector3(a.x, a.y + y, a.z).project(g.game.view.camera);
+    assert.ok(Math.max(Math.abs(v.x), Math.abs(v.y)) < .95, [v.x, v.y]);
+  }
+});

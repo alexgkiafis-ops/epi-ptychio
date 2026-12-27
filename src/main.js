@@ -865,6 +865,13 @@ async function start() {
     copy: () => copy(save.text()), import: (text, from) => save.merge(text, from), reset: () => { ui.forget(); return save.reset(); }, trouble: () => save.trouble ?? found
   });
   const input = createInput(picture, {
+    /* Release the shot before the new key acquires its heading. A key
+       already down when the line began keeps its direction. */
+    walk() {
+      if (state !== 'play' || !stage.walk()) return;
+      if (fixed) frame(null, 0);
+      heading.clear();
+    },
     jump, act, tap: point, menu: pause, lost: pause, book: notes, mute: () => choose('mute', !settings.mute),
     step: n => ui.pick(n), take: i => ui.confirm(i),
     hands: kind => ui.hands(kind), stick: (at, dx, dy) => ui.stick(at, dx, dy), rest: () => ui.rest(),

@@ -379,11 +379,6 @@ test('E on the way round is one round more, and only one, wherever he presses it
   const f = feet('(ba)*'), d = f.disc(); f.go(1, 0, b => b.x > d.x - .5); f.go(0, 1, () => f.word === 'b'); f.step(0, -1); f.pass(3); assert.ok(f.still()); assert.equal(f.runner.ring, d); f.runner.round(d); f.go(0, 0, f.still); assert.equal(f.word, 'ba'); assert.ok(Math.abs(f.b.x - d.x) < .04);
 });
 
-test('when a round is what he is asked for he stops on the disc, also with the key held. The next push goes on', () => {
-  let asked = true; const f = feet('a*', { halts: () => asked }); f.go(1, 0, f.still); assert.ok(Math.abs(f.b.x - f.net.discs[0].x) < .04); for (let i = 0; i < 40; i++) f.step(1); assert.ok(f.still());
-  f.step(); f.go(1, 0); assert.equal(f.log.at(-1), '>'); asked = false; const g = feet('a*', { halts: () => asked }); g.go(1, 0); assert.equal(g.log.at(-1), '>');
-});
-
 test('the push for a branch does not carry him off at the end, and whoever turns round takes his letter back', () => {
   const f = feet('a ∪ b'); f.go(1, 0, f.still); f.go(0, -1); for (let i = 0; i < 60; i++) f.step(0, -1); assert.ok(Math.abs(f.b.z) < .03, 'he stands at the end'); f.step(); for (let i = 0; i < 20; i++) f.step(0, -1); assert.ok(f.b.z < -1.5, 'and goes where he pushes next');
   const g = feet('(ba)*'), d = g.net.discs[0]; g.go(1, 0, b => b.x > d.x - .5); g.go(0, 1, () => g.walk.reading.word === 'b'); g.go(1, 0, b => b.z < 2.5 && b.x > d.x); assert.equal(g.walk.reading.word, ''); g.step(); g.go(0, -1, g.still);
@@ -402,5 +397,30 @@ test('packed into the strip at the telegraph, even the smallest lines have a ste
     assert.deepEqual(f.log.filter(v => !v.startsWith('*')), [target.letter]);
     f.tap(f.net.nodes[f.net.end]); f.go(0, 0, () => !f.runner.on);
     assert.ok(f.walk.reading.over, text);
+  }
+});
+
+test('a held direction to the end is the same at every star, even before he learns it', () => {
+  for (const text of ['a*', '(ba)*', 'a*b*']) {
+    const f = feet(text, { halts: () => true }); f.pass(120, 1, 0);
+    assert.ok(f.walk.reading.over, text);
+  }
+});
+
+test('the fork lights both offers, a held choice carries through, and pushing across towards the shut one steps off', () => {
+  for (const side of [-1, 1]) {
+    const f = feet('a ∪ b'); f.go(1, 0, f.still); assert.equal(f.runner.asks.length, 2);
+    f.go(0, side, () => !!f.word); const z = f.b.z;
+    f.step(0, -side); assert.ok(!f.runner.on && (z - f.b.z) * side > 0);
+    const g = feet('a ∪ b'); g.go(1, 0, g.still); g.pass(100, 0, side); assert.ok(g.walk.reading.over);
+  }
+});
+
+test('E while the next round starts with ba still showing does not order a third', () => {
+  for (const n of [65, 66, 67]) {
+    const f = feet('(ba)*'), d = f.disc();
+    f.go(1, 0, b => b.x >= d.x - .55); f.runner.round(d);
+    f.pass(15); f.pass(n - 15, 0, 1); assert.equal(f.word, 'ba');
+    f.runner.round(d); f.pass(150); assert.equal(f.word, 'baba');
   }
 });

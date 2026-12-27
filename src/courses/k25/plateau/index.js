@@ -271,13 +271,14 @@ export async function createPlace(game) {
   const lamp = i => act('Ένα φανάρι του δρόμου', async s => {
     const n = mem.asked?.[i] ?? 0, { skill, level } = lampSkill(i, n, all()), { later, red } = LAMPS[i], at = room.lanterns[i];
     if (later && !later[1](mem) && !n) await s.say(null, L.LAMP.later[later[0]]);
+    if (s.left) return;
     let x; try { x = exercise({ region: 'plateau', skill, level, seed: i * 97 + n * 13 + 1, not: lamp.last }); } catch (e) { console.error(e); return; }
     lamp.last = x.key; mem.asked = { ...mem.asked, [i]: n + 1 }; keep();
     const what = x.show && exhibit(x.show);
     if (what) { shown = 'lamp'; game.panel(what); }
     const answers = x.answers ?? [x.best], k = await s.ask(null, x.ask, [...answers, ...answers.length < 4 ? ['Άλλη φορά'] : []]);
     hidePanel();
-    if (k >= answers.length) return;
+    if (k === undefined || k >= answers.length) return;
     if (x.check(k)) {
       const first = !burns(i); mem.road = { ...mem.road, [i]: true }; keep(); does('lantern', i, true); game.sound('switch', at);
       game.won([skill], { spot: `lantern-${i}`, hard: red ? 2 : x.hard, quiet: true }); await s.say(null, x.why(k)); if (first) await s.say(null, L.LAMP.done);

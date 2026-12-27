@@ -268,7 +268,7 @@ export async function createPlace(game) {
   }
 
   /* ---------- The stations ---------- */
-  const ctx = { lessons, game, mem, shared, room, P, WHO, hero: h, lines: L, views, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => story.talking, sit, blow, ride: go, rise, bench, sides, hurries, sits: () => bench.on, whistle: () => S.exit.whistle(), walks, leaves, pause, seat: id => SEATS[id] };
+  const ctx = { camera, lessons, game, mem, shared, room, P, WHO, hero: h, lines: L, views, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => story.talking, sit, blow, ride: go, rise, bench, sides, hurries, sits: () => bench.on, whistle: () => S.exit.whistle(), walks, leaves, pause, seat: id => SEATS[id] };
   if (WHO.lena) { await rest(); ctx.gift = await costume(rest, () => createWhistle(ctx, story)); dissolves(WHO.lena); }
   /** He has got to the station: near the platform, near the train that waits outside it, or near its signal. From the road, from the shore or through the fields: what stands there has nobody told him. */
   const arrives = () => { const x = room.train.STANDS.wait, out = (x0, x1, z0, z1) => Math.hypot(Math.max(0, x0 - h.x, h.x - x1), Math.max(0, z0 - h.z, h.z - z1)); return out(26, 54, 5.9, 10.2) < 6 || out(x - 12, x + 12, 2.76, 5.24) < 9 || near(h, P.signal, 12); };
@@ -440,7 +440,7 @@ export async function createPlace(game) {
     if (v !== framed || typeof v === 'function' && shape !== wide) {
       const to = v && v === line ? turns(picture(v)) : picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 45;   /* from one end of the plain to the other nobody flies, nor from the first drawing to the platform, through the engine: there the picture changes at once */
       if (!v && lined) { const yaw = game.camera ? game.camera.yaw : level.yaw; game.frame({ yaw: Math.abs(Math.atan2(Math.sin(yaw - level.yaw), Math.cos(yaw - level.yaw))) < .1 ? level.yaw : yaw, pitch: .5, then: .5 }, .9); }   /* what he has turned himself stays */
-      lined = !!v && v === line; framed = v; shape = wide; game.frame(to, far || cut || to?.cut ? .01 : !v && !stood ? .45 : .9); cut = !!to?.cut; lensNear.value = to?.close ? .35 : 1;
+      lined = !!v && v === line; framed = v; shape = wide; game.frame(to, far || cut || v?.cut || to?.cut ? .01 : !v && !stood ? .45 : .9); cut = !!to?.cut; lensNear.value = to?.close ? .35 : 1;
     }
     /* What is written on a floor stays upright: if he has turned the picture and leaves it alone for a while, it comes back. */
     const upright = v?.frame ?? (v && v === line ? level : null); if (!upright) return void (calm = 0);

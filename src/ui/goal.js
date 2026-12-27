@@ -1,4 +1,4 @@
-/* The task: what to do now, what is wanted in the end, and why. It has the top left corner while you play.
+/* The task: what to do now, what is wanted in the end, and why. The live text follows the card, including when it goes away. It has the top left corner while you play.
 
    Folded it is one plain sentence, what to do next. Open, the whole problem stands under that sentence: what the machine or the
    person needs in the end (want: at most two whole sentences, the same for as long as the task lasts), the pieces of it with the ones
@@ -99,6 +99,9 @@ export function createGoal(box, pin, { live = null, sound = () => {}, pad = () =
       const w = t !== null && o?.want ? String(o.want) : null, y = t !== null && o?.why ? String(o.why) : null, list0 = t !== null && o?.parts?.length ? o.parts : null;
       const k = list0 === given ? key : list0 ? list0.map(p => typeof p === 'string' ? p : `${p.done ? '+' : ''}${p.text}`).join('\n') : '';
       given = list0;
+      /* The live region belongs to the card, including a change of purpose
+         under the same heading and the gap while someone speaks. */
+      if (live && (t !== text || w !== want)) live.textContent = t ? 'Τώρα: ' + plain(t) + (w ? '. ' + plain(w) : '') : '';
       if (w !== want || y !== why || k !== key) {
         /* Another task: it is told as a new one, where the player stands, and what he did to the box before is forgotten. */
         if (w !== want) {
@@ -122,7 +125,6 @@ export function createGoal(box, pin, { live = null, sound = () => {}, pad = () =
       words.innerHTML = maths(t);
       /* It comes in again, so that a change is noticed out of the corner of the eye. */
       box.classList.remove('new'); void box.offsetWidth; box.classList.add('new');
-      if (live) live.textContent = 'Τώρα: ' + plain(t) + (w ? '. ' + plain(w) : '');
       sound('goal');
       return true;
     },

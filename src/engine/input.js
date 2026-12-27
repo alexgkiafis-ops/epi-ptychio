@@ -14,7 +14,7 @@ const CODE = /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|
 /** The names in this list that are no e.code, so that nobody can ever press them. */
 export const unknown = names => names.filter(n => !CODE.test(n));
 
-/** on: { jump(), act(), tap(x, y), menu(), book(), mute(), key(e), other(code), lost(), hands(kind), stick(at, dx, dy), rest(), step(n), take(i) }.
+/** on: { walk() on a fresh walking press, jump(), act(), tap(x, y), menu(), book(), mute(), key(e), other(code), lost(), hands(kind), stick(at, dx, dy), rest(), step(n), take(i) }.
     tap: a finger, or the free mouse, on the picture at that point of the window. Whatever is not meant for a point does what E does. rest: see touch.js.
     key gets every press first and returns true if it used it. other gets those that mean nothing here. stick: see touch.js.
     hands: the player went over to 'keys' (with or without a mouse) or to 'touch'. input.hands is the one in use.
@@ -35,7 +35,7 @@ export function createInput(stage, on, playing) {
     return [Math.sign(x), Math.sign(y)];
   };
   let last = null, when = 0;   /* the direction that was pressed last */
-  const twice = (code, at) => { if (last === code && at - when < TWICE) input.dash = true; last = code; when = at; };
+  const twice = (code, at) => { on.walk?.(); if (last === code && at - when < TWICE) input.dash = true; last = code; when = at; };
   const axes = () => {
     const [x, y] = sum(WALK), l = Math.hypot(x, y) || 1;
     input.right = x / l; input.ahead = y / l;

@@ -331,12 +331,13 @@ export function createPlace(game) {
     const { skill, level: l = 1, say, after, red, more } = LAMPS[i], at = room.lanterns[i], n = mem.turns?.[i] ?? 0, other = more && burns(i) && n % 2;
     if (after && !after[1](mem)) await s.say(null, L.LAMP.later[after[0]]);
     if (say && !mem.told?.[i]) { mem.told = { ...mem.told, [i]: true }; keep(); for (const t of L.LAMP.first[say]) await s.say(near(granny, h, 9) ? granny : null, t); }
+    if (s.left) return;
     let x; try { x = exercise({ region: 'mountain', skill: other ? more : skill, level: other ? 1 : l, seed: i * 97 + n * 13 + 1, not: lamp.last }); } catch (e) { console.error(e); return; }
     lamp.last = x.key; mem.turns = { ...mem.turns, [i]: n + 1 }; keep();
     const what = x.show && exhibit(x.show);
     if (what) { game.panel(what); shown = 'lamp'; }
     const answers = x.answers ?? [x.best], k = await s.ask(null, x.ask, [...answers, ...answers.length < 4 ? [L.LAMP.not] : []]);
-    if (k >= answers.length) return;
+    if (k === undefined || k >= answers.length) return;
     if (!x.check(k)) { game.sound('stuck', at); game.lost([x.skill], { spot: `lantern-${i}` }); keep(); return s.say(null, x.why(k)); }
     const first = !burns(i); mem.road = { ...mem.road, [i]: true }; keep(); room.lantern(i, true); game.sound('switch', at); if (help?.lamp === i) help = null;
     game.won([x.skill], { spot: `lantern-${i}`, hard: red ? 2 : x.hard, quiet: true }); await s.say(null, x.why(k)); if (first) await s.say(null, L.LAMP.done);

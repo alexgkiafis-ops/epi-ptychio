@@ -1,7 +1,7 @@
 /* Lessons name the lines and their pictures. Only first introductions are remembered. createTalk runs one conversation with its pictures. The plain and Ρολογάδες also share actions, papers, panels and goals.
    tell, ask, act, film, exam, panel: as in plain/index.js. WHO is the cast by name. camera(0) puts the picture up with the very first letter.
    goal(dt, next, ride) asks next() for the goal when nothing else has the screen. point(at) finds its arrow. tag labels an optional goal, including the paper. exam can name its reader (by) separately from its save (id). The next goal waits until the conversation ends. With linger, a gap keeps the last line.
-   keep() limits a reply to the setting it describes. It never interrupts a reader. Only films can take the controls.
+   A new walking press releases the insert alone. keep() limits a reply to the setting it describes. It never interrupts a reader. Only films can take the controls.
    clear() on entering: a scene cut short by leaving has no more lines to say and cannot clear the new scene on return. */
 import { steady } from './coast/play.js';
 
@@ -37,7 +37,7 @@ export function createLessons(game, tell) {
 
 /* A cue is part of the current conversation. Stamp it when somebody wants to
    speak, before a previous speaker can finish or the player do the next task. */
-export function createTalk(game, actor, speaking, { always, show, end, release, action } = {}) {
+export function createTalk(game, actor, speaking, { always, show, end, release, unframe, action } = {}) {
   const cues = [];
   let on = false;
   function tell(by, lines, o = {}) {
@@ -54,7 +54,7 @@ export function createTalk(game, actor, speaking, { always, show, end, release, 
     game.scene('talk', async s => {
       while (cues.length) {
         const { all, task, done, o, owner } = cues.shift();
-        s.picture(release, task, { action: owner, keep: o.keep ?? o.still });
+        s.picture(release, task, { action: owner, unframe, keep: o.keep ?? o.still });
         for (const [i, [by, text]] of all.entries()) {
           if (o.still && !o.still(i)) break;
           const who = actor(by);
@@ -82,7 +82,7 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   const { tell, ask, clearTalk } = createTalk(game, by => WHO[by] ?? null, (on, by) => { talking = on; speaker = by; }, {
     always, action: () => doing,
     show(o, i) { shown = o.shows?.[i] ?? null; camera(0); },
-    end() { shown = null; },
+    end() { shown = null; }, unframe() { shown = null; },
     release() { shown = null; release?.(); if (!paper && !occupied()) panel(null); }
   });
   const lessons = createLessons(game, tell);

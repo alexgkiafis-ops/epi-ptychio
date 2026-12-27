@@ -321,3 +321,26 @@ test('a close shot can always be left by walking or jumping', async () => {
     await frames(4, jump); assert.ok(!crew.saying && !story.shown);
   }
 });
+
+test('leaving the first line cancels even a question already in the queue', async () => {
+  const { story, feet, stage, frames, log, answer: choose } = conversation();
+  story.tell('A', 'one');
+  const answer = story.ask('A', 'choose', ['yes', 'no']);
+  feet.z = 3; await frames();
+  assert.ok(!stage.asking && !stage.playing); assert.equal(await answer, undefined);
+  assert.deepEqual(log, ['A: one']);
+  feet.z = 0;
+  stage.use({ id: 'A', verb: 'Μίλα', do: () => log.push('start'), resume: () => story.ask('A', 'choose', ['yes', 'no']) });
+  stage.next(); stage.next(); await frames(); assert.ok(stage.asking);
+  assert.deepEqual(log, ['A: one', 'A: one', 'A? yes/no']);
+  await choose(1); await frames(); assert.ok(!stage.playing);
+});
+
+test('a fresh walking press drops the insert, and only three metres drop the words', async () => {
+  const { story, feet, stage, frames, crew } = conversation();
+  story.tell('A', 'one', { shows: ['tower'] }); await frames();
+  assert.equal(story.shown, 'tower');
+  stage.walk(); feet.z = .2; await frames();
+  assert.equal(story.shown, null); assert.ok(crew.saying);
+  feet.z = 3; await frames(); assert.ok(!crew.saying);
+});

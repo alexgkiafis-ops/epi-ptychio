@@ -102,7 +102,7 @@ export async function createPlace(game) {
   let talking = false, speaker = null;   /* who has the word: a name of WHO */
   const known = who => Object.keys(WHO).find(k => WHO[k] && WHO[k] === who) ?? null;
   const { tell, ask, clearTalk } = createTalk(game, by => WHO[by] ?? by, (on, by) => { talking = on; speaker = known(WHO[by] ?? by); },
-    { release() { shows = gazes = null; }, end() { shows = null; } });
+    { unframe() { shows = gazes = null; }, release() { shows = gazes = null; }, end() { shows = null; } });
   const lessons = createLessons(game, tell);
   lessons.add(granny, {
     mind: () => mem.lamp ? named({ ...HANDS.mind.parts, light: HANDS.late }) : HANDS.mind,
@@ -454,13 +454,14 @@ export async function createPlace(game) {
   }, { free: true });
   /** Αργύρης waits until he is spoken to, or until somebody pulls a lever. Then it is his lighthouse that is mended. Whoever cannot read a drawing yet is asked first, and what he has
       heard by then he does not hear again (mem.hailed). pulled: what he has just seen, 'nothing' or 'lower'. To whoever finds the lamp gone out he does not say that it is stuck at low. */
-  async function talkArgyris(pulled = !mem.lamp && !lowered && L.lit === 'off' ? 'lower' : null) {
+  async function talkArgyris(pulled = !mem.lamp && !lowered && L.lit === 'off' ? 'lower' : null, resumed = false) {
     if (pulled === 'lower') lowered = true;
     if (mem.called || mem.lamp) return tell(argyris, SAID[pulled] ?? SAID.again[mem.lamp ? 'after' : 'before']);
     const hail = mem.hailed ? [] : SAID.call.slice(0, pulled ? 1 : 3), done = () => { mem.called = true; L.wake(null); keep(); };
     const lines = to => [...hail, ...pulled ? [SAID[pulled]] : [], ...pulled === 'nothing' ? [] : [to]];   /* «nothing» sends him to the drawing itself */
     if (!lesson(mem)) { done(); return tell(argyris, lines(SAID.call[3])); }
-    const yes = await knows(argyris, lines(TURN.argyris));
+    const yes = await knows(argyris, resumed ? null : lines(TURN.argyris));
+    if (yes === undefined) return;
     mem.hailed = true; if (!yes) mem.met = true;   /* she is at the little gate then, as he says, also for whoever has run past her in the square */
     keep(); if (yes) done();
   }
@@ -532,10 +533,10 @@ export async function createPlace(game) {
     sign('tolls', mem.wish ? wishSign() : []); room.bridge(mem.bridge ? 1 : 0, { now: true });
   }
   const wishSign = () => mem.bridge ? [TOLLS.sign.language, TOLLS.sign.letters] : [TOLLS.sign.wish, TOLLS.sign.letters];
-  async function wish() {
+  async function wish(resumed) {
     if (wishing || mem.wish) return;
     wishing = true;
-    try { if (lesson(mem) && !await knows(fani, TURN.fani)) return; mem.wish = true; keep(); sign('tolls', wishSign()); B.lamp('locked'); game.sound('mark', P.fani); await tell(fani, TOLL.wish); } finally { wishing = false; }
+    try { if (lesson(mem) && !await knows(fani, resumed ? null : TURN.fani)) return; mem.wish = true; keep(); sign('tolls', wishSign()); B.lamp('locked'); game.sound('mark', P.fani); await tell(fani, TOLL.wish); } finally { wishing = false; }
   }
 
   /* ---------- Grandma there ---------- */
@@ -720,8 +721,10 @@ export async function createPlace(game) {
   /* ================ Whoever has not learned to read a drawing yet ================ */
   /** Whoever stands at the machine asks him. Not yet: he hears where he learns it, and nothing here is taken from him. → true: he knows it, he says */
   async function knows(who, why) {
-    tell(who, why);
-    if (await ask(who, TURN.ask, TURN.options)) { mem.turn = 'later'; keep(); return true; }
+    if (why) tell(who, why);
+    const answer = await ask(who, TURN.ask, TURN.options);
+    if (answer === undefined) return;
+    if (answer) { mem.turn = 'later'; keep(); return true; }
     tell(who, TURN.no); return false;
   }
 
@@ -777,12 +780,12 @@ export async function createPlace(game) {
   }, { free: true });
   /** She has landed, and answers. Only while he tries the tolls, E at her window pays. */
   const ashore = () => !!fani && !['sea', 'boat'].includes(her.at) && !(['door', 'sill', 'booth'].includes(her.at) && tries());
-  function talkFani() {
+  function talkFani(resumed) {
     if (her.at !== 'quay' && !mem.sheet && mem.bridge) return void sheet();
     waits(fani);
     if (mem.sheet) return void tell(fani, SHEET.thanks);
     if (her.at === 'quay') return void tell(fani, SAID.landed, { keep: () => her.at === 'quay' });
-    if (mem.wish) tell(fani, TOLL.again); else wish();
+    if (mem.wish) tell(fani, TOLL.again); else wish(resumed);
   }
   /** Her shoes are on the deck, however the boat turns and rolls. Once it lies still she goes to its side, and from there she leaps over to the pier, her wings up. */
   function stands() {
@@ -1119,8 +1122,8 @@ export async function createPlace(game) {
   const talks = [
     granny.spot({ id: 'granny', when: () => hers.here && !paper && !acting && !floorNow()?.held, do: () => talkGranny() }),
     stathis.spot({ id: 'stathis', reach: 2.4, do() { const line = STATHIS[mem.stathis ? 1 : 0]; mem.stathis = true; keep(); tell(stathis, line); } }),
-    ...fani ? [Object.defineProperty(fani.spot({ id: 'fani', due: () => mem.bridge && !mem.sheet, when: () => ashore() && !paper && !acting && !wishing && !B.held, do: () => talkFani() }), 'reach', { get: () => ['door', 'sill', 'booth'].includes(her.at) ? 2.5 : 1.6 })] : [],   /* 2.5: over the board of her window */
-    ...argyris ? [argyris.spot({ id: 'argyris', when: () => !!argyris && !shining && !L.held, do: () => { talkArgyris(); } })] : [],
+    ...fani ? [Object.defineProperty(fani.spot({ id: 'fani', due: () => mem.bridge && !mem.sheet, when: () => ashore() && !paper && !acting && !wishing && !B.held, do: () => talkFani(), resume: () => talkFani(true) }), 'reach', { get: () => ['door', 'sill', 'booth'].includes(her.at) ? 2.5 : 1.6 })] : [],   /* 2.5: over the board of her window */
+    ...argyris ? [argyris.spot({ id: 'argyris', when: () => !!argyris && !shining && !L.held, do: () => { talkArgyris(); }, resume: () => talkArgyris(null, true) })] : [],
     ...room.spots,   /* three people of the village, who stand there from now on (life.js) */
     { id: 'telescope', ...on(P.telescope), w: .4, d: .4, reach: 1.4, verb: 'Κοίτα', title: 'Κιάλι', do: telescope },
     { id: 'note', ...on(P.tollNote), w: .8, d: .3, reach: 1.7, verb: 'Διάβασε', title: 'Χαρτί της Φανής', when: () => !isBack(mem), do() { mem.noted = true; keep(); tell({ who: NOTE.who, voice: 'paper' }, NOTE.text); } },
