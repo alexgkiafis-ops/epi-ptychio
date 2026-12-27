@@ -9,7 +9,7 @@
              sheet: every single picture (at.name → its rectangle)   plain: colour only   none: nothing is drawn, only its outline (a hull)
              train: the pictures of the train on a sheet of their own (on.name), 24 dots a metre. on.white: what has only a colour, so that a wagon is one thing to draw
        wind(time)   moves the water of the canal, in steps
-     createWheat(rows, { mat, grows, light, y, lid, on }) → { mesh, tufts, shade(picture, x0, z0), tick(dt, time, crowd, camera) }   the wheat that moves: ears that sway at the edge of every field (rows:
+     createWheat(rows, { mat, grows, light, y, lid, on }) → { mesh, tufts, shade(picture, x0, z0), tick(dt, time, crowd, camera, reading) }   the wheat that moves: ears that sway at the edge of every field (rows:
                [[x0, z0, x1, z1, tall, y]…]), and round whoever walks in it real ears that give way to him (engine/tufts.js). It opens mat.field and mat.stalk round him, and its gusts
                are the bands of light on mat.field. crowd: who walks about, the one the lens follows first
      createShade(casts, { area, heightAt }) → { mesh, at(x, z) }   every shadow as one picture, laid on the ground and on the wheat
@@ -376,7 +376,7 @@ export function createWheat(rows, { mat, grows, light, y = 1, lid = .8, on }) {
   return { mesh, tufts,
     /** The picture of the shadows (createShade) and where it begins. These ears stand upright, so no shadow is laid on them: round a field in the shade of a house they were a bright yellow rim. It has just the colour of the shadow that lies on the sheet. */
     shade(picture, x0, z0) { material.uniforms.uShade.value = picture; material.uniforms.uArea.value.set(x0, z0, PX / picture.image.width, PX / picture.image.height); material.defines = { ...material.defines, SHADED: '' }; material.needsUpdate = true; },
-    tick(dt, time, crowd, camera) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera); } };
+    tick(dt, time, crowd, camera, reading) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera, reading); } };
 }
 
 /* ---------- What shines and what rises ---------- */

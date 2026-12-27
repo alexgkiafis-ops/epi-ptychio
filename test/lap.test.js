@@ -13,7 +13,7 @@ const heard = {}, dispatch = type => { for (const f of heard[type] ?? []) f(); }
 await import('../src/game/save.js');   /* before there is a document: what he has is kept nowhere here */
 globalThis.document ??= { createElement: blank };
 globalThis.addEventListener = (type, f) => { (heard[type] ??= []).push(f); }; globalThis.removeEventListener = (type, f) => { heard[type] = (heard[type] ?? []).filter(g => g !== f); };
-const { createLap, level, TIMES, towards, readingPace, path } = await import('../src/book/lap.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { box } = await import('../src/engine/physics.js');
+const { createLap, level, roomToSit, TIMES, towards, readingPace, path } = await import('../src/book/lap.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { box } = await import('../src/engine/physics.js');
 
 /* [frame (a twenty-fourth of a second of the film), the lens, which way it looks, how wide (degrees), the book: where, how it is turned, how large, how far each half is turned in, then of the
    pigeon: how high his hips are, and how his left wing, his right knee and his neck are turned]. Lengths in his own measure, he looks along +Z. */
@@ -209,13 +209,13 @@ test('the story waits without its menu and nobody can shove a reader', () => {
   for (const [file, what] of [['src/courses/k25/coast/index.js', /alive\(dt, time, who\) \{ room\.update\(dt, time, who\); \}/], ['src/world/spots.js', /alive\(dt, time, who\) \{ yard\.update\(dt, time, who\); \}/], ['src/courses/k25/class/index.js', /alive\(dt, time, who\) \{ sits\(time, who\); \}/]]) assert.match(read(file), what, file);
 });
 
-test('he turns in .28 s, stays whole to 3.6 s and is gone at 4.04', () => {
+test('he turns in .28 s, stays whole while sitting and fades before the lens reaches his neck', () => {
   const s = stage(1280, 720, LAP);
   s.m.yaw += 2.3; s.begin(); s.lap.step(.28);
   near([s.rig.root.rotation.y], [s.m.yaw], 1e-8, 'body');
   s.until();
   near([s.camera.rotation.y - Math.PI], [s.m.yaw], 1e-8, 'lens');
-  for (const [t, gone] of [[3.6, 0], [4.04, 1]]) assert.equal(path(t * TIMES.pace, 0, 0, { tilt: .2 }).gone, gone);
+  for (const [t, gone] of [[2.7, 0], [3.03, 1]]) assert.equal(path(t * TIMES.pace, 0, 0, { tilt: .2 }).gone, gone);
   s.back();
 });
 
@@ -247,13 +247,68 @@ test('he stays on the seat, looks round from there and gives the game its lens b
   }
 });
 
+test('looking aside fits the next seated reader, including his feet, on a desktop and a phone', () => {
+  for (const [w, h, page] of [[1280, 720, LAP], [390, 844, { left: 25, top: 287, width: 341, height: 482, span: 1, lay: 'band' }]]) {
+    const s = stage(w, h, page), { m, camera, lap } = s;
+    m.doing = { name: 'seat', part: 1, pose: 0 };
+    const x = Math.cos(m.yaw), z = -Math.sin(m.yaw), other = { x, y: 0, z, doing: 'seat' };
+    s.begin({ seated: true, neighbours: new Map([[1, { s: other }]]) }); s.until(); lap.step(.5);
+    lap.raise(true); lap.look(Math.PI / 2, 0); lap.step(.25); camera.updateMatrixWorld(true);
+    for (const [y, d] of [[1.28, 0], [-.36, .35], [.44, .75], [.52, -.24]]) {
+      const p = new THREE.Vector3(x - z * d, y, z + x * d).project(camera);
+      assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y)) < 1, [w, y, d, p.x, p.y].join(' '));
+    }
+    s.back();
+  }
+});
+
+test('at the leaning board his feet fit first, his bag and wings a step further on', () => {
+  const m = motor(0, 0, 0), world = { solids: [box(-1, 1, -.8, -.4, 0, 2, { cam: false, tag: 'post' })], floor: 0 };
+  m.body.grounded = true;
+  assert.ok(!roomToSit(world, m));
+  m.body.z += .9; assert.ok(roomToSit(world, m));
+});
+
+test('the seated orbit clears the coach rail without jumping to his lap when his hands drop', () => {
+  const s = stage(1280, 720, LAP), p = s.camera.position;
+  s.m.doing = { name: 'seat', part: 1, pose: 0 }; s.m.yaw = s.rig.root.rotation.y = 0;
+  s.world.solids.push(box(.64, .79, -4, 4, -.48, .66));
+  const eye = { ...s.eye, x: 0, z: -3, yaw: 0 };
+  assert.ok(s.begin({ seated: true, eye }));
+  const step = () => {
+    const before = p.clone(); s.lap.step(1 / 60);
+    assert.ok(p.distanceTo(before) < .5);
+    assert.ok(p.x < .64 || p.x > .79 || p.y > .66);
+  };
+  s.lap.step(0);
+  for (let i = 0; i < 260; i++) step();
+  s.lap.up();
+  for (let i = 0; i < 220; i++) step();
+});
+
+test('the shift for a right page clears the station wall on the way in and out', () => {
+  const s = stage(1280, 720, { ...LAP, side: 1 });
+  s.m.doing = { name: 'seat', part: 1, pose: 0 }; s.m.yaw = s.rig.root.rotation.y = 0;
+  s.world.solids.push(box(-1, -.35, -6, 6, -1, 4));
+  const eye = { ...s.eye, x: 0, z: -3, yaw: 0 };
+  assert.ok(s.begin({ seated: true, eye }));
+  const step = () => { s.lap.step(1 / 60); assert.ok(s.camera.position.x > -.35); };
+  for (let i = 0; i < 260; i++) step();
+  near(s.paper(0), [41, 68, 535, 645], .05, 'right page at the wall');
+  s.lap.up();
+  for (let i = 0; i < 220; i++) step();
+  assert.ok(!s.lap.on);
+});
+
 test('he keeps an open view and turns away from walls and low backrests', () => {
   const m = motor(0, 0, 0), wall = (z, x = -50) => box(x, 50, z, z + .2, 0, 3);
   const by = (...solids) => towards({ solids, floor: 0 }, m, false);
-  assert.equal(by(wall(12.1)), 0);
-  assert.equal(by(wall(5)), 2.3);
+  assert.equal(by(wall(25.1)), 0);
+  assert.equal(by(wall(12.1)), -1.6);
+  assert.equal(by(wall(5)), -1.6);
+  assert.equal(by(box(-50, 50, 1, 1.15, 0, .66)), 0, 'he sees the valley over the parapet');
   assert.equal(by({ ...wall(1), cam: false }), 0);
-  assert.equal(towards({ solids: [], backs: [box(-5, -.8, 3, 3.1, .47, 1)], floor: 0 }, m, false), .5);
+  assert.equal(towards({ solids: [box(-5, -.8, 3, 3.1, .47, 1, { cam: false, bench: true })], floor: 0 }, m, false), .5);
   /* A seat facing a long wall, a house to his left, open for 26 m on his right. */
   assert.equal(towards({ solids: [wall(1), box(.8, 4, -10, 4, 0, 5), box(-27, -26, -50, 50, 0, 5)] }, m, true), -1.6);
 });
@@ -343,7 +398,10 @@ test('with no floor beside the seat he lays his plate on his lap and the story w
   for (let i = 0; i < 40; i++) r.reads(.25);
   assert.ok(r.ticks.every(t => t <= .1)); near([r.ticks.reduce((x, y) => x + y)], [10.35], .1, 'alive');
   assert.equal(plate.visible, false);
-  const home = film.up(); while (s.lap.on) r.reads(.04); await home;
+  const home = film.up();
+  for (let i = 0; i < 86; i++) r.reads(.04);
+  assert.ok(s.lap.on && s.bird.carrying === plate && plate.visible, 'back in his wings during the return');
+  while (s.lap.on) r.reads(.04); await home;
   assert.equal(s.bird.carrying, plate); assert.ok(plate.visible);
   for (const trip of [{}, { reads: () => false }]) {
     const ride = reading(s, trip);
@@ -355,12 +413,12 @@ test('with no floor beside the seat he lays his plate on his lap and the story w
 
 test('two on the bench choose the nearest free places and the offer disappears when the last one goes', async () => {
   const { orchard, BENCH } = await import('../src/courses/k25/wheel/people.js');
-  const occupied = [], online = { free: places => places.filter(p => !occupied.includes(p)) };
+  const { free: nearest } = await import('../src/online/seats.js'), occupied = [], online = { free: (places, me) => nearest(places, me, new Map(occupied.map((p, i) => [i, { s: { ...p, doing: 'seat' } }]))) };
   const hero = { ...BENCH, z: BENCH.z + .8, act() {}, freeze() {} };
-  const method = read('src/main.js').match(/    free\(places\) \{[^]*?\n    }/)[0];
+  const method = read('src/main.js').match(/    free\(places\) \{.*?}/)[0];
   const free = Function('hero', 'online', 'return ({' + method + '}).free')(hero, online);
   const game = { hero, free, frame() {}, board(way) { assert.ok(way.reads); occupied.push(way.tick()); } };
   const spot = orchard(game, {}).find(s => s.id === 'bench');
-  for (const by of [.85, 0, -.85]) { assert.ok(spot.when()); spot.do(); assert.equal(occupied.at(-1).z, BENCH.z + by); }
+  for (const by of [1, 0, -1]) { assert.ok(spot.when()); spot.do(); assert.equal(occupied.at(-1).z, BENCH.z + by); }
   assert.ok(!spot.when()); spot.do(); assert.equal(occupied.length, 3, 'taken between seeing the offer and pressing the key');
 });

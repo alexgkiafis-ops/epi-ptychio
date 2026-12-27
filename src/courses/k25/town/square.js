@@ -9,10 +9,14 @@ import { CLOSE, GOLD, GREEN, RED, INK, MILK, OAK, PALE, STONE, WALL, disc, face,
 import { awning } from './workshops.js';
 import { CRATE, DECK, EDGE, FAIR } from './carousel.js';
 import { tree } from './road.js';
-import { bend, HOUSES, BEDS } from './plan.js';
+import { bend, HOUSES, BEDS, here } from './plan.js';
 
 const TAU = Math.PI * 2, EARTH = '#e6cfa6';
 export const BENCHES = [[7, 14, 3.32, 0], [17.6, 14, -4.58, -.64], [-13, 8.5, 2.8, 1.57]];
+/* The little seats beside the rugs on the upper streets have the same use as those on the square. */
+export const ROOFS = HOUSES.filter(h => h.back && !h.stair && h.i % 2).map(h => {
+  const [x, z] = here(h, -2.2, -3.48); return [x, h.top, z, 0];
+});
 /* The plank that the apprentice has run out over the square: x, top, z of its middle, wide, thick, deep. Whoever sits on it sits as on the pier of the plain, a hand's breadth from its edge, or his shins
    go through the wood («when sitting there my legs are going through the floor», the user, 27/12/2026: it was half a metre). test/seats.test.js looks at every seat there is. */
 export const RUNOUT = [0, 37, -15.92, 3.4, .19, 2.26];
@@ -77,8 +81,8 @@ export function square(t, T, solids, lights) {
   solids.push(circle(-18.5, 2.03, 1.19, 10.44, 10.75, { cam: false }));
   function bench(a, l) {
     a.parts(T.bench(l));
-    a.solid(0, 0, 0, l, .47, .5, { cam: 'foot' });
-    a.solid(0, .45, -.27, l, .55, .06, { cam: false });
+    a.solid(0, 0, 0, l, .47, .5, { cam: 'foot', bench: true });
+    a.solid(0, .45, -.27, l, .55, .06, { cam: false, bench: true });
   }
   for (const [i, pt] of BENCHES.entries()) {
     const a = t.turn(...pt, 56), l = i ? 2.4 : 4.6;
@@ -168,10 +172,11 @@ export function square(t, T, solids, lights) {
   for (const [x, y, z] of [[-9.9, 3, 24.3], [16.2, 3, 23.45], [-28.48, 3, 19.73], [35, 3, 17.68], [-11.6, 8.5, 10.1], [15.36, 8.5, 9.3], [-19.4, 14, -12], [6.36, 14, -8.07], [21, 14, -8], [-23, 15.3, -32], [26, 15.3, -31]]) {
     t.turn(x, y, z).parts(lamp, 56); solids.push(circle(x, z, .13, y, y + 3.28)); lights.push([x, y + 2.74, z, .61]);
   }
+  for (const pt of ROOFS) bench(t.turn(...pt, 33), 1.7);
   for (const h of HOUSES) if (h.back && !h.stair && h.i % 2) {
     const f = t.street(h);
     f.put(quad([-3, h.top + .032, -1], [0, h.top + .032, -1], [0, h.top + .032, -3.4], [-3, h.top + .032, -3.4], f.uv.rug), '#fff', 'ink', false, 39);
-    bench(f.turn(-2.2, h.top, -3.48, 0, 33), 1.7);
+
     for (const u of [.9, 2.4]) { f.pic('box', u, h.top, -.2, 1.3, .65, '#fff', 44, 'sign'); f.solid(u, h.top, -.2, 1.3, .25, .12, { cam: false }); }
   }
 }

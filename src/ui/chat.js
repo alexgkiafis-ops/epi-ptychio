@@ -8,7 +8,7 @@
                   the moment the line breaks keeps his field: it would shut in the middle of a word, and the rest of the word would be keys
                   of the game. What cannot be sent then waits for him
      line({ id, name, text, mine, came })   somebody has written, or came is 'came' or 'went'. id: as over() has it. It stands in the box for SEEN ms after the last line that came, with the few
-                  before it, and then the box goes quietly. The last LINES are kept for whoever opens it
+                  before it, and then the box goes quietly. The last LINES of speech are kept for whoever opens it. A single arrival or departure may stand above them for five seconds
      open()       he writes now: the field has the keyboard, and all the lines that are kept stand over it and scroll.
                   → true if it opened. false: there is no line, can() says no (a scene, a sheet, a menu), or it is open already
      close(drop, torn)  the field is put away. What he had typed waits for the next time, unless drop. torn: not by him. What he goes
@@ -32,7 +32,7 @@
    label(options): labels.add. on.write(text): he has sent it, trimmed and never empty. false: not now, he has written too much at once. on.writes(yes): he began to write, or stopped.
    on.ask(): he pressed the closed field. → true if it opened. Without it the field opens itself. on.rests(yes): the closed field has come, or gone.
    can(): may he write now? seen(): is the box in sight, as far as can() does not say? hands(): 'keys' or 'touch'. most(): how many lines stand there at once while nobody writes.
-   reads(): the pages are open. one(): a phone on its side with the book open has room for only the newest line, for five seconds.
+   blocked(): the book drawer covers the chat. reads(): the pages are open. one(): a phone on its side with the book open has room for only the newest line, for five seconds.
    mark(n): the count changed (the page moves aside for the sign).
    Enter sends and closes, an empty Enter and Esc close, and no key that is pressed in the field reaches the game. */
 
@@ -54,7 +54,7 @@ export const brief = text => { const all = [...tidy(text)]; return all.length > 
 /** ms that words stay over a head: longer for more of them. */
 export const stay = text => Math.min(9000, 3000 + 60 * [...String(text ?? '')].length);
 
-export function createChat({ sign, count, box, list, write, field, left, send, label, on = {}, can = () => true, seen = () => true, hands = () => 'keys', reads = () => false, one = () => false, most = () => 5, mark = () => {}, sound = () => {}, knows = 0 }) {
+export function createChat({ sign, count, box, list, write, field, left, send, label, on = {}, can = () => true, seen = () => true, hands = () => 'keys', reads = () => false, blocked = () => false, one = () => false, most = () => 5, mark = () => {}, sound = () => {}, knows = 0 }) {
   const lines = [], fresh = [], heads = new Map(), view = globalThis.visualViewport;
   let n = null, writing = false, draft = '', scene = false, quiet = 0, clear = 0, heard = -Infinity, laid = 0, deaf = 0, slow = 0, last = null;
   let resting = false, rested = 0, busy = 0, leave = 0, drawn = 0, flash = 0;
@@ -105,20 +105,26 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
     api.close(true); sound(text ? 'tick' : 'back');
   };
 
+  /* 27/12/2026. A classmate joining is worth seeing, but the few words somebody has written come first.
+     The notice has its own clock and comes last in the column. A busy room changes only the count. */
+  const changes = [];
+  let notice = null, expiry;
+  const forget = () => { clearTimeout(expiry); notice?.remove(); notice = null; };
+  const recent = now => { while (changes.length && now - changes[0] >= 60000) changes.shift(); return changes.length; };
   const api = {
     with(m) {
       const before = n;
       n = typeof m === 'number' && m >= 0 ? Math.floor(m) : null;
       if (before !== n) {
         clearTimeout(flash); sign.classList.remove('more');
-        if (before !== null && n > before) {
+        if (before !== null && n > before && recent(Date.now()) < 3) {
           sign.classList.add('more');
           flash = setTimeout(() => sign.classList.remove('more'), MORE);
         }
       }
       sign.hidden = n === null; box.hidden = n === null && !writing;
       mark(n); rests();
-      if (n === null) return;
+      if (n === null) { forget(); return; }
       count.textContent = String(n + 1);
       sign.setAttribute('aria-label', `${n < 1 ? 'Παίζεις μόνος τώρα' : `Παίζετε ${n + 1} τώρα`}. Γράψε στους άλλους`);
     },
@@ -128,6 +134,16 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       const li = document.createElement('li'), strip = li.appendChild(document.createElement('p')), who = strip.appendChild(document.createElement('b')), words = strip.appendChild(document.createElement('span'));
       who.textContent = called(name); words.textContent = text;
       li.className = came ? 'came fresh new' : mine ? 'mine fresh new' : 'fresh new';
+      if (came) {
+        forget(); const now = Date.now(), busy = recent(now) >= 3;
+        if (busy) changes.shift(); changes.push(now);
+        if (busy || writing || one() && fresh.length) return;
+        notice = li; list.append(li); expiry = setTimeout(forget, BRIEF);
+        if (came === 'came' && can()) sound('hover');
+        return;
+      }
+      if (one()) forget();
+      if (!mine && blocked()) sign.classList.add('unread');
       li.style.order = String(-++laid);   /* the newest is laid first: chat.css */
       /* Whoever reads further up is left there. */
       const end = writing && list.scrollHeight - list.scrollTop - list.clientHeight < 30;
@@ -138,11 +154,12 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       preview(); rests();
       if (end) list.scrollTop = list.scrollHeight;
       const now = Date.now();
-      if (!mine && can() && (came === 'came' || !came && !writing && now - heard > 1500)) { heard = now; sound('hover'); }
-      if (!mine && !came && resting && !(knows & (WROTE | HEARD)) && sight() && stands()) nudge(HEARD);   /* somebody writes to him, and he has never written: here is where */
+      if (!mine && can() && !writing && now - heard > 1500) { heard = now; sound('hover'); }
+      if (!mine && resting && !(knows & (WROTE | HEARD)) && sight() && stands()) nudge(HEARD);   /* somebody writes to him, and he has never written: here is where */
     },
     open() {
       if (writing || n === null || scene || !can()) return false;
+      forget(); sign.classList.remove('unread');
       writing = true; rests(true);
       box.classList.add('open');
       field.value = draft; counted();
@@ -192,6 +209,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
     scene(yes) { scene = !!yes; if (scene) api.close(false, true); else busy = Date.now(); },
     /* A phone lays its keyboard over the lower part of the page and tells how much is left: the lines end above it. */
     fit() {
+      if (one() && fresh.length) forget();
       if (reads()) for (const li of fresh) li.classList.remove('told');
       preview(); rests();
       if (!writing || !view || hands() !== 'touch') return;

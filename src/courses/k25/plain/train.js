@@ -7,6 +7,7 @@
      await room.train.go(where, { pass, fast })   it goes, and has come to rest: true. pass(letter, i): this wagon begins to pass the signal, i counts them as one reads the
                                        word that goes by. fast(): true, and it is three times as quick, or how many times. 'away': it is gone at once (land/ride.js has it then).
                                        'west': out over the ditch and on towards the Mountain with whoever sits in it, half a minute, and then it is away
+     room.train.reading()              what the lens must clear when the train stands still and he reads in the open coach
      room.train.seat(i)                { x, y, z, yaw } of a place on the bench that looks west, over the wagon of goods: 0 the player, 1 his grandmother beside him. y: the top of
                                        the bench, for hero.act('seat') and granny.aboard(). The same object every time, and it goes with the train. look: where the
                                        picture should look from there, past the coach that stands behind him
@@ -445,6 +446,16 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
 
   const me = {
     STANDS, cars, root, lookAt, get at() { return at; }, get moving() { return !!going; }, get x() { return middle; }, chain, put, go, seat: (i = 0) => seats[i] ?? seats[0], door: () => step, coaches, people, off, board, driver, riders, get window() { return sill; },
+    /* 27/12/2026. A walker sees a single long wall. From the seat the lens sees between the boards and over them.
+       Use the same heights as open(), especially the two low sides and the backs of the three benches. */
+    reading() {
+      const x = chain.x[2], wall = (a, b, low, high, z0 = -1.3, z1 = 1.3) => box(x + a, x + b, LINE + z0, LINE + z1, RAIL + low, RAIL + high);
+      const car = (i, top) => wall(chain.x[i] - x - 2.7, chain.x[i] - x + 2.7, 0, top);
+      return { ground: world.ground, solids: solids.filter(o => o.tag !== 'train').concat(car(1, 3.88), car(3, 2.42),
+        wall(-2.7, 2.7, 0, FLOOR + .06), wall(-2.76, -2.58, FLOOR, 1.92), wall(2.62, 2.74, FLOOR, 2.9),
+        wall(-1.76, 2.7, FLOOR, 2.12, -1.35, -1.2), wall(-1.76, 2.7, FLOOR, 2.12, 1.2, 1.35),
+        BENCH.map(u => wall(u + .25, u + .31, SEAT, 2.16, -1.16, 1.16))) };
+    },
     doors(yes) { doorTo = yes ? 1 : 0; return me; }, whistle() { whistling = 1.1; }, flap: () => flapAt, update,
     /** Of one of its wagons, in the metres of the place: for whatever lies in it (room.js). */
     spot: (car, x, y, z = 0) => ({ x: chain.x[car] + x, y: RAIL + y, z: LINE + z })

@@ -395,5 +395,5 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     return drawn.length;
   }
 
-  return { all, hear, show, meet, get push() { return says; }, head, free: places => free(places, here, all), beside, over, enter(p) { hear([]); place = p; next = null; } };
+  return { all, hear, show, meet, get push() { return says; }, head, free: (places, me = here) => free(places, me, all), beside, over, enter(p) { hear([]); place = p; next = null; } };
 }

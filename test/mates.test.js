@@ -34,3 +34,15 @@ test('an arrow needs no look for walls when he is far away or is not drawn', () 
   v.far = 6; v.s.z = -6; v.on = false; show(); assert.equal(asked, 0);
   v.on = true; show(); assert.ok(asked > 0);
 });
+
+test('a tag stays clear of the book, even when it is on the first frame', () => {
+  const layer = new Element(), camera = new PerspectiveCamera(55, 16 / 9, .1, 160);
+  camera.position.set(0, 1.6, 0); camera.updateMatrixWorld(true);
+  let edge = 650;
+  const mates = createMates(layer, { behind: (x, y) => x < edge && y > 200 });
+  mates.put(new Map([[1, { id: 1, style: 0, on: true, far: 5, s: { x: 0, y: 0, z: -5 } }]]));
+  for (const x of [650, 400, 650]) {
+    edge = x; mates.place(camera, 1280, 720, { solids: [] });
+    assert.equal(layer.children[0].className.includes('off'), x > 640);
+  }
+});

@@ -2,7 +2,6 @@
    The benches and the plank offer the closest free place. The seat tells the book where its ends are.
    The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
    story.js queues talk, actions and papers as in the plain. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
-import { turned } from '../../../engine/physics.js';
 import { GRAVITY } from '../../../player/motor.js';
 import { slices } from '../../../game/next.js';
 import { createEyepiece } from '../land/eyepiece.js';
@@ -19,7 +18,7 @@ import { HELD, stack } from './plate.js';
 import { LINES, PLATE } from './lines.js';
 import { HOUSES, inside as housed, street } from './plan.js';
 import { residents, air } from './life.js';
-import { BENCHES, GLASS, PLANK, RUNOUT } from './square.js';
+import { BENCHES, GLASS, PLANK, ROOFS, RUNOUT } from './square.js';
 import { createNotice } from './notice.js';
 import { DECK, FAIR, HORSES, RING, SADDLE } from './carousel.js';
 import { PILE, SHADE } from './workshops.js';
@@ -72,13 +71,12 @@ export async function createPlace(game, more) {
     if (!seat) return;
     game.board(null); h.freeze(false); h.act(null); h.place(seat.x, seat.z, seat.yaw, seat.y); seat = null;
   }
-  /* 27/12/2026, «take out my book when sitting on a bench too». Leave .85 m each, including those who live here.
+  /* 27/12/2026, «take out my book when sitting on a bench too». A metre between readers. Leave the residents their places too.
      The game lens can pass over the seat. The lower eye of a reader behind it sees the wooden back. */
   function sit(id, title, [x, y, z, yaw = 0], length, offsets, raise = .47) {
     const u = Math.cos(yaw), v = Math.sin(yaw), places = offsets.map(d => ({ x: x + u * d, y: y + raise, ground: y, z: z - v * d, yaw }));
     const open = () => game.free ? game.free(places) : places[0];
-    if (raise) (room.world.backs ??= []).push(turned(x - .22 * v, z - .22 * u, length, .12, yaw, y + raise, y + 1));
-    spots.push({ id, title, verb: 'Κάθισε', x, y, z, w: Math.max(.64, length * Math.abs(u)), d: Math.max(.64, length * Math.abs(v)), reach: 1.54, when: () => !!open(), do() {
+    spots.push({ id, places, title, verb: 'Κάθισε', x, y, z, w: Math.max(.64, length * Math.abs(u)), d: Math.max(.64, length * Math.abs(v)), reach: 1.54, when: () => !!open(), do() {
       const edge = open(); if (!edge) return;
       seat = { x: h.x, y: h.y, z: h.z, yaw: h.yaw };
       h.act('seat', Infinity); h.freeze('calm');
@@ -90,8 +88,9 @@ export async function createPlace(game, more) {
     } });
   }
   /* The donkey sits at 6.14, the turtle at 7.28 (rounds.js). */
-  for (const [i, pt] of BENCHES.entries()) sit('bench-' + i, 'Παγκάκι', pt, i ? 2.4 : 4.6, i ? [-.425, .425] : [1.13, 1.98, -1.71]);
-  sit('plank', 'Μαδέρι', PLANK, RUNOUT[3], [-.425, .425, -1.275, 1.275], 0);
+  for (const [i, pt] of BENCHES.entries()) sit('bench-' + i, 'Παγκάκι', pt, i ? 2.4 : 4.6, i ? [-.5, .5] : [1.13, 2.13, -1.71]);
+  for (const [i, pt] of ROOFS.entries()) sit('roof-' + i, 'Παγκάκι', pt, 1.7, [-.5, .5]);
+  sit('plank', 'Μαδέρι', PLANK, RUNOUT[3], [-.5, .5, -1.5, 1.5], 0);
   /* The carousel: on whichever horse is before him, and round with it. The lens goes round as the horse does, so that all that moves is the square, and the mouse still turns it. */
   const { fair } = room, before = () => fair.nearest(h.x + Math.sin(h.yaw) * .6, h.z + Math.cos(h.yaw) * .6), bear = pop.actors.bear;
   function ride() {

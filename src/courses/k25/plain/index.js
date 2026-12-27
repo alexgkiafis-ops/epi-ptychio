@@ -77,7 +77,7 @@ import { ENDS } from '../sofar.js';
 import * as L from './lines.js';
 import { GOAL, PAPERS, UNLOAD, berth, keepText, standing, turn } from './play.js';
 import { createRoom } from './room.js';
-import { ashore, createFishers } from './shore.js';
+import { ashore, benches, createFishers } from './shore.js';
 import { COOK } from '../wheel/lines.js';
 import { cook } from './fork.js';
 import { createFarm } from './farm.js';
@@ -203,7 +203,7 @@ export async function createPlace(game) {
     h.act('seat', Infinity); h.freeze('calm');
     game.frame({ reach: 7.5, up: 1.7, pitch: .2, yaw: s.look ?? s.yaw }, 1); game.frame(null, 0);
     bench.way = {
-      reads: () => !room.train.moving && !story.talking,   /* the train and its story must wait for him */
+      reading: room.train.reading, reads: () => !room.train.moving && !story.talking,   /* the train and its story must wait for him */
       get spot() { return story.talking ? null : bench.blows && bench.hers ? whistle : bench.may ? off : room.train.moving && !bench.haste ? faster : null; },
       tick() { const p = room.train.seat(0), { input } = game, walks = !!input && !!(input.right || input.ahead); free ||= !walks; if (walks && free && (bench.may || bench.blows) && !story.talking) rise(); return bench.on ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, ground: 1.2 } : null; }, lost() { bench.on = null; }
     };
@@ -363,7 +363,7 @@ export async function createPlace(game) {
     const own = paperOf(who) ?? S[id].talk?.[who]; if (own && own() !== false) return;
     const text = says[who]?.(); if (text) tell(who, text, ['driver', 'man'].includes(who) && !mem.entered ? { shows: [who === 'driver' ? views.driver : text === L.ROAD.early.window[1] ? room.views.scarecrow : views.window] } : {}).then(() => { if (who === 'driver') red(); });
   }
-  spots.push(...fishers.spots(tell).map(rested));
+  spots.push(...fishers.spots(tell).map(rested), ...benches(game, world.benches).map(rested));
   for (const who of Object.keys(WHO)) if (WHO[who] && who !== 'driver') spots.push(rested(WHO[who].spot({ id: who, do: () => speak(who), when: () => !!WHO[who] && WHO[who].model.root.visible && !gone.has(who) && !S.wire.rides() && (!RIDERS.includes(who) || !!mem.entered) })));   /* on the small lines E is for the round, and for nobody he runs past */
   /* Whoever looks out of the train is spoken to from below. */
   spots.push(rested({ id: 'window', get x() { return P.window.x; }, get z() { return P.window.z; }, w: .6, d: .6, reach: 1.5, verb: 'Μίλα', title: WHO.man?.name, when: () => !mem.entered && room.train.at === 'wait' && !room.train.moving, do: () => speak('man') }));

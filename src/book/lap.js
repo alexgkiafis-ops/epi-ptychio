@@ -32,7 +32,7 @@ import { PIGEON_SCALE as S } from '../config.js';
 import { LENS } from '../engine/camera.js';
 import { pixel } from '../engine/ink.js';
 import { sheet } from '../engine/paint.js';
-import { cast } from '../engine/physics.js';
+import { cast, overlap } from '../engine/physics.js';
 import { toon } from '../engine/rig.js';
 import { soft } from '../engine/samples.js';
 import { block, placed, pose } from '../engine/shapes.js';
@@ -53,7 +53,7 @@ const WAITS = 3.05;               /* so far the camera goes without knowing wher
 const COMES = 1.55, GOES = 3, HOME = 4.5;   /* by when the camera has come from the game to where the film begins. From when on it goes back there, once the book is nearly in the bag, and when it is there: a moment after the film */
 export const TIMES = { top: TOP, end: END, rewind: REWIND, pace: PACE, home: HOME };
 const FADE = .4;                  /* seconds after which the pages have covered the paper (.32 in held.css) */
-const NEAREST = 1, WIDEST = tan(42 * RAD);   /* m from the middle of him, where something is in the way of the lens. And how far it opens for that */
+const WIDEST = tan(42 * RAD);   /* how far the lens opens where a wall brings it nearer */
 /* The lens of the film: 29° on a picture of 16:9. SEEN: how much of that picture, from side to side, the narrowest screen has to show. */
 const TELE = tan(14.5 * RAD), SEEN = .56;
 
@@ -201,7 +201,8 @@ export function path(c, y, z, { tilt: level = null, away = .91 } = {}) {
   return {
     angle: .81 + (pi - .81) * orbit, up: level === null ? .17 + .93 * tilt + .43 * sin(pi * tilt) : .17 + (level - .17) * tilt + .25 * sin(pi * tilt),
     radius: mix(.91, away, zoom) + (5.2 - .84 * ease(2.64, 3.98)) * (1 - zoom) ** 1.5, zoom,
-    near: .05 + .72 * (level === null ? ease(4.21, 4.95) : ease(4.6, 5.15)), gone: level === null ? ease(4.02, 4.5) : ease(4.55, 5.05),
+    /* 27/12/2026. After he lands, finish the dissolve before the turn brings his neck across the writing. */
+    near: .05 + .72 * (level === null ? ease(4.21, 4.95) : ease(4.6, 5.15)), gone: level === null ? ease(4.02, 4.5) : ease(3.38, 3.78),
     y: (1.15 - .42 * ease(2.72, 3.82)) * (1 - zoom) + y * zoom, z: .055 + (z - .055) * ease(3.1, 4.35) + .15 * sin(pi * zoom)
   };
 }
@@ -227,26 +228,50 @@ export function level(world, m, laden) {
   return cast(world, b.x, b.y + .3, b.z, fx, 0, fz, 1.1 * S, .05) > S;
 }
 
-/* Five rays leave the eye. A tree, a walker or the invisible end of a jetty lets the lens through. Only on the ground ask again
-   lower down: a backrest three metres away fills the picture even when one can see the hills over it. */
+/* 27/12/2026. «a view you may like behind the book». Score the part of the picture left to him.
+   The layout is still loading when he turns. Use the title leaf and the dimensions of held.css to predict the final lens.
+   During the film paper() gives its exact rectangle, even after turning the phone. */
 const TURNS = [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, pi], ASIDE = [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6];
-export function towards(world, m, seated) {
-  const { x, y, z } = m.body, low = world.backs ? { ground: world.ground, solids: world.solids.concat(world.backs) } : world;
-  const reach = (a, high, scene) => {
-    const rays = [0, .2, -.2, .4, -.4].map(d => cast(scene, x, y + high, z, sin(a + d), 0, cos(a + d), 40, .05));
-    /* One end of a bench can fill the open half of the screen while the other four rays clear it. */
-    return high < 1 ? Math.min(...rays) : rays.reduce((a, b) => a + b) / 5;
-  };
-  const views = [];
+export function roomToSit(world, m) {
+  /* His feet clear the leaning board before the bag on his back does. Leave room for his wings and the orbit too. */
+  const b = m.body;
+  if (world.solids.some(o => o.tag === 'post' && o.y1 > b.y && o.y0 < b.y + b.h && overlap(o, b.x, b.z, 1.12))) return false;
+  return TURNS.some(by => level(world, { ...m, yaw: m.yaw + by }));
+}
+function windowOnWorld(camera) {
+  const w = globalThis.innerWidth || 1280, h = globalThis.innerHeight || 720, aspect = camera?.aspect || w / h;
+  const low = h < 550, band = !low && w < 980, spread = !low && w >= 1750, two = spread && h >= 920;
+  const width = low ? Math.min(.58 * w, 520) - 26 : band ? Math.min(.94 * w, 630) - 26 : spread ? 1012 : 494;
+  const height = low ? h - 78 : band ? Math.min(.74 * h - 118, 820) - 25 : spread ? Math.min(h - 118, 640) - 30 : Math.min(h - 118, 640) - 25;
+  const left = low ? 105 : band || two ? (w - width) / 2 : spread ? 105 : 41;
+  const top = low ? 50 : band ? h - height - 75 : two ? h - height - 78 : (h - height) / 2 - 4;
+  const p = { x: (2 * left + width) / w - 1, y: 1 - (2 * top + height) / h, w: width / w, h: height / h, span: spread ? 2 : 1, lay: band ? 'band' : two ? 'two' : 'side' };
+  const { away, half, tilt, aside } = laid(p, aspect, tan((camera?.fov || LENS.fov) * RAD / 2)), d = away * half, r = away - FACE.z;
+  const x = (p.x * d * aspect + aside) * S, y = (HELD[1] + r * sin(tilt) - p.y * d * cos(tilt)) * S, z = (HELD[2] - r * cos(tilt) - p.y * d * sin(tilt)) * S;
+  /* Looking along +Z, the right of the screen is −X. */
+  const edge = band || two ? -1 : p.x + p.w;
+  return { x, y, z, rays: Array.from({ length: 5 }, (_, i) => -atan((edge + (1 - edge) * (i + .5) / 5) * half * aspect)) };
+}
+/* 27/12/2026. The game camera may pass through a bench back or a projecting window shutter.
+   On the way to his shoulder either can fill the screen. Invisible fences and passing people don't count. */
+const furniture = (world, orbit = false) => ({ ground: world.ground, solids: world.solids.map(o => o.bench || o.tag === 'post' || orbit && o.cam === false && !o.barrier && o.tag !== 'actor' ? { ...o, cam: true } : o) });
+export function towards(world, m, seated, camera) {
+  const b = m.body, lens = windowOnWorld(camera), scene = furniture(world);
+  let best = -1, own = -1, choice = 0;
   for (const by of seated ? ASIDE : TURNS) {
     const yaw = m.yaw + by;
     if (!seated && !level(world, { ...m, yaw })) continue;
-    const far = reach(yaw, 1.1, world), score = seated ? far : Math.min(far, 3 * reach(yaw, .7, low));
-    if (!by && score >= 12) return 0;
-    views.push({ by, score });
+    const x = b.x + lens.x * cos(yaw) + lens.z * sin(yaw), z = b.z - lens.x * sin(yaw) + lens.z * cos(yaw);
+    let score = 0;
+    for (const d of lens.rays) for (let a = -12; a <= 4; a += 4) {
+      const out = cos(a * RAD);
+      if (cast(scene, x, b.y + lens.y, z, sin(yaw + d) * out, sin(a * RAD), cos(yaw + d) * out, 25, .01) >= 25) score++;
+    }
+    if (!by) own = score;
+    if (score > best) { best = score; choice = by; }
+    if (best === 25 || own >= 20) break;
   }
-  const best = Math.max(...views.map(v => v.score));
-  return views.find(v => v.score >= best * (v.by ? .9 : .8))?.by ?? 0;
+  return own >= .8 * best ? 0 : choice;
 }
 
 /* Time in ms. With a card the code counts. Where the processor paints, wait for a pixel, seldom, and take the best of three:
@@ -334,16 +359,42 @@ export function createLap({ view, picture, avatar }) {
       const b = s.m.body, a = s.a0 + (s.da + turn(s.a1, atan2(from.x - b.x, from.z - b.z))) * k, r = mix(s.r0, hypot(from.x - b.x, from.z - b.z), k);
       from.set(b.x + r * sin(a), mix(s.eye.y, from.y, k), b.z + r * cos(a)); to.lerpVectors(s.look, to, k);
     }
-    const reach = from.distanceTo(to), free = k > 0 ? cast(s.world, to.x, to.y, to.z, (from.x - to.x) / reach, (from.y - to.y) / reach, (from.z - to.z) / reach, reach, .2) : reach;
+    /* Keep a short orbit above the seat, including behind him. When squeezed against a wall he is seen
+       from above, from the near side of it. A minimum distance used to force the lens through the wood. */
+    /* 27/12/2026. His hands go below the top of the coach. Check clearance from his eye there,
+       or a ray to his lap hits the rail and brings the camera three metres nearer in one frame. */
+    const b = s.m.body, origin = s.seated ? at.set(b.x, b.y + .96, b.z) : to;
+    const reach = from.distanceTo(origin);
+    let free = k > 0 && g.zoom < .5 ? cast(s.world, origin.x, origin.y, origin.z, (from.x - origin.x) / reach, (from.y - origin.y) / reach, (from.z - origin.z) / reach, reach, .2 - .14 * g.zoom) : reach;
+    if (k < 1) for (const [when, distance] of s.tight) free = Math.min(free, distance + 9 * Math.abs(k - when));
     const wide = Math.max(TELE, SEEN * TELE * 16 / 9 / lens.aspect); let half = mix(s.half, mix(wide, lies?.half ?? .46, g.zoom), k);
     /* A wall lets it no further back: then it opens as much more, and he is as large as he would have been. */
-    if (free < reach) { const nearer = Math.max(NEAREST, free) / reach; if (nearer < 1) { from.lerpVectors(to, from, nearer); half = Math.max(half, Math.min(WIDEST, half / mix(1, nearer, k * (1 - g.zoom)))); } }
+    if (free < reach) {
+      const nearer = free / reach;
+      from.lerpVectors(origin, from, nearer);
+      if (free < 1 && g.zoom < 1) from.y += (1 - free) * (1 - g.zoom) * 1.8;
+      half = Math.max(half, Math.min(WIDEST, half / mix(1, nearer, k * (1 - g.zoom))));
+    }
     /* The paper on a phone can be only .32 away. Leave room for it. */
     film(from, to, half, s.clean ? LENS.near : Math.max(LENS.near, Math.min(g.near, (lies?.away ?? AWAY) - .14) * S));
     /* The middle of the pages is not always the middle of the screen: the lens moves along the paper by as much. */
     if (lies && g.zoom) {
       lens.updateMatrixWorld(true);
       const d = lies.away * S * half * g.zoom; lens.position.addScaledVector(across.setFromMatrixColumn(lens.matrixWorld, 0), -s.paper.x * d * lens.aspect - lies.aside * S * g.zoom).addScaledVector(across.setFromMatrixColumn(lens.matrixWorld, 1), -s.paper.y * d);
+      /* 27/12/2026. A right leaf shifts the eye almost half a metre towards the wall behind Lena's
+         bench. Test the shifted position too. Move the paper by exactly the same amount, so the letters
+         do not jump when the screen takes over. At the end this replaces the cast towards the fold. */
+      const p = lens.position;
+      at.set(b.x, b.y + .96, b.z);
+      const far = across.subVectors(p, at).length();
+      if (far) {
+        across.multiplyScalar(1 / far);
+        const clear = cast(s.world, at.x, at.y, at.z, across.x, across.y, across.z, far, .075);
+        if (clear < far) {
+          across.multiplyScalar(clear - far); p.add(across);
+          book.position.add(root.worldToLocal(across.add(root.position)));
+        }
+      }
     }
     s.gone = s.clean ? 1 : g.gone;
     seen(s.gone < 1);
@@ -351,8 +402,29 @@ export function createLap({ view, picture, avatar }) {
     if (s.shown) { lens.rotation.y += s.turn.yaw; lens.rotation.x -= s.turn.pitch; }
     /* while he holds the world the book is aside, and he lifts his eyes: the horizon comes to UPF of the height, wherever it lay for reading, and goes back when he lets go */
     if (s.shown && lies && s.lift.k) lens.rotation.x += (lies.tilt - atan((1 - 2 * UPF) * lies.half)) * smooth(s.lift.k);
+    if (s.shown && s.seated && s.lift.k && s.neighbours?.size) beside();
     for (const o of dark) o.visible = !s.clean && !s.seated;
     avatar.shadow.visible = !s.clean;
+  }
+
+  /* 27/12/2026. At a metre a turn of the head showed only a shoulder and half a face. As the page
+     moves aside lean back a little to fit the neighbour from his cap to his feet. Respect walls behind the seat. */
+  function beside() {
+    const b = s.m.body, a = s.m.yaw + s.aside + s.turn.yaw, dx = sin(a), dz = cos(a);
+    let k = 0;
+    for (const v of s.neighbours.values()) {
+      if (v.next || v.s?.doing !== 'seat' || Math.abs(v.s.y - b.y) > .3) continue;
+      const x = v.s.x - b.x, z = v.s.z - b.z, d = hypot(x, z);
+      if (d > .6 && d < 1.4) k = Math.max(k, smooth(((dx * x + dz * z) / d - .52) / .45));
+    }
+    if (!k) return;
+    k *= smooth(s.lift.k);
+    const yaw = s.m.yaw, x = b.x + .18 * sin(yaw), y = b.y + .87, z = b.z + .18 * cos(yaw);
+    const back = cast(s.world, x, y, z, -dx, 0, -dz, .55, .14);
+    lens.position.lerp(at.set(x - dx * back, y, z - dz * back), k);
+    lens.rotation.x -= .17 * k;
+    const half = mix(tan(lens.fov * RAD / 2), Math.max(.81, .46 / lens.aspect), k);
+    lens.fov = 2 * atan(half) / RAD; lens.updateProjectionMatrix(); pixel.value = 2 * half / view.height;
   }
 
   /** The dark under him, and what flies up when he sits down. */
@@ -418,7 +490,7 @@ export function createLap({ view, picture, avatar }) {
 
   return {
     get on() { return !!s; }, get side() { return s?.side; }, get going() { return !!s && !s.shown; }, get reads() { return !!s && s.u === null; }, paint, draw,
-    begin({ world, m, eye: e, pages, show, cut = false, seated = false, aside = 0 }) {
+    begin({ world, m, eye: e, pages, show, cut = false, seated = false, aside = 0, neighbours }) {
       if (s || !seated && !level(world, m, !!avatar.carrying)) return false;
       const b = m.body, root = rig.root, r0 = hypot(e.x - b.x, e.z - b.z), a0 = atan2(e.x - b.x, e.z - b.z), half = tan(lens.fov * RAD / 2), out = cos(e.pitch), stood = avatar.pose, ground = b.y;
       /* He stands still, also in the eyes of the game: it goes on from here. */
@@ -428,10 +500,19 @@ export function createLap({ view, picture, avatar }) {
       const look = V(e.x + sin(e.yaw) * out * r0, e.y - sin(e.pitch) * r0, e.z + cos(e.yaw) * out * r0);
       /* Before him on his left, as in the film, if nothing stands there. Else on his right, if there is more room. Here a tree counts too: the camera of the game goes through it, but it
          would stand before him for as long as he takes the book out. */
-      const high = b.y + 1.15 * S, all = { ground: world.ground, solids: world.solids.map(o => o.cam === false && o.y1 > high - .5 ? { ...o, cam: true } : o) };
+      const high = b.y + 1.15 * S, all = furniture(world, true);
       const room = side => [.81, .81, .7, .95, 1.4].reduce((n, a) => n + cast(all, b.x, high, b.z, sin(m.yaw + side * a) * .985, .17, cos(m.yaw + side * a) * .985, 6.1 * S, .05), 0) / 5;
       const side = room(1) > 5.4 * S || room(1) >= room(-1) - .2 ? 1 : -1, a1 = m.yaw + side * .81;
-      s = { world, m, pages, show, eye: Object.assign(V(e.x, e.y, e.z), { yaw: e.yaw, pitch: e.pitch }), look, half, a0, r0, a1, da: turn(a0, a1), side, ground, stood, stands, seated, aside, rest: half, turn: { yaw: 0, pitch: 0 }, home: null, lift: { goal: 0, k: 0, back: 0 }, swung: seated ? 0 : turn(root.rotation.y, m.yaw), t: 0, c: 0, u: null, from: null, gone: 0, shown: false, clean: false, fresh: false, jump: cut, cut, paper: null, rests: 0, was: root.visible, done: [] };
+      /* At the leaning board the game sees him across the street but the next corner of the house
+         is only two metres away. Start shortening the orbit before reaching it, in either direction. */
+      const tight = [], da = turn(a0, a1);
+      if (!seated && !cut) for (let i = 1; i < 12; i++) {
+        const k = i / 12, angle = a0 + k * da, r = mix(r0, 6.11 * S * cos(.17), k);
+        const dy = mix(e.y - high, 6.11 * S * sin(.17), k), far = hypot(r, dy);
+        const room = cast(all, b.x, high, b.z, r * sin(angle) / far, dy / far, r * cos(angle) / far, far, .2);
+        if (room < far && room > 1) tight.push([k, Math.max(room, r0 - 9 * k, 6.11 * S - 9 * (1 - k))]);
+      }
+      s = { world: all, tight, neighbours, m, pages, show, eye: Object.assign(V(e.x, e.y, e.z), { yaw: e.yaw, pitch: e.pitch }), look, half, a0, r0, a1, da, side, ground, stood, stands, seated, aside, rest: half, turn: { yaw: 0, pitch: 0 }, home: null, lift: { goal: 0, k: 0, back: 0 }, swung: seated ? 0 : turn(root.rotation.y, m.yaw), t: 0, c: 0, u: null, from: null, gone: 0, shown: false, clean: false, fresh: false, jump: cut, cut, paper: null, rests: 0, was: root.visible, done: [] };
       paint(null);
       root.visible = true; root.add(book, ...dust, ...dark); book.visible = false; for (const p of dust) p.visible = false;
       addEventListener('resize', again);
@@ -442,6 +523,11 @@ export function createLap({ view, picture, avatar }) {
       const go = dt * PACE;
       if (s.u !== null) {
         s.u = s.jump || s.cut ? HOME : s.u + go;
+        /* 27/12/2026. Take the plate back before the film ends. An idle motor may wait indefinitely to strike another pose. */
+        if (s.u >= HOME - .46 && (avatar.laid || avatar.carrying)) {
+          if (avatar.laid) { avatar.laid.visible = true; avatar.lift(); avatar.again(); }
+          avatar.show(s.m, s.u >= HOME ? .31 : dt); s.stands = avatar.pose;
+        }
         if (s.u >= HOME) { end(); return true; }
       } else if (s.shown) {
         if (s.rests > 0 && (s.rests -= dt) <= 0) s.clean = s.fresh = true;   /* the pages have covered it */

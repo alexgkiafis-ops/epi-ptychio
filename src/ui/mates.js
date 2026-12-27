@@ -2,7 +2,7 @@
    those carry it already. For whom one does not see, or only far away, there is an arrow like the one of the task (goal.js), smaller and in the colour of his tie, over him or at the edge of the picture
    on his side, with his name and how far it is.
 
-   createMates(layer, { pad, covered, speaks }) → {      speaks(id): do his words stand over his head?      pad(), covered(l, t, r, b): as goal.js has them. At the edge an arrow steps aside for the box that lies there, the chat or a button
+   createMates(layer, { pad, covered, speaks, behind }) → {      speaks(id): do his words stand over his head?      pad(), covered(l, t, r, b): as goal.js has them. At the edge an arrow steps aside for the box that lies there, the chat or a button
      put(all)      once a frame, before place(): the others here and next door, each { id, name, style, s: { x, y, z } | null, low, far, on, walled } (src/online/others.js), or null: nobody is to be shown now, as in a scene
      place(camera, width, height, world)      once a frame, after the camera is set. world: { solids }, for who stands behind a wall
      count         how many arrows there are now      near   how many stand near and in sight now: those with a name, or with their words, over the head
@@ -19,7 +19,7 @@ const MOST = 5, NEAR = 14, TELLS = 15, HEAD = 1.88, INSET = 6, LOOKS = .25;   /*
 export const needs = (far, on, edge, blocked) => edge || blocked || !on || far > NEAR;
 const colour = style => { const c = choices(style); return swatches(c.coat).ties[c.tie][1]; };
 
-export function createMates(layer, { pad = () => ({ left: 40, right: 40, top: 40, bottom: 40 }), covered = () => false, speaks = () => false } = {}) {
+export function createMates(layer, { pad = () => ({ left: 40, right: 40, top: 40, bottom: 40 }), covered = () => false, behind = () => false, speaks = () => false } = {}) {
   /** Along the edge towards the middle, until nothing lies there. It is looked at anew only when the arrow has moved. */
   function clear(o, width, height) {
     const sx = o.x < width / 2 ? 1 : -1, sy = o.y < height / 2 ? 1 : -1, free = (x, y) => !covered(x - (sx < 0 ? 150 : 22), y - 24, x + (sx > 0 ? 150 : 22), y + 24);
@@ -64,7 +64,8 @@ export function createMates(layer, { pad = () => ({ left: 40, right: 40, top: 40
         if (!tag) shown++;
         if (p.style !== v.style) { p.style = v.style; p.arrow.innerHTML = pixels(SHAPE, { k: '#1c1208', y: colour(v.style) }); p.name.style.borderColor = colour(v.style); }
         const words = `${v.name || 'Περιστέρι'}${v.far > TELLS ? ` · ${Math.round(v.far / 5) * 5} μ.` : ''}`;
-        if (words !== p.words) p.name.textContent = p.words = words;
+        if (words !== p.words) { p.name.textContent = p.words = words; p.width = 0; }
+        if (tag && behind(out.x, out.y, (p.width ||= p.name.offsetWidth) + 12, 42)) { off(p); continue; }
         /* At the edge the name stands on the inner side of the arrow, so that it is never cut off. */
         const turn = out.edge ? Math.round((out.turn - Math.PI / 2) * 20) / 20 : 0, side = !out.edge ? 'over' : Math.abs(Math.cos(out.turn)) > .5 ? out.x < width / 2 ? 'left' : 'right' : out.y < height / 2 ? 'top' : 'bottom', next = `${Math.round(out.x)},${Math.round(out.y)},${turn},${side}`;
         if (next !== p.was) {

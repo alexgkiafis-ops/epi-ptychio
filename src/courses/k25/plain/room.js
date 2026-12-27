@@ -154,9 +154,12 @@ export async function createRoom(game) {
     const c = Math.cos(a), s = Math.sin(a);
     return (u, v, w, d, low, high, turn = 0) => solids.push(turned(x + u * c + v * s, z + v * c - u * s, w, d, a + turn, y + low, y + high, hide));
   }
+  const benches = [];
   function bench(x, y, z, a, w) {
+    benches.push({ x, y, z, yaw: a, length: w });
     put(T.bench(w), x, y, z, a); const add = parts(x, y, z, a);
     add(0, 0, w, .5, 0, .47); add(0, -.27, w, .06, .45, 1);
+    solids.at(-1).bench = solids.at(-2).bench = true;
   }
   function crates(x, y, z, a) {
     put(T.crates(), x, y, z, a); const add = parts(x, y, z, a);
@@ -600,7 +603,7 @@ export async function createRoom(game) {
 
   /* ---------- What moves ---------- */
   const shore = await createShore({ rest, scene, b, mat, at, T, house, band, lay, solids, casts, west: W1, beyond: W0, far: FAR });
-  const world = { solids, floor: 0, ground, slide: tiles, narrow: () => true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
+  const world = { solids, benches, floor: 0, ground, slide: tiles, narrow: () => true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
   await rest();
   const train = await createTrain({ rest, game, scene, look, solids, world, heard, hides });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */
@@ -786,7 +789,7 @@ export async function createRoom(game) {
     book(id, there) { if (BOOKS[id]) BOOKS[id].visible = !!there; return room; },
     suitcase(where) { const c = CASE[where]; suitcase.visible = !!c; if (c) { suitcase.position.set(c[0], c[1], c[2]); suitcase.rotation.y = c[3]; } return room; },
     update(dt, time, who) {
-      if (!room.crowd.length) lone[0] = who ?? game.hero; wheat.tick(dt, time, room.crowd.length ? room.crowd : lone, game.view?.camera); far.tick(time); look.wind(time);
+      if (!room.crowd.length) lone[0] = who ?? game.hero; wheat.tick(dt, time, room.crowd.length ? room.crowd : lone, game.view?.camera, game.lap?.on); far.tick(time); look.wind(time);
       const hx = who?.x ?? game.hero?.x ?? 40, hz = who?.z ?? game.hero?.z ?? 60, tick = Math.floor(time * 4), step = Math.floor(time * 6) / 6, beat = Math.floor(time * 8);
       const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * detail.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */
       shore.update(time, close); kitchen.update(time, close);

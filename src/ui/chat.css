@@ -11,6 +11,9 @@
 #ui .online{position:absolute;top:max(.6rem,env(safe-area-inset-top));right:calc(max(.6rem,env(safe-area-inset-right)) + 4.3rem);display:flex;align-items:center;gap:.4rem;margin:0;padding:.35rem .45rem .45rem .5rem;background:var(--ink);pointer-events:none;transition:opacity .15s}
 #ui[data-tome] .online{right:calc(max(.6rem,env(safe-area-inset-right)) + 8.6rem)}
 .online .pic{height:1.3rem}
+#ui .online.unread{background:var(--yellow);color:var(--ink)}
+.online.unread .pic{filter:brightness(.15)}
+#ui .online.unread :is(b,kbd){color:var(--ink)}
 .online b{min-width:.75rem;font:700 1.45rem/.9 var(--big);text-align:center}
 @media(prefers-reduced-motion:no-preference){
   .online.more b{color:var(--yellow);animation:more 1.2s}

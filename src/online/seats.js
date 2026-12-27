@@ -1,5 +1,5 @@
 /* free(places, me, all) → the nearest empty place on a bench, or null. Each place is { x, y, z, yaw } at the height of the seat.
-   The bench gives one per .85 m and leaves out its permanent residents or marks their places taken. me is where the player stands.
+   The bench leaves a metre between readers where it can and leaves out its permanent residents or marks their places taken. me is where the player stands.
    all is the map from others.js, absent when playing alone. */
 const HALF = .85 / 2;
 

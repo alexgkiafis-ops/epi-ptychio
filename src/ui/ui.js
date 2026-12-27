@@ -241,12 +241,15 @@ export function createUI(root, on) {
      carries data-with, and makes room for their count beside the other signs (chat.css). */
   const flock = $('.online'), told = $('.chat');
   const reads = () => root.dataset.lap === 'open', lowBook = matchMedia('(max-height: 549px) and (orientation: landscape)');
-  const mates = createMates($('.mates'), { pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
+  /* 27/12/2026. Leave the tabs and the binding clear as well as the paper. Measure once on opening or resizing. */
+  let paper = [];
+  const behind = (x, y, w, h) => paper.some(r => x + w / 2 > r[0] && y > r[1] && x - w / 2 < r[2] && y - h < r[3]);
+  const mates = createMates($('.mates'), { behind, pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
   const chat = createChat({
     sign: flock, count: flock.querySelector('b'), box: told, list: told.querySelector('.lines'), write: told.querySelector('.write'), field: told.querySelector('input'), left: told.querySelector('output'), send: told.querySelector('.send'),
     label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes), ask: () => on.chats ? on.chats() : chat.open(), knows: n => on.set?.('chat', n), rests: () => { moved = true; } }, knows: on.settings?.chat, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
     can: () => root.dataset.screen === 'play' && !root.hasAttribute('data-bars') && !root.hasAttribute('data-exam') && !notebook.reading && !pages.reading && (!root.dataset.lap || reads()),
-    reads, one: () => reads() && root.dataset.hands === 'touch' && lowBook.matches,
+    reads, blocked: () => root.hasAttribute('data-book-drawer'), one: () => reads() && root.dataset.hands === 'touch' && lowBook.matches,
     mark: n => { root.toggleAttribute('data-with', n !== null); stale = moved = true; hang(); }
   });
   /* On a phone what they write hangs under whatever has the top left corner: the task, a panel, what is said, the slips. Where that ends
@@ -582,13 +585,28 @@ export function createUI(root, on) {
   let looked = 0;
   const fields = () => {
     const keep = [];
-    for (const el of [flock.hidden ? null : flock, told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed : null]) {
+    const book = reads() && root.querySelector('.held.on')?.shadowRoot;
+    paper = [];
+    if (book) {
+      const r = book.querySelector('#binding'), controls = book.querySelector('#controls').getBoundingClientRect();
+      /* Offsets stay put while he drags the view. Never leave a label under the returning book. */
+      const side = r.offsetWidth > 1000 ? 99 : 9;
+      paper.push([r.offsetLeft - side, r.offsetTop - 57, r.offsetLeft + r.offsetWidth + side, r.offsetTop + r.offsetHeight + 14],
+        [controls.left - 6, controls.top - 6, controls.right + 6, controls.bottom + 6]);
+      /* The name can cross an edge before the spring that keeps the bubble inside catches up.
+         Leave the words in the chat until the whole bubble fits, clear of the conversation itself. */
+      paper.push([-Infinity, -Infinity, 3, Infinity], [innerWidth - 3, -Infinity, Infinity, Infinity],
+        [0, -Infinity, innerWidth, 3], [0, innerHeight - 3, innerWidth, Infinity]);
+    }
+    for (const el of [flock.hidden ? null : flock, book ? told : told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed : null]) {
       const r = el?.getBoundingClientRect();
       if (r?.width && r.height > 8) keep.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]);
     }
-    return keep;
+    if (book) paper.push(...keep);
+    return book ? paper : keep;
   };
-  addEventListener('resize', () => { stale = true; low_ = null; hang(); });
+  new ResizeObserver(() => { if (reads()) moved = true; }).observe(told);
+  addEventListener('resize', () => { stale = moved = true; low_ = null; hang(); });
   /* The talk box of a phone stands under the panel, and the slips under both, so each has to know how tall the one above it is.
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
      that changes on the root has every element under it styled again, the whole notebook included. */

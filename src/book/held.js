@@ -18,7 +18,7 @@
        paper() → { left, top, width, height, span, side, lay } | null     where the paper lies in the window, in pixels of CSS. span: how many pages are seen. side: if it is one, 0 for the left
                        one of the book (odd) and 1 for the right one. null before it is ready
        picture() → Promise of a canvas with exactly that part of the window, or null where the browser cannot (picture.js)
-       show()  it appears, in .32 s. Until then it is laid out and nobody sees it, and it takes nothing        hide()  it goes the same way. From the call on it takes nothing
+       show()  it appears, in .32 s. Until then it is laid out and nobody sees it, and it takes nothing        hide()  the paper takes its place at once
        go(at)  as if he had followed a link there        close()  as if he had pressed «Κλείσε»
 
    Keys: → E PageDown and ← Q PageUp turn, F looks for a word, / opens chat, Esc and B put it away. Whatever has the focus on the page gets its letters first. The game hears none of them.
@@ -40,7 +40,7 @@ import { createPicture } from './picture.js';
 import { PARTS, lexicon } from './shell.js';
 
 const SHEETS = [bookCss, basicCss, heldCss], FRONT = `data:image/svg+xml,${encodeURIComponent(front)}`;
-const SLOW = 350, FADE = 320;   /* ms: after which a chapter that is on its way says so. Of the coming and going (held.css) */
+const SLOW = 350;   /* ms: after which a chapter that is on its way says so. */
 const labels = ['Πριν αρχίσεις', 'Θέμα 1', 'Θέμα 2', 'Θέμα 3', 'Θέμα 4', 'Διαγωνίσματα'];
 const topics = ['Από την αρχή στην εξέταση', 'Κανονικές γλώσσες', 'Γλώσσες χωρίς συμφραζόμενα', 'Μηχανές Turing και υπολογισιμότητα', 'Σωστό ή λάθος', 'Τρία διαγωνίσματα και ευρετήριο'];
 const colours = ['#efcf91', '#aaceaf', '#a4c6de', '#d4b8db', '#eaba87', '#ebaa98'];
@@ -168,7 +168,11 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
 
   /* ---------- Going to a page ---------- */
   const scrolls = () => [...spread.querySelectorAll('.scroll')].map(e => e.scrollTop);
-  const fit = () => spread.querySelectorAll('.leaf').forEach(measure);
+  function fit() {
+    spread.querySelectorAll('.leaf').forEach(measure);
+    /* 27/12/2026. A table is itself a scroll box. Even when it fits, Chrome used to cancel a swipe on it. */
+    for (const el of spread.querySelectorAll('.table,.stage,.formula,.run .tape')) el.classList.toggle('fits', el.scrollWidth <= el.clientWidth);
+  }
   async function go(n, { remember = false, anchor = '', restore, quiet = false } = {}) {
     if (!Number.isInteger(n) || !pages[n] || gone) return;
     const ticket = ++revision, from = current, target = pair(n), c = pages[n].c, old = scrolls(), size = pageSize();
@@ -267,7 +271,8 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
   offs.push(keep.on(() => markState()));
 
   /* ---------- The drawer: chapters, a page by its number, a word ---------- */
-  function dialog(name, html) { drawer.querySelector('strong').textContent = name; panel.innerHTML = html; if (!drawer.open) drawer.showModal(); panel.scrollTop = 0; }
+  function dialog(name, html) { drawer.querySelector('strong').textContent = name; panel.innerHTML = html; if (!drawer.open) { drawer.showModal(); ui.setAttribute('data-book-drawer', ''); } panel.scrollTop = 0; }
+  drawer.onclose = () => { if (!drawer.open) ui.removeAttribute('data-book-drawer'); };
   $('.bar button').onclick = () => drawer.close();
   drawer.onclick = e => { if (e.target === drawer) drawer.close(); };
   const item = (n, label, info = '') => `<button class="entry" data-to="${n}"><span>${label}${info ? `<small>${info}</small>` : ''}</span><b>${n}</b></button>`;
@@ -343,7 +348,11 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
   /* 27/12/2026. A picture that begins between pressing and letting go can still hold up the next page. */
   for (const t of ['keyup', 'keypress', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'wheel', 'mousedown', 'mouseup', 'click', 'contextmenu']) on(host, t, e => { e.stopPropagation(); if (/wheel|pointerdown|touchstart|touchmove|keyup/.test(e.type)) pressed(); }, { passive: true });
   let touch = null;
-  spread.onpointerdown = e => { touch = e.pointerType === 'touch' && !e.target.closest('input,button,summary,svg,.table,.stage,.formula,textarea') ? e : null; };
+  /* 27/12/2026. Even a small icon used to give a whole leaf to the browser's back gesture. Only a wide figure scrolls sideways. */
+  spread.onpointerdown = e => {
+    const wide = e.target.closest('.table,.stage,.formula,.run .tape');
+    touch = e.pointerType === 'touch' && !e.target.closest('input,textarea') && !(wide && wide.scrollWidth > wide.clientWidth) ? e : null;
+  };
   spread.onpointerup = e => { if (touch && Math.abs(touch.clientX - e.clientX) > Math.max(52, 2 * Math.abs(touch.clientY - e.clientY))) step(e.clientX < touch.clientX ? 1 : -1); touch = null; };
   spread.onpointercancel = () => { touch = null; };
 
@@ -361,12 +370,12 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
   function hide() {
     if (gone) return;
     if (laid && !trial) before = { n: focusPage, restore: scrolls(), history: historyStack };
-    clearTimeout(clock); gone = true; revision++; clearInterval(readTimer); picture.stop(); if (drawer.open) drawer.close();
+    clearTimeout(clock); gone = true; revision++; clearInterval(readTimer); picture.stop(); if (drawer.open) drawer.close(); ui.removeAttribute('data-book-drawer');
     for (const off of offs) off();
     live.forEach(l => l.remove()); live = []; opened.clear(); forget();
     host.inert = true; host.classList.remove('on'); for (const e of under) e.inert = false;
     if (was?.isConnected) was.focus({ preventScroll: true });
-    setTimeout(() => host.remove(), calm.matches ? 0 : FADE);
+    host.remove();
   }
 
   /* ---------- Begin ---------- */

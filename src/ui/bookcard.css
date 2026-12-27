@@ -96,7 +96,7 @@
 #ui[data-lap=open][data-hands=keys] .chat{left:var(--world,max(.6rem,env(safe-area-inset-left)));bottom:1rem;width:min(24rem,var(--room,24rem))}
 #ui[data-lap=open][data-hands=touch] .hud .online{top:var(--t);right:var(--e);pointer-events:auto}
 #ui[data-lap=open][data-hands=touch] .chat{top:calc(var(--t) + 50px);left:var(--world,var(--l));right:auto;width:min(19rem,100% - var(--world,var(--l)) - var(--e))}
-#ui[data-lap=open][data-hands=touch] .hud .chat.rest .write{--fits:1px;display:flex}
+#ui[data-lap=open][data-hands=touch] .hud .chat.rest .write{--fits:1px;display:flex;touch-action:none}
 #ui[data-lap=open][data-hands=touch] .chat .lines{max-height:min(5.6rem,var(--space,100vh))}
 #ui[data-lap=open][data-hands=touch] .chat.open .lines{max-height:min(5.6rem,var(--space,100vh),var(--keyboard,100vh))}
 

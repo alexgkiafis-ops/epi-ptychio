@@ -13,5 +13,6 @@
 .mate[data-side=bottom] b{bottom:36px}
 #ui:not([data-screen=play]) .mates,#ui:is([data-bars],[data-exam]) .mates{visibility:hidden}
 /* With the book open only the names over heads stay. */
+#ui[data-lap] :is(.mate,.label.wrote).off{visibility:hidden;transition:none}
 #ui[data-lap] .mate:not(.tag){display:none}
 @media(prefers-reduced-motion:reduce){.mate{transition:none}}

@@ -128,8 +128,9 @@ function lay(at, { sound, shut, sit, lost, chat, busy, centre, left = '', start 
     if (seen) await centre?.();   /* his head comes back to the middle first, with the pages still there */
     off = guard(() => { hurry = true; sat.skip(); }, sat.sits); ui().dataset.lap = 'goes';
     const last = seen && sat.sits ? await Promise.race([me.book.picture(), sleep(LAST)]) ?? painted : null;
-    const up = sat.up(last); if (hurry) sat.skip();
-    me.book?.hide(); await up; end();
+    /* 27/12/2026. A second page over the moving paper doubled every letter. Hand it back in the same frame. */
+    const up = sat.up(last); me.book?.hide(); if (hurry) sat.skip();
+    await up; end();
   }
   const sat = sit({ asideBook: on => me.book?.aside(on), pages: () => me.book?.paper() ?? null, show }); lies = me;
   /* A chapter that never comes, over a bad line, must not hold him: a second Esc calls it off, and where there is nothing to skip the first. */
@@ -146,11 +147,12 @@ function lay(at, { sound, shut, sit, lost, chat, busy, centre, left = '', start 
 
 /** He walks about, and nobody speaks to him, asks him anything or plays a scene. */
 const free = game => game.mode === 'play' && !game.ui.saying && !game.ui.asking;
-export function openAt(game, station = '') {
+export function openAt(game, station = '', ready = false) {
   if (!hasTheBook()) return false;
   if (game.ui.listening) game.ui.unsaid();   /* the page of what was said is put away first, and it may lie over the game or the menu */
   const menu = game.mode === 'menu';   /* there it says «Συνέχισε από: …», and that is where it opens */
   if (!menu && !lies && game.mode !== 'play' && game.mode !== 'scene') return false;
+  if (!lies && !ready && game.approach?.(() => openAt(game, station, true))) return true;
   /* The very first time it opens at its title, and «Άρχισε το διάβασμα» leads to the chapter for what he has before him. */
   const here = station || around(game.name, game.place?.probe?.area), was = keep.at(), at = station || was && !menu && here !== keep.from() ? page(here) : '';
   if (here && !menu) keep.come(here);

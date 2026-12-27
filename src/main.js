@@ -37,7 +37,7 @@ import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
 import { attach, openAt } from './book/ingame.js';
-import { createLap, level, readingPace, towards } from './book/lap.js';
+import { createLap, level, roomToSit, readingPace, towards } from './book/lap.js';
 import { createHero } from './game/hero.js';
 import { soft } from './engine/samples.js';
 import { createBeside, createStove, createWork, gap, shift } from './game/next.js';
@@ -49,7 +49,7 @@ import { copy, download } from './game/transfer.js';
 import { wear } from './content/bag.js';
 import { createActor } from './people/actor.js';
 import { createHeading } from './engine/heading.js';
-import { footing, free as vacant, route } from './people/steer.js';
+import { footing, free as vacant, glide, route } from './people/steer.js';
 import { keepStyle, playerStyle } from './player/plumage.js';
 import { avatar } from './player/avatar.js';
 import { createOnline } from './online/online.js';
@@ -151,7 +151,7 @@ async function start() {
   }
   function stand({ x, y = 0, z, yaw = 0, look: at = yaw, pitch }) {
     m = motor(x, z, yaw, y); cam = follow(at); if (pitch !== undefined) cam.pitch = cam.tilt = pitch; cam.wide = wide(view.camera);
-    fixed = errand = amble = null; lens.k = 1; ui.lift(); overlook(null); beside.snap();
+    request = fixed = errand = amble = null; lens.k = 1; ui.lift(); overlook(null); beside.snap();
     track(cam, here.place.world, feel(), 0, true);
   }
   function enter(room, at) {
@@ -595,8 +595,40 @@ async function start() {
   }
   function pause() {
     if (state !== 'play') return;
-    state = 'menu'; progress.kept();   /* also what he was about to do: a browser that is put away may never come back */
+    request = null; state = 'menu'; progress.kept();   /* also what he was about to do: a browser that is put away may never come back */
     input.clear(); input.unlock(); ui.room(out()); ui.menu(settings); audio.pause(); tells();
+  }
+  /* 27/12/2026. «take out my book when sitting on a bench too». B can take the same seat as E, even when he
+     was looking out over the valley. Wait for the motor to put him there, or for his feet to touch ground after a jump. */
+  let request = null;
+  game.approach = done => {
+    if (request) return true;
+    if (state !== 'play' || stage.holds || trip || errand) return false;
+    const b = m.body, { world, spots } = here.place;
+    const wait = (phase, seconds = 0) => { request = { here, done, phase, until: game.time + seconds }; input.clear(); amble = null; return true; };
+    if (!b.grounded || m.flight || game.jump) return wait('landing');
+    if (m.doing || m.frozen) return false;
+    const bench = nearest(spots.filter(s => s.places).map(s => ({ ...s, round: Infinity })), b.x, b.z, m.yaw, null, b.y);
+    if (bench) { bench.do(); if (trip) return wait('seat'); }
+    /* Just off a step, as at the leaning board. Walk there on his own feet. Check the whole way, including his shoulders. */
+    if (roomToSit(world, m)) return false;
+    for (const distance of [.3, .6, .9, 1.2, 1.5]) for (let i = 0; i < 16; i++) {
+      const angle = m.yaw + i * Math.PI / 8, x = b.x + distance * Math.sin(angle), z = b.z + distance * Math.cos(angle);
+      const y = glide(world, b.x, b.z, x, z, b.r, b.y, b.h);
+      if (!Number.isFinite(y) || !roomToSit(world, { ...m, act: 'idle', body: { ...b, x, y, z } })) continue;
+      wait('walking', 1.5); request.x = x; request.z = z; request.yaw = m.yaw; return true;
+    }
+    return false;
+  };
+  function arrived() {
+    const r = request, b = m.body;
+    if (state !== 'play' || r.here !== here || stage.holds || ui.asking) { request = null; return; }
+    if (!b.grounded || m.flight || r.phase === 'seat' && m.doing?.name === 'seat' && !m.doing.part) return;
+    if (r.phase === 'walking' && game.time < r.until && Math.hypot(b.x - r.x, b.z - r.z) > .08 && !roomToSit(here.place.world, m)) return;
+    /* That step was sideways. Score the view he chose before it, not the wall he stepped towards. */
+    if (r.phase === 'walking') m.yaw = r.yaw;
+    request = null;
+    if (r.phase !== 'landing' || !game.approach(r.done)) r.done();
   }
   /** Where he lays down what he carries while he reads: at his side, or behind him, where it is level and nothing stands. */
   function atHisSide(world) {
@@ -612,18 +644,18 @@ async function start() {
     if (state === 'menu') { direct = false; ui.play(); } else if (state === 'play') { progress.kept(); input.clear(); input.unlock(); } else return null;
     state = 'read'; audio.reads(true);
     /* 27/12/2026, «take out my book when sitting on a bench too». Never advance a ride without its passenger. */
-    const { world } = here.place, seated = !stage.holds && ['seat', 'sat'].includes(hero.doing) && !!(trip ? val(trip.reads) : here.place.reads?.());
-    const may = !stage.holds && (!trip || seated), by = may ? towards(world, m, seated) : 0, aside = seated ? by : 0;
+    const world = trip?.reading?.() ?? here.place.world, seated = !stage.holds && ['seat', 'sat'].includes(hero.doing) && !!(trip ? val(trip.reads) : here.place.reads?.());
+    const may = !stage.holds && (!trip || seated), by = may ? towards(world, m, seated, view.camera) : 0, aside = seated ? by : 0;
     if (!seated) m.yaw += by;
     /* «why is the opening book animation gone?» (26/12/2026). His wings must be free even if there is no floor beside the seat. */
     const { x, y, z } = m.body, d = .34 * PIGEON_SCALE;
-    const at = may && pigeon.load && (seated ? { x: x + d * Math.sin(m.yaw), y: y + .3 * PIGEON_SCALE, z: z + d * Math.cos(m.yaw), yaw: m.yaw, flat: true } : level(world, m) && atHisSide(world));
-    const laid = at && pigeon.lay(at), own = pigeon.root.children.length, sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, seated, aside, ...o });
+    const at = may && pigeon.load && (seated || level(world, m)) && (!seated && atHisSide(world) || { x: x + d * Math.sin(m.yaw), y: y + .3 * PIGEON_SCALE, z: z + d * Math.cos(m.yaw), yaw: m.yaw, flat: true });
+    const laid = at && pigeon.lay(at), own = pigeon.root.children.length, sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, seated, aside, neighbours: online.all, ...o });
     if (laid && !sits) pigeon.lift();
     feel(); who.wx = who.wz = 0; who.moving = false;
     reading = { live: !!here.place.alive && (!trip || seated) && !stage.holds, pace: readingPace(soft.on), elapsed: 0, opened: null, aside: o.asideBook, leave: sits ? companyAside(m.yaw + aside) : null };
     if (sits) pigeon.model.reads(pigeon.root.children[own]);   /* what lap.js has just hung on him, the book first: the whistle makes room for it */
-    return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: async canvas => { const there = await lap.up(canvas); pigeon.lift(); return there; } };
+    return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
   }
   function resume() {
     if (state !== 'menu' && state !== 'read') return;
@@ -865,13 +897,16 @@ async function start() {
     want.x = want.z = 0;
     const watching = stage.holds;
     if (errand) { amble = null; march(); }
-    else if (!watching && !ui.asking && !trip) {
+    else if (request?.phase === 'walking') {
+      const dx = request.x - m.body.x, dz = request.z - m.body.z, d = Math.max(.18, Math.hypot(dx, dz));
+      want.x = dx / d; want.z = dz / d;
+    } else if (!request && !watching && !ui.asking && !trip) {
       /* W goes where the picture looks. */
       const yaw = heading.yaw(loose ? cam.yaw : to.yaw, input, cam.yaw - looked, loose && !cam.frame), sin = Math.sin(yaw), cos = Math.cos(yaw), { right, ahead } = input;
       want.x = ahead * sin - right * cos; want.z = ahead * cos + right * sin;
       if (amble) strolls(dt);
     }
-    want.walking = !!(errand || amble || watching || ui.asking);   /* a place must leave a walk to a mark alone */
+    want.walking = !!(errand || request || amble || watching || ui.asking);   /* a place must leave a walk to a mark alone */
     want.dash = input.dash;
     want.jump = game.jump && !watching && !trip; game.jump = false;
     const on = trip?.tick(dt); m.body.under = undefined;
@@ -932,6 +967,7 @@ async function start() {
     /* The picture is a little larger than the window, because it is scaled by a whole number. */
     if (drawn !== view.width * 1e5 + view.height) { drawn = view.width * 1e5 + view.height; width = parseFloat(picture.style.width); height = parseFloat(picture.style.height); }
     ui.place(view.camera, width, height, far, place.world, pigeon.root.visible ? who : null);
+    if (request) arrived();
   }
 
   /** The others who play and are in this place now, or in the one that is drawn beside it (src/online). In a scene of the story nobody stands in the picture who has nothing to do with it. */
@@ -954,17 +990,21 @@ async function start() {
     for (const sign of [-lap.side, lap.side]) {
       const px = x + d * u * sign - .3 * v, pz = z - d * v * sign - .3 * u;
       if (!vacant(floor, px, pz, a.r * .8, y, a.tall * .9)) continue;
-      a.look('ahead'); a.walk(px, pz, { y, yaw }); break;
+      a.look('ahead'); a.walk(px, pz, { y, yaw, run: true }); break;
     }
     return () => { a.look(null); walks?.beside(a); };
   }
 
   /* «you are looking at the floor» (27/12/2026). Look up from the paper by dragging the world. Six pixels let a click stay a click. */
-  picture.addEventListener('pointerdown', e => {
+  addEventListener('pointerdown', e => {
     if (state !== 'read' || !lap.shown || reading.closing || e.button || hand) return;
-    hand = { x: e.clientX, y: e.clientY, ...lap.turn, id: e.pointerId, moved: false };
+    /* On a phone the closed field lies across most of the view. A tap still opens it. A drag belongs to the lens. */
+    const field = e.pointerType === 'touch' && e.target.closest?.('.chat.rest .write');
+    if (!field && e.target !== picture) return;
+    if (field) e.preventDefault();
+    hand = { x: e.clientX, y: e.clientY, ...lap.turn, id: e.pointerId, moved: false, field };
     picture.setPointerCapture(e.pointerId);
-  });
+  }, true);
   picture.addEventListener('pointermove', e => {
     if (!hand || e.pointerId !== hand.id) return;
     const dx = e.clientX - hand.x, dy = e.clientY - hand.y;
@@ -977,6 +1017,7 @@ async function start() {
   function release(e) {
     if (!hand || e?.pointerId != null && e.pointerId !== hand.id) return;
     if (hand.moved) { reading.aside(false); lap.raise(false); }
+    else if (hand.field && e?.type === 'pointerup') chats();
     hand = null;
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) picture.addEventListener(type, release);
@@ -1000,7 +1041,7 @@ async function start() {
 
   /* The lens of the game dissolves some walkers in little squares. At reading distance draw a whole person or none of them.
      Use the rig's plain coat and outline again while the book is out. Keep the places' own visibility decisions for the next frame. */
-  const coats = new WeakMap(), hidden = [], changed = [];
+  const coats = new WeakMap(), hidden = [], changed = [], aside = [];
   function whole(a) {
     const { body, line } = a.model;
     if (!body.material.userData.fades) return;
@@ -1016,18 +1057,26 @@ async function start() {
   function drawReading() {
     if (!lap.on) return lap.draw(here.place.scene);
     const eye = view.camera.position, hide = o => { if (o.visible) { hidden.push(o); o.visible = false; } };
-    const close = (p, tall) => Math.hypot(p.x - eye.x, Math.max(0, p.y - eye.y, eye.y - p.y - tall), p.z - eye.z);
+    /* 27/12/2026. A neighbour one seat away belongs in the picture. While the lens travels, also leave
+       out whoever stands between it and the book. Once it stops only a body containing the lens disappears. */
+    const dx = who.x - eye.x, dz = who.z - eye.z, length = dx * dx + dz * dz;
+    const blocks = (p, tall, r) => {
+      const x = p.x - eye.x, z = p.z - eye.z;
+      const t = lap.going && length ? Math.min(1, Math.max(0, (x * dx + z * dz) / length)) : 0;
+      const y = eye.y + t * (who.y + .85 - eye.y);
+      return Math.hypot(x - t * dx, Math.max(0, p.y - y, y - p.y - tall), z - t * dz) < r + (lap.going ? .29 : 0);
+    };
     for (const a of here.actors) {
       if (!a.model.root.visible) continue;
-      const gap = close(a, a.tall);
-      if (gap < 1.2 || lap.shown && a.id === 'granny' && gap < 12) hide(a.model.root);
+      if (blocks(a, a.tall, a.r)) { aside.push(a); a.visible(false); }
       else whole(a);
     }
-    for (const v of online.all.values()) if (v.on && v.a && close(v.s, 1.55) < 1.2) { hide(v.a.root); hide(v.a.shadow); }
+    for (const v of online.all.values()) if (v.on && v.a && lap.going && blocks(v.s, 1.55, .42)) { hide(v.a.root); hide(v.a.shadow); }
     try { lap.draw(here.place.scene); } finally {
       for (const o of hidden) o.visible = true;
       for (const [o, m] of changed) o.material = m;
-      hidden.length = changed.length = 0;
+      for (const a of aside) a.visible(true);
+      hidden.length = changed.length = aside.length = 0;
     }
   }
 
@@ -1071,10 +1120,7 @@ async function start() {
   Object.assign(game, {
     hero, say, travel, frame, use, keys, quiet, goal, again, leave, audio, ui, view, breathe, prepare, read, chats,
     /* 27/12/2026. Ask again on the press. A friend may have sat down while the offer was there. */
-    free(places) {
-      const distance = p => Math.hypot(p.x - hero.x, p.z - hero.z);
-      return (online.free?.(places) ?? places).reduce((best, p) => !best || distance(p) < distance(best) ? p : best, null);
-    },
+    free(places) { return online.free(places, hero); },
     ahead,
     near: name => !!waits[name]?.done, board(way) { trip = way; },
     region, resume: course => course ? travel(into(course)) : resume(),

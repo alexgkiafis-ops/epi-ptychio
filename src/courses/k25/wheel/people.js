@@ -77,9 +77,9 @@ export function family(game, room) {
 
 export function orchard(game, room) {
   const title = 'Στη στέρνα', h = game.hero, when = () => h.y >= LEVEL - .25;
-  const places = [0, -.85, .85].map(by => ({ ...BENCH, y: LEVEL + .48, z: BENCH.z + by })), open = () => game.free ? game.free(places) : places[0];
+  const places = [0, -1, 1].map(by => ({ ...BENCH, y: LEVEL + .48, z: BENCH.z + by })), open = () => game.free ? game.free(places) : places[0];
   return [{ ...BELL, id: 'bell', title: 'Καμπάνα', verb: 'Χτύπα', reach: 2.35, when, do() { room.ring(); game.sound('race', BELL); } },
-    { ...BENCH, id: 'bench', title, verb: 'Κάθισε', reach: 1.8, when: () => when() && !!open(), do() {
+    { ...BENCH, places, id: 'bench', title, verb: 'Κάθισε', reach: 1.8, when: () => when() && !!open(), do() {
       const edge = open(); if (!edge) return;
       const walking = () => game.input?.ahead || game.input?.right;
       let ready = !walking();

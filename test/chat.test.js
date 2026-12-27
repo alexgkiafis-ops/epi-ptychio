@@ -448,3 +448,19 @@ test('with the book open a line stays in the box even under a bubble, and on tur
   say('τρίτη'); say('τέταρτη'); assert.deepEqual(fresh(), ['τέταρτη']);
   assert.ok(p.chat.open()); assert.ok(p.key('Escape').stopped); assert.ok(!p.chat.writing && open);
 });
+
+test('one passing notice, only the count after three, and the drawer leaves a yellow sign until he reads', t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const p = page({ blocked: () => true, reads: () => true, most: () => 2 });
+  p.chat.with(1);
+  const joins = () => p.chat.line({ name: 'Α', text: 'μπήκε', came: 'came' });
+  for (const text of ['μία', 'δύο']) p.chat.line({ name: 'Β', text });
+  const said = () => p.shown().filter(l => l[2].includes('fresh')).map(l => l[1]);
+  joins(); joins(); assert.deepEqual(said(), ['μία', 'δύο', 'μπήκε']);
+  t.mock.timers.tick(5000); assert.deepEqual(said(), ['μία', 'δύο']);
+  joins(); joins(); assert.deepEqual(said(), ['μία', 'δύο']);
+  assert.ok(p.sign.classList.contains('unread'));
+  t.mock.timers.tick(60001); joins(); assert.equal(p.list.children.length, 3);
+  assert.ok(p.chat.open()); assert.equal(p.list.children.length, 2); assert.ok(!p.sign.classList.contains('unread'));
+  joins(); assert.equal(p.list.children.length, 2);
+});
