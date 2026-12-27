@@ -11,5 +11,7 @@
 .mate[data-side=right] b{left:auto;right:36px;bottom:-.75rem;transform:none}
 .mate[data-side=top] b{bottom:auto;top:36px}
 .mate[data-side=bottom] b{bottom:36px}
-#ui:not([data-screen=play]) .mates,#ui:is([data-bars],[data-exam],[data-lap]) .mates{visibility:hidden}
+#ui:not([data-screen=play]) .mates,#ui:is([data-bars],[data-exam]) .mates{visibility:hidden}
+/* With the book open only the names over heads stay. */
+#ui[data-lap] .mate:not(.tag){display:none}
 @media(prefers-reduced-motion:reduce){.mate{transition:none}}

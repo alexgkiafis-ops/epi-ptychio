@@ -18,6 +18,7 @@
                                                              left out. For somebody deaf nobody has to say anything
                      [id, t, x, y, z, yaw, act, doing, flags, …]     in the metres of the place in which its sender is: the last "in" of him says which
                      ["say", id, name, text]                somebody has written it, wherever he is
+                     ["came", id, name]   ["went", id, name]   somebody has begun to play or stopped. Only the others who play hear this, wherever they are
                      ["here", n]                              so many others play now, those who only look on not counted
      ping → pong     answered by Cloudflare itself, without waking the room. One alarm wakes it when the first of them could have fallen silent, until the last goes
    What he writes goes on as one plain line, short, and only so many in ten seconds. It is kept nowhere. Nobody reads it before the others do: whoever opens the game to people he does not know
@@ -34,6 +35,7 @@ const PLACE = /^[a-z0-9]{1,12}(\/[a-z0-9-]{1,16})?$/, NAME = 16, WORDS = 120, LI
 const plain = (s, most) => typeof s !== 'string' ? '' : [...s.normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ').replace(/(\p{M}{2})\p{M}+/gu, '$1').trim()].slice(0, most).join('').trim();
 /** What y knows of x, as he is told it, or '' for nothing. Nobody who has not said yet where he is hears anything, or is anywhere. */
 const hears = (y, x) => !!x.at && !!y.at && !x.looks && (x.at === y.at || x.at === y.sees);
+const plays = o => !!o.at && !o.looks;
 const word = (y, x) => hears(y, x) ? JSON.stringify(['in', x.id, x.style, x.at, x.name, 0, ...hears(x, y) ? [] : [1]]) : hears(x, y) ? JSON.stringify(['in', x.id, x.style, y.at, x.name, 1]) : '';
 const STYLE = n => Number.isInteger(n) && n >= 0 && n < 1000, INTO = p => p === null || typeof p === 'string' && PLACE.test(p);
 /** The game itself, or our own computers while we work on it. */
@@ -79,12 +81,12 @@ export class Room extends DurableObject {
     try { a = JSON.parse(text); } catch { /* it is nothing of ours */ }
     if (!Array.isArray(a)) return this.gone(ws, 1008);
     if (a[0] === 'at' || a[0] === 'look') {
-      const looks = +(a[0] === 'look'), [, at, style = who.style, sees = null] = a, was = !!who.at && !who.looks;
+      const looks = +(a[0] === 'look'), [, at, style = who.style, sees = null] = a, was = plays(who);
       if (a.length < 3 - looks || a.length > 4 - 2 * looks || typeof at !== 'string' || !PLACE.test(at) || !STYLE(style) || !INTO(sees)) return this.gone(ws, 1008);
       const first = !who.at;
       this.change(ws, { at, sees, looks, style }, true);
+      if (was !== plays(who)) { this.count(); this.tell(who, looks ? 'went' : 'came'); }
       if (first) this.wake(this.sweep());
-      if (was === !!looks) this.count();
     } else if (a[0] === 'sees') {
       if (a.length !== 2 || !INTO(a[1])) return this.gone(ws, 1008);
       this.change(ws, { sees: a[1] });
@@ -137,15 +139,21 @@ export class Room extends DurableObject {
   }
   /** Everybody hears how many others there are. */
   count() {
-    const plays = o => +(!!o.at && !o.looks), n = [...this.all.values()].reduce((n, o) => n + plays(o), 0);
+    const n = [...this.all.values()].reduce((n, o) => n + plays(o), 0);
     for (const [ws, o] of this.all) this.send(ws, JSON.stringify(['here', n - plays(o)]));
+  }
+  /* The user, 27/12/2026, wants to «see other classmate joined the world without needing to check out from the book». A change of place is no arrival. */
+  tell(who, what) {
+    const text = JSON.stringify([what, who.id, who.name]);
+    for (const [ws, o] of this.all) if (o !== who && plays(o)) this.send(ws, text);
   }
   send(ws, text) { try { ws.send(text); } catch { /* he is just leaving */ } }
   gone(ws, why = 1000, sweeping = false) {
     const who = this.all.get(ws);
     if (this.all.delete(ws)) {
       for (const [other, o] of this.all) if (word(o, who)) this.send(other, JSON.stringify(['out', who.id]));
-      this.count(); if (!sweeping) this.wake(this.sweep());
+      this.count(); if (plays(who)) this.tell(who, 'went');
+      if (!sweeping) this.wake(this.sweep());
     }
     try { ws.close(why); } catch { /* it is shut already */ }
   }

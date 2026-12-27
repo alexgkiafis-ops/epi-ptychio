@@ -84,8 +84,30 @@
   #ui[data-hands=touch][data-tome] .goal.open .now{max-width:calc(100% - var(--e) - 152px + var(--l))}
 }
 
-/* ---------- He sits down with it, reads, and gets up again (src/book/ingame.js): #ui[data-lap] is comes, open, goes. Nothing else of the game is on the picture meanwhile ---------- */
-#ui[data-lap]>:not(.held,.lap-skip){opacity:0!important;transition:opacity .12s}
+/* ---------- The user, 27/12/2026: «should be able to see if players are on, should be able to see chat». Only while the pages are open.
+   Hiding a button also keeps its children from catching the finger that turns the view. The bubbles and names stay behind the pages (layer 8). ---------- */
+#ui[data-lap]>:not(.held,.lap-skip,.hud),#ui[data-lap] .hud>:not(.online,.chat,.labels,.mates),
+#ui[data-lap]:not([data-lap=open]) .hud{opacity:0!important;visibility:hidden;pointer-events:none!important;transition:opacity .12s}
+#ui[data-lap=open] :is(.online,.chat){z-index:9}
+#ui[data-lap=open][data-hands=keys] .online{right:max(.6rem,env(safe-area-inset-right));pointer-events:auto}
+
+/* ingame.js measures the edge of the world after the arrow of the book, and the space before the other arrow on a large screen.
+   A phone's keyboard measures height only (--keyboard in chat.css). The slips and the other buttons have gone. */
+#ui[data-lap=open][data-hands=keys] .chat{left:var(--world,max(.6rem,env(safe-area-inset-left)));bottom:1rem;width:min(24rem,var(--room,24rem))}
+#ui[data-lap=open][data-hands=touch] .hud .online{top:var(--t);right:var(--e);pointer-events:auto}
+#ui[data-lap=open][data-hands=touch] .chat{top:calc(var(--t) + 50px);left:var(--world,var(--l));right:auto;width:min(19rem,100% - var(--world,var(--l)) - var(--e))}
+#ui[data-lap=open][data-hands=touch] .hud .chat.rest .write{--fits:1px;display:flex}
+#ui[data-lap=open][data-hands=touch] .chat .lines{max-height:min(5.6rem,var(--space,100vh))}
+#ui[data-lap=open][data-hands=touch] .chat.open .lines{max-height:min(5.6rem,var(--space,100vh),var(--keyboard,100vh))}
+
+/* The band above an upright page ends at its tabs, even in a short window or with a long chat history. */
+@media(max-width:979px) and (min-height:550px){
+  #ui[data-lap=open][data-hands=keys] .chat{top:3.2rem;bottom:auto;width:min(24rem,100% - 1.2rem)}
+  #ui[data-lap=open][data-hands=keys] .chat .lines{max-height:calc(26vh - 6.4rem)}
+  #ui[data-lap=open][data-hands=touch] .chat{--space:calc(26vh - var(--t) - 44px)}
+  #ui[data-lap=open][data-hands=touch] .chat.rest{--space:calc(26vh - var(--t) - 94px)}
+  #ui[data-lap=open][data-hands=touch] .chat.open{--space:calc(26vh - var(--t) - 106px)}
+}
 /* The way to the end of it, as in the user's prototype: lower right. */
 #ui .lap-skip{position:absolute;bottom:3%;right:3%;z-index:9;min-width:0;min-height:0;margin:0;padding:.46em .92em;border:1px solid #ffdc93;border-radius:6px;background:#261912d9;box-shadow:none;color:#fff4da;font:400 17px/1.35 Commissioner,sans-serif;letter-spacing:0;cursor:pointer;pointer-events:auto;transition:opacity .32s}
 #ui .lap-skip.done{opacity:0;pointer-events:none}
