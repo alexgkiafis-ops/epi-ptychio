@@ -251,7 +251,7 @@ async function start() {
     if (since) { since.x += d.x; since.z += d.z; }
     if (m.flight) { const f = m.flight; for (const k of ['x', 'y', 'z']) { f[`${k}0`] += d[k]; f[`${k}1`] += d[k]; } }
     if (at?.yaw !== undefined) m.yaw = at.yaw;
-    here = there;
+    here = there; shows = null;
     /* The same motor goes on, so what it is in the middle of is not cut short. */
     const { doing, flight } = m;
     m.doing = m.flight = null; pigeon.enter(there.place.scene); beside.over(old, there); online.enter(name, there.place, beside.on ? old : null); Object.assign(m, { doing, flight, jumps: true, rate: 1 });
@@ -445,9 +445,21 @@ async function start() {
   /** Is it in the picture as it is now? */
   function pictured({ x, y = 1, z }) { const m = view.camera.matrixWorldInverse.elements, q = view.camera.projectionMatrix.elements, at = i => m[i] * x + m[i + 4] * (y + .8) + m[i + 8] * z + m[i + 12], deep = -at(2); return deep > 0 && Math.abs(at(0)) * q[0] < deep && Math.abs(at(1)) * q[5] < deep; }
   /** The top of his head, for the mark of who talks (src/ui/voice.js). */
-  const crown = who => o => { if (who.at) { o.x = who.at.x; o.y = who.at.y + .3; o.z = who.at.z; } else { o.x = who.x; o.y = (who.y ?? 0) + (who.tall ?? 1.7) + .25; o.z = who.z; } return o; };
+  /* A line can outlast the crossing. She can still be on the other bank, or already speaking through
+     the actor on this one. Follow both the mouth and the point above it until the line goes away. */
+  function crown(who, scene) {
+    return o => {
+      const now = who.company?.current, a = now?.who ?? who, from = now?.scene ?? scene;
+      if (a.away) return null;
+      if (a.at) { o.x = a.at.x; o.y = a.at.y + .3; o.z = a.at.z; }
+      else { o.x = a.x; o.y = (a.y ?? 0) + (a.tall ?? 1.7) + .25; o.z = a.z; }
+      if (from !== here.place.scene) { const d = shift(from, here.place.scene); o.x += d.x; o.y += d.y; o.z += d.z; }
+      return o;
+    };
+  }
+  function mouth(who) { talker?.talk?.(false); talker = who ?? null; talker?.talk?.(true); }
   function speak(line, who) {
-    talker?.talk?.(false); talker = who ?? null; talker?.talk?.(true);
+    mouth(who?.company?.current?.who ?? who);
     const placed = talker && (talker.at || talker.yaw !== undefined && Number.isFinite(talker.x + talker.z)) ? talker : null;
     /* Somebody else, or the same one after a silence: that is a first line. */
     if (placed !== shown || game.time - spoke > 3) { shown = placed; shows = null; his = false; }
@@ -459,7 +471,7 @@ async function start() {
     }
     lines++; since = { x: hero.x, z: hero.z, until: game.time + 3 + line.text.length * .09 };
     ui.quiet(!!taken && Object.hasOwn(taken, 'KeyQ') || ui.keyed('KeyQ'));
-    return { voice: 'thought', flows: hint, ...line, at: placed && crown(placed) };   /* where E skips the whole scene, its lines go by themselves */
+    return { voice: 'thought', flows: hint, ...line, at: placed && crown(placed, here.place.scene) };   /* where E skips the whole scene, its lines go by themselves */
   }
   /** who: a character, his name, or { who, at: { x, y, z } } for a voice with a place but no body: at is the middle of its head. */
   const known = who => typeof who === 'string' ? here.actors.find(a => a.name === who) : typeof who?.talk === 'function' || who?.at && Number.isFinite(who.at.x + who.at.y + who.at.z) ? who : null;
@@ -874,7 +886,7 @@ async function start() {
     sweep();
     const step = !errand && !!(want.x || want.z);
     if (shows) reveal(dt, loose, hand, step); else if (ui.saying && (hand || step)) his = true;
-    if (talker && !ui.typing) { talker.talk?.(false); talker = null; }
+    if (talker && !ui.typing) mouth(null);
     if (spoke === Infinity && !ui.saying) { spoke = game.time; here.place.world.blocks = null; }
   }
 
@@ -887,6 +899,7 @@ async function start() {
     feel();
     track(cam, around, who, dt);
     try { place.update?.(dt, game.time, who); } catch (e) { fault(e); }
+    if (talker?.company && talker !== talker.company.current?.who) mouth(talker.company.current?.who);
     for (let i = actors.length; i--;) actors[i]?.update(dt, game.time, who);
     m.whistle = !!(here.course !== CAMPUS && !PLACES[here.name].inner && here.game.shared.whistle);
     pigeon.show(m, dt, place.lightAt?.(who.x, who.z) ?? 1);

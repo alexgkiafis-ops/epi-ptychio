@@ -10,7 +10,7 @@ const PLAIN = 'k25/plain', VILLAGE = 'k25/coast', WHEEL_ = 'k25/wheel', TOWN = '
 const l = await land({ at: PLAIN, mem: { [PLAIN]: before('leave') }, places: [PLAIN, TOWN, WHEEL_, VILLAGE] });
 Date.now = () => 4000 + l.here.time * 1000;   /* the wheel turns by the clock on the wall: here a minute takes a second */
 const her = () => l.drawn(HER)[0] ?? null, off = () => l.here.place.scene.userData.offset, gap = () => { const g = her(), { hero } = l.here, o = off(); return g ? Math.hypot(g.at.x - hero.x - o.x, g.at.z - hero.z - o.z) : Infinity; };
-const walks = () => (l.here.probe.granny ?? l.here.probe).walks, seen = p => { const o = off(); return walks().seen({ x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }); };
+const walks = () => l.here.probe.granny?.walks ?? l.here.probe.walks, seen = p => { const o = off(); return walks().seen({ x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }); };
 /* What holds in every frame. last: where she was, null after he has been put somewhere. steps: since when her legs go, and where that was */
 let last = null, steps = [], still = false, slides = 0;
 l.watch = () => {
@@ -115,4 +115,46 @@ test('the streets of the town are where they are said to be', () => {
   for (let i = 1; i < ROAD.length; i++) for (let k = 0; k <= 1; k += .1) on(ROAD[i - 1][0] + (ROAD[i][0] - ROAD[i - 1][0]) * k, ROAD[i - 1][1] + (ROAD[i][1] - ROAD[i - 1][1]) * k);
   for (let z = 26; z > -30; z -= .5) { on(0, z); for (const x of [12.9, 24.9, 36.9, 48.9, -36.9, -48.9]) on(x, z + bend(x) > -30 && z > -20 ? z + bend(x) : -20 + bend(x)); }
   for (const s of [-1, 1]) for (let z = 28; z > -60; z -= .7) on(s * 66, z);
+});
+
+async function village(sheet) {
+  const v = l.rooms[VILLAGE].g, p = l.rooms[PLAIN].g;
+  Object.assign(p.mem, before('leave'));
+  Object.assign(v.mem, { seen: true, hill: 'told', heard: true, met: true, pier: true, letters: true, walked: 6, hands: 4, hailed: true, called: true, lamp: true, wish: true, told: true, bridge: true, at: { text: 'tolls' }, sheet });
+  await ride(VILLAGE); last = null; return v;
+}
+
+test('out of the village with her still at the tolls. She reaches the boards in the old place and stays between the rails', async () => {
+  const v = await village(false), p = l.rooms[PLAIN].g;
+  await l.run(1); await way([6, -44], [6, -66]);
+  assert.equal(l.name, PLAIN); assert.equal(her()?.place, VILLAGE);
+  const old = v.probe.granny, speaker = old.company;
+  assert.equal(speaker.current.who, old);
+  assert.ok(await l.run(16, () => {
+    const g = her();
+    if (g && g.at.z < -46 && g.at.z > -54) assert.ok(g.at.x > 4 && g.at.x < 8, `outside the rails at ${g.at.x}, ${g.at.z}`);
+    return g?.place === PLAIN && gap() < 2;
+  }));
+  assert.equal(speaker.current.who, p.probe.WHO.granny);
+  assert.ok(old.away);
+});
+
+test('he takes the book out while she is still coming to him in the village', async () => {
+  const v = await village(true); v.stand(6, -38, Math.PI);
+  await l.run(3); await l.push(0, -1, 1);
+  const a = v.probe.granny, from = a.z;
+  assert.ok(a.stride > 0);
+  v.game.mode = 'read'; await l.run(3); v.game.mode = 'play';
+  assert.ok(Math.abs(from - a.z) > .3 && gap() < 2);
+  assert.equal(a.stride, 0);
+});
+
+test('if both reach the far end of the road before the fields load she never runs back to the bridge', async () => {
+  const v = await village(true), { whole } = l.beside; v.stand(6, -38, Math.PI);
+  l.beside.whole = () => false;
+  try { await l.run(3); await l.go(6, -73); await l.run(3); }
+  finally { l.beside.whole = whole; }
+  assert.ok(her().at.z < -68);
+  await l.run(.2); assert.equal(l.name, PLAIN); assert.equal(her()?.place, PLAIN);
+  await l.run(5, () => { assert.ok(gap() < 4, 'she is already on this side'); });
 });

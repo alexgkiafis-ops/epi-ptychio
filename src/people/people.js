@@ -17,7 +17,7 @@
        look.style     { bounce, swagger, swing } for the walk, mow: seconds for a stroke of the scythe. look.seed: so that a crowd does not breathe together
        look.tail      wag long bushy stub puff thin rope curl fan, if not the animal's own. look.ears: 'flop' (rabbit), look.pattern: 'plain' (cat)
      strike(pose, t, extra)   takes the pose at t seconds. Call it only when the picture should change: 16 times a second.
-       pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop push puff (poses.js)
+       pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop push puff hop (poses.js)
                mow: he goes on meanwhile, gait.speed.mow metres a second: whoever moves him so has no foot that skates (aboard() of an actor)
                stoop: down to the ground with both hands and up again. With carry, what he carries goes down and comes up in his hands
                push: both hands on what he pushes, and he walks. t is metres gone / gait.speed.walk then, so no foot skates however slowly it gives      puff: sit, out of breath

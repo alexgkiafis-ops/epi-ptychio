@@ -37,12 +37,12 @@ export function baking(pop, oven) {
   const reach = yaw => { face('hold', yaw); p.lean = .16; };
   function hold() {
     if (held) return;
-    held = true; Object.assign(p, { x: who.x, z: who.z, yaw: who.yaw, pose: 'idle', gone: 0 });
+    held = true; Object.assign(p, { x: who.x, z: who.z, yaw: who.yaw, pose: 'idle' });
     pop.hold('baker', () => p);
   }
   /** The lens has just turned to something else, and when it is back she is there already. In this very frame, or she would be seen where she was. */
   function at([x, z, yaw], pose = p.tool ? 'hold' : 'idle') {
-    hold(); Object.assign(p, { x, z, yaw, pose, lean: 0 }); who.look(null); Object.assign(own.p, p); who.aboard(own.p);
+    hold(); Object.assign(p, { x, z, yaw, pose, lean: 0 }); who.look(null); Object.assign(own.p, p); who.aboard(own.p, { now: true });
   }
   function carry(state) {
     if (p.tool) p.tool.rotation.set(0, 0, 0);
@@ -53,12 +53,12 @@ export function baking(pop, oven) {
   function release() { clear(); held = false; pop.hold('baker', null); }
 
   function* walk([x, z, yaw]) {
-    const { x: a, z: b, yaw: start, gone } = p, d = Math.hypot(x - a, z - b), to = Math.atan2(x - a, z - b);
+    const { x: a, z: b, yaw: start } = p, d = Math.hypot(x - a, z - b), to = Math.atan2(x - a, z - b);
     who.look('ahead');
     if (d > .05) {
-      p.pose = 'walk';
-      p.lean = 0; yield { secs: d / 2.12, each(k) {
-        p.x = a + k * (x - a); p.z = b + k * (z - b); p.gone = gone + k * d;
+      face(p.tool ? 'hold' : 'idle');
+      yield { secs: d / 2.12, each(k) {
+        p.x = a + k * (x - a); p.z = b + k * (z - b);
         p.yaw = to + turn(to, start) * Math.max(0, 1 - k * d * 3) + turn(to, yaw) * Math.max(0, 1 - (1 - k) * d * 3);
       } };
     }

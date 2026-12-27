@@ -306,7 +306,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   /* ---------- Where it is ---------- */
   const chain = createChain(STANDS.wait), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3();
   let at = 'wait', middle = STANDS.wait, rolled = 0, going = null, whistling = 0, idle = 0, doorTo = 0, doorAt = 0, flapAt = 0, chuffed = 0, clouded = true, leans = true, spun = null, body = null, wedge = null, clock = 0;
-  const seats = [{ x: 0, y: RAIL + SEAT, z: LINE - .56, yaw: -Math.PI / 2 }, { x: 0, y: RAIL + SEAT, z: LINE + .5, yaw: -Math.PI / 2 }], step = { x: 0, y: 1, z: LINE + 2.75, yaw: Math.PI }, desk = { x: 0, y: RAIL + 1.08, z: LINE + .68, yaw: 0, lean: .1 }, sill = { x: 0, y: RAIL + SILL.y, z: LINE + SILL.z, yaw: 0, lean: SILL.lean, ground: RAIL + FLOOR };
+  const seats = [{ x: 0, y: RAIL + SEAT, z: LINE - .56, yaw: -Math.PI / 2 }, { x: 0, y: RAIL + SEAT, z: LINE + .5, yaw: -Math.PI / 2 }], step = { x: 0, y: 1, z: LINE + 2.75, yaw: Math.PI }, desk = { ride: true, x: 0, y: RAIL + 1.08, z: LINE + .68, yaw: 0, lean: .1 }, sill = { ride: true, x: 0, y: RAIL + SILL.y, z: LINE + SILL.z, yaw: 0, lean: SILL.lean, ground: RAIL + FLOOR };
   for (const s of seats) s.look = -Math.PI / 2 + .62;
   /** Solid as far as it reaches. While it goes it has a wedge before it, which pushes aside whoever stands on the rails, and the picture goes through it. */
   function fence() {
@@ -341,7 +341,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   }
 
   /* ---------- People ---------- */
-  const none = { x: 0, y: -60, z: 0, yaw: 0 }, away = n => ({ x: -30 - n * 2, z: -36 });   /* away: in an open field, side by side. When a place opens, everybody is put on its floor once (src/main.js), so they go aboard in the first frame after that */
+  const none = { ride: true, x: 0, y: -60, z: 0, yaw: 0 }, away = n => ({ x: -30 - n * 2, z: -36 });   /* away: in an open field, side by side. When a place opens, everybody is put on its floor once (src/main.js), so they go aboard in the first frame after that */
   const driver = game.actor({ id: 'driver', name: 'Μηχανοδηγός', voice: { like: 'argyris', pitch: .82, rough: .3 }, model: bust(await costume(rest, () => person(DRIVER))), ...away(0), give: 0 });
   let opened = false, out = []; const aboard = () => { if (opened) driver.aboard(at === 'away' ? none : desk); };
   const riders = {};
@@ -350,15 +350,17 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   function lean(yes) { leans = yes; if (opened) riders.man.aboard(yes ? sill : none); people(many); }
   const waits = [], later = (secs, each) => new Promise(done => waits.push({ t: 0, secs, each, done }));
   async function off(first = null, { now = false } = {}) {
-    const all = [['first', first], ...Object.entries(riders)].filter(([, a]) => a), down = id => { const [x, z, yaw, seat] = POSTS[id]; if (seat) { const a = riders[id]; a.seat(seat); a.pose('sit'); a.aboard({ x, y: 1.2, z, yaw, ground: 1.2 }); } };
+    const all = [['first', first], ...Object.entries(riders)].filter(([, a]) => a), down = id => { const [x, z, yaw, seat] = POSTS[id]; if (seat) { const a = riders[id]; a.seat(seat); a.pose('sit'); a.aboard({ ride: true, x, y: 1.2, z, yaw, ground: 1.2 }); } };
     out = all.map(([, a]) => a); many = Math.min(many, 4); lean(false);
     if (now) { sits(false); for (const [id, a] of all) { const [x, z, yaw, seat] = POSTS[id]; if (seat) down(id); else a.place(x, z, yaw, 1.2); } return true; }
     hop(); doorTo = 1; heard('doors', { x: chain.x[1] + DOOR.x, y: 2.6, z: LINE + 1.4 }); await later(.7);
     const x = chain.x[1] + DOOR.x;
     for (const [n, [id, a]] of all.entries()) {
       /* Through the door, down two steps, and he is on the platform: from there on he walks by himself. */
-      const deck = { x, y: RAIL + FLOOR + .06, z: LINE + .3, yaw: 0, ground: RAIL + FLOOR }, [to, z, yaw, seat] = POSTS[id]; a.aboard(deck);
-      const way = later(1.15, k => { const u = Math.min(1, k * 1.05); deck.z = LINE + .3 + u * 2.55; deck.y = u < .42 ? RAIL + FLOOR + .06 : u < .62 ? RAIL + .68 : u < .8 ? RAIL + .36 : 1.2; deck.ground = u < .5 ? RAIL + FLOOR : 1.2; }).then(() => { heard('step', { x, y: 1.2, z: LINE + 2.8 }); a.aboard(null); a.place(x, LINE + 2.85, 0, 1.2); a.walk(to, seat ? z - .75 : z, { yaw }).then(ok => { if (seat) down(id); else if (!ok) a.place(to, z, yaw, 1.2); }); });
+      const deck = { x, y: RAIL + FLOOR + .06, z: LINE + .3, yaw: 0, ground: RAIL + FLOOR }, [to, z, yaw, seat] = POSTS[id];
+      if (seat) { a.seat(null); a.pose('idle'); }   /* a second arrival may find her still seated on the platform */
+      a.aboard(deck, { now: true });
+      const way = later(1.15, k => { const u = Math.min(1, k * 1.05); deck.z = LINE + .3 + u * 2.55; deck.y = u < .42 ? RAIL + FLOOR + .06 : u < .62 ? RAIL + .68 : u < .8 ? RAIL + .36 : 1.2; deck.ground = u < .5 ? RAIL + FLOOR : 1.2; }).then(() => { heard('step', { x, y: 1.2, z: LINE + 2.8 }); a.aboard(null); a.walk(to, seat ? z - .75 : z, { yaw }).then(ok => { if (seat) down(id); else if (!ok) a.place(to, z, yaw, 1.2); }); });
       if (n === all.length - 1) await way; else await later(1.35);
     }
     return true;

@@ -29,7 +29,7 @@ import { LANDMARKS } from '../land/country.js';
 import { createFloor } from '../land/floor.js';
 import { JUNE_1A } from '../sheets/june.js';
 import { createBreath } from '../../../game/breath.js';
-import { elsewhere } from '../../../game/company.js';
+import { createCompany } from '../../../game/company.js';
 import { createWalks } from '../../../game/walks.js';
 import { SOFAR, over as roadEnds } from '../sofar.js';
 import { ARROWS, ASTRAY, HANDS, HILL, IDLE, KNOWS, LANGUAGE, LIGHT as SAID, LOOKS, NOTE, ONWARD, OVER, PIER, SHEET, SQUARE, STATHIS, TELESCOPE, TOLL, TURN, WALK } from './lines.js';
@@ -485,7 +485,7 @@ export async function createPlace(game) {
     if (!a) return;
     for (let i = 0; !await a.walk(D.x, D.z, { yaw: -Math.PI / 2, through: i > 2 }); i++) await s.wait(.5);   /* whoever stands before it is waited for, and nothing else keeps him from it */
     room.door(true); game.sound('open', D); await s.wait(.3);
-    const { x } = a, on = { x, y: a.y, z: a.z, yaw: a.yaw }; a.aboard(on); a.pose('walk');
+    const { x } = a, on = { x, y: a.y, z: a.z, yaw: a.yaw }; a.aboard(on);
     await s.wait((x - D.in) / a.model.gait.speed.walk, k => { on.x = x + (D.in - x) * k; on.yaw += (-Math.PI / 2 - on.yaw) * .2; });
     a.remove(); if (argyris === a) argyris = null;
     room.door(false); game.sound('close', D);
@@ -797,7 +797,7 @@ export async function createPlace(game) {
     if (her.at === 'tolls') { if (whole() && !mem.sheet) atWindow(); else fani.place(P.fani.x, P.fani.z, P.fani.yaw, P.fani.y); }
   }
   /** Her place in the booth. sits: where she is carried (aboard() of actor.js), out: how far she leans over the board, presses: she does something there. */
-  const sits = { ...P.tollSeat, ground: 1, lean: 0 }, whole = () => !!mem.bridge || !!mem.wish && !!asked(B).ready;
+  const sits = { ...P.tollSeat, ride: true, ground: 1, lean: 0 }, whole = () => !!mem.bridge || !!mem.wish && !!asked(B).ready;
   let out = 0, presses = false;
   function atWindow() { her.at = 'booth'; out = 0; presses = false; fani.pose('idle'); fani.look(null); fani.aboard(sits); }
   /** To the tolls. If he stands on her very place she is there as well (close). */
@@ -809,7 +809,7 @@ export async function createPlace(game) {
   /** Through the door. */
   const sill = inside => game.scene(`her door ${++pauses}`, async s => {
     const D = P.tollDoor, on = { ...D, x: inside ? D.x : D.x - 1, yaw: inside ? D.yaw : -D.yaw, ground: 1 };
-    her.at = 'sill'; fani.aboard(on); fani.pose('walk');
+    her.at = 'sill'; fani.aboard(on);
     await s.wait(.5, k => { on.x = D.x - (inside ? k : 1 - k); });
     if (inside) return atWindow();
     fani.pose('idle'); fani.aboard(null); goesOut();
@@ -828,6 +828,8 @@ export async function createPlace(game) {
     const t = her.off, k = Math.min(1, t / LEAVE.deck), u = Math.max(0, (t - LEAVE.up) / (LEAVE.all - LEAVE.up)), on = her.on;
     boat.updateMatrix(); plank.lerpVectors(DECK, RAIL, k).applyMatrix4(boat.matrix);
     on.x = plank.x + (QUAY.x - plank.x) * u; on.y = plank.y + (QUAY.y - plank.y) * u + 1.3 * u * (1 - u); on.z = plank.z + (QUAY.z - plank.z) * u;
+    on.ride = !t || t >= LEAVE.deck && t < LEAVE.up;
+    on.hop = t >= LEAVE.up ? u : null;
     on.ground = !u ? on.y : on.z > SIDE ? plank.y : on.z > EDGE ? 0 : QUAY.y;
   }
   function follow(dt) {
@@ -839,7 +841,7 @@ export async function createPlace(game) {
     /* Between two places she is always on her way: should anything have taken that from her, she sets off again. */
     if (!treks.has(fani)) { if (her.at === 'quay') comesUp(); else if (her.at === 'door') goesIn(); }
     if (her.at !== 'boat') return;
-    if (Math.hypot(boat.position.x - MOOR.x, boat.position.z - MOOR.z) < .02) { const was = her.off; her.off = Math.min(LEAVE.all, was + dt); if (!was) fani.pose('run'); else if (was < LEAVE.deck && her.off >= LEAVE.deck) fani.pose('cheer'); }
+    if (Math.hypot(boat.position.x - MOOR.x, boat.position.z - MOOR.z) < .02) { const was = her.off; her.off = Math.min(LEAVE.all, was + dt); if (!was) fani.pose('idle'); else if (was < LEAVE.deck && her.off >= LEAVE.deck) fani.pose('cheer'); }
     stands();
     const d = (her.off ? Math.PI : greets()) - her.on.yaw, turn = Math.atan2(Math.sin(d), Math.cos(d));
     her.on.yaw += Math.sign(turn) * Math.min(Math.abs(turn), dt * (her.off ? 7 : 2.4));
@@ -913,9 +915,10 @@ export async function createPlace(game) {
   }
   /* Over the bridge they go together, once the road goes on there: she walks beside him as soon as there is nothing left to do here, or when he goes without it. In the plain she is beside him all the way. */
   const walks = createWalks(game, { world, talks: () => talking && speaker === 'granny' ? granny : null }), goesAlong = () => goesOn && !!mem.bridge && !paper && !takes && (!!mem.sheet && !!mem.lamp || h.z < LINE - 3);
-  let seamless = false;   /* he has come over the bridge just now, and she with him */
+  const hers = createCompany('k25/coast', { game, scene, who: granny, walks, decks: [{ to: 'k25/plain', x: 6, z: -50, w: 3.5, d: 7.3 }] });
   function move(now = false) {
-    if (goesAlong() && !acting && !stays) { if (!walks.with(granny)) { post = 'along'; place0 = null; treks.delete(granny); settles({}); if (now && !(seamless && walks.meet(granny))) granny.place(h.x - 1.6, h.z + .6, h.yaw, h.y); walks.beside(granny); } return; }
+    if (hers.calls) return;
+    if (goesAlong() && !acting && !stays) { if (!walks.with(granny)) { post = 'along'; place0 = null; treks.delete(granny); settles({}); if (now) granny.place(h.x - 1.6, h.z + .6, h.yaw, h.y); walks.beside(granny); } return; }
     if (post === 'along') { walks.halt(granny); post = null; }
     const to = stand(), p = POSTS[to];
     if (to === post && p === place0 || acting || (talking || bye || stays) && !now) return;   /* a phone that is turned has another place for her */
@@ -938,8 +941,8 @@ export async function createPlace(game) {
       if (still > .35) { const to = ROOM[h.z > 3.9 ? 1 : 0]; await s.walk(h, to.x, to.z); h.face(granny.x, granny.z); }
     }
     if (!goes() || granny.x < 66) return;
-    const { x, y, z, yaw } = granny, on = { x, y, z, yaw }; granny.aboard(on);
-    await s.wait(.34, k => { on.x = x + Math.sin(yaw) * OFF * k; on.z = z + Math.cos(yaw) * OFF * k; on.y = y + .3 * k * (1 - k); if (k > .7) settles(p); });
+    const { x, y, z, yaw } = granny, on = { x, y, z, yaw, hop: 0 }; granny.aboard(on);
+    await s.wait(.34, k => { on.hop = k; on.x = x + Math.sin(yaw) * OFF * k; on.z = z + Math.cos(yaw) * OFF * k; on.y = y + .3 * k * (1 - k); if (k > .7) settles(p); });
     granny.aboard(null); if (goes()) send(granny, p, slopeWalk, { run: false });
   }, { free: true });
 
@@ -1148,7 +1151,7 @@ export async function createPlace(game) {
   await rest();
   const bounds = T.plan.box;   /* the pier drawing faces west */
   const talks = [
-    granny.spot({ id: 'granny', when: () => !paper && !acting && !floorNow()?.held, do: talkGranny }),
+    granny.spot({ id: 'granny', when: () => hers.here && !paper && !acting && !floorNow()?.held, do: talkGranny }),
     stathis.spot({ id: 'stathis', reach: 2.4, do: () => tell(stathis, STATHIS[mem.stathis ? 1 : 0]).then(() => { mem.stathis = true; keep(); }) }),
     ...fani ? [Object.defineProperty(fani.spot({ id: 'fani', when: () => ashore() && !paper && !acting && !wishing && !B.held, do: talkFani }), 'reach', { get: () => ['door', 'sill', 'booth'].includes(her.at) ? 2.5 : 1.6 })] : [],   /* 2.5: over the board of her window */
     ...argyris ? [argyris.spot({ id: 'argyris', when: () => !!argyris && !shining && !L.held, do: () => { talkArgyris(); } })] : [],
@@ -1229,10 +1232,11 @@ export async function createPlace(game) {
       return first(how) ? room.spawn : lessons.place() ?? STATIONS[mem.at?.text] ?? (mem.sheet ? STATIONS.tolls : room.spawn);
     },
     start(from, how) {
-      const wakes = first(how); stay++; lessons.clear(); elsewhere(); seamless = !!how?.seamless;
+      const wakes = first(how); stay++; lessons.clear();
+      if (!how?.seamless || !hers.here) { walks.clear(); granny.aboard(null); }
       if (!mem.hill) mem.hill = mem.seen ? wakes ? 'told' : undefined : 'new';
       if (mem.tried?.alarm && mem.tried.pass && !mem.bridge) opened();
-      visit++; spoken = -9; granny.aboard(null); line.length = 0; treks.clear(); granny.haste = 1; if (fani) fani.haste = 1; room.door(false, { now: true }); talking = turning = pulling = acting = asking = walkOn = shining = stays = filming = lowering = hushed = guided = putting = wishing = false; linger = waited = 0; sweep.on = pier.on = letters.on = language.on = sheet.on = tellLight.on = L.told = false; helped = 0; astrayNow = presses = false; paper = took = gazes = null; lowered = takes = false; card.clear();
+      visit++; spoken = -9; line.length = 0; treks.clear(); granny.haste = 1; if (fani) fani.haste = 1; room.door(false, { now: true }); talking = turning = pulling = acting = asking = walkOn = shining = stays = filming = lowering = hushed = guided = putting = wishing = false; linger = waited = 0; sweep.on = pier.on = letters.on = language.on = sheet.on = tellLight.on = L.told = false; helped = 0; astrayNow = presses = false; paper = took = gazes = null; lowered = takes = false; card.clear();
       lamp = 'locked'; help = area = post = frameOn = shown = saying = begun = speaker = shutAt = null; counts.clear(); leans = soaked = 0; dry = []; then = {};
       room.turnstile({ open: false, now: true }); room.print('');
       dress(); dressLight(); dressTolls(); dressFani(); hums(.01); shows = bye = null;
@@ -1241,11 +1245,13 @@ export async function createPlace(game) {
       if (mem.lamp && argyris) { argyris.remove(); argyris = null; }
       if (mem.sheet) leaves();
       if (mem.lamp) game.rescue('argyris'); if (mem.sheet) game.rescue('arrow');   /* whoever left before they had finished talking. Nothing happens the second time */
-      enter(place()); move(true);
+      enter(place());
+      const came = how?.seamless && hers.over(from); if (!hers.here && !hers.calls) hers.take();
+      if (came && (hers.calls || walks.with(granny))) { post = 'along'; place0 = null; settles({}); } else move(true);
       lessons.resume();
       if ((wakes || mem.hill === 'new' && !mem.seen) && h.x > 70) rise(); else if (eyes.open < 1) setTimeout(() => openEyes(1.6), 280);
     },
-    stop() { visit++; walks.part(granny); walks.clear(); wet.stop(); if (soaked) h.freeze(false); if (walkOn) leaveWalk(); for (const f of floors) f.drop?.(); game.panel(null); game.frame(null); ui.removeAttribute('data-crowd'); game.audio.layer('calm', null); ring(false); },
+    stop() { visit++; wet.stop(); if (soaked) h.freeze(false); if (walkOn) leaveWalk(); for (const f of floors) f.drop?.(); game.panel(null); game.frame(null); ui.removeAttribute('data-crowd'); game.audio.layer('calm', null); ring(false); },
     /** Only the machine that is not finished yet, and he stands beside it. What lives stays alive. */
     begun: () => (mem.lamp ? !mem.bridge && (B.missing.length < TOLLS.miss.length || B.start || B.finals.length) : !L.missing.length) ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null,
     restart() {
@@ -1254,9 +1260,9 @@ export async function createPlace(game) {
       restarted = which || (mem.at?.text ?? null);
     },
     preview: room.preview,
-    alive(dt, time, who) { room.update(dt, time, who); },   /* the sea, the gulls and the boats, while he takes his book out */
+    alive(dt, time, who) { room.update(dt, time, who); hers.alive(dt, who); },   /* she goes on while he reads, or has just crossed the bridge */
     /** As the story has left it, at once, without a sound and without a word: for whoever sees the village from the plain and has not been in it today (game/next.js, «beside»). The bridge he walks on is this one. */
-    dress() { dress(); dressLight(); dressTolls(); dressFani(); if (mem.lamp && argyris) { argyris.remove(); argyris = null; } if (mem.sheet) leaves(); for (const f of floors) { f.hurry(); for (const dt of [0, 2, 2]) f.update(dt, dt, { x: 6, y: 1, z: -51.6 }); } },   /* the drawings on the ground too, as if he had just gone over the bridge: they lay there only once he was in the village, all at once */
+    dress() { if (!hers.here) hers.away(); dress(); dressLight(); dressTolls(); dressFani(); if (mem.lamp && argyris) { argyris.remove(); argyris = null; } if (mem.sheet) leaves(); for (const f of floors) { f.hurry(); for (const dt of [0, 2, 2]) f.update(dt, dt, { x: 6, y: 1, z: -51.6 }); } },   /* the drawings on the ground too, as if he had just gone over the bridge: they lay there only once he was in the village, all at once */
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time; breath.tick(dt, hushed || eyes.open < 1);
       room.update(dt, time, who); glass.fit();   /* the window has changed */
@@ -1303,7 +1309,7 @@ export async function createPlace(game) {
         /* Only the arrow that is asked for answers his E, and it does so wherever he stands beside its letter. */
         B.may({ arrows: !acting && !!mem.told && !!s.arrow && saying === idOf(s) && [s.arrow], centre: acting || !mem.told ? null : s.start ? 'start' : s.finals ? 'final' : null });
       }
-      move(); trek(dt, who.moving); walks.update(dt);
+      move(); trek(dt, who.moving); hers.update(dt);
       /* He goes down without a word to her. */
       if (mem.hill === 'new' && !lying && !talking && h.x < 73.5) { mem.hill = 'told'; keep(); }
       if (gazes && !near(gazes, h, 1.2)) { if (LOOKS[shows]) shows = null; gazes = null; }
@@ -1332,7 +1338,7 @@ export async function createPlace(game) {
     },
     on: { insist() {} },
     /* for tools/play/coast.mjs and test/meet.test.js */
-    probe: { lessons, F, room, P, get shown() { return VIEWS[frameOn] ?? F[frameOn]; }, granny, treks, send, get area() { return area; }, get lamp() { return lamp; }, get talking() { return talking; }, her, get fani() { return fani; }, get argyris() { return argyris; }, get acting() { return acting; }, get film() { return shining ? 'light' : lowering ? 'bridge' : null; }, get tolls() { return { up: raised, rings, done, side, bowed, lit: B.lit, says: saying }; }, get help() { return help; }, get paper() { return paper; }, get walkOn() { return walkOn; }, get post() { return post; }, get asks() { return { want: target.want, why: target.why, at: point(want) && { ...mark } }; } }
+    probe: { lessons, F, room, P, get shown() { return VIEWS[frameOn] ?? F[frameOn]; }, granny, walks, treks, send, get area() { return area; }, get lamp() { return lamp; }, get talking() { return talking; }, her, get fani() { return fani; }, get argyris() { return argyris; }, get acting() { return acting; }, get film() { return shining ? 'light' : lowering ? 'bridge' : null; }, get tolls() { return { up: raised, rings, done, side, bowed, lit: B.lit, says: saying }; }, get help() { return help; }, get paper() { return paper; }, get walkOn() { return walkOn; }, get post() { return post; }, get asks() { return { want: target.want, why: target.why, at: point(want) && { ...mark } }; } }
   };
   function asGoal(g) { return typeof g === 'string' ? { text: g, at: null } : g; }
 }

@@ -12,31 +12,31 @@ export const BELL = { x: 90.5, y: LEVEL, z: -11.9 };
 export const FATHER = { x: BANK[0], y: 1.15, z: BANK[1], yaw: -2.22 };
 
 function round(q) {
-  const pos = (u, y, v, yaw, pose, lean = 0) => {
+  const pos = (u, y, v, yaw, pose = 'idle', lean = 0, ride = false) => {
     const [x, z] = here(u, v);
-    return { x, y, z, yaw: WHEEL.yaw + yaw, pose, lean };
+    return { x, y, z, yaw: WHEEL.yaw + yaw, pose, lean, ride };
   };
   const t = (q.a - .63 + TAU) % TAU / RATE, tip = (Math.PI + .045 - .63) / RATE;
-  if (t < tip) return pos(q.u + .92, q.y, .35, -.7, t < 2 ? 'wave' : 'cheer');
+  if (t < tip) return pos(q.u + .92, q.y, .35, -.7, t < 2 ? 'wave' : 'cheer', 0, true);
   if (t < tip + .56) {
     const k = (t - tip) / .56;
-    return pos(mix(1.43, 4.1, k), mix(23, flume(4.1), k) + 1.8 * k * (1 - k), mix(.35, -4.4, k), 2.6, 'cheer', k * .5);
+    return pos(mix(1.43, 4.1, k), mix(23, flume(4.1), k) + 1.8 * k * (1 - k), mix(.35, -4.4, k), 2.6, 'cheer', k * .5, true);
   }
-  if (t < 10) { const u = mix(4.1, 7.6, (t - tip - .56) / (10 - tip - .56)); return pos(u, flume(u), -4.4, Math.PI / 2, 'run'); }
+  if (t < 10) { const u = mix(4.1, 7.6, (t - tip - .56) / (10 - tip - .56)); return pos(u, flume(u), -4.4, Math.PI / 2, 'cheer', 0, true); }
   if (t < 11.8) {
     const k = (t - 10) / 1.8;
-    return pos(7.6 + 4 * k, flume(7.6) + 8.6 * k - (flume(7.6) + 8.4) * k * k, -4.4 - 4.7 * k, 2.5, 'cheer', 2 * k);
+    return pos(7.6 + 4 * k, flume(7.6) + 8.6 * k - (flume(7.6) + 8.4) * k * k, -4.4 - 4.7 * k, 2.5, 'cheer', 2 * k, true);
   }
   if (t < 17.4) {
     const k = (t - 11.8) / 5.6;
-    return pos(mix(11.6, BOARD + .92, k), mix(.1 + .11 * Math.sin(24 * k), 1.15, Math.max(0, 5 * k - 4)), mix(-9.1, 19, k), -.6, 'run', 1 - k ** 5);
+    return pos(mix(11.6, BOARD + .92, k), mix(.1 + .11 * Math.sin(24 * k), 1.15, Math.max(0, 5 * k - 4)), mix(-9.1, 19, k), -.6, 'idle', 1 - k ** 5);
   }
   if (t < 20.5) {
     const v = 19 - 17.4 * (t - 17.4) / 3.1;
-    return pos(BOARD + .92, Math.min(DECK, 1.15 + (19 - v) * .32), v, Math.PI, 'run');
+    return pos(BOARD + .92, Math.min(DECK, 1.15 + (19 - v) * .32), v, Math.PI);
   }
   const k = (t - 20.5) / .4;
-  return pos(BOARD + .92 - .13 * k, DECK + 2.3 * k * (1 - k) + .11 * k, 1.6 - 1.25 * k, Math.PI, 'cheer');
+  return pos(BOARD + .92 - .13 * k, DECK + 2.3 * k * (1 - k) + .11 * k, 1.6 - 1.25 * k, Math.PI, 'cheer', 0, true);
 }
 
 export function family(game, room) {

@@ -36,11 +36,12 @@ export function postman(t, who) {
 export function kitten(t, small = false) {
   const d = 54, phase = ((t + (small ? -.82 : 0)) * 6.8 + d * 1.65) % (4 * d), back = phase > 2 * d;
   const x = back ? 3 * d - phase : phase - d, z = (small ? 14.14 : 14.57) + bend(x);
-  const gap = Math.min(...[12.9, 24.9, 36.9, 48.9].map(v => Math.abs(Math.abs(x) - v)));
-  const k = Math.abs(x) < 3.4 ? x / 2.26 : gap / 1.83;
+  /* Signed distance from the middle of the nearest gap, in half widths. */
+  const middle = Math.sign(x) * (12.9 + 12 * Math.max(0, Math.round((Math.abs(x) - 12.9) / 12)));
+  const k = Math.abs(x) < 3.4 ? x / 2.26 : (x - middle) / 1.83;
   const jump = Math.max(0, 1 - k * k);
   return point(x, 8.5 + jump * (Math.abs(x) < 3.4 ? .86 : .82), z, Math.atan2(1, (bend(x + .1) - bend(x - .1)) * 5) + (back ? Math.PI : 0), 'run',
-    { ground: jump ? 3 : 8.5, lean: jump * .21 });
+    { hop: jump ? .5 + .5 * (back ? -1 : 1) * k : null, ground: jump ? 3 : 8.5, lean: jump * .21 });
 }
 
 export const DAY = {

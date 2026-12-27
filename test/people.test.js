@@ -12,7 +12,7 @@ const S = { phase: .3, ...gait(.58), bounce: 1, swagger: 1, swing: 1 };
 const numbers = q => Object.values(q).flat();
 
 test('every pose of docs/engine.md exists, and gives a whole body at any moment', () => {
-  assert.deepEqual(NAMES, ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop', 'push', 'puff']);
+  assert.deepEqual(NAMES, ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop', 'push', 'puff', 'hop']);
   const q = blank();
   for (const name of NAMES) for (let p = 0; p < 200; p++) {
     POSE[name](q, p / RATE, S);
@@ -868,5 +868,42 @@ test('who stoops with something in his arms takes it down to the ground and up a
     p.hold.remove(load); for (let i = 0; i <= 1.2 * RATE; i++) p.strike('wipe', i / RATE); p.root.updateMatrixWorld(true);
     const hand = p.joints.handL.getWorldPosition(V()), head = p.joints.head.getWorldPosition(V()); assert.ok(hand.y > head.y + p.measures.S * .3 && hand.y < head.y + p.measures.S, `${build}: his wrist is ${(hand.y - head.y).toFixed(2)} m over his chin`); assert.ok(Math.abs(hand.x) < p.measures.S * .5 && hand.z > 0, 'before his face');
     for (let i = 0; i <= 2 * RATE; i++) p.strike('wipe', 3 + i / RATE); p.root.updateMatrixWorld(true); assert.ok(p.joints.handL.getWorldPosition(V()).y < head.y, 'and down again');
+  }
+});
+
+test('the same feet through conversation, changes of pace, a halt, a moving floor and a leap', () => {
+  for (const hz of [15, 30, 60, 120]) {
+    const m = model(), marks = [], dt = 1 / hz;
+    m.gait = gait(.6);
+    m.strike = (pose, t, extra) => marks.push({ pose, t, talk: extra.talk });
+    const a = createActor({ model: m, scene: new THREE.Group(), world: { solids: [] }, shadow: false });
+    let x = 0, time = 0;
+    const frame = (dx, more) => { a.aboard({ x: x += dx, y: 0, z: 0, yaw: time, ...more }); a.update(dt, time += dt); };
+    a.pose('wave');
+    for (let i = 0; i < hz; i++) { frame(i % 2 ? -.015 : .015); assert.equal(a.posed, 'wave'); }
+    a.talk(true);
+    for (const [speed, pose] of [[.06, 'walk'], [m.gait.speed.walk, 'walk'], [m.gait.speed.run, 'run'], [.005, 'walk']]) {
+      for (let i = 0; i < hz * 2; i++) {
+        const last = a.stride;
+        a.pose('point'); frame(speed * dt);
+        if (last) assert.ok(a.stride > last && a.stride - last < .4, 'each step goes on through a change of speed');
+        if (i >= hz) assert.equal(a.posed, pose);
+      }
+    }
+    assert.ok(marks.some(p => p.pose === 'run' && p.talk && p.t > 0));
+    a.talk(false);
+    for (let i = 0; i < hz; i++) frame(i % 2 ? -.002 : .002);
+    assert.equal(a.posed, 'point'); assert.equal(a.stride, 0);
+    for (let i = 0; i < hz; i++) frame(m.gait.speed.run * dt);
+    assert.equal(a.posed, 'run');
+    for (let i = 0; i < hz; i++) { frame(0); assert.notEqual(a.posed, 'walk', 'no change of pace after the last step'); }
+    assert.equal(a.posed, 'point');
+    a.pose('sit');
+    for (let i = 0; i < hz; i++) frame(.25, { ride: true });
+    assert.equal(marks.at(-1).pose, 'sit'); assert.equal(a.stride, 0);
+    for (let i = 0; i <= hz; i++) { a.pose('talk'); frame(.2, { hop: i / hz }); assert.equal(a.posed, 'hop'); }
+    assert.ok(marks.some(p => p.pose === 'hop' && p.t > .4 && p.t < .6));
+    for (let i = 0; i < hz; i++) frame(0);
+    assert.equal(marks.at(-1).pose, 'talk');
   }
 });

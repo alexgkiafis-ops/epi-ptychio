@@ -1,5 +1,6 @@
 /* A place of the game in Node: its real rooms, people, scenes and camera, and the real pigeon that walks, talks and presses E. No picture and no browser, and thirty frames
    a second, as on a weak computer: a minute of the game takes a second or two. For what depends on who stands where, and for how long: test/meet.test.js.
+   Every frame checks every visible actor for sliding and walking on the spot, also in the neighbouring place (kit/land.js). STUDY_STEPS=1 counts frames and visits.
 
      const g = await enter(place, { course, name, mem, bag, met, size, from, how, bird })
        place    a module with createPlace(game)      mem   what is remembered there (game.mem)      bag   false: he has none, in the yard      size   of the screen, [1280, 720]
@@ -64,12 +65,48 @@ Object.defineProperty(ground, 'localStorage', { configurable: true, value: { get
 ground.addEventListener = (type, f) => { if (!heard.has(type)) heard.set(type, new Set()); heard.get(type).add(f); }; ground.removeEventListener = (type, f) => heard.get(type)?.delete(f);
 
 const at = path => new URL(`../../src/${path}`, import.meta.url).href;
-const [{ save }, { createStage }, { createActor }, { route, footing }, { createHero }, { drive, freeze, motor }, { follow, reframe, track, EYE }, { behind, createLens, still, portrait, wide }, { nearest }] =
+const [{ save }, { createStage }, { createActor, NUDGE }, { route, footing }, { createHero }, { drive, freeze, motor }, { follow, reframe, track, EYE }, { behind, createLens, still, portrait, wide }, { nearest }] =
   await Promise.all(['game/save.js', 'game/stage.js', 'people/actor.js', 'people/steer.js', 'game/hero.js', 'player/motor.js', 'engine/camera.js', 'engine/shot.js', 'world/spots.js'].map(p => import(at(p))));
 
 const DT = 1 / 30, soon = () => new Promise(r => { setImmediate(r); });
 /** The same chance in every run (mulberry32). */
 const dice = seed => () => { let t = seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+/* Look at what reached the skeleton, including a walk stuck in its first picture. Measure the root independently:
+   the order to walk, the chosen pose and even the watcher's own g.watch may all change between two pictures. */
+const feet = new WeakMap();
+let frames = 0, plays = 0;
+if (process.env.STUDY_STEPS) process.on('exit', () => { if (frames) console.log('Footsteps', frames, plays); });
+function watchLegs(a) {
+  const { model } = a, { strike } = model, s = { pose: '', t: 0, seen: false, fresh: false };
+  feet.set(a, s);
+  const { place, aboard } = a;
+  a.place = (...args) => { s.seen = false; return place(...args); };
+  a.aboard = (deck, options) => { if (options?.now) s.seen = false; return aboard(deck, options); };
+  model.strike = function (pose, t, more) {
+    if (pose !== s.pose || t !== s.t) s.fresh = true;
+    s.pose = pose; s.t = t;
+    return strike.call(this, pose, t, more);
+  };
+}
+function checkLegs(a, name, time) {
+  const s = feet.get(a), { root } = a.model, { x, z } = root.position;
+  if (!root.visible || a.away || root.position.y < -20) { s.seen = false; return; }
+  const step = s.pose === 'walk' || s.pose === 'run', work = s.pose === 'mow' || s.pose === 'push';
+  /* Allow a pose tick (two at a distance) and time to put a foot down. A braced push can
+     hold one picture. A moving one must advance, even if somebody asks for the pose again. */
+  const gap = a.distant ? 5 : 3, ground = !a.riding && !a.hopping;
+  const moved = Math.hypot(x - s.x, z - s.z) > 1e-6;
+  if (!s.seen || !ground || !moved || (step || work) && s.fresh) { s.fromX = x; s.fromZ = z; s.slides = 0; }
+  else s.slides = Math.hypot(x - s.fromX, z - s.fromZ) > NUDGE ? s.slides + 1 : 0;
+  const way = Math.hypot(x - s.fromX, z - s.fromZ);
+  if (!s.seen || !step && !work || ground && moved) s.still = 0;
+  else s.still++;
+  s.air = s.seen && a.hopping !== (s.pose === 'hop') ? s.air + 1 : 0;
+  const wrong = s.slides > gap && way > NUDGE * 2 ? 'glides' : s.still > gap + 3 && (step || s.fresh) ? 'treads' : s.air > gap ? 'misses a hop' : null;
+  if (wrong) throw Error(`${name} ${a.id} ${wrong} at ${time.toFixed(2)} s, ${x.toFixed(2)},${z.toFixed(2)} (${s.pose} ${s.t.toFixed(3)}, ${way.toFixed(2)} m)`);
+  s.x = x; s.z = z; s.seen = true; s.fresh = false;
+}
 
 export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {}, bag = true, met = {}, shared = {}, size = [1280, 720], from = 'k25', how, bird } = {}) {
   Math.random = dice(7);
@@ -112,7 +149,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     goal(text, o = {}) { game.asked = text ? { text, ...o } : null; }, asked: null, travel: async to => { calls.push(to); return true; },
     say(l, o = {}) { const one = Array.isArray(l) ? l[0] : l; crew.say(o.who ?? one.who ?? null, one.text ?? one); },
     frame(f, secs = .8) { fixed = f?.from ? f : null; reframe(cam, fixed ? null : f); lens.go(secs); }, scene: (id, script, o) => stage.play(`${name}/${id}`, script, o),
-    actor(o) { const a = createActor({ scene, world, lightAt: () => 1, ...o }), { remove } = a; a.remove = () => { actors.splice(actors.indexOf(a), 1); remove.call(a); }; actors.push(a); return a; }
+    actor(o) { const a = createActor({ scene, world, lightAt: () => 1, ...o }), { remove } = a; a.remove = () => { actors.splice(actors.indexOf(a), 1); remove.call(a); }; watchLegs(a); actors.push(a); return a; }
   };
   globalThis.examSheet = (game, sheet, machine, options) => { let got; const written = () => (options ?? machine)?.written?.(), s = { written, goal: 'Διάβασε το χαρτί', done() { written(); got = { done: true, wrong: [] }; }, later() { got = { done: false, wrong: [] }; }, leave() { got ??= null; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (got === undefined) await scene.wait(.05); return got; } }; return paper = s; };
 
@@ -120,6 +157,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   built.spots ??= []; built.scene.add(scene); built.world.solids.push(...early); built.world.grid = null;
   for (const a of actors) a.place(a.x, a.z, a.yaw, a.y);
   function begin(from, how, spawn = built.spawn) {
+    plays++;
     const p = typeof spawn === 'function' ? spawn(from, how) : spawn;
     bird?.enter(built.scene); bird?.bag(bag);
     m = motor(p.x, p.z, p.yaw ?? 0, p.y ?? 0); cam = follow(p.look ?? p.yaw ?? 0); if (p.pitch !== undefined) cam.pitch = cam.tilt = p.pitch; cam.wide = wide(camera); fixed = errand = shot = null; want = { x: 0, z: 0 }; lens.k = 1; hush(); track(cam, built.world, feel(), 0, true); aim(0); p.before?.(); built.start?.(from, how);
@@ -137,12 +175,15 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     if (words.saying && !stage.holds && !asks && !trip && talker && game.time - since > 3 + words.text.length * .09 && Math.hypot(m.body.x - (talker.x ?? m.body.x), m.body.z - (talker.z ?? m.body.z)) > 9) hush();
     spot = g.here();
     stage.update(DT);
-    feel(); track(cam, built.world, who, DT); built.update?.(DT, game.time, who);
+    feel(); track(cam, built.world, who, DT);
+    if (game.mode === 'read') built.alive?.(DT, game.time, who); else built.update?.(DT, game.time, who);
     for (let i = actors.length; i--;) actors[i]?.update(DT, game.time, who);
+    frames++; g.check();
     bird?.show(m, DT); aim(DT);
   }
   /* The promises of the scenes come between two frames, as in a browser. */
   const g = {
+    check() { for (const a of actors) checkLegs(a, name, game.time); },
     hero, game, mem, said, actors, halts: false, get cam() { return cam; }, place: built, get probe() { return built.probe; }, get time() { return game.time; }, get goal() { const a = game.asked; if (!a) return null; const p = typeof a.at === 'function' ? a.at({}) : a.at; return { text: a.text, want: a.want, why: a.why, at: p ? { x: p.x, y: p.y, z: p.z } : null }; },
     written, get panel() { return hung; }, get sheet() { return paper; }, get talking() { return words.saying ? { who: talker, text: words.text } : null; }, get asked() { return asks; },
     async run(secs, each) { for (let i = 0, n = Math.round(secs / DT); i < n; i++) { frame(); await null; await null; if (i % 8 === 0) await soon(); g.watch?.(); if (g.halts) return false; if (each?.()) return true; } return false; }, watch: null,

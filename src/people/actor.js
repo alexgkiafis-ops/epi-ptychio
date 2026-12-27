@@ -11,11 +11,14 @@
                                     If it is the player who stands in the only way, it stops before him, looks at him and goes on when he has moved.
                                     through: true, straight there on the floor that is there, through whatever is solid, but never through the player: for
                                     somebody who found no way and has to arrive all the same, because something waits for it
-       haste                        how many times as fast as its legs go it walks, 1 as usual: for whoever is out of the picture and has to catch up
+       haste                        how many times as fast it goes, 1 as usual: for whoever is out of the picture and has to catch up
+       riding, hopping              the ground moves, or it is in the air. Otherwise the ground it covers drives stride, in whole cycles and fractions of one
        face(x, z)                   turns that way        place(x, z, yaw, y)   there at once. Without y: on the floor that is there
-       aboard({ x, y, z, yaw, ground, lean } | null)   carried by something that moves, a boat, or through a door: its feet are there and it looks that way, in
+       aboard({ x, y, z, yaw, ground, lean, ride, hop } | null)   led by hand: its feet are there and it looks that way, in
                                     every frame, and no floor, wall or push is asked. The place changes the numbers. ground: how high the floor under it is, where
-                                    its shadow lies, if it is in the air. lean: radians it bends forwards. null, walk or place: on its own feet again
+                                    its shadow lies, if it is in the air. ride: the ground itself moves. hop: fraction of a leap, 0 to 1.
+                                    lean: radians it bends forwards. null, walk or place: on its own feet again
+                                    aboard(deck, { now: true }): put there in a cut, no step across the intervening space
        carry(object3D | null) → what it carried before    seat(height | null)  what it sits on while its pose is 'sit'
        talk(on)                     the mouth moves       spot(more) → a spot for the place's list: { id, who, title, verb: 'Μίλα', reach, …more }
        stance() → how it holds itself at this moment: its pose and how far into it, where its eyes are, how it sways. stance(that): it holds itself so. For the same character in the next
@@ -54,6 +57,7 @@ import { APART, ASKEW, LACK, NEARLY } from '../engine/shot.js';
 import { miss, once } from './names.js';
 import { LEDGE, clear, footing, pace, route } from './steer.js';
 
+export const NUDGE = .04;   /* metres from where the feet last stood together */
 const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
 /* A beak that reaches further ahead than BEAK is a long one: its owner turns its head aside by up to ASIDE while the player is before it
    within NEAR of its tip, whether it looks at him or not. One longer than SHORT does so only from BRIEF: when he is in its face. */
@@ -151,7 +155,6 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   function stop(arrived) {
     const { done, own } = way ?? {};
     way = null; b.vx = b.vz = 0;
-    begin(standing);
     if (own === 'aside') { pushed = 1; calm = 0; }
     done?.(arrived);
   }
@@ -185,7 +188,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     }
     const p = way.points[way.i], dx = p.x - b.x, dz = p.z - b.z, far = Math.hypot(dx, dz), speed = model.gait.speed[way.run ? 'run' : 'walk'] * a.haste, tramp = way.through ? wade : tread;
     if (far < Math.max(ARRIVE, speed * dt)) {
-      if (p.aside) { way.tries = 0; if (!plan(who)) { way.waits = { x: who?.x, z: who?.z }; b.vx = b.vz = 0; begin(standing); } return; }   /* out of his line: on from here, round him */
+      if (p.aside) { way.tries = 0; if (!plan(who)) { way.waits = { x: who?.x, z: who?.z }; b.vx = b.vz = 0; } return; }   /* out of his line: on from here, round him */
       if (++way.i < way.points.length) return;
       if (way.whole) { b.x = p.x; b.z = p.z; }
       const end = way.yaw;
@@ -220,10 +223,9 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     const left = Math.hypot(p.x - b.x, p.z - b.z);
     if (left < way.near - .02) { way.near = left; way.still = 0; }
     else if ((way.still += dt) > (his ? .4 : .9)) {
-      if (his) { if (++way.rounds > 2 || !plan(who)) { way.waits = { x: who.x, z: who.z }; way.still = 0; b.vx = b.vz = 0; return begin(standing); } }
+      if (his) { if (++way.rounds > 2 || !plan(who)) { way.waits = { x: who.x, z: who.z }; way.still = 0; b.vx = b.vz = 0; return; } }
       else if (++way.tries > 2 || !plan()) return stop(false);
     }
-    begin(way.run ? 'run' : 'walk');
   }
 
   /* ---------- Being walked into ---------- */
@@ -263,12 +265,12 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   /** He stands too near for a talk: a step back from him. What is solid behind it, or the end of the floor, stops it, and then its circle grows and moves him. → true: it is at it */
   function part(dt, who) {
     const hx = b.x - who.x, hz = b.z - who.z, gap = Math.hypot(hx, hz) || 1e-4, lack = APART - gap, by = Math.min(lack, YIELD * dt);
-    if (lack < (parts ? NEARLY : LACK) || !parts && who.moving || Math.abs((who.y ?? 0) - b.y) > model.tall * .9) { if (parts) { parts = false; begin(standing); } return false; }
+    if (lack < (parts ? NEARLY : LACK) || !parts && who.moving || Math.abs((who.y ?? 0) - b.y) > model.tall * .9) { parts = false; return false; }
     parts = true;
     if (!firm) {
       const { x, z } = b;
-      if (Math.hypot(x - post.x, z - post.z) < YIELDS && tread(0, hx / gap * by, hz / gap * by) && Math.hypot(b.x - who.x, b.z - who.z) > gap + by * .5) { pushed = 1; calm = 0; begin('walk'); return true; }
-      b.x = x; b.z = z; firm = true; begin(standing);
+      if (Math.hypot(x - post.x, z - post.z) < YIELDS && tread(0, hx / gap * by, hz / gap * by) && Math.hypot(b.x - who.x, b.z - who.z) > gap + by * .5) { pushed = 1; calm = 0; return true; }
+      b.x = x; b.z = z; firm = true;
     }
     /* never further than he can go: with a wall behind him too he would tremble between the two */
     if (solid.r < gap - HERO + .06) { solid.r = Math.max(solid.r, gap - HERO) + by; settle(); }
@@ -278,12 +280,52 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   /* Whoever stands on something that moves is where that is. A floor of its own there would be a frame late, and without one it falls a little in every frame. */
   function carried() { b.x = deck.x; b.y = deck.y; b.ground = deck.ground ?? deck.y; b.z = deck.z; b.vx = b.vy = b.vz = 0; b.grounded = true; a.yaw = deck.yaw ?? a.yaw; turning = null; }
 
+  /* Measure after everybody has had a hand in moving it, even between two pictures. Keep the fraction of a
+     stride when the pace changes. A turn, or a nudge back and forth inside a few centimetres, costs no step.
+     One frame at a corner may cover no ground at all. Give the raised foot time to come down. */
+  let lastX, lastZ, plantedX, plantedZ, stride, speed, still, going, since, covered;
+  function plant() {
+    plantedX = lastX = b.x; plantedZ = lastZ = b.z;
+    stride = speed = still = since = covered = 0; going = false;
+  }
+  function feet(dt) {
+    if (a.hopping || a.riding) { plant(); return begin(a.hopping ? 'hop' : standing); }
+    const d = Math.hypot(b.x - lastX, b.z - lastZ), pace = dt > 0 ? d / dt : 0;
+    lastX = b.x; lastZ = b.z;
+    /* Hold the last picture through a momentary halt. Filtering zero as a new speed
+       would turn a stopped run into a single picture of a walk before the feet settle. */
+    if (going && d < 1e-8) {
+      if ((still += dt) >= .1) { plant(); begin(standing); }
+      return;
+    }
+    still = 0;
+    const work = standing === 'push' || standing === 'mow';
+    let metres = d;
+    if (!going) {
+      metres = Math.hypot(b.x - plantedX, b.z - plantedZ);
+      if (metres < (work ? 1e-6 : NUDGE)) return begin(standing);
+      going = true; speed = pace;
+    } else speed += (pace - speed) * (1 - Math.exp(-dt * 12));
+    /* No minimum speed. Even a very slow step keeps getting further from where it started.
+       After a stop, shaking back and forth inside the same footprint must not keep the legs going. */
+    covered += metres; since += dt;
+    if (since >= .16 && covered < .15 && Math.hypot(b.x - plantedX, b.z - plantedZ) < Math.min(NUDGE, covered * .4)) {
+      plant(); return begin(standing);
+    }
+    if (since >= .16) { plantedX = b.x; plantedZ = b.z; covered = since = 0; }
+    const g = model.gait, quick = speed > (g.speed.walk + g.speed.run) * (act === 'run' ? .43 : .55);
+    const kind = standing === 'mow' ? 'mow' : !work && quick ? 'run' : 'walk';
+    stride += metres / (g.speed[kind] * (g[kind] ?? 1));
+    begin(work ? standing : kind);
+  }
+
   /* ---------- Every frame ---------- */
   a.update = (dt, time, who) => {
     if (who && !deck) yields(dt, who);
     if (deck) carried(); else if (who && !way) { if (!(heed && quiet < 1 && part(dt, who))) { shove(dt, who); if (full > own) widen(who); } }
     if (way) walk(dt, who);
     else if (!deck && (!b.grounded || b.y > b.ground)) step(dt);
+    feet(dt);
     if (heed) {
       const far = who ? Math.hypot(who.x - b.x, who.z - b.z) : Infinity;
       if (extra.talk) { quiet = 0; near = Math.min(7, Math.max(r + 3.2, far + 1.5)); }
@@ -331,7 +373,10 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     } else if (clear) { aim[0] = aim[1] = 0; aim[2] = (Math.abs(off) > .1 ? -Math.sign(off) : eye) * Math.max(0, clear - Math.abs(off)); extra.look = aim; }
     else extra.look = null;
     extra.seat = seat ?? undefined; extra.carry = model.hold.children.length > 0;
-    model.strike(act, (p - began) / POSES, extra);
+    let elapsed = (p - began) / POSES;
+    if (act === 'hop') elapsed = deck.hop;
+    else if (going || act === 'push' || act === 'mow') elapsed = stride * (model.gait[act === 'push' ? 'walk' : act] ?? 1);
+    model.strike(act, elapsed, extra);
     if (tone && lightAt) { light += (lightAt(b.x, b.z) - light) * .4; tone.setRGB(.62 + .38 * light, .64 + .36 * light, .76 + .24 * light); }
   };
 
@@ -340,7 +385,8 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   const obey = () => { heed = parts = false; back = null; };
   a.pose = name => {
     if (model.poses && !model.poses.includes(name)) { miss('pose', name, model.poses); name = 'idle'; }
-    standing = name; if (!way) begin(name);
+    standing = name === 'walk' || name === 'run' || name === 'hop' ? 'idle' : name;
+    if (!going && !a.hopping) begin(standing);
   };
   a.look = to => {
     if (typeof to === 'string' && !LOOKS.includes(to)) { miss('place to look', to, [...LOOKS, '{ x, z }', 'another actor', 'null']); to = null; }
@@ -350,11 +396,15 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   a.talk = on => { extra.talk = !!on; if (on) { if (!heed) firm = SEATED.includes(act); heed = true; quiet = 0; } };
   a.seat = h => { seat = h; };
   a.stance = s => {
-    if (!s) return { act, standing, began, target: LOOKS.includes(target) ? target : null, heed, quiet, near, eye, light, sway: { ...sway } };
-    ({ act, standing, began, target, heed, quiet, near, eye, light } = s); Object.assign(sway, s.sway); back = null; shown = -1;
+    if (!s) return { act, standing, began, stride, speed, still, going, target: LOOKS.includes(target) ? target : null, heed, quiet, near, eye, light, sway: { ...sway } };
+    ({ act, standing, began, stride, speed, still, going, target, heed, quiet, near, eye, light } = s); Object.assign(sway, s.sway); back = null; shown = -1;
   };
   a.face = (fx, fz) => { obey(); turning = Math.atan2(fx - b.x, fz - b.z); };
-  a.aboard = to => { obey(); if (way) stop(false); deck = to ?? null; thin(); if (deck) { carried(); settle(); show(); } else { post.x = b.x; post.z = b.z; pushed = 0; step(0); } };
+  a.aboard = (to, options) => {
+    obey(); if (way) stop(false); deck = to ?? null; thin();
+    if (deck) { carried(); if (options?.now) { plant(); begin(standing); } settle(); show(); }
+    else { post.x = b.x; post.z = b.z; pushed = 0; step(0); }
+  };
   a.place = (px, pz, toYaw = a.yaw, py) => {
     obey(); if (way) stop(false); deck = null; thin();
     aside();
@@ -363,7 +413,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     again();
     a.yaw = toYaw; turning = null; post.x = b.x; post.z = b.z; pushed = 0;
     if (Math.hypot(b.x - px, b.z - pz) > r) once(`${name || id} was put at ${cm(px)}, ${cm(pz)}, height ${cm(py ?? b.y)}, where something solid is: it stands beside it, at ${cm(b.x)}, ${cm(b.z)}`);
-    settle(); show();
+    plant(); begin(standing); settle(); show();
   };
   /* own: 'aside' 'home': it goes by itself, out of his way or back to its post, which stays where it is */
   const go = (tx, tz, { run = false, yaw: end, y: floor, through = false, own = null } = {}) => new Promise(done => {
@@ -391,12 +441,15 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   };
   /* When somebody leaves, the last shadow of the scene takes its place in the list. */
   const moved = i => { slot = i; show(); };
-  Object.defineProperties(a, { walking: { get: () => !!way }, posed: { get: () => act } });
+  Object.defineProperties(a, {
+    walking: { get: () => !!way }, posed: { get: () => act }, stride: { get: () => stride },
+    riding: { get: () => !!deck?.ride }, hopping: { get: () => deck?.hop != null }
+  });
 
   scene?.add(root);
   world.solids.push(solid); world.grid = null;
   if (shade && shade.owners.length < ROOM) { slot = shade.owners.push(moved) - 1; shade.mesh.count = shade.owners.length; }
-  step(0);
+  step(0); plant();
   settle(); show();
   return a;
 }

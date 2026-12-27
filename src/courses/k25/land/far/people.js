@@ -91,11 +91,16 @@ function place(o, t, M, out, body, part) {
   else if (act === 'pull') { const w = .5 + .5 * Math.sin(t * 2.2 + p); for (const m of [wingL, wingR]) lean(m, 1.5, 0, 1.3 * s); for (const m of M) lean(m, .16 + .3 * w, 0, 0); gz = -.35 * w; }
   else if (act === 'push') { const w = .5 + .5 * Math.sin(t * 1.9); for (const m of [wingL, wingR]) lean(m, 1.4, .1 * s, 1.2 * s); for (const m of [trunk, wingL, wingR, head]) lean(m, -.4 - .22 * w, 0, .1); gz = .4 * w; }
   else if (act === 'walk') { const d = wrap(t * 1.25 + p * 9, 2 * L), back = d > L, at = back ? 2 * L - d : d; if (back) yaw += Math.PI; gz = back ? -at : at; gy = at * o.rise + (sway > 0 ? .04 * s : 0); lean(left, .5 * sway, 0, .56 * s); lean(right, -.5 * sway, 0, .56 * s); lean(wingL, -.4 * sway, 0, 1.3 * s); lean(wingR, .4 * sway, 0, 1.3 * s); }
-  else if (act === 'climb') { const d = wrap(t * .8 + p * 9, 2 * L); gy = d > L ? 2 * L - d : d; lean(wingL, 2.6 - .35 * sway, 0, 1.3 * s); lean(wingR, 2.6 + .35 * sway, 0, 1.3 * s); }
+  else if (act === 'climb') { const d = wrap(t * .8 + p * 9, 2 * L); gy = d > L ? 2 * L - d : d; left[7] = .08 * sway; right[7] = -.08 * sway; lean(wingL, 2.6 - .35 * sway, 0, 1.3 * s); lean(wingR, 2.6 + .35 * sway, 0, 1.3 * s); }
   else if (act === 'row') { const d = wrap(t * .75 + p * 9, 2 * L), back = d > L, w = Math.sin(t * 2.4 + p) * .45, u = Math.max(0, Math.cos(t * 2.4 + p)) * .25; if (back) yaw += Math.PI; gz = back ? d - 2 * L : d; gy = .05 * Math.sin(t * 1.7 + p); wingL[8] = w; wingR[8] = -w; wingL[4] = -u; wingR[4] = u; }
-  else if (act === 'goat') { const d = wrap(t * .3 + p * 3, 2 * L), back = d > L, at = back ? 2 * L - d : d; if (back) yaw += Math.PI; gz = back ? -at : at; gy = at * o.rise; if ((t * .06 + p) % 1 < .5) lean(head, -.9, .45 * s, .85 * s); }
+  else if (act === 'goat') { const d = wrap(t * .3 + p * 3, 2 * L), back = d > L, at = back ? 2 * L - d : d; if (back) yaw += Math.PI; gz = back ? -at : at; gy = at * o.rise; lean(left, .12 * sway, 0, .5 * s); lean(right, -.12 * sway, 0, .5 * s); if ((t * .06 + p) % 1 < .5) lean(head, -.9, .45 * s, .85 * s); }
   else if (act === 'line') trunk[7] = -L * (.5 - .5 * Math.cos(t * .22 + p));
   else own = 1;
+  /* Pushing the bus or hauling on the rope, they lean from the ankles. Keep both soles planted
+     as the hips move forward and back, even in this picture of a leg with no knee. */
+  if (act === 'push' || act === 'pull') {
+    left[9] += gz / (.56 * s); left[11] -= gz; right[9] = left[9]; right[11] = left[11];
+  }
   const c = Math.cos(yaw), n = Math.sin(yaw);
   for (let i = o.from; i < o.to; i++) {
     const m = M[part[i]], k = i * 3, a = body[k], b = body[k + 1], d = body[k + 2], x = m[0] * a + m[1] * b + m[2] * d + m[3], y = m[4] * a + m[5] * b + m[6] * d + m[7]; let z = m[8] * a + m[9] * b + m[10] * d + m[11] + gz;

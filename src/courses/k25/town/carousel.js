@@ -70,34 +70,29 @@ function plan(t) {
   }
   if (t < BACK) {
     const k = soft((t - SITS) / .35) - soft((t - RISES) / .35), sits = t >= SITS && t < RISES + .22;
-    return at(SIDE, mix(CLEAR, CRATE.r, k), SIDE + TAU / 2, sits ? 'puff' : 'idle', { still: true, ...sits && { seat: CRATE.high } });
+    return at(SIDE, mix(CLEAR, CRATE.r, k), SIDE + TAU / 2, sits ? 'puff' : 'idle', { still: true, ride: true, ...sits && { seat: CRATE.high } });
   }
   /* Round the platform, and up its step where the can stands */
   const u = (t - BACK) / (PERIOD - BACK), k = u < .15 ? u * u / .3 / .85 : u > .85 ? 1 - (1 - u) ** 2 / .3 / .85 : (u - .075) / .85;
   return at(mix(SIDE, OIL, k), mix(CLEAR, RIM, soft((k - .5) / .42)), null, 'walk');
 }
-/* All of it once, sixty times a second: how far he has walked by then, and his body, which turns no quicker than somebody of his size. The second time round it is
-   already turned the way the first one ended. */
-const HALF = .5357, BRACED = .912;   /* half of the way he goes in one round of his legs, gait() of people.js */
-const RATE = 60, N = PERIOD * RATE, yaws = new Float64Array(N + 1), walked = new Float64Array(N + 1), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+/* His body turns no quicker than somebody of his size. The second time round it is
+   already turned the way the first one ended. His legs follow the actual ground covered (actor.js). */
+const RATE = 60, N = PERIOD * RATE, yaws = new Float64Array(N + 1), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 {
   let yaw = 0;
   for (let lap = 0; lap < 2; lap++) for (let i = 0; i <= N; i++) {
     const p = plan(Math.min(i, N - 1e-6) / RATE), q = plan(Math.max(0, Math.min(i, N - 1e-6) - 1) / RATE);
     const x = Math.sin(p.a) * p.r - Math.sin(q.a) * q.r, z = Math.cos(p.a) * p.r - Math.cos(q.a) * q.r, d = Math.hypot(x, z);
-    /* From the can to the horse his steps are a little shorter than the ground he covers, and so he has both feet down when he leans on it and it does not give yet.
-       Whoever does not walk has his feet together again for the next time: he does not begin with one of them in the air. */
-    const steps = p => p.pose === 'walk' || p.pose === 'push';
-    walked[i] = !i ? 0 : steps(p) || steps(q) ? walked[i - 1] + d * (i < BEHIND * RATE ? BRACED : 1) : Math.round(walked[i - 1] / HALF) * HALF;
     const to = p.face ?? (d > .001 ? Math.atan2(x, z) : yaw), by = turn(yaw, to);
     yaw += Math.sign(by) * Math.min(Math.abs(by) * .2, 5.5 / RATE);
     yaws[i] = yaw;
   }
 }
-/** Him at this moment, as DAY in rounds.js says it of the others. gone: metres on his feet. oil: he has the can. still: he can turn to whoever speaks to him. */
+/** Him at this moment, as DAY in rounds.js says it of the others. oil: he has the can. still: he can turn to whoever speaks to him. */
 export function keeper(clock = seconds()) {
   const t = clock % PERIOD, p = plan(t), i = Math.min(N - 1, Math.floor(t * RATE)), k = t * RATE - i;
   const { a, r, face, pose, ...more } = p;
   return { x: FAIR[0] + Math.sin(a) * r, y: FAIR[1] + DECK * soft((EDGE + .24 - r) / .24), z: FAIR[2] + Math.cos(a) * r,
-    yaw: yaws[i] + turn(yaws[i], yaws[i + 1]) * k, pose, gone: mix(walked[i], walked[i + 1], k), ...more };
+    yaw: yaws[i] + turn(yaws[i], yaws[i + 1]) * k, pose, ...more };
 }

@@ -58,8 +58,7 @@ test('the keeper is in no horse, pole or column, on the floor there is, and noth
     if (!p.seat) assert.ok(Math.hypot(p.x - FAIR[0] - Math.sin(CRATE.a) * CRATE.r, p.z - FAIR[2] - Math.cos(CRATE.a) * CRATE.r) > .3, `${say} in his crate`);
     assert.ok(d / STEP < 2.3, `${say} he goes ${(d / STEP).toFixed(1)} m a second`); quick = Math.max(quick, d / STEP);
     assert.ok(Math.abs(p.y - last.y) < .02 && Math.abs(wrap(p.yaw - last.yaw)) < .075, `${say} he jumps`);
-    if (['walk', 'push'].includes(p.pose) && t < PERIOD) { if (p.gone > last.gone) assert.ok(Math.abs(p.gone - last.gone - d) < .004, `${say} his feet go as fast as he does`); }
-    else if (!p.seat && r < CRATE.r - .5) assert.ok(d < .002, `${say} he slides`);
+    if (p.pose !== 'walk' && p.pose !== 'push' && !p.seat && r < CRATE.r - .5) assert.ok(d < .002, `${say} he slides`);
     if (p.pose === 'push') {
       /* his hands on the rump of the horse before him */
       const ends = HORSES.map(h => onRing(angle + h.at, -.6)).map(q => [Math.hypot(q.x - p.x, q.z - p.z), Math.atan2(q.x - p.x, q.z - p.z)]).sort((a, b) => a[0] - b[0])[0];
@@ -73,9 +72,20 @@ test('the keeper is in no horse, pole or column, on the floor there is, and noth
 });
 
 test('he leans on the horse with both feet on the floor until it gives, begins no walk with one in the air, and rests with his hands on his knees', () => {
-  const model = person({ species: 'bear', build: 'broad' }), g = model.gait, S = { phase: .3, ...g, bounce: 1, swagger: 1, swing: 1 }, q = blank(), feet = t => { const p = keeper(t); POSE[p.pose](q, p.gone / g.speed.walk, S); return [q.fL[1], q.fR[1]]; };
-  for (let t = 6.85; t <= 7.65; t += .05) assert.ok(Math.max(...feet(t)) < .02, `at ${t.toFixed(2)} he stands on one foot: ${feet(t)}`);
-  for (let t = .02; t < PERIOD; t += .02) if (keeper(t).pose === 'walk' && !['walk', 'push'].includes(keeper(t - .02).pose)) assert.ok(Math.max(...feet(t)) < .03, `at ${t.toFixed(2)} he sets out: ${feet(t)}`);
+  const model = person({ species: 'bear', build: 'broad' }), g = model.gait, S = { phase: .3, ...g, bounce: 1, swagger: 1, swing: 1 }, q = blank();
+  /* His real steps, including the pictures while he pushes. The path knows nothing of his legs. */
+  const a = createActor({ model, scene: new THREE.Group(), world: { solids: [] }, shadow: false, ...keeper(0) });
+  const strike = model.strike;
+  model.strike = (pose, t, more) => { POSE[pose](q, t, S); strike(pose, t, more); };
+  for (let i = 0; i < PERIOD * 60; i++) {
+    const t = i / 60, p = keeper(t), d = Math.hypot(p.x - a.x, p.z - a.z), last = a.stride;
+    a.aboard(p); a.pose(p.pose === 'walk' ? 'idle' : p.pose); a.update(1 / 60, t);
+    if (last && a.stride) {
+      const kind = a.posed === 'run' ? 'run' : 'walk';
+      assert.ok(Math.abs((a.stride - last) * g[kind] * g.speed[kind] - d) < 1e-5, `at ${t} his feet go as fast as he does`);
+    }
+    if (!last && a.stride || t >= 7.1 && t <= 7.65) assert.ok(Math.max(q.fL[1], q.fR[1]) < .03, `at ${t} one foot is in the air`);
+  }
   const at = (name, down = 0) => new THREE.Vector3(0, -down, 0).applyMatrix4(model.joints[name].matrixWorld);
   for (let i = 0; i < 40; i++) {
     model.strike('puff', i / 16, { seat: CRATE.high }); model.root.updateMatrixWorld(true); if (i < 2) continue;

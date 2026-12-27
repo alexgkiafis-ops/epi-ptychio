@@ -1,4 +1,4 @@
-/* A fifth of a second at a time in the distance, normal actors in conversation. The small people keep their
+/* One stride for both pictures of a person. The small people keep their
    own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale.
    hold(id, fn) borrows somebody from DAY: fn(dt) gives a point as DAY does and may supply its own tool. With null he walks back and his watch starts again.
    says(id, fn) answers E with fn() instead of his own lines: a line, a list, or { lines or lesson, shows, hideGoal, holds }. Null gives him his lines back.
@@ -37,16 +37,13 @@ const folk = [
 const line = id => ['gold','grey'].includes(id) ? 'twins' : ['donkey','tortoise'].includes(id) ? 'bench' : id;
 const words = id => LINES[line(id)].map((s, i) => [line(id) === 'bench' ? i === 1 ? 'tortoise' : 'donkey' : id, s]);
 
-/* They run off before one's eyes, all along the roofs, and are themselves for as long as one sees them. Everybody else is one of the little figures below from 72 m on, where he is a dozen dots high.
-   The twins were too, from 52 m on, and turned into dolls while one looked at them (the user, 26/12/2026). */
-const TWINS = ['gold', 'grey'];
 /* Whoever greets has something in his hands. It goes down first and comes up again after: on the ground before him, on the bench, or into the pocket of an apron. So far before him, and so high. LAY: seconds.
    It was gone while he waved, and back in the same frame. A tray full of buns and an open oil can are finished with first. */
 const DOWN = { boxes: [.62, 0], wash: [.6, .37], master: [.72, .95], gear: [.02, .8], lad: [.02, .7] }, LAY = .24;
 /* So fast they turn on the spot. In one frame round to her and in one back again they were dolls on a stick. */
 const TURN = 9;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-/** One indexed mesh of coats, faces and caps. The boxes follow the walkers. */
+/** One indexed mesh of coats, faces and caps. Two open trouser legs cost the same sixteen triangles as the old single block. */
 function little(scene, all, eye) {
   const pos = [], colors = [], indices = [], list = [];
   for (const q of all) {
@@ -54,12 +51,12 @@ function little(scene, all, eye) {
       const c = new THREE.Color(color);
       for (let k = 0; k < s.pos.length; k += 3) { indices.push(pos.length / 3); pos.push(...s.pos.slice(k, k + 3)); colors.push(c.r, c.g, c.b); }
     };
-    add(loft([[.05, .11], [.34, .17]], 4), NAVY);
+    for (const x of [-.093, .093]) add(block(x - .061, x + .061, 0, .34, -.072, .072, { skip: 'yY' }), NAVY);
     add(loft([[.26, .24], [.69, .18]], 5), q.color);
     add(loft([[.66, .18], [.84, .23], [1, .14]], 5), q.fur ?? '#c59165');
     if (q.id === 'post') add(block(-.05, .05, .75, .83, 0, .51), RED);
     if (['wash','boxes','gold','grey'].includes(q.id)) for (const s of [-.15, .15]) add(loft([[.89, .087, .08, s], [1.12, .01, .01, s]], 3), q.fur ?? RED);
-    list.push({ from, to: pos.length / 3, box: [0, 0, 0, 0, 0, 0] });
+    list.push({ from, to: pos.length / 3, box: [0, -300, 0, 0, -300, 0] });
   }
   const geo = new THREE.BufferGeometry(), xyz = new THREE.Float32BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', xyz); geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); geo.setIndex(indices);
@@ -67,18 +64,27 @@ function little(scene, all, eye) {
   mesh.name = 'people down the street'; mesh.frustumCulled = false; scene.add(mesh);
   const before = scene.onBeforeRender;
   scene.onBeforeRender = function (...args) { before.call(this, ...args); sift(eye); };
-  return () => {
-    for (const [j, q] of all.entries()) {
-      const { x, y, z, yaw, seat } = q.p, c = Math.cos(yaw), s = Math.sin(yaw);
-      const h = q.full || q.distance > 98 * detail.reach ? 0 : q.a.model.tall;
-      made.box.set(h ? [x - 1, y, z - 1, x + 1, y + 3, z + 1] : [x, -300, z, x, -300, z], j * 6);
-      for (let i = list[j].from; i < list[j].to; i++) {
-        const a = pos[i * 3] * h, b = pos[i * 3 + 2] * h;
-        xyz.setXYZ(i, x + a * c + b * s, y + pos[i * 3 + 1] * h * (seat ? .79 : 1), z + b * c - a * s);
+  /* Strike only the picture in use. The hip stays put and the two hems pass each other, one off the ground.
+     Hide the other picture at once, even if the change of scale falls between two poses. */
+  all.forEach((q, j) => {
+    const { a, p } = q, { model } = a, { strike } = model, { from, to, box } = list[j];
+    q.small = () => {
+      const { x, y, z, yaw, seat } = p, h = q.full || q.distance > 98 * detail.reach ? 0 : model.tall;
+      if (!h && !q.drawn) return;
+      q.drawn = !!h;
+      const c = Math.cos(yaw), s = Math.sin(yaw), step = h && a.stride ? a.stride * Math.PI * 2 : 0;
+      const swing = step ? .14 * Math.cos(step) : 0, lift = .075 * Math.sin(step);
+      box[0] = x - 1; box[1] = h ? y : -300; box[2] = z - 1; box[3] = x + 1; box[4] = h ? y + 3 : -300; box[5] = z + 1;
+      made.box.set(box, j * 6);
+      for (let i = from; i < to; i++) {
+        const u = pos[i * 3], v = pos[i * 3 + 1], foot = v === 0 ? Math.sign(u) : 0;
+        const across = u * h, ahead = (pos[i * 3 + 2] + foot * swing) * h;
+        xyz.setXYZ(i, x + across * c + ahead * s, y + (v * (seat ? .79 : 1) + Math.max(0, -foot * lift)) * h, z + ahead * c - across * s);
       }
-    }
-    xyz.needsUpdate = true; eye.turn++;
-  };
+      xyz.needsUpdate = true; eye.turn++;
+    };
+    model.strike = (pose, t, more) => { if (q.full) strike(pose, t, more); else q.small(); };
+  });
 }
 
 function prop(id) {
@@ -115,15 +121,11 @@ export async function residents(game, room, spots, story) {
     const m = model.line.material;
     model.line.material = ink({ line: m.uniforms.line.value, gone: lined }); m.dispose();
     model.root.visible = false;
-    /* Aboard still follows the moving spot and keeps its feet and shadow there. Only the skeleton can sleep. */
-    const strike = model.strike;
-    /* Whoever tells how many metres he has gone has feet that go just as fast, however slowly he begins (poses.js, push) */
-    model.strike = (pose, t, more) => { if (q.full) strike(pose, q.p.gone !== undefined && (pose === 'walk' || pose === 'push') ? q.p.gone / model.gait.speed.walk : t, more); };
     all.push(q);
     await rest();
   }
   const place = () => { for (const q of all) q.a.aboard(q.p); };
-  const small = little(room.scene, all, eye);
+  little(room.scene, all, eye);
   const cast = Object.fromEntries(all.map(q => [q.id, q]));
   function hold(id, fn) {
     const q = cast[id];
@@ -143,7 +145,7 @@ export async function residents(game, room, spots, story) {
     if (q.held) return { ...q.held(dt) };
     const { p, id } = q;
     if (id === 'bear') q.time = room.fair.at;
-    else if (!q.back && (!q.wave && q !== speaking || TWINS.includes(id) && p.y > 8.5)) q.time += dt;
+    else if (!q.back && (!q.wave && q !== speaking || p.hop != null)) q.time += dt;
     const next = DAY[id](q.time, game.hero);
     if (q.back) {
       const dx = next.x - p.x, dy = next.y - p.y, dz = next.z - p.z, k = Math.min(1, dt * 2.1 / (Math.hypot(dx, dy, dz) || .001));
@@ -157,7 +159,6 @@ export async function residents(game, room, spots, story) {
   towel.position.set(-18.4, 10.36, -1.571); room.scene.add(towel);
   /* What he oils with stands on the platform while he pushes. */
   const keeper = all.find(q => q.id === 'bear'), can = keeper.tool.clone(); can.matrixAutoUpdate = true; can.position.set(CAN.x, CAN.y + .18, CAN.z); room.scene.add(can);
-  let wait = 0;
   const hands = new THREE.Vector3();
   /** On its way down, down, or on its way up again. */
   function lay(q, dt, yes, waves) {
@@ -173,6 +174,7 @@ export async function residents(game, room, spots, story) {
     const list = [], speaking = cast[story.speaker];
     for (const q of all) {
       const { p, a, id } = q, next = step(q, dt, speaking);
+      q.fast = next.pose === 'run';
       if (id === 'bear') {
         /* He goes on with his round and talks as he goes. Where he stands or sits he turns to whoever speaks to him, and in time back to his work */
         const to = q === speaking && next.still ? Math.atan2(who.x - next.x, who.z - next.z) - next.yaw : 0, by = turn(0, to);
@@ -187,26 +189,27 @@ export async function residents(game, room, spots, story) {
       } else q.wave = 0;
       const hanging = (q.time + 11.35) % 16 < 8;
       if (id === 'wash') towel.visible = hanging && Math.hypot(who.x - p.x, who.z - p.z) < 40;
-      if (!TWINS.includes(id) && (id !== 'bear' || next.still) && !q.held) next.yaw = p.yaw + turn(p.yaw, next.yaw) * (1 - Math.exp(-dt * TURN));
+      if (!q.fast && (id !== 'bear' || next.still) && !q.held) next.yaw = p.yaw + turn(p.yaw, next.yaw) * (1 - Math.exp(-dt * TURN));
       const work = q.tool && (next.tray || next.oil || id === 'boxes' && q.time % 8.4 < 6.3 || id === 'wash' && !hanging && q.time % 8 > 1 || ['lad','master','gear'].includes(id));
       lay(q, dt, work && q.wave > LAY, work && next.pose === 'wave'); const carry = work && !q.down && next.pose !== 'wave', tool = next.tool ?? (carry ? q.tool : null);
       if (tool !== q.carry) { q.carry = tool; a.carry(tool); }
       if (id === 'bear') can.visible = !carry && Math.hypot(who.x - CAN.x, who.z - CAN.z) < 40;
-      p.lean = 0; p.seat = p.ground = p.gone = undefined;
+      p.lean = 0; p.seat = p.ground = p.hop = p.ride = undefined;
       Object.assign(p, next);
-      a.pose(p.pose); a.seat(p.seat ?? null);
+      /* Walk and run on the timetable say when a greeting may begin. Only the actor knows whether a foot moved. */
+      a.pose(p.pose === 'walk' || p.pose === 'run' ? 'idle' : p.pose); a.seat(p.seat ?? null);
       q.distance = Math.hypot(who.x - p.x, (who.y ?? 1) - p.y, who.z - p.z);
-      if (q.distance < (TWINS.includes(id) ? 130 : Math.min(72, 45 * detail.reach)) || q === speaking || q.wave) list.push(q);
+      if (q.distance < (q.fast ? 130 : Math.min(72, 45 * detail.reach)) || q === speaking || q.wave) list.push(q);
     }
     list.sort((a, b) => a.distance - b.distance);
-    const near = [...list.filter(q => TWINS.includes(q.id)), ...list.filter(q => !TWINS.includes(q.id)).slice(0, 5)];
+    /* Keep two places for those who dash across the picture, even on the far roofs. */
+    const near = [...list.filter(q => q.fast).slice(0, 2), ...list.filter(q => !q.fast).slice(0, 5)];
     for (const q of all) {
       const m = q.a.model, full = near.includes(q);
-      if (full !== q.full) { q.full = full; wait = 0; }
+      if (full !== q.full) { q.full = full; q.small(); }
       m.root.visible = full; m.line.visible = full && q.distance < lined * detail.reach;
-      q.a.distant = q.distance > (TWINS.includes(q.id) ? 60 : 40);
+      q.a.distant = q.distance > (q.fast ? 60 : 40);
     }
-    if ((wait -= dt) <= 0) { small(); wait = .16; }
   }
   return { all, actors, place, tick, visit, hold, says(id, fn) { cast[id].says = fn; }, get speaking() { return actors[story.speaker] ?? null; } };
 }

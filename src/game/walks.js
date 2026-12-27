@@ -11,9 +11,8 @@
        walks.waits(who)          he is where she cannot go: she stands and looks after him          walks.gate(who, { x, z } | null)   he is over the border already: she goes there, and not to his side
        walks.halt(who)           he stays where he is
        walks.seen({ x, y, z })   does one see somebody who stands there? In the picture or right beside it, and nothing solid in between
-       walks.part(who)           he goes over into the next region without a black screen, and whoever walks beside him comes along: over there it is another actor, and nobody sees it
-                                 (game/company.js does it when she comes later than he). part(who, him): him in the metres of this place, if he has left it
-       walks.meet(who)           over there: she stands beside him as she did → true, or false: nobody came along
+       walks.part(who)           her step as she leaves, for game/company.js
+       walks.meet(who, p, step)  she carries it on at the same point on the boards, in the metres of the new place
        walks.back(who)           → { x, y, z } behind him, where nobody sees her, or null
        walks.update(dt, him)     every frame. him: where he is in the metres of this place, if he is not in it any more
 
@@ -31,7 +30,6 @@ const LOST = 14, TINY = 52, LOOK = .15, GRAVITY = 20;
 const OFF = [1.35, .95], NEAR = .9, FAR = 2.5, TOP = 5.6, HASTE = 9.5, NEXT = .45, PATIENT = .5, BEHIND = 26, ROUND = 2.5, SQUARES = 90, SPENT = 2;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
 
-let along = null;   /* where she was beside him when he went over */
 export function createWalks(game, { world, talks = () => null, wanted = () => null, may = () => true, posts = () => [] }) {
   let him = null;   /* he is not in this place any more: where he would be in its metres. Else he is where he is */
   const h = { get x() { return (him ?? game.hero).x; }, get y() { return (him ?? game.hero).y; }, get z() { return (him ?? game.hero).z; }, get yaw() { return (him ?? game.hero).yaw; }, get grounded() { return (him ?? game.hero).grounded; } };
@@ -85,12 +83,12 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
     treks.delete(who); who.haste = 1;
     const own = world.solids.find(s => s.tag === 'actor' && Math.abs(s.x - who.x) < .01 && Math.abs(s.z - who.z) < .01) ?? null;
     const b = body(who.x, who.y, who.z, who.r * .8, who.tall * .9); b.grounded = true;
-    pals.set(who, { b, own, on: { x: who.x, y: who.y, z: who.z, yaw: who.yaw, ground: who.y }, path: null, next: 0, side: 1, speed: 0, out: 0, look: 0, stuck: 0, still: 0, hid: 0, act: 'idle', goes: false, held: false, waits: null, gate: null, round: 0, job: null, rest: -9, since: 0, mark: { x: who.x, z: who.z } });
+    pals.set(who, { b, own, on: { x: who.x, y: who.y, z: who.z, yaw: who.yaw, ground: who.y }, path: null, next: 0, side: 1, speed: 0, out: 0, look: 0, stuck: 0, still: 0, hid: 0, goes: false, held: false, waits: null, gate: null, round: 0, job: null, rest: -9, since: 0, mark: { x: who.x, z: who.z } });
   }
   function alone(who) {
     const c = pals.get(who);
     if (!c) return;
-    pals.delete(who); if (c.waits) who.look?.(null); if (c.held) { who.pose('idle'); who.aboard(null); }
+    pals.delete(who); if (c.waits) who.look?.(null); if (c.held) who.aboard(null);
   }
   /** Where she wants to be: at his side, on the one where she is already, if there is room, and never between him and the lens. While he stands she stays where she is, as long as that is beside him. If one
       sees her then and not him, or not the one he is sent to, she goes to the side: at once when somebody else talks to him, and there to the one where nobody stands, otherwise when it lasts, for he may only be turning the picture. */
@@ -171,7 +169,7 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
     if ((c.rest -= dt) > 0 || c.rest > -9 && c.job) c.since = 0; else if (c.rest = -9, c.goes && (c.since += dt) > .5) { if (near(b, c.mark, .35)) { c.rest = 1; c.path = null; c.round = 0; } c.since = 0; }
     if (!c.goes) c.since = 0; if (!c.since) c.mark = { x: b.x, z: b.z };
     c.goes = !!p && c.rest <= -9 && !(word === who && gap < 4 && last.speed < .6) && (c.goes ? d > .12 : d > .4);
-    if (!c.goes && !c.speed) { if (c.held && (c.still += dt) > .2) { c.held = false; c.act = 'idle'; who.pose('idle'); who.aboard(null); } if (!c.held) return; } else { c.still = 0; if (!c.held) { c.held = true; Object.assign(on, { x: b.x, y: b.y, z: b.z, ground: b.ground }); who.aboard(on); } }
+    if (!c.goes && !c.speed) { if (c.held && (c.still += dt) > .2) { c.held = false; who.aboard(null); } if (!c.held) return; } else { c.still = 0; if (!c.held) { c.held = true; Object.assign(on, { x: b.x, y: b.y, z: b.z, ground: b.ground }); who.aboard(on); } }
     const top = c.out > .4 ? HASTE : Math.max(TOP, Math.min(HASTE, last.speed + .4)), want = c.goes ? Math.min(top, last.speed * (far < 1 ? 1 : 0) + far * 2.6 + .5) : 0;
     c.speed += (want - c.speed) * (1 - Math.exp(-dt * (want > c.speed ? 5 : 9))); if (c.speed < .05) c.speed = 0;
     let vx = d > 1e-3 ? dx / d * Math.min(c.speed, d / dt) : 0, vz = d > 1e-3 ? dz / d * Math.min(c.speed, d / dt) : 0;
@@ -186,16 +184,16 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
     const face = went > .5 ? Math.atan2(b.x - x, b.z - z) : word === who || c.waits || last.speed < .3 && gap < 5 ? Math.atan2(h.x - b.x, h.z - b.z) : on.yaw;
     if (goes || Math.abs(turn(on.yaw, face)) > 1 || c.turns) { const by = turn(on.yaw, face); c.turns = Math.abs(by) > .08; on.yaw += by * Math.min(1, dt * 8); }
     on.x = b.x; on.y = b.y; on.z = b.z; on.ground = b.ground;
-    const act = !goes ? 'idle' : went > (c.act === 'run' ? 1.5 : 2) ? 'run' : 'walk';
-    if (act !== c.act || goes && who.posed !== act) { c.act = act; who.pose(act); }   /* also when somebody else has told her to stand meanwhile: whoever is carried along by this has legs that go */
   }
 
   /* Over there she goes on in the middle of her step: as fast, on the same side, in the same pose and as far into it. Otherwise she would stand for a moment on the very line, and run after him. */
-  function part(who, he = null) { const c = pals.get(who); him = he; if (c?.waits) who.look?.(null); along = c ? { x: who.x - h.x, y: who.y - h.y, z: who.z - h.z, yaw: c.held ? c.on.yaw : who.yaw, speed: c.speed, act: c.act, side: c.side, goes: c.goes, held: c.held, vx: c.b.vx, vz: c.b.vz, his: { vx: last.vx, vz: last.vz, speed: last.speed }, stance: who.stance?.() } : null; him = null; }
-  function meet(who) {
-    const a = along; along = null; if (!a) return false;
-    halt(who); who.place(h.x + a.x, h.z + a.z, a.yaw, h.y + a.y); beside(who);
-    const c = pals.get(who); Object.assign(c, { speed: a.speed, act: a.act, side: a.side, goes: a.goes }); c.b.vx = a.vx; c.b.vz = a.vz;
+  function part(who) {
+    const c = pals.get(who); if (c.waits) who.look?.(null);
+    return { yaw: c.held ? c.on.yaw : who.yaw, speed: c.speed, side: c.side, goes: c.goes, held: c.held, vx: c.b.vx, vz: c.b.vz, his: { vx: last.vx, vz: last.vz, speed: last.speed }, stance: who.stance?.() };
+  }
+  function meet(who, p, a) {
+    halt(who); who.place(p.x, p.z, a.yaw, p.y); beside(who);
+    const c = pals.get(who); Object.assign(c, { speed: a.speed, side: a.side, goes: a.goes }); c.b.vx = a.vx; c.b.vz = a.vz;
     if (a.held) { c.held = true; Object.assign(c.on, { x: c.b.x, y: c.b.y, z: c.b.z, ground: c.b.ground, yaw: a.yaw }); who.aboard(c.on); }
     if (a.stance) who.stance?.(a.stance);
     Object.assign(last, a.his, { x: h.x, z: h.z, fresh: false });
