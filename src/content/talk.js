@@ -121,20 +121,20 @@ export const GRANNY = {
   }
 };
 
-/** The one who makes the game (src/world/maker.js, and src/trials, where he is too). He alone says that it is one: that is his job, and he says it once, plainly (docs/script.md, «Ο Δημιουργός και οι Δοκιμές»).
+/** The one who makes the game (src/world/maker.js, and src/trials, where he is too). He alone says that it is one (docs/script.md, «Ο Δημιουργός και οι Δοκιμές»). The user, 27/12/2026, of what he said before: «sounds so weird»,
+    «nobody ever assumed it is graded», «would rather he just say a longer sentence». So he talks: whole sentences, as long as one would say them, nothing that nobody has asked, and where he has nothing to say he says nothing.
     first, ask: the first time one talks to him, and the question that ends it. again: every later time only that. lost: the floor did not come. page: on the sheet while it takes long.
-    back: whoever comes back, the first time and every other. floor: the same words over there. comes: as one arrives there. */
+    back: whoever comes back the first time. floor: the same words over there. comes: as one arrives there the first time. Later nothing is said, neither here nor there. */
 export const MAKER = {
-  first: ['Γεια. Εγώ το φτιάχνω αυτό το παιχνίδι.', 'Πριν βάλω έναν γρίφο στο παιχνίδι, τον δοκιμάζω σε ένα άδειο χαρτί.', 'Εκεί τίποτα δεν είναι έτοιμο. Αύριο μπορεί να είναι αλλιώς, ή να λείπει.'],
-  ask: 'Θες να δοκιμάσεις κι εσύ; Δεν βαθμολογείται πουθενά, και φεύγεις όποτε θες.', again: 'Πάμε στο χαρτί; Δεν βαθμολογείται πουθενά, και φεύγεις όποτε θες.',
-  answers: ['Πάμε.', 'Όχι τώρα.'], no: 'Καλά. Εδώ θα είμαι, δεν τελειώνω σύντομα.', lost: 'Δεν μου βγαίνει η σελίδα. Μάλλον φταίει το δίκτυο.', page: 'Γυρίζω σελίδα…',
-  back: ['Πάλι στην αυλή. Εδώ τουλάχιστον έχει τοίχους.', 'Καλώς ήρθες πίσω.'],
+  first: ['Γεια! Μισό λεπτό να τελειώσω αυτό το δέντρο, γιατί το έχω σβήσει ήδη τρεις φορές.', 'Να σου πω, σου αρέσουν οι γρίφοι; Έχω φτιάξει μερικούς για ένα παιχνίδι και δεν ξέρω αν είναι καλοί.'],
+  ask: 'Θέλεις να τους δοκιμάσεις και να μου πεις αν σου άρεσαν;', again: 'Γεια! Θες να πάμε να δοκιμάσεις τους γρίφους;',
+  answers: ['Ναι, πάμε!', 'Όχι τώρα, ίσως μετά.'], no: 'Εντάξει, αν θες κάποια άλλη στιγμή, πες μου.', lost: 'Κάτσε, δεν φορτώνει, μάλλον κόπηκε το ίντερνετ.', page: 'Γυρίζω σελίδα…',
+  back: ['Ευχαριστώ που ήρθες, ήθελα πολύ να τους δει και κάποιος άλλος.'],
   /* The task line, for as long as one talks with him: what the yard asks would not fit then. */
   goals: { hear: { text: 'Άκου τον Δημιουργό' }, answer: { text: 'Απάντησε στον Δημιουργό' } },
   floor: {
-    comes: [['Αυτό είναι το χαρτί μου. Ό,τι βλέπεις εδώ είναι δοκιμή.', 'Πήγαινε στην πινακίδα και πάτα στο πάτωμα δίπλα της. Εκεί παίζουμε οι δυο μας.'], ['Πάλι εδώ; Τα ίδια έχω, εκτός αν άλλαξαν.']],
-    talks: ['Δίπλα σε κάθε πινακίδα είναι μια δοκιμή. Πάτα στο πάτωμά της, και αρχίζει.', 'Αν κάτι δεν βγάζει νόημα, φταίω εγώ. Γι’ αυτό το δοκιμάζω.'],
-    ask: 'Γυρνάμε στην αυλή;', answers: ['Πάμε πίσω.', 'Μένω λίγο.'], no: 'Με την ησυχία σου.'
+    comes: [['Βλέπεις αυτά τα πατώματα; Το καθένα έχει άλλον γρίφο, πάτα πάνω σε όποιο θες.']],
+    ask: 'Θες να γυρίσουμε στην αυλή;', answers: ['Ναι, πάμε πίσω.', 'Θα μείνω λίγο ακόμα.'], no: 'Ωραία, πες μου όταν θες να φύγουμε.'
   }
 };
 

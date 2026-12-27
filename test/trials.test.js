@@ -60,9 +60,9 @@ test('in, to the stand-in, used, begun again, out, and back', async () => {
 test('he greets whoever comes, and takes him back when he says yes', async () => {
   const g = await visit([]), { maker } = g.probe, ask = async i => { await g.go(maker.x + .45, maker.z + .95, { near: .3 }); g.face(maker); await g.run(.05); assert.equal(g.offered(), maker.spot({}).id); await g.act(); await g.read(); assert.equal(g.asked.text, SAYS.ask); g.answer(i); await g.run(.5); await g.read(); };
   await g.read(); assert.deepEqual(g.said, SAYS.comes[0].map(t => [maker.name, t])); g.said.length = 0;
-  await ask(1); assert.deepEqual(g.game.log, []); assert.deepEqual(g.said.map(l => l[1]), [SAYS.talks[0], SAYS.ask, SAYS.no]); assert.equal(g.goal, null, 'here there is no test, so no task');
-  g.said.length = 0; await ask(0); assert.deepEqual(g.game.log, ['yard']); assert.deepEqual(g.said.map(l => l[1]), [SAYS.talks[1], SAYS.ask]);
-  g.leave(); g.said.length = 0; await g.back({ from: 'yard' }); await g.read(); assert.deepEqual(g.said.map(l => l[1]), SAYS.comes[1]);
+  await ask(1); assert.deepEqual(g.game.log, []); assert.deepEqual(g.said.map(l => l[1]), [SAYS.ask, SAYS.no]); assert.equal(g.goal, null, 'here there is no test, so no task');
+  g.said.length = 0; await ask(0); assert.deepEqual(g.game.log, ['yard']); assert.deepEqual(g.said.map(l => l[1]), [SAYS.ask]);
+  g.leave(); g.said.length = 0; await g.back({ from: 'yard' }); await g.read(); assert.deepEqual(g.said, [], 'whoever knows the way is told nothing');
 });
 
 test('whoever walks up to the drawing gets the yard, and whoever walks up to him gets him', async () => {

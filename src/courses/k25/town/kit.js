@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { block, loft, pose, shape } from '../../../engine/shapes.js';
 import { poly } from '../../../engine/physics.js';
+import { soft } from '../../../engine/samples.js';
 import { C } from '../plain/look.js';
 
 /* One strong colour, the red of bricks, tiles and awnings. Doors and shutters are the plain's blue, posts and shop fronts its green, clockwork its brass. */
@@ -59,8 +60,8 @@ function flats(s, at) {
 }
 /** share: what all of them have in common. n: triangles so far. floors: [[x, y, z]…] of every floor. B: the plain's builder, for its roofs (built.js). */
 export function tools(b, mat, solids, at = pose(), far = 0, share = { n: 0 }, uv = {}) {
-  const put = (s, tint = '#ffffff', m = 'plain', line = false, reach = far, lit = true, floor = true) => {
-    b.add(s, mat[m], { tint, at, line, lit }); share.n += s.pos.length / 9 * ((m === 'none' ? 0 : 1) + (line ? 1 : 0));
+  const put = (s, tint = '#ffffff', m = 'plain', line = false, reach = far, lit = true, floor = true, whole = 0) => {
+    b.add(s, mat[m], { tint, at, line, lit, whole }); share.n += s.pos.length / 9 * ((m === 'none' ? 0 : 1) + (line ? 1 : 0));
     if (floor && share.floors && GROUND.has(m)) share.floors.push(...flats(s, at));
   };
   const rect = (x, y, z, w, h, d, tint, m, line, reach, skip = '', size = WALL, floor = true) => put(block(x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2, { size, skip }), tint, m, line, reach, true, floor);
@@ -102,12 +103,14 @@ export function tools(b, mat, solids, at = pose(), far = 0, share = { n: 0 }, uv
     of stone leaning on the house. landing: so many metres of landing follow at its top, and one black line goes round the stair and that together. */
 export function flight(t, width, length, height, { open = false, wood = false, inset = 0, n = Math.ceil(height / .2), edge = false, cope = 0, landing = 0 } = {}) {
   const w = width / 2, step = length / n, dh = height / n, tint = wood ? '#e9b47e' : '#f3e6d4', m = wood ? 'plank' : 'stone', under = open ? height - .48 : 0;
+  /* From the bridge the sky showed through the upper flight. Its risers and treads belong to the same stair as the sides. */
+  const whole = open && !soft.on ? length : 0;
   for (let i = 0; i < n; i++) {
     const z = -i * step, y = (i + 1) * dh, bottom = open ? Math.max(0, y - .38) : 0;
     t.solid(0, bottom, z - step / 2, width, y - bottom, step, { surface: wood ? 'wood' : 'stone' });
     /* Only the exposed part of the last tread. Its solid can run into the landing. */
-    t.put(paving(-w, w, z - step + (i === n - 1 ? inset : 0), z, y, WALL), tint, m, false, 0, true, false);
-    t.put(face(0, i * dh, z, width, dh, [0, 0, width / WALL, .25]), wood ? OAK : '#cdb9a2', m);   /* a whole course of the picture on every riser: its joint is the edge of the step */
+    t.put(paving(-w, w, z - step + (i === n - 1 ? inset : 0), z, y, WALL), tint, m, false, 0, true, false, whole);
+    t.put(face(0, i * dh, z, width, dh, [0, 0, width / WALL, .25]), wood ? OAK : '#cdb9a2', m, false, 0, true, false, whole);   /* a whole course of the picture on every riser: its joint is the edge of the step */
   }
   /* The stringers close the saw teeth. */
   const side = s => { const x = s * w; return [[x, 0, 0], [x, under, -length], [x, height + dh, -length], [x, dh, 0]]; };

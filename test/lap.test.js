@@ -5,6 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { LINES } from '../src/config.js';
+import { fit } from '../src/engine/view.js';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const blank = () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'canvas' ? c : (() => g), set: () => true }); c.getContext = () => g; return c; };
@@ -42,10 +44,11 @@ const BACK = [[1, [-.1126, 1.2968, -.1952], [-.0042, -.1249, .9922], 54.9345, [0
 const LAP = { left: 41, top: 68, width: 494, height: 577, span: 1, side: 0, lay: 'one' };
 const PC = { left: 134, top: 70, width: 1012, height: 572, span: 2 };
 /** A screen of w × h, a flat world, and the pigeon in the middle of it with the camera behind him. pages: the rectangle of the paper. */
-function stage(w, h, pages) {
+function stage(w, h, pages, dpr) {
   const camera = new THREE.PerspectiveCamera(w < h ? 90 : 55, w / h, .1, 160), bird = avatar(), m = motor(0, 0, .6), drawn = [], cleared = [];
   camera.rotation.order = 'YXZ';
   const view = { camera, height: 360, width: 640, renderer: { capabilities: { getMaxAnisotropy: () => 8 }, setRenderTarget: t => cleared.push(!!t), render() {} }, draw() {}, fit() { camera.fov = 55; camera.updateProjectionMatrix(); }, aim(x, y, z, yaw, pitch) { camera.position.set(x, y, z); camera.rotation.set(-pitch, yaw + Math.PI, 0); } };
+  if (dpr) { view.lines = LINES.every; view.fit = () => fit(view, w * dpr, h * dpr, dpr); view.fit(); }
   const eye = { x: -Math.sin(.6) * 2.4, y: 1.9, z: -Math.cos(.6) * 2.4, yaw: .6, pitch: .25 }, world = { solids: [], floor: 0 };
   view.aim(eye.x, eye.y, eye.z, eye.yaw, eye.pitch); m.body.grounded = true; bird.enter(new THREE.Scene()); bird.show(m, 1 / 60);
   const lap = createLap({ view, picture: { getBoundingClientRect: () => ({ left: 0, top: 0, width: w, height: h }) }, avatar: bird }), rig = bird.model;
@@ -140,6 +143,14 @@ test('the lens, horizon and corners of every layout, including both sides of a s
       }
     }
     s.lap.up(); while (s.lap.on) frame();
+  }
+});
+
+test('the paper lies on the pages to the pixel: two on a computer, one on a phone held upright, and one that is wider than high across the whole book', () => {
+  for (const [w, h, r, sides] of [[1280, 720, PC, [0, 1]], [1920, 1080, { left: 409, top: 141, width: 1102, height: 790, span: 2 }, [0, 1]], [390, 844, { left: 24.7, top: 68, width: 340.6, height: 701, span: 1, side: 0 }, [1]], [390, 844, { left: 24.7, top: 68, width: 340.6, height: 701, span: 1, side: 1 }, [0]],
+    [844, 390, { left: 105.8, top: 50, width: 632.3, height: 312, span: 1, side: 0 }, [0, 1]], [2560, 1080, { left: 700, top: 90, width: 1140, height: 820, span: 2 }, [0, 1]],
+    [1120, 630, { ...PC, left: 54, top: 29 }, [0, 1]], [2560, 1440, { ...PC, left: 774, top: 434 }, [0, 1]], [3840, 2160, { ...PC, left: 1414, top: 794 }, [0, 1]]]) {
+    const s = stage(w, h, r, Math.min(w, h) === 390 ? 3 : 1); assert.equal(s.begin(), true); s.until(); near(s.paper(...sides), [r.left, r.top, r.left + r.width, r.top + r.height], .05, `${w} × ${h}`); s.back();
   }
 });
 

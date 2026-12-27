@@ -749,7 +749,7 @@ async function start() {
   }
   /** The point of the ground of the machine under this point of the window, or null. ray points there from the lens. */
   function ground(x, y) {
-    const e = view.camera.position; ray.set(x / width * 2 - 1, 1 - y / height * 2, .5).unproject(view.camera).sub(e);
+    const e = view.camera.position; ray.set(x / view.cssWidth * 2 - 1, 1 - y / view.cssHeight * 2, .5).unproject(view.camera).sub(e);
     const k = (machine.y - e.y) / ray.y; return k > 0 ? { x: e.x + ray.x * k, z: e.z + ray.z * k } : null;
   }
   /** A bare patch of it, where he can walk to: he goes there and does nothing. So a finger on the open passage takes him through it, and does not pay a second time at the counter where he stands. */
@@ -777,7 +777,7 @@ async function start() {
       is tapped on from where one happens to be, and nothing happened (the maker in the yard, 27/12/2026). */
   function called(x, y) {
     if (state !== 'play' || machine || fixed || ui.saying || ui.asking || ui.exam || stage.holds || trip) return null;
-    const e = view.camera.position, b = m.body; ray.set(x / width * 2 - 1, 1 - y / height * 2, .5).unproject(view.camera).sub(e).normalize();
+    const e = view.camera.position, b = m.body; ray.set(x / view.cssWidth * 2 - 1, 1 - y / view.cssHeight * 2, .5).unproject(view.camera).sub(e).normalize();
     /** From head to foot, and a little wider than he is: a thumb is no needle. */
     const covers = a => { for (let h = .2; h <= a.tall; h += .25) { const dx = a.x - e.x, dy = a.y + h - e.y, dz = a.z - e.z, k = dx * ray.x + dy * ray.y + dz * ray.z; if (k > 0 && Math.hypot(dx - ray.x * k, dy - ray.y * k, dz - ray.z * k) < .45) return true; } return false; };
     const s = here.place.spots.find(s => s.tap && s.who && s !== game.spot && Math.hypot(s.who.x - b.x, s.who.z - b.z) < s.tap && (!s.when || s.when()) && covers(s.who));
@@ -957,7 +957,6 @@ async function start() {
     if (spoke === Infinity && !ui.saying) { spoke = game.time; here.place.world.blocks = null; }
   }
 
-  let drawn = 0, width = 0, height = 0;
   function step(dt) {
     game.time += dt;
     if (state === 'play') play(dt);
@@ -986,8 +985,7 @@ async function start() {
     others(dt, stage.holds);
 
     /* The picture is a little larger than the window, because it is scaled by a whole number. */
-    if (drawn !== view.width * 1e5 + view.height) { drawn = view.width * 1e5 + view.height; width = parseFloat(picture.style.width); height = parseFloat(picture.style.height); }
-    ui.place(view.camera, width, height, far, place.world, pigeon.root.visible ? who : null);
+    ui.place(view.camera, view.cssWidth, view.cssHeight, far, place.world, pigeon.root.visible ? who : null);
     if (request) arrived();
   }
 

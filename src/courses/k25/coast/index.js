@@ -14,7 +14,7 @@
    The boat, the telegraph and the ribbons (village*.js) wait: nothing here makes createVillage(), so nothing of them stands there. What is remembered of them stays remembered. */
 import { costume } from '../../../engine/paint.js';
 import { slices } from '../../../game/next.js';
-import { detail } from '../../../engine/pace.js';
+import { pixel } from '../../../engine/ink.js';
 import { save } from '../../../game/save.js';
 import { createEyepiece } from '../land/eyepiece.js';
 import { box, floorAt } from '../../../engine/physics.js';
@@ -974,7 +974,7 @@ export async function createPlace(game) {
   scene.onBeforeRender = function (r, s, camera, ...more) {
     lens = camera; chalk?.(); eye?.call(this, r, s, camera, ...more);
     if (count++ % 30 === 0 || !inks.some(o => o.isSkinnedMesh)) { inks = []; scene.traverse(o => { if (o.isMesh && o.material.isShaderMaterial && o.material.fragmentShader.includes('away < ')) inks.push(o); }); }
-    const c = camera.position, z = camera.zoom * detail.reach;   /* z: through the telescope a thing is that many times nearer */
+    const c = camera.position, z = camera.zoom * pixel.reach;   /* z: through the telescope a thing is that many times nearer */
     for (const o of inks) {
       if (o.isSkinnedMesh) { let top = o; while (top.parent) top = top.parent; if (top !== scene) continue;   /* he has gone over into the next place, and this one is still drawn beside it */
         const m = o.matrixWorld.elements; const d = Math.hypot(m[12] - c.x, m[14] - c.z); o.visible = d < (FAR + 4) * z; for (const b of o.parent.children) if (b !== o && b.isSkinnedMesh) b.visible = d < 76 * z; continue; }

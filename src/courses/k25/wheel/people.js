@@ -1,8 +1,7 @@
 /* The one who counts the buckets, and the one who has been round more times than his father can count.
    orchard offers the bell and the three places on the bench above the cistern.
    A rider on the outside seat, the child never stops somebody stepping in. */
-import { detail } from '../../../engine/pace.js';
-import { ink } from '../../../engine/ink.js';
+import { ink, pixel } from '../../../engine/ink.js';
 import { fades } from '../../../engine/batch.js';
 import { person } from '../../../people/people.js';
 import { BANK, BOARD, DECK, LEVEL, RATE, TAU, WHEEL, flume, here, mix } from '../land/far/mill.js';
@@ -68,7 +67,7 @@ export function family(game, room) {
     waterman.pose(t % 13 < 3 ? 'wipe' : t % 2.8 < 1.4 ? 'point' : 'think');
     const eye = game.view.camera.position;
     for (const a of [waterman, little]) {
-      const d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z) / detail.reach;
+      const d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z) / pixel.reach;
       a.model.root.visible = d < 100;
       a.model.line.visible = a.model.root.visible;
     }

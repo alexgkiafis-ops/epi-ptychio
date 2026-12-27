@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, pose, shape } from '../../../engine/shapes.js';
 import { detail } from '../../../engine/pace.js';
+import { pixel } from '../../../engine/ink.js';
 import { person } from '../../../people/people.js';
 import { card, crate, join, paint, wear } from '../../../world/kit.js';
 import { hull } from '../coast/look.js';
@@ -341,9 +342,9 @@ export function createFishers(game, { sit, mend, rod, nets }) {
     update(he, eye = he, hides = null) {
       for (const [id, a] of Object.entries(who)) {
         const { root, line } = a.model, from = p => Math.hypot(a.x - p.x, a.z - p.z), d = Math.min(from(he), from(eye));
-        root.visible = speaking === id || d < (64 + (root.visible ? 4 : 0)) * detail.reach && !hides?.(a, a.tall + .4);
+        root.visible = speaking === id || d < (64 + (root.visible ? 4 : 0)) * pixel.reach && !hides?.(a, a.tall + .4);
         a.distant = detail.reach > 1 && d > 64;
-        line.visible = from(eye) < LINED * detail.reach;
+        line.visible = from(eye) < LINED * pixel.reach;
       }
       rod.mesh.visible = captain.model.root.visible;
     }
