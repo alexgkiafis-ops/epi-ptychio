@@ -41,7 +41,7 @@ test('it belongs to no course: nothing of a course, its awards or the start scre
 
 test('in, to the stand-in, used, begun again, out, and back', async () => {
   const g = await visit(EMPTY), { probe } = g, [t] = probe.all;
-  assert.match(g.goal.text, /μαύρο περίγραμμα/); assert.ok(g.goal.want && g.goal.why && outside(ONE, g.goal.at.x, g.goal.at.z) < 2, 'one is told where to go'); assert.ok(await g.until(() => t.trial, 5), 'it arrives while he is on his way');
+  assert.equal(g.goal.text, 'Πάτα στο τετράγωνο, δίπλα στην πινακίδα «Άδεια δοκιμή»'); assert.ok(g.goal.want && g.goal.why && outside(ONE, g.goal.at.x, g.goal.at.z) < 2, 'one is told where to go'); assert.ok(await g.until(() => t.trial, 5), 'it arrives while he is on his way');
   assert.equal(g.place.begun(), null); await g.read(); g.said.length = 0;
   assert.ok(await g.go(7, ONE.z + 1.1, { near: .2 })); assert.equal(probe.on, 'empty'); assert.equal(g.goal.text, 'Πάτα το κουμπί στη μέση');
   g.face(ONE); assert.equal(g.offered(), 'empty-button'); await g.act(); assert.match(g.said.at(-1)[1], /^Άναψε/); assert.equal(g.goal, null); assert.ok(ways('trials', g.place).restart.name); assert.deepEqual(t.won, [true]);
@@ -60,7 +60,7 @@ test('in, to the stand-in, used, begun again, out, and back', async () => {
 test('he greets whoever comes, and takes him back when he says yes', async () => {
   const g = await visit([]), { maker } = g.probe, ask = async i => { await g.go(maker.x + .45, maker.z + .95, { near: .3 }); g.face(maker); await g.run(.05); assert.equal(g.offered(), maker.spot({}).id); await g.act(); await g.read(); assert.equal(g.asked.text, SAYS.ask); g.answer(i); await g.run(.5); await g.read(); };
   await g.read(); assert.deepEqual(g.said, SAYS.comes[0].map(t => [maker.name, t])); g.said.length = 0;
-  await ask(1); assert.deepEqual(g.game.log, []); assert.deepEqual(g.said.map(l => l[1]), [SAYS.talks[0], SAYS.ask, SAYS.no]);
+  await ask(1); assert.deepEqual(g.game.log, []); assert.deepEqual(g.said.map(l => l[1]), [SAYS.talks[0], SAYS.ask, SAYS.no]); assert.equal(g.goal, null, 'here there is no test, so no task');
   g.said.length = 0; await ask(0); assert.deepEqual(g.game.log, ['yard']); assert.deepEqual(g.said.map(l => l[1]), [SAYS.talks[1], SAYS.ask]);
   g.leave(); g.said.length = 0; await g.back({ from: 'yard' }); await g.read(); assert.deepEqual(g.said.map(l => l[1]), SAYS.comes[1]);
 });

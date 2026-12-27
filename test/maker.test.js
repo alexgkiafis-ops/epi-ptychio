@@ -26,13 +26,30 @@ test('he stands aside: behind whoever starts, off the way to granny and to the d
   assert.deepEqual([leaks, [...seen.keys()].filter(k => !ok.has(k))], [[], []]);
 });
 
-test('he draws and looks up, asks for nothing, and the goal of the yard is never his', async () => {
+test('he draws and looks up, asks for nothing, and the goal of the yard is not his', async () => {
   const g = await visit({ bag: false }), { maker } = g.probe, goal = g.goal.text, yaws = new Set(), draws = []; g.game.sound = (name, o) => { if (name === 'pencil') draws.push(o); };
   assert.ok(Math.hypot(maker.x - MAKER.x, maker.z - MAKER.z) < .12, `he is where he was put: ${maker.x.toFixed(2)}, ${maker.z.toFixed(2)}`);
   await g.run(20, () => { yaws.add(maker.yaw.toFixed(1)); }); assert.ok(yaws.has(MAKER.draws.toFixed(1)) && yaws.has(MAKER.looks.toFixed(1))); assert.deepEqual([g.said, g.goal.text], [[], goal]); assert.equal(draws.length, 0, 'nobody hears a pencil from the place where he starts');
   g.stand(MAKER.x + 1.4, MAKER.z - 1.5); await g.run(12); assert.ok(draws.length > 4 && draws.every(o => o.far === 2.5)); assert.deepEqual(g.said, [], 'nor does he call whoever stands beside him');
   /* pushed, he stays */
   await g.push(-1, .8, 3); assert.ok(Math.hypot(maker.x - MAKER.x, maker.z - MAKER.z) < .12);
+});
+
+test('whoever stands beside him may talk to him, from every side and whichever way he looks, and then he is turned to him', async () => {
+  const g = await visit(), { maker } = g.probe, was = []; let places = 0;
+  for (let a = 0; a < 360; a += 20) for (const far of [.8, 1.2, 1.6]) {
+    const x = maker.x + Math.sin(a * Math.PI / 180) * far, z = maker.z + Math.cos(a * Math.PI / 180) * far; g.stand(x, z); await g.run(.07); if (Math.hypot(g.hero.x - x, g.hero.z - z) > .15) continue;   /* his easel stands there */
+    places++; for (let k = 0; k < 12; k++) { g.hero.yaw = k * Math.PI / 6; if (g.offered() !== 'maker') was.push(`${a}°, ${far} m, turned ${k * 30}°`); }
+  }
+  assert.ok(places > 30, `${places} places`); assert.deepEqual(was, []);
+  /* Walked past him, and stopped beside him with one's back to him: E, or a finger, which is the same. */
+  g.stand(maker.x + .9, maker.z - 1); g.hero.yaw = Math.atan2(g.hero.x - maker.x, g.hero.z - maker.z); await g.act(); assert.equal(g.said.at(-1)[1], SAYS.first[0]);
+  const to = Math.atan2(maker.x - g.hero.x, maker.z - g.hero.z); assert.ok(await g.until(() => Math.abs(Math.atan2(Math.sin(g.hero.yaw - to), Math.cos(g.hero.yaw - to))) < .3, 2), 'the two look at each other');
+});
+
+test('while one talks with him the task says so, and afterwards it is that of the yard again', async () => {
+  const g = await visit(), goal = g.goal.text; await up(g); assert.equal(g.goal.text, goal); await g.act(); await g.run(.1); assert.deepEqual([g.goal.text, g.goal.at], [SAYS.goals.hear.text, null]);
+  await g.read(); await g.run(.1); assert.equal(g.goal.text, SAYS.goals.answer.text); g.answer(1); await g.run(.2); assert.equal(g.goal.text, goal);
 });
 
 test('three lines and a question, no, and the next time only the question, yes', async () => {

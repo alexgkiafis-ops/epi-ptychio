@@ -711,9 +711,19 @@ async function start() {
     for (const s of open) { const a = s.who ?? s, d = Math.hypot(a.x - px, a.z - pz); if (d < min) { min = d; best = s; } }
     return best && { x: (best.who ?? best).x, z: (best.who ?? best).z, spots: [best] };
   }
+  /** A finger on somebody who stands further off than E reaches: he goes up to him and talks to him. Only to those who ask for it, with `tap` in their spot, the metres from which on it counts: whoever stands free and turned away
+      is tapped on from where one happens to be, and nothing happened (the maker in the yard, 27/12/2026). */
+  function called(x, y) {
+    if (state !== 'play' || machine || fixed || ui.saying || ui.asking || ui.exam || stage.holds || trip) return null;
+    const e = view.camera.position, b = m.body; ray.set(x / width * 2 - 1, 1 - y / height * 2, .5).unproject(view.camera).sub(e).normalize();
+    /** From head to foot, and a little wider than he is: a thumb is no needle. */
+    const covers = a => { for (let h = .2; h <= a.tall; h += .25) { const dx = a.x - e.x, dy = a.y + h - e.y, dz = a.z - e.z, k = dx * ray.x + dy * ray.y + dz * ray.z; if (k > 0 && Math.hypot(dx - ray.x * k, dy - ray.y * k, dz - ray.z * k) < .45) return true; } return false; };
+    const s = here.place.spots.find(s => s.tap && s.who && s !== game.spot && Math.hypot(s.who.x - b.x, s.who.z - b.z) < s.tap && (!s.when || s.when()) && covers(s.who));
+    return s ? { x: s.who.x, z: s.who.z, spots: [s] } : null;
+  }
   /** He goes there, round whatever stands in the way, and does what E does there, as a finger on a sheet does. Where a tap meets nothing, no arrow is laid either: it is E only at his own feet. */
   function point(x, y) {
-    const to = meant(x, y) ?? bare(x, y), b = m.body;
+    const to = meant(x, y) ?? bare(x, y) ?? called(x, y), b = m.body;
     if (!to) { if (!machine || ui.saying || !game.spot?.floor) act(); return; }
     if (to.points === null) return;   /* the sea, or behind a wall */
     amble = { points: to.points ?? route(here.place.world, { x: b.x, y: b.y, z: b.z }, to, b.r, { h: b.h }).points, i: 0, spots: to.spots, along: to.along, secs: 12, late: 0 };

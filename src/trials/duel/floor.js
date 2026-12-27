@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { batch, fades, flat } from '../../engine/batch.js';
 import { block } from '../../engine/shapes.js';
 import { room } from './rules.js';
-import { BOARD, IN } from './words.js';
+import { BOARD, BOX, IN } from './words.js';
 
 export const PLACES = { south: { x: 0, z: 2.7, yaw: Math.PI }, north: { x: 0, z: -2.7, yaw: 0 }, levels: [-2.25, -.75, .75, 2.25].map(x => ({ x, z: 4.7 })) };
 /** The way round the row when they change squares, from the south to the north. d: −1 round its western end. */
@@ -93,7 +93,7 @@ export async function createFloor({ game, group, rest }) {
     now = s; const one = step(s);
     ground.material.color.set(GROUND[s.level]); for (const h of halves) h.visible = s.level % 2 === 1;
     if (changed('board', s.board)) board.draw(sheet(s.board));
-    s.slabs.forEach((t, k) => { if (changed(`slab${k}`, [t, s.turned > k])) moves[k].draw(pen => { const [a, z] = t.split(' · '), two = z && t.length > 9; if (two && !/\^/.test(z)) { words(a, 2.9, .56, CREAM, .5)(pen); pen.g.save(); pen.g.translate(0, .52); words(z, 2.9, .56, CREAM, .5)(pen); pen.g.restore(); } else if (two) { pen.text(a, 1.45, .3, { size: .46, wide: 2.8 }); pen.text(z, 1.45, .8, { size: .5, wide: 2.8 }); } else if (/\^/.test(t)) pen.text(t, 1.45, .57, { size: .72, wide: 2.75 }); else words(t, 2.9, 1.14)(pen); if (s.turned > k) pen.box(.03, .03, 2.84, 1.08, { line: .04, ink: '#3fbf6f' }); }); });
+    s.slabs.forEach((t, k) => { if (changed(`slab${k}`, [t, s.turned > k])) moves[k].draw(pen => { const [a, z] = t.split(' · '), two = z && t.length > 9; if (t.endsWith(BOX)) { pen.text(t.slice(0, -BOX.length), 1.12, .57, { size: .72 }); pen.box(1.68, .25, .62, .62, { line: .06, ink: CREAM }); } else if (two && !/\^/.test(z)) { words(a, 2.9, .56, CREAM, .5)(pen); pen.g.save(); pen.g.translate(0, .52); words(z, 2.9, .56, CREAM, .5)(pen); pen.g.restore(); } else if (two) { pen.text(a, 1.45, .3, { size: .46, wide: 2.8 }); pen.text(z, 1.45, .8, { size: .5, wide: 2.8 }); } else if (/\^/.test(t)) pen.text(t, 1.45, .57, { size: .72, wide: 2.75 }); else words(t, 2.9, 1.14)(pen); if (s.turned > k) pen.box(.03, .03, 2.84, 1.08, { line: .04, ink: '#3fbf6f' }); }); });
     lit.visible = rim.visible = s.light > 0; if (s.light) { const [x, z] = SLABS[s.light - 1]; rim.position.set(x, .036, z); lit.position.set(x, .044, z); }
     digits.forEach((w, k) => { w.set(s.won.includes(k + 1) ? `${k + 1} ✓` : `${k + 1}`).tint(s.level === k + 1 ? '#ffffff' : '#a8a8b4'); });
     const strokes = (k, a, b, far, x0, y0) => pen => { for (let i = 0; i < Math.min(k, 15); i++) { const five = Math.floor(i / 5), n = i % 5, x = x0 + n * a + (far ? five * 5.6 * a : 0), y = y0 + (far ? 0 : five * (b + .06)); pen.line(n === 4 ? [[x - 3.7 * a, y + b * .9], [x - .3 * a, y + b * .1]] : [[x, y], [x + .02, y + b]], { line: .045, ink: '#fff' }); } };

@@ -16,21 +16,23 @@
    A beat is { do, show, … }:
      call { text } over his head     line { text, seams } in the talk box, waits for E. seams: the ab and ba on the row light up in turn     no { text } it cannot be done
      number { from, to } the yellow line runs      lock  the word is given      unfold { n } the powers become letters      looks { list, twice }  cut   his bracket comes down
-     count { d } − or +      solid  i is said      tune { cells }  the word is played      judge { good }  the frame says it. good: for the player      again { i }  the row shows this i, and it stays inside
+     count { d } − or +      solid  i is said      tune { cells }  the word is played      judge { good }  the frame says it. good: for the player      again { i }  the row shows this i. With show.had nobody has said it
      mark { who }      back  the row is the player's again: a word that cannot win any more is gone, so nobody gives it by accident      type { c }  wipe  a tile more, or less      write  he lays his word      bar  the player's bracket moves
-     turn { k }  one of the four slabs shows what the exam writes, with the row as it was then. Waits for E      won      level  the ground changes      walk  they change squares      express  the board shows the expression      set  nothing but the picture
-   show = { level, side, light 0–4, slabs [4], turned 0–4, n, line (cells from the left, or null), frame 'idle' 'in' 'out', note, cells [{ c, pow, at 'x' 'y' 'z' '', ghost, id }], bar { from, to, text } | null, times, locked,
-            marks { you, him }, won [levels], board, lines [record], power (the ⁿ is there), both (they may change squares) }
+     turn { k }  the slabs up to this one show what the exam writes, with the row as it was then. Waits for E      won      level  the ground changes      walk  they change squares      express  the board shows the expression      set  nothing but the picture
+   show = { level, side, light 0–4, slabs [4], turned 0–4, n, line (cells from the left, or null), frame 'idle' 'in' 'out', note, cells [{ c, pow, at 'x' 'y' 'z' '', ghost, id }], bar { from, to, text } | null, times, had, locked,
+            marks { you, him }, won [levels], board, lines [record] and notes [what their signs say], power (the ⁿ is there), both (they may change squares) }
+     had: the row shows what would have been with another number. That is always he who shows it, he says so each time, and the slab of the player goes on saying what the player has said
+     lines: while the proof is written those of this move, and in the end all of them
    After a verdict the row stays as it was judged until he has said why. */
 import { LEVELS, ROOM, against, breaks, cut, cuts, has, hisWords, judge, looks, number, powered, room, says, times, unroll } from './rules.js';
-import { BEGINS, BIG, CALL, CHOICE, CUT, GAME, KEYS, LOST, NO, POWER, PRESS, PROOF, REGULAR, SLABS, TASK, THERE, UNSAID, WON, record, slab, verdict } from './words.js';
+import { BEGINS, BIG, CALL, CHOICE, CUT, GAME, KEYS, LOST, NO, PAPER, POWER, PRESS, PROOF, REGULAR, SAME, SLABS, TASK, THERE, UNSAID, WON, record, slab, verdict } from './words.js';
 
 const ROUND = ['word', 'times', 'number', 'cut'];
 
 export function createMatch() {
-  const s = { level: 1, before: 0, side: 'south', phase: 'idle', open: false, seated: false, r: '', hidden: false, called: null, count: 1, w: '', n: 0, c: null, last: null, said: 3, t: 0, h: null, lost: {}, losses: 0, there: 0, moved: false, anchor: null, failed: 0 };
+  const s = { level: 1, before: 0, side: 'south', phase: 'idle', open: false, seated: false, r: '', hidden: false, called: null, count: 1, w: '', n: 0, c: null, last: null, said: 3, beaten: 0, t: 0, h: null, lost: {}, losses: 0, there: 0, moved: false, anchor: null, failed: 0 };
   const visits = { 1: 0, 2: 0, 3: 0, 4: 0 }, told = {}, won = new Set();
-  const show = { level: 1, side: 'south', light: 0, slabs: [...SLABS], turned: 0, n: null, line: null, frame: 'idle', note: '', cells: [], bar: null, times: null, locked: false, marks: { you: 0, him: 0 }, won: [], board: 1, lines: [], power: false, both: false };
+  const show = { level: 1, side: 'south', light: 0, slabs: [...SLABS], turned: 0, n: null, line: null, frame: 'idle', note: '', cells: [], bar: null, times: null, had: false, locked: false, marks: { you: 0, him: 0 }, won: [], board: 1, lines: [], notes: [], power: false, both: false };
 
   /** The ⁿ is there from the round on in which a word without it has lost, and only where it is needed: while he keeps his number to himself, and on the last level. */
   const raises = () => !!told.power && (s.hidden || s.level === 4);
@@ -53,23 +55,23 @@ export function createMatch() {
   function laid(i, ghost = false) {
     const { p, q } = s.c, list = [];
     [...s.w].forEach((c, k) => { if (k < p || k >= q) list.push({ c, pow: false, at: k < p ? 'x' : 'z', ghost: false, id: `w${k}` }); else if (k === p) for (let j = 0; j < i; j++) for (let l = p; l < q; l++) list.push({ c: s.w[l], pow: false, at: 'y', ghost: ghost && j > 0, id: j ? `y${j}-${l}` : `w${l}` }); });
-    return { cells: list, bar: { from: p, to: p + (q - p) * i, text: `× ${i}` }, times: i };
+    return { cells: list, bar: { from: p, to: p + (q - p) * i, text: `× ${i}` }, times: i, had: false };
   }
   const y = () => s.w.slice(s.c.p, s.c.q);
   /** The word is his to change, and the frame answers at once. Of an empty row it says nothing: there is no word yet, and «ΑΝΗΚΕΙ» over nothing only puzzles. */
-  const writing = () => { if (!s.r) return { cells: [], bar: null, times: null, locked: false, frame: 'idle', note: '', light: 2 }; const j = judge(s.level, s.r); return { cells: written(), bar: null, times: null, locked: false, frame: j.in ? 'in' : 'out', note: verdict(s.level, s.r, j), light: 2 }; };
-  const fresh = () => ({ slabs: [...SLABS], turned: 0, lines: [], bar: null, times: null });
+  const writing = () => { if (!s.r) return { cells: [], bar: null, times: null, had: false, locked: false, frame: 'idle', note: '', light: 2 }; const j = judge(s.level, s.r); return { cells: written(), bar: null, times: null, had: false, locked: false, frame: j.in ? 'in' : 'out', note: verdict(s.level, s.r, j), light: 2 }; };
+  const fresh = () => ({ slabs: [...SLABS], turned: 0, lines: [], notes: [], bar: null, times: null, had: false });
 
   /* ---------- A round from the player's square ---------- */
   function deal(again = false) {
     s.phase = 'word'; s.open = true;
     /* What regular means comes before the first number of a level that is not the first. But whoever has just heard how the game goes plays a round before that. */
-    if (s.level > 1 && !told.regular && !s.busy) { told.regular = true; line(REGULAR(won.has(1) && s.before === 1)); }
+    const tells = s.level > 1 && !told.regular && !s.busy; if (tells) { put('set', {}, { ...fresh(), light: 0, n: null, line: null }); told.regular = true; line(REGULAR(won.has(1) && s.before === 1)); }
     if (s.level === 4 && told.regular && once('choice')) line(CHOICE);
     s.busy = false;
     const n = s.hidden ? null : says(s.level, visits[s.level] - 1);
     put('set', {}, { ...fresh(), light: 1, frame: 'idle', note: '', ...(show.n !== n && { n: null, line: null }) });
-    if (n === null) { call(CALL.unsaid); put('set', { sound: 'lock' }, { n: null, line: null, ...slabs(0, UNSAID) }); }
+    if (n === null) { call(s.beaten ? CALL.next(s.beaten) : CALL.unsaid); s.beaten = 0; put('set', { sound: 'lock' }, { n: null, line: null, ...slabs(0, UNSAID) }); }
     else { call(again && s.called === n ? CALL.still(n) : CALL.say(n)); runs(n); s.said = s.called = n; }
     put('set', {}, writing());
   }
@@ -103,22 +105,27 @@ export function createMatch() {
   }
   function answers() {
     const i = s.count, { level, w, c } = s; if (i === 1) return no(NO.one); s.h = i;
-    const v = times(w, c, i), inside = has(level, v), note = verdict(level, v, { in: inside, n: null, w: v });
+    const v = times(w, c, i), inside = has(level, v), note = verdict(level, v, { in: inside, n: null, w: v }), front = [...w.slice(0, s.n)].every(l => l === w[0]);
     put('solid', {}, { ...laid(i), ...slabs(3, slab.i(i)) }); put('tune', { w: v });
-    call(inside ? CALL.in : CALL.out); put('judge', { good: !inside }, { frame: inside ? 'in' : 'out', note, light: 0 });
-    if (inside) loses(c.immune ? held() : missed(i)); else wins(i, v);
+    call(inside ? CALL.in : level === 3 && !front ? CALL.saw : CALL.out); put('judge', { good: !inside }, { frame: inside ? 'in' : 'out', note, light: 0 });
+    if (inside) loses(c.immune ? held() : missed(i), i); else wins(i, v);
   }
   function mark(who) { put('mark', { who }, { marks: { ...show.marks, [who]: show.marks[who] + 1 } }); }
-  /** His word with y written 0, 2 and 3 times, one after the other: it stays inside. */
-  const stays = (list = [0, 2, 3]) => { for (const i of list) { const v = times(s.w, s.c, i); put('again', { i }, { ...laid(i), frame: 'in', note: verdict(s.level, v, { in: true, n: null, w: v }), ...slabs(3, slab.i(i)) }); } };
+  /** The word on the row with y written i times: it stays inside. */
+  const still = i => { const v = times(s.w, s.c, i); return { ...laid(i), frame: 'in', note: verdict(s.level, v, { in: true, n: null, w: v }) }; };
+  /** On the other square he says how often, and these three are his: 0, 2 and 3, one after the other. */
+  const stays = () => { for (const i of [0, 2, 3]) put('again', { i }, { ...still(i), ...slabs(3, slab.i(i)) }); };
+  /** What would have been with these numbers: he shows it, one after the other, and says so each time. What the player has said stays on his slab. */
+  const would = (list, words) => { for (const i of list) { call(words(i)); put('again', { i }, { ...still(i), had: true }); } };
   /** The row is the player's again. keep: the word can still win, so it lies there as he wrote it. */
   const back = keep => { if (!keep) s.r = ''; s.c = null; put('back', {}, { ...writing(), light: 0 }); };
 
   /* ---------- He has won it: why ---------- */
-  function loses(why) {
-    const { c } = s, stuck = c?.immune && s.phase === 'times';
+  function loses(why, said = null) {
+    const { c } = s, stuck = c?.immune && said !== null;
     s.t++; s.losses++; mark('him');
-    if (stuck) stays();
+    /* No number would have helped: he shows the others, and in the end the row is again what the player has made of it. */
+    if (stuck) { would([0, 2, 3].filter(i => i !== said), CALL.had); put('again', { i: said }, still(said)); }
     line(why); back(!!c && !c.immune); deal(true);
   }
   const nth = kind => s.lost[kind] = (s.lost[kind] ?? 0) + 1;
@@ -152,36 +159,39 @@ export function createMatch() {
 
   /* ---------- The player has won it ---------- */
   function wins(i, v) {
-    const { level, w, n, r } = s, x = y(), l = w[0], same = [...w.slice(0, n)].every(c => c === l);
+    const { level, w, n, r } = s, x = y();
     s.t++; mark('you');
     if (powered(r)) return levelWon(i);
-    if (level === 3) line(!x.includes('b') && i === 0 ? WON.gone(x, v) : WON.now(3, v), same ? null : WON.saw);
-    else line(WON.now(level, v), level === 2 && same ? (l === 'b' && told.front ? WON.bToo : WON.front(n, l)) : null);
-    if (level === 2 && l === 'a') told.front = true;
+    line(level === 2 ? WON.front(n, w[0]) : level === 3 && !x.includes('b') && i === 0 ? WON.gone(x, v) : WON.now(level, v));
     if (level === 2 && !s.lost.cut && once('trick')) trick(n);
-    s.hidden = true;
-    const first = once('hidden');
-    line(level === 1 ? WON.first(n) : first ? [WON.then(n), WON.after] : null);
-    back(); deal();
+    s.hidden = true; s.beaten = n; back(); deal();
   }
   /** Whoever wins the second level with the word of the first has not met the cut this level is about: it is laid before him once, on another word. */
   function trick(n) {
     const w = s.w = 'ab'.repeat(Math.max(2, Math.ceil(n / 2))); s.c = { p: 0, q: 2 };
-    call(CALL.what(w)); put('write', { w }, { cells: plain(w), bar: null, times: null, frame: 'in', note: verdict(2, w, judge(2, w)), slabs: [slab.n(n), slab.w(w), SLABS[2], SLABS[3]] });
-    put('cut', {}, { ...laid(1), frame: 'idle', note: '', ...slabs(2, slab.y(y())) }); stays(); line(WON.trick);
+    /* None of this is a word or a number of the player, so his slabs are empty meanwhile. */
+    call(CALL.what(w)); put('write', { w }, { cells: plain(w), bar: null, times: null, frame: 'in', note: verdict(2, w, judge(2, w)), slabs: [slab.n(n), ...SLABS.slice(1)] });
+    put('cut', {}, { ...laid(1), had: true, frame: 'idle', note: '' }); would([0, 2, 3], CALL.then); line(WON.trick);
   }
   function levelWon(i) {
-    const { level, r, w } = s, { slabs: texts, lines } = record(level, r, i), v = times(w, s.c, i), out = { ...laid(i), frame: 'out', note: verdict(level, v, { in: false, n: null, w: v }) };
+    const { level, r, w } = s, v = times(w, s.c, i), out = { ...laid(i), frame: 'out', note: verdict(level, v, { in: false, n: null, w: v }) };
     /* That more of it does not help is what the third level is about. Whoever has said 0 at once has not seen it. */
-    if (level === 3 && !s.lost.misseda) { stays([2]); line(WON.more); put('again', { i }, { ...out, ...slabs(3, slab.i(i)) }); }
-    line(WON.level[level](r[0].toLowerCase()));
-    /* The proof, one move at a time, each with the row as it was at that move. Its words are explained at the beginning of the second level, so before that there is none. */
-    if (told.regular) {
-      if (once('paper')) line(WON.paper);
-      const bare = { bar: null, times: null }, rows = [{ ...bare, cells: [], frame: 'idle', note: '' }, { ...bare, cells: plain(w), frame: 'in', note: verdict(level, w, judge(level, w)) }, { ...laid(1), frame: 'idle', note: '' }, out];
-      texts.forEach((t, k) => { call(PROOF[k]); put('turn', { k }, { ...rows[k], light: k + 1, ...slabs(k, t), turned: k + 1, lines: [...show.lines, ...lines[k]] }); });
-    }
-    over();
+    if (level === 3 && !s.lost.misseda) { would([2], () => CALL.more); put('again', { i }, out); }
+    line(WON.level[level]);
+    /* The words of the proof are explained at the beginning of the second level, so before that there is none. */
+    const same = told.regular && !proves(record(level, r, i, s.c.p), out);
+    over(); call(same ? SAME.all : CALL.won[level]);
+  }
+  /** The proof, one move at a time, each with the row as it was at that move. The first time all of it, with what its signs say. After that only the lines that are other ones than the first time. → how many it has written */
+  function proves({ slabs: texts, lines, notes }, out) {
+    const { level, w } = s, first = told.proof, bare = { bar: null, times: null, had: false }, rows = [{ ...bare, cells: [], frame: 'idle', note: '' }, { ...bare, cells: plain(w), frame: 'in', note: verdict(level, w, judge(level, w)) }, { ...laid(1), frame: 'idle', note: '' }, out];
+    const fresh = lines.map((all, k) => first ? all.filter(l => !first[k].includes(l)) : all), many = fresh.flat().length, head = first && many ? [SAME.head(many)] : [];
+    texts.forEach((t, k) => {
+      if (!fresh[k].length) return;
+      call(PROOF[k]); put('turn', { k }, { ...rows[k], light: k + 1, slabs: show.slabs.map((t, i) => i <= k ? texts[i] : t), turned: k + 1, lines: [...first ? head : k ? [] : [PAPER], ...fresh[k]], notes: first ? [] : notes[k] });
+    });
+    told.proof ??= lines; put('set', {}, { ...out, slabs: [...texts], turned: 4, lines: [...head, ...fresh.flat()], notes: [] });
+    return many;
   }
   function over() { won.add(s.level); s.phase = 'over'; s.open = false; put('won', {}, { won: [...won].sort(), light: 0 }); }
 
@@ -198,7 +208,7 @@ export function createMatch() {
     s.w = hisWords(n, s.there)[0]; s.c = { p: 0, q: 1 }; s.moved = false; s.anchor = null; s.phase = 'cut';
     call(CALL.writes); lays(); put('bar', {}, bracket());
   }
-  const lays = () => put('write', { w: s.w }, { cells: plain(s.w), bar: null, times: null, frame: 'in', note: verdict(4, s.w, judge(4, s.w)), light: 2, locked: true, ...slabs(1, slab.w(s.w)) });
+  const lays = () => put('write', { w: s.w }, { cells: plain(s.w), bar: null, times: null, had: false, frame: 'in', note: verdict(4, s.w, judge(4, s.w)), light: 2, locked: true, ...slabs(1, slab.w(s.w)) });
   const bracket = () => ({ ...laid(1), frame: 'idle', note: '', light: 3, ...slabs(2, slab.y(y())) });
   function moves(p, q) { if (p < 0 || q > s.n || q <= p) return no(); s.c = { p, q }; s.moved = true; put('bar', {}, bracket()); }
   /** His word, and if the piece holds there, the same piece in two others. So the one that is right everywhere has to be found once. */
@@ -217,7 +227,7 @@ export function createMatch() {
     }
     call(CALL.holds); put('judge', { good: true }, { frame: 'in', light: 0 }); mark('you'); finds();
   }
-  function finds() { const [a, b, c] = WON.level[4](); line(a); put('line', { text: b, seams: true }); line(c); put('express', {}, { board: 'over' }); line(WON.exam); over(); }
+  function finds() { const [a, b, c] = WON.found; line(a); put('line', { text: b, seams: true }); put('express', {}, { board: 'over' }); line(c); over(); call(CALL.won[4]); }
 
   /* ---------- Levels, squares, coming and going ---------- */
   function begin(level) {
@@ -226,7 +236,7 @@ export function createMatch() {
     if (s.level !== level) s.before = s.level;
     visits[level]++;
     /* On the third level nobody who has the ⁿ goes through the round with a number again: it would be the same work a third time. */
-    Object.assign(s, { level, r: '', hidden: level === 3 && !!told.power, called: null, c: null, last: null, t: 0, h: null, lost: {}, losses: 0, there: 0, failed: 0, open: true });
+    Object.assign(s, { level, r: '', hidden: level === 3 && !!told.power, beaten: 0, called: null, c: null, last: null, t: 0, h: null, lost: {}, losses: 0, there: 0, failed: 0, open: true });
     put('level', {}, { ...fresh(), level, board: level, n: null, line: null, frame: 'idle', note: '', cells: [], locked: false, marks: { you: 0, him: 0 }, light: 0 });
     s.busy = once('game'); if (s.busy) line(GAME); else if (level > 1 && told.regular) { if (again) call(CALL.again(level)); line(BEGINS[level]); return deal(); }
     if (again) call(CALL.again(level));

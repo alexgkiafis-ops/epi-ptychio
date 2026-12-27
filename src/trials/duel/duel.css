@@ -1,5 +1,6 @@
 /* The strip and the two hands of the duel (screen.js). The strip is the panel of the place and lies beside the task, or under it on a phone held upright. The hands lie in the corners, where the stick and the jump
-   button are otherwise, and the talk box keeps between them. --hand: one button of the cross. */
+   button are otherwise, and the talk box keeps clear of them: while he speaks the cross is there already. --hand: one button of the cross.
+   On a phone the talk box covers none of the four slabs either, since he speaks of them: on its side it stands over the ground at the right, and held upright between the near slabs and the cross. */
 .duel{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;max-width:min(52rem,100%);padding:.4rem .7rem .5rem;background:var(--ink);border:.125rem solid var(--line);font:600 1.1rem/1.25 Commissioner,system-ui,sans-serif;color:var(--cream);pointer-events:none}
 .duel-row{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .9rem;max-width:100%}
 .duel-row.none,.duel-n.none,.duel-plain,.duel-plain.none{display:none}
@@ -13,8 +14,8 @@
 .duel-word.many b{width:20px;font-size:1rem}
 .duel-word b.b{background:#3c8fe0;color:#0b1a2b}
 .duel-word b.pow{width:44px}
-/* Under the first letter of each part its name, so that xyyz beside it says something. */
-.duel-word:has(.x,.y,.z){padding-bottom:1.15rem}
+/* Under its first letter the name of the piece. */
+.duel-word:has(.y){padding-bottom:1.15rem}
 .duel-word b:not([data-part=''])::after{content:attr(data-part);position:absolute;left:0;right:0;top:100%;text-align:center;font:700 1rem/1.1rem Commissioner,system-ui,sans-serif;color:var(--cream)}
 .duel-word b.y{box-shadow:inset 0 0 0 3px #f4efe0}
 .duel-word b.cut{margin-left:9px}
@@ -22,10 +23,18 @@
 .duel-word b.ghost{background:#20242e;color:#f08a2e;box-shadow:inset 0 0 0 2px #f08a2e}.duel-word b.b.ghost{color:#3c8fe0;box-shadow:inset 0 0 0 2px #3c8fe0}
 .duel-i{color:var(--cream);font-weight:700;white-space:nowrap}
 .duel-paper p{margin:.1rem 0}
+/* What stands over the lines is not part of the proof. */
+.duel-paper .head{color:var(--dim)}
+/* What the signs of the newest line say, in half a sentence each. They go with the next line. */
+.duel-paper .notes{display:flex;flex-wrap:wrap;gap:.05rem 1.2rem;margin-top:.35rem;padding-top:.3rem;border-top:.125rem solid var(--line);color:#ffe14d;font-weight:500}
+/* A number that he has not said yet: an empty box, as on his slab. */
+.duel-box{display:inline-block;width:.78em;height:.78em;margin-left:.08em;border:.12em solid currentColor;vertical-align:-.06em}
 
 .duel-hands{--hand:56px;position:absolute;inset:0;pointer-events:none}
 .duel-cross{position:absolute;left:max(1.2rem,env(safe-area-inset-left) + 8px);bottom:max(1.2rem,env(safe-area-inset-bottom) + 8px);display:grid;grid-template:repeat(3,var(--hand))/repeat(3,var(--hand));gap:6px}
 .duel-cross.none{display:none}
+/* While he speaks: they are there and may be pressed, and what is pressed comes when he has done. */
+.duel-cross.waits{opacity:.6}
 .duel-cross .up{grid-area:1/2}.duel-cross .left{grid-area:2/1}.duel-cross .right{grid-area:2/3}.duel-cross .down{grid-area:3/2}
 /* An empty place with an n over it: what it does to the letter before. */
 .duel-cross .up:not(.long) span::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.04em;border:.09em dashed currentColor}
@@ -51,16 +60,38 @@
 /* With keys the strip lies in the upper right corner, under the two signs there: the board stays free in the middle, and so does his head. */
 @media(min-width:901px){#ui[data-hands=keys] .panel:has(.duel){top:3.4rem;left:auto;right:.6rem;width:min(27rem,31vw);padding:0;justify-content:flex-end}[data-hands=keys] .duel{width:100%}[data-hands=keys] .duel-row{row-gap:.35rem}}
 @media(min-width:901px){#ui[data-hands=keys]:has(.duel-hands) .goal{max-width:25rem}}
-/* While the hands are there, his lines lie between them: the cross is away as long as he speaks. */
-/* It stays in the middle: in the corner, where data-aside would have it, it lies under the buttons. */
+/* While the hands are there, his lines lie between them, in the middle: in the corner, where data-aside would have them, they lie under the buttons. */
 #ui[data-hands=keys]:has(.duel-hands) .talk{top:auto;bottom:1.6rem;left:0;right:0;width:min(40rem,100% - 25rem)}
 @media(max-height:480px){
   [data-hands=touch] .duel{padding:.2rem .5rem .3rem;font-size:.98rem;gap:.2rem}
   [data-hands=touch] .duel-word b{height:1.6rem;width:22px}[data-hands=touch] .duel-word.many b{width:16px}[data-hands=touch] .duel-word b.pow{width:40px}
-  #ui[data-hands=touch]:has(.duel-hands) .talk{left:var(--l);right:calc(max(1.2rem,env(safe-area-inset-right) + 8px) + 142px)}
+  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk{top:calc(var(--t) + 1.3rem);bottom:auto;left:auto;right:calc(var(--e) + 52px);width:22rem}
+  /* The strip, on the left, ends before the talk box, and otherwise before the words that hang beside him. The lines of the proof may be long: then those hang elsewhere (index.js). */
+  [data-hands=touch] .duel:not(:has(.duel-paper p)){max-width:46vw}
+  #ui[data-hands=touch][data-framed][data-talk]:has(.duel-hands) .duel{max-width:calc(100vw - 22.6rem - var(--l) - var(--e) - 52px)}
 }
 @media(orientation:portrait){
   [data-hands=touch] .panel:has(.duel){left:0;right:0;padding:0 var(--l)}
   [data-hands=touch] .duel{width:100%}
-  #ui[data-hands=touch]:has(.duel-hands) .talk{top:calc(var(--t) + var(--row,0px) + var(--panel,0px) + 1.6rem);bottom:auto}
+  #ui[data-hands=touch][data-framed][data-panel]:has(.duel-hands) .talk{top:auto;bottom:calc(max(1.2rem,env(safe-area-inset-bottom) + 8px) + 3*56px + 2*6px + 6px);width:calc(100% - 2*var(--l) + 1rem)}
+}
+/* No line of his is longer than four lines there, and a short one takes less: otherwise it would lie on the slab of the piece. */
+#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk{min-height:0!important;padding:.55rem 1rem 32px}
+#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk :is(.text,.old){font-size:1.15rem;line-height:1.3}
+#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .who{font-size:1.2rem}
+#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .next{bottom:calc(15px - .5rem)}
+#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .prev{min-height:32px}
+/* The lowest phones, on their side: smaller letters, and once a word lies there the rule in words is on the board alone. */
+@media(max-height:380px){
+  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk{width:23rem;padding:.4rem .9rem 27px}
+  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk :is(.text,.old){font-size:1.05rem;line-height:1.25}
+  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .next{bottom:calc(12px - .5rem)}
+  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .prev{min-height:27px}
+  #ui[data-hands=touch][data-framed][data-talk]:has(.duel-hands) .duel{max-width:calc(100vw - 23.6rem - var(--l) - var(--e) - 52px)}
+  [data-hands=touch] .duel:has(.duel-word:not(.empty)) .duel-plain{display:none}
+}
+/* And held upright there is no room for his words between the slabs and the cross: while he speaks they have the place of the cross. */
+@media(orientation:portrait) and (max-height:700px){
+  #ui[data-hands=touch][data-framed][data-panel]:has(.duel-hands) .talk{bottom:calc(max(1.2rem,env(safe-area-inset-bottom) + 8px) + 76px + 10px)}
+  [data-hands=touch] .duel-cross.waits,[data-hands=touch] .duel-cross.waits~.duel-right .duel-small{visibility:hidden}
 }

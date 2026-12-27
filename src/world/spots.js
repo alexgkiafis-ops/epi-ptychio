@@ -10,7 +10,8 @@ import { CLEANER, DOORS, GRANNY as SEAT, MAKER, NOTICE_BOARDS, SOUTH, SPAWN, VAN
 import { box } from '../engine/physics.js';
 
 /** The spot the player is at and turned towards. A spot is a rectangle on the ground, w × d around (x, z), or whoever walks (who).
-    `held` is kept a little longer, so it does not flicker. A spot with a y of its own cannot be reached from another floor. */
+    `held` is kept a little longer, so it does not flicker. A spot with a y of its own cannot be reached from another floor.
+    round: within so many metres it does not matter which way he looks (.7). More is for somebody one walks past, where nothing stops one before his face. */
 export function nearest(list, x, z, yaw, held, y = 0) {
   const sin = Math.sin(yaw), cos = Math.cos(yaw);
   let best = null, min = Infinity;
@@ -18,7 +19,7 @@ export function nearest(list, x, z, yaw, held, y = 0) {
     const m = s.who ?? s, w = (s.w ?? 0) / 2, d = (s.d ?? 0) / 2, reach = s.reach ?? 1.6, mine = s === held;
     const dx = Math.max(m.x - w, Math.min(m.x + w, x)) - x, dz = Math.max(m.z - d, Math.min(m.z + d, z)) - z, away = Math.hypot(dx, dz);
     if (away > reach + (mine ? .25 : 0) || s.y !== undefined && Math.abs(s.y - y) > 1.5) continue;
-    if (away > .7 && (dx * sin + dz * cos) / away < (mine ? .1 : .3)) continue;
+    if (away > (s.round ?? .7) && (dx * sin + dz * cos) / away < (mine ? .1 : .3)) continue;
     const score = away / reach - (mine ? .12 : 0);
     if (score < min && (!s.when || s.when())) { min = score; best = s; }
   }
@@ -39,7 +40,7 @@ const van = id => VANS.find(v => v.id === id), driver = van('driver'), parked = 
     (docs/world.md, «Η γιαγιά που ξέρει»). Whoever comes back from there hears how that can be, then a word for each thing he has got going again,
     and then how he gets back there, that the road goes on now, or that it does not yet (src/courses/k25/sofar.js). What she knits has a stripe for every region that is done. When the lecture is over it is finished: she gives it to him as she gave him the bag,
     and after the exam she hears how it went (docs/world.md, «Το τέλος», docs/places/hall.md, 7).
-    needles: createNeedles() of src/player/scarf.js, or nothing in the tests.
+    needles: createNeedles() of src/player/scarf.js, or nothing in the tests.      other(): the goal of somebody else he is talking to at this moment, { text, … }, or null
     → { start(), update(dt), spot, lacks: he may not go in yet, call(): she calls after him, asks: { want, why } of the goal of the moment } */
 const FAR = 6.5, PAUSE = 1;   /* metres. Whoever has gone this far is not listening any more. Seconds after her last line until she answers again: the E that closed it does not start it anew */
 const K = () => save.course(K25.id);
@@ -47,7 +48,7 @@ const K = () => save.course(K25.id);
 export const news = course => course === K25.id ? ofRoad(K()) : null;
 /** How far the story is: the sun has set in the other country, he has answered at the board, he has passed the exam and come out. */
 const over = () => !!(K().awards.sunset || K().places.k25?.end), answered = () => !!K().places.k25?.answered, passed = () => !!(K().awards.passed || K().places['k25/hall']?.ended);
-function grannyOf(game, granny, needles = null) {
+function grannyOf(game, granny, needles = null, other = () => null) {
   const mem = game.mem, { goals, turns } = GRANNY, { at } = granny, above = (p, up) => ({ at: { x: p.x, y: p.y + up, z: p.z } });
   const TO = { talk: above(at, .75), bag: above(at, .75), hall: above({ x: UPPER.x, y: UPPER.h, z: UPPER.z - .1 }, 1.45), door: above({ x: K25.x, y: K25.h, z: K25.z + .1 }, 1.5) };
   const near = () => Math.hypot(game.hero.x - at.x, game.hero.z - at.z) < FAR, offers = () => !!mem.told && !hasBag();
@@ -57,7 +58,7 @@ function grannyOf(game, granny, needles = null) {
   const done = () => GRANNY.stripes.filter(id => lit()[id] || id === 'sun' && over()).length;
   let stitch = 1, busy = false, spoken = -9, asks = { want: null, why: null };   /* spoken: when the last line was still on the screen */
   /** The goal line, and what it asks and why: the tools read that back (probe.asks). */
-  const goal = (text, o) => { asks = { want: o?.want ?? null, why: o?.why ?? null }; game.goal(text, o); };
+  const goal = (text, o) => { asks = { want: o?.want ?? null, why: o?.why ?? null }; const now = other(); if (now) game.goal(now.text, now); else game.goal(text, o); };
   /** Her lines, each when the one before has been read. done: as soon as line number `last` has been, the last of all if not told. */
   const tell = (id, lines, done, last = lines.length - 1) => game.scene(id, async s => { for (const [i, line] of lines.entries()) { if (!near()) return; await (line.me ? s.say(null, line.me) : s.say(granny, line)); if (i === last) done?.(); } }, { free: true });
   /** He is at the door without it. The first time the picture shows him where she sits and what she holds out to him: from then on one E takes it. */
@@ -149,7 +150,7 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
       game.say(says, { who: [code, name].filter(Boolean).join(' · '), voice });
     } };
   };
-  const { x0, x1 } = NOTICE_BOARDS, granny = grannyOf(game, yard.granny, needles), go = () => granny.lacks ? granny.call() : game.resume(K25.id);
+  const { x0, x1 } = NOTICE_BOARDS, granny = grannyOf(game, yard.granny, needles, () => maker?.goal ?? null), go = () => granny.lacks ? granny.call() : game.resume(K25.id);
   /* Without the bag the two leaves stay where they are, and one bumps into them. They are drawn already, this is only what is solid of them. */
   const leaves = box(K25.x - K25.w / 2, K25.x + K25.w / 2, K25.z - .3, K25.z, 0, K25.h, { tag: 'door', barrier: K25.id, cam: false });
   function bar(yes) { const { solids } = yard.world ?? {}; if (!solids || yes === solids.includes(leaves)) return; if (yes) solids.push(leaves); else solids.splice(solids.indexOf(leaves), 1); yard.world.grid = null; }

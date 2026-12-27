@@ -79,15 +79,15 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
   /* ---------- The maker, his drawing, and the way back ---------- */
   const stand = await costume(rest, () => easel(EASEL)); scene.add(stand); solids.push(circle(EASEL.x, EASEL.z, .55, 0, 1.9, { tag: 'easel', cam: false }));
   const maker = game.actor({ ...await costume(rest, () => role('maker')), ...HOME }), home = Object.freeze({ ...HOME }), back = () => turn(game, false, () => game.travel('yard'));
-  let on = null, last = null, front = null, busy = false, framed = '', asking = false, visits = 0, talks = 0, told = false;   /* on: he is on the square of this one. last: the one he was on when he left the place. front: he begins again at the front edge of this one. told: he knows that a faint frame is empty */
+  let on = null, last = null, front = null, busy = false, framed = '', asking = null, visits = 0, talks = 0, told = false;   /* on: he is on the square of this one. last: the one he was on when he left the place. front: he begins again at the front edge of this one. asking: he talks with the maker, and this is what the task line says meanwhile. told: he knows that a faint frame is empty */
   async function leaves() {
-    asking = true; maker.look(null);
+    asking = WORDS.goals.hear; maker.look(null);
     const yes = await game.scene('maker', async s => {
       try {
         if (!on) { stand.close(true); s.look(maker, { dist: 3.1, height: 1.45 }); }
-        s.pose(maker, 'talk'); await s.say(maker, SAYS.talks[Math.min(talks++, 1)]); s.pose(maker, 'idle');
+        s.pose(maker, 'talk'); await s.say(maker, SAYS.talks[Math.min(talks++, 1)]); s.pose(maker, 'idle'); asking = WORDS.goals.answer;
         return await s.ask(maker, SAYS.ask, SAYS.answers) === 0;
-      } finally { asking = false; if (!on) maker.pose('think'); }
+      } finally { asking = null; if (!on) maker.pose('think'); }
     }, { always: true });
     if (yes) { if (!await back()) stand.close(false); return; } stand.close(false); game.say({ who: maker, text: SAYS.no });   /* his board stays whole until the sheet lies over it */
   }
@@ -120,7 +120,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
   function enter(t) { on = t; framed = ''; t.trial.enter?.(); }
   /** gone: he has left the place, and nobody sees how the maker gets home. */
   function off(gone = false) {
-    const t = on; if (!t) return; on = null; t.sign.group.visible = true;
+    const t = on; if (!t) return; on = null; stand.visible = t.sign.group.visible = true;
     try { t.trial.leave?.(); } finally {
       game.keys(null); game.panel(null); game.frame(null); game.jumpLabel?.(null);
       maker.talk(false); maker.pose('think'); maker.seat(null); maker.look(null);
@@ -143,7 +143,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
     spawn: () => front ? { x: front.x, z: front.z + SIZE / 2 - .8, yaw: Math.PI } : START,
     start() {
       if (!front) { game.ui.area?.(AREA); hello(SAYS.comes[Math.min(visits++, 1)]); }
-      front = last = null; asking = told = false; stand.close(false); next(game.hero);
+      front = last = asking = null; told = false; stand.close(false); next(game.hero);
     },
     stop() { last = on; off(true); },
     begun() { const words = on?.trial.restart && on.trial.begun?.(); return !words ? null : words === true ? AGAIN : words; },
@@ -159,12 +159,13 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
       }
       if (on?.trial.view) {
         const f = on.trial.view(globalThis.innerWidth, globalThis.innerHeight) ?? null, now = JSON.stringify(f);
-        if (now !== framed) { framed = now; game.frame(f); on.sign.group.visible = !f; }   /* from high above, on a phone held upright, the sign would stand under his thumb */
+        if (now !== framed) { framed = now; game.frame(f); stand.visible = on.sign.group.visible = !f; }   /* from high above, on a phone held upright, the sign and the easel would stand under his thumbs */
       }
       if (!on && !asking && !maker.walking) { if (game.ui.saying) maker.look(null); else follows(maker, who, 'ahead'); }
       if (!told && !game.ui.saying && faint.some(f => outside(f, who.x, who.z) < -IN)) { told = true; game.say({ text: EMPTY }); }
-      if (on) { const g = on.trial.goal?.(); if (g) game.goal(g.text, g); else game.goal(null); }
-      else { const t = all.find(t => !done(t)) ?? all[0]; if (t) game.goal(GOAL.text, { ...GOAL, at: t.sign.top }); else game.goal(null); }
+      if (asking) game.goal(asking.text, asking);
+      else if (on) { const g = on.trial.goal?.(); if (g) game.goal(g.text, g); else game.goal(null); }
+      else { const t = all.find(t => !done(t)) ?? all[0], { text, ...rest } = GOAL; if (t) game.goal(text(t.line), { ...rest, at: t.sign.top }); else game.goal(null); }
     },
     on: { insist(e) { if (e.barrier === 'edge' && !game.ui.saying) game.say({ text: EDGE }); } }
   };
