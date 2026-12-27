@@ -8,12 +8,12 @@
      export async function createTrial(ctx) → { spots, solids, update, goal, enter, leave, begun, restart, view, won }
        It is asked for once, when somebody comes nearer than NEAR metres to its square, while he walks. So it is built in small steps: `await ctx.rest()` between two of them (docs/engine.md, «Περάσματα»).
        Everything but spots and solids may be left out. All its metres are those of the place, x east and z south, as in docs/engine.md: ctx.at() gives them. Only what lies in ctx.group counts from the middle.
-       spots                  what E does there (docs/engine.md, «Σημεία που χρησιμοποιείς»)
+       spots                  only on this square: what E does there (docs/engine.md, «Σημεία που χρησιμοποιείς»)
        solids                 what one bumps into (engine/physics.js). Both lists may change at any time, or be other lists: the place looks in every frame. No world.solids, no world.grid
        update(dt, time, who)  every frame while he is near, also when he only looks on from beside the square
        goal() → { text, at, want, why, parts } or null     what to do now (docs/engine.md, «Η δουλειά»), asked every frame while he is on the square
        enter()                he steps onto the square, from whichever side, or is on it when the test has just arrived
-       leave()                he is off it: a metre outside, on another square, or gone from the place. In the middle of a scene and of a level too. Clocks end here. Afterwards the place itself takes back the
+       leave()                also called for every loaded test when the floor closes. Safe to repeat. He is off it: a metre outside, on another square, or gone from the place. In the middle of a scene and of a level too. Clocks end here. Afterwards the place itself takes back the
                               keys, the panel, the frame and the word on the jump button, stops the maker talking and sends him home at a run (he is one of the ways out), so nothing of a test hangs on whoever has walked away
        begun() → { name, sub }, true or null               is there anything that the menu could begin again? The words of its row, or true for the usual ones
        papers()               optional rows in the pause menu, each with a name, sub and open()
@@ -81,6 +81,32 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
   const stand = await costume(rest, () => easel(EASEL)); scene.add(stand); solids.push(circle(EASEL.x, EASEL.z, .55, 0, 1.9, { tag: 'easel', cam: false }));
   const maker = game.actor({ ...await costume(rest, () => role('maker')), ...HOME }), home = Object.freeze({ ...HOME }), back = () => turn(game, false, () => game.travel('yard'));
   let on = null, last = null, front = null, busy = false, framed = '', asking = null, visits = 0, told = false;   /* on: he is on the square of this one. last: the one he was on when he left the place. front: he begins again at the front edge of this one. asking: he talks with the maker, and this is what the task line says meanwhile. told: he knows that a faint frame is empty */
+  /* The pause menu can lend the keys to a paper from another square. Its last page gives them back to the player. */
+  let recent, reading, empty, live = false;
+  function borrow(t) {
+    const active = () => live && t === on, owns = () => reading ? reading === t : active();
+    const ui = Object.create(game.ui);
+    for (const k of ['wrote','hush']) Object.defineProperty(ui,k,{ value: (...args) => { if (owns()) game.ui[k]?.(...args); } });
+    const local = Object.create(game, {
+      ui: { value:ui },
+      keys: { value(keys) {
+        if (reading === t && !keys) { reading = null; game.keys(on?.keys ?? null); }
+        else if (owns()) { if (!reading) t.keys = keys; game.keys(keys); }
+      } },
+      label: { value: ({ when, ...o }) => game.label({ ...o, when: () => active() && !reading && (!when || when()) }) }
+    });
+    for (const k of ['say','scene','sound','frame','panel','jumpLabel','goal']) Object.defineProperty(local,k,{ value: (...args) => {
+      if (owns()) return game[k](...args);
+    } });
+    return local;
+  }
+  function papers(t) {
+    return (t.trial?.papers?.() ?? []).map(p => ({ ...p, open() {
+      if (!live || reading) return;
+      if (t !== on) reading = t;
+      return p.open();
+    } }));
+  }
   async function leaves() {
     asking = WORDS.goals.hear; maker.look(null);
     const yes = await game.scene('maker', async s => {
@@ -95,7 +121,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
   /** What he says as one arrives, while one walks. Nobody is told twice, and nobody who has gone on to a test. */
   const hello = lines => game.scene('hello', async s => { for (const line of lines) { if (on || asking || Math.hypot(maker.x - game.hero.x, maker.z - game.hero.z) > HEARD) return; await s.say(maker, line); } }, { free: true, always: true });
   /* Where a test has something to say with him, that goes before this, also while it has him say nothing. */
-  const lent = () => !!on?.trial.spots.some(s => s.who === maker), faces = p => { const x = p.x - game.hero.x, z = p.z - game.hero.z; return (x * Math.sin(game.hero.yaw) + z * Math.cos(game.hero.yaw)) / (Math.hypot(x, z) || 1); };
+  const lent = () => !!on && (reading || on.trial.spots.some(s => s.who === maker)), faces = p => { const x = p.x - game.hero.x, z = p.z - game.hero.z; return (x * Math.sin(game.hero.yaw) + z * Math.cos(game.hero.yaw)) / (Math.hypot(x, z) || 1); };
   const spots = [maker.spot({ when: () => !asking && !lent(), do: leaves }), { id: 'back', ...BOARD, ...BACK, when: () => faces(EASEL) > faces(maker), do: back }];
 
   /* ---------- The tests ---------- */
@@ -105,25 +131,30 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
     busy = true;
     try {
       const { line } = t, group = new THREE.Group(); group.position.set(line.x, 0, line.z);
-      const { createTrial } = await line.load(), trial = await createTrial({ game, group, size: [...line.size], at: (x, z) => ({ x: line.x + x, z: line.z + z }), maker, home, rest });
+      const { createTrial } = await line.load(), trial = await createTrial({ game: borrow(t), group, size: [...line.size], at: (x, z) => ({ x: line.x + x, z: line.z + z }), maker, home, rest });
       trial.spots ??= []; trial.solids ??= [];
-      scene.add(group); t.trial = trial; look(t);
+      scene.add(group); t.trial = trial; look(t); if (!live) trial.leave?.();
     } catch (e) { console.error(`The test «${t.line.id}» did not arrive`, e); t.again = game.time + AGAIN_IN; t.failed = true; }
     busy = false;
   }
   /** What one can use of it and what is solid of it, as it is now, and which of its levels are won. */
   function look(t) {
     const was = t.solids;
-    t.spots = mirror(spots, t.spots, t.trial.spots); t.solids = mirror(solids, was, t.trial.solids);
+    t.spots = mirror(spots, t.spots, t === on && !reading ? t.trial.spots : []); t.solids = mirror(solids, was, t.trial.solids);
     if (t.solids !== was) world.grid = null;
     const won = t.trial.won?.(); if (won?.some((v, i) => v && !t.won[i])) { t.won = Array.from({ length: Math.max(won.length, t.won.length) }, (_, i) => !!(won[i] || t.won[i])); t.sign.won(t.won); }
   }
-  function enter(t) { on = t; framed = ''; t.trial.enter?.(); }
+  function enter(t) { if (game.ui.saying) game.ui.hush(); on = t; framed = ''; t.trial.enter?.(); }
   /** gone: he has left the place, and nobody sees how the maker gets home. */
   function off(gone = false) {
-    const t = on; if (!t) return; on = null; stand.visible = t.sign.group.visible = true;
+    const t = on;
+    if (reading) { const paper = reading; reading = null; paper.trial.leave?.(); game.keys(null); }
+    if (!t) return;
+    if (!done(t) && t.trial.begun?.()) recent = t;
+    t.spots = mirror(spots,t.spots,[]); t.keys = on = null; stand.visible = t.sign.group.visible = true;
     try { t.trial.leave?.(); } finally {
-      game.keys(null); game.panel(null); game.frame(null); game.jumpLabel?.(null);
+      if (game.ui.saying) game.ui.hush();
+      delete world.beforeDrive; game.keys(null); game.panel(null); game.frame(null); game.jumpLabel?.(null);
       maker.talk(false); maker.pose('think'); maker.seat(null); maker.look(null);
       if (gone) maker.place(HOME.x, HOME.z, HOME.yaw); else if (Math.hypot(maker.x - HOME.x, maker.z - HOME.z) > .3) maker.walk(HOME.x, HOME.z, { yaw: HOME.yaw, run: true }); else maker.face(HOME.x + Math.sin(HOME.yaw), HOME.z + Math.cos(HOME.yaw));
     }
@@ -136,6 +167,13 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
     if (best) fetch(best);
   }
   const done = t => t.won.length > 0 && t.won.every(Boolean);
+  function outsideTask(who) {
+    const distance = t => outside(t.line,who.x,who.z);
+    const near = all.slice().sort((a,b) => distance(a) - distance(b));
+    const t = near.find(t => distance(t) <= 2) ?? (recent && !done(recent) ? recent : near.find(t => !done(t))) ?? near[0];
+    const { text, ...rest } = GOAL;
+    if (t) game.goal(text(t.line), { ...rest, at:t.sign.top }); else game.goal(null);
+  }
   maker.pose('think');
 
   return {
@@ -143,31 +181,39 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
     probe: { maker, home, all, bounds: bounds(all.length), get on() { return on?.line.id ?? null; } },
     spawn: () => front ? { x: front.x, z: front.z + SIZE / 2 - .8, yaw: Math.PI } : START,
     start() {
+      live = true; empty = false;
       if (!front) { game.ui.area?.(AREA); hello(SAYS.comes[visits++] ?? []); }
       front = last = asking = null; told = false; stand.close(false); next(game.hero);
     },
-    stop() { last = on; off(true); },
-    papers: () => all.flatMap(t => t.trial?.papers?.() ?? []),
+    stop() {
+      last = on; const sheet = reading;
+      off(true); live = false;
+      for (const t of all) if (t !== last && t !== sheet) t.trial?.leave?.();
+      game.keys(null); game.panel(null);
+    },
+    papers: () => all.flatMap(papers),
     begun() { const words = on?.trial.restart && on.trial.begun?.(); return !words ? null : words === true ? AGAIN : words; },
     restart() { if (!last) return; last.trial.restart?.(); front = last.line; },
     update(dt, time, who) {
       next(who);
+      const bare = !on && faint.some(f => outside(f, who.x, who.z) < -IN);
+      if (empty && !bare) { if (game.ui.saying) game.ui.hush(); empty = false; }
       if (on && outside(on.line, who.x, who.z) > OUT) off();
       for (const t of all) {
         const d = outside(t.line, who.x, who.z);
         if (!t.trial) { if (d < 0 && t.failed && !t.told) { t.told = true; game.say({ text: LATE }); } continue; }
         if (t !== on && d < -IN) { off(); enter(t); }
-        if (d < NEAR || t === on) { t.trial.update?.(dt, time, who); look(t); }
+        if (d < NEAR || t === on) { if (!reading) t.trial.update?.(dt, time, who); look(t); }
       }
       if (on?.trial.view) {
         const f = on.trial.view(globalThis.innerWidth, globalThis.innerHeight) ?? null, now = JSON.stringify(f);
         if (now !== framed) { framed = now; game.frame(f); stand.visible = on.sign.group.visible = !f; }   /* from high above, on a phone held upright, the sign and the easel would stand under his thumbs */
       }
       if (!on && !asking && !maker.walking) { if (game.ui.saying) maker.look(null); else follows(maker, who, 'ahead'); }
-      if (!told && !game.ui.saying && faint.some(f => outside(f, who.x, who.z) < -IN)) { told = true; game.say({ text: EMPTY }); }
+      if (bare && !on && !told && !game.ui.saying) { empty = told = true; game.say({ text: EMPTY }); }
       if (asking) game.goal(asking.text, asking);
       else if (on) { const g = on.trial.goal?.(); if (g) game.goal(g.text, g); else game.goal(null); }
-      else { const t = all.find(t => !done(t)) ?? all[0], { text, ...rest } = GOAL; if (t) game.goal(text(t.line), { ...rest, at: t.sign.top }); else game.goal(null); }
+      else outsideTask(who);
     },
     on: { insist(e) { if (e.barrier === 'edge' && !game.ui.saying) game.say({ text: EDGE }); } }
   };
