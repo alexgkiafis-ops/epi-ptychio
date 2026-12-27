@@ -36,7 +36,7 @@
    sees: so a line is there whole or not at all. Its strip is as wide as its words; its edges are borders in its own colour, so that nothing of a
    fourth row looks out from under the third. */
 .chat .lines{list-style:none;margin:0;padding:0;display:flex;flex-flow:column-reverse wrap;align-content:flex-start;gap:.16rem;max-height:42vh;overflow:hidden;transition:opacity .1s}
-.chat.fade:not(.open) .lines{opacity:0;transition-duration:.6s}
+.chat.fade:not(.open) .lines:not(:has(.came)){opacity:0;transition-duration:.6s}
 .chat li{display:none;flex:none;width:100%}
 .chat li.fresh{display:block}
 .chat li>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;width:-webkit-fit-content;width:fit-content;max-width:100%;margin:0;border:solid var(--ink);border-width:.2rem .65rem .32rem .55rem;background:var(--ink);

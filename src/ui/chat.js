@@ -8,7 +8,7 @@
                   the moment the line breaks keeps his field: it would shut in the middle of a word, and the rest of the word would be keys
                   of the game. What cannot be sent then waits for him
      line({ id, name, text, mine, came })   somebody has written, or came is 'came' or 'went'. id: as over() has it. It stands in the box for SEEN ms after the last line that came, with the few
-                  before it, and then the box goes quietly. The last LINES of speech are kept for whoever opens it. A single arrival or departure may stand above them for five seconds
+                  before it, and then the box goes quietly. The last LINES of speech are kept for whoever opens it. A single arrival or departure may stand above them for five seconds, eight while reading
      open()       he writes now: the field has the keyboard, and all the lines that are kept stand over it and scroll.
                   → true if it opened. false: there is no line, can() says no (a scene, a sheet, a menu), or it is open already
      close(drop, torn)  the field is put away. What he had typed waits for the next time, unless drop. torn: not by him. What he goes
@@ -144,7 +144,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
           flash = setTimeout(() => sign.classList.remove('more'), MORE);
         }
       }
-      sign.hidden = n === null; box.hidden = n === null && !writing;
+      sign.classList.toggle('company', n > 0); sign.hidden = n === null; box.hidden = n === null && !writing;
       mark(n); rests();
       if (n === null) { forget(); return; }
       count.textContent = String(n + 1);
@@ -160,7 +160,8 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
         forget(); const now = Date.now(), busy = recent(now) >= 3;
         if (busy) changes.shift(); changes.push(now);
         if (busy || writing || one() && fresh.length) return;
-        notice = li; list.append(li); expiry = setTimeout(forget, BRIEF);
+        notice = li; list.append(li); /* 27/12/2026. Leave time to finish a sentence before looking up. */
+        expiry = setTimeout(forget, reads() ? 8000 : BRIEF);
         if (came === 'came' && can()) sound('hover');
         return;
       }

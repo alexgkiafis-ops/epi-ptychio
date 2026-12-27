@@ -24,7 +24,8 @@
    A place gets a `game` of its own, made from this one, so that its memory, labels and characters are its own even while it is
    being built, and even if its code runs when the player is somewhere else. */
 import * as THREE from 'three';
-import { LINES, PIGEON_SCALE } from './config.js';
+import { LINES } from './config.js';
+import { cast, overlap } from './engine/physics.js';
 import { keep, settings } from './settings.js';
 import { EYE, LENS, follow, look, reframe, swing, track } from './engine/camera.js';
 import { createInput } from './engine/input.js';
@@ -37,7 +38,7 @@ import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
 import { attach, openAt } from './book/ingame.js';
-import { createLap, level, roomToSit, readingSpot, readingPace, towards } from './book/lap.js';
+import { createLap, level, roomToSit, readingSpot, readingPitch, readingPace, towards } from './book/lap.js';
 import { createHero } from './game/hero.js';
 import { soft } from './engine/samples.js';
 import { createBeside, createStove, createWork, gap, shift } from './game/next.js';
@@ -623,6 +624,8 @@ async function start() {
   let request = null;
   game.approach = done => {
     if (request) return true;
+    /* 27/12/2026. A jump paused by Esc must finish before the book can stop his feet. */
+    if (state === 'menu' && !trip && !stage.holds && !errand) resume();
     if (state !== 'play' || stage.holds || trip || errand) return false;
     const b = m.body, { world, spots } = here.place;
     const wait = (phase, seconds = 0) => { request = { here, done, phase, until: game.time + seconds }; input.clear(); amble = null; return true; };
@@ -630,7 +633,7 @@ async function start() {
     if (m.doing || m.frozen) return false;
     const bench = nearest(spots.filter(s => s.places).map(s => ({ ...s, round: Infinity })), b.x, b.z, m.yaw, null, b.y);
     if (bench) { bench.do(); if (trip) return wait('seat'); }
-    const to = readingSpot(world, m);
+    const to = readingSpot(world, m, view.camera);
     if (!to) return false;
     wait('walking', 2.5); Object.assign(request, to); return true;
   }
@@ -640,7 +643,7 @@ async function start() {
     if (!b.grounded || m.flight || m.doing?.name === 'hurt' || m.reel > 0 || r.phase === 'seat' && m.doing?.name === 'seat' && !m.doing.part) return;
     if (r.phase === 'walking' && game.time < r.until) {
       const { world } = here.place, at = { ...m, yaw: r.yaw };
-      if (!roomToSit(world, at) || r.keep && !level(world, at)) return;
+      if (Math.hypot(b.x - r.x, b.z - r.z) > .06 || !roomToSit(world, at) || r.keep && !level(world, at)) return;
     }
     /* That step was sideways. Score the view he chose before it, not the wall he stepped towards. */
     if (r.phase === 'walking') m.yaw = r.yaw;
@@ -649,8 +652,25 @@ async function start() {
   }
   /** Where he lays down what he carries while he reads: at his side, or behind him, where it is level and nothing stands. */
   function atHisSide(world) {
-    const { x, y, z } = m.body, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
-    for (const [side, ahead] of [[-.88, .12], [.88, .12], [-.8, -.55], [.8, -.55], [0, -.95]]) { const p = { x: x + fz * side + fx * ahead, z: z - fx * side + fz * ahead }; if (Math.abs(footing(world, p.x, p.z, .24, y, .4) - y) < .07 && vacant(world, p.x, p.z, .34, y, .4)) return { ...p, y, yaw: m.yaw + .3 * Math.sign(side) }; }
+    const { x, y, z } = m.body;
+    /* 27/12/2026. Check the corners of the 7:12 board as well as its centre.
+       Turn the board across the radius so its near edge stays outside his feet. */
+    for (const r of [1, 1.25, 1.5]) for (const k of [4, -4, 5, -5, 3, -3, 6, -6, 2, -2, 7, -7, 8, 1, -1, 0]) {
+      const yaw = m.yaw + k * Math.PI / 8, u = Math.cos(yaw), v = Math.sin(yaw);
+      const px = x + v * r, pz = z + u * r;
+      if (!vacant(world, px, pz, .48, y, .48)) continue;
+      if ([-.4, .4].every(w => [-.21, .21].every(d => Math.abs(footing(world, px + u * w + v * d, pz - v * w + u * d, .05, y, .15) - y) < .07))) return { x: px, y, z: pz, yaw };
+    }
+    /* A narrow ledge can have room only for its lower edge. Both ends of
+       the board need footing and the same wall behind them. */
+    const walls = { solids: world.solids.filter(o => !o.barrier && !o.air && o.tag !== 'actor').map(o => ({ ...o, cam: true })) };
+    for (let i = 0; i < 16; i++) {
+      const yaw = i * Math.PI / 8, u = Math.cos(yaw), v = Math.sin(yaw);
+      const reach = side => cast(walls, x + u * side, y + .38, z - v * side, v, 0, u, 1.65, 0);
+      const r = reach(0) - .13, px = x + v * r, pz = z + u * r;
+      if (r >= .85 && r < 1.5 && [-.4, .4].every(w => Math.abs(reach(w) - r - .13) < .04 && Math.abs(footing(world, px + u * w, pz - v * w, .05, y, .48) - y) < .07))
+        return { x: px, y, z: pz, yaw: yaw + Math.PI, lean: true };
+    }
     return null;
   }
   /** He takes his book out (src/book/ingame.js). Only the story waits. Where he can, he sits down with it (src/book/lap.js), and
@@ -674,22 +694,27 @@ async function start() {
     const may = !stage.holds && (!trip || seated), by = may ? towards(world, m, seated, view.camera) : 0, aside = seated ? by : 0;
     if (!seated) m.yaw += by;
     /* «why is the opening book animation gone?» (26/12/2026). His wings must be free even if there is no floor beside the seat. */
-    const { x, y, z } = m.body, d = .34 * PIGEON_SCALE;
+    const { x, z } = m.body;
     /* 27/12/2026. The 7:12 board rests on the pavement against the end of the bench.
        It stays there when he closes the book and takes it back as he stands. */
     const bench = seated && trip?.bench;
     function lean() {
       const u = Math.cos(bench.yaw), v = Math.sin(bench.yaw);
-      const side = ((x - bench.x) * u - (z - bench.z) * v < 0 ? -1 : 1) * (bench.length / 2 + .29);
-      return { x: bench.x + side * u + .36 * v, y: bench.y, z: bench.z - side * v + .36 * u, yaw: bench.yaw, lean: true };
+      const side = ((x - bench.x) * u - (z - bench.z) * v < 0 ? -1 : 1) * (bench.length / 2 + .15);
+      /* The short end is across the planks. The top of the tilted board touches it. */
+      return { x: bench.x + side * u, y: bench.y, z: bench.z - side * v, yaw: bench.yaw + Math.sign(side) * Math.PI / 2, lean: true };
     }
-    const at = may && pigeon.load && (seated || level(world, m)) && (bench ? lean() : !seated && atHisSide(world) || { x: x + d * Math.sin(m.yaw), y: y + .3 * PIGEON_SCALE, z: z + d * Math.cos(m.yaw), yaw: m.yaw, flat: true });
-    const laid = at && pigeon.lay(at), own = pigeon.root.children.length, sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, seated, aside, lean: !!bench, actors: here.actors, neighbours: online.all, ...o });
+    const at = may && pigeon.load && (seated || level(world, m)) && (bench ? lean() : !seated && atHisSide(world) || { back: true });
+    const laid = at && pigeon.lay(at), own = pigeon.root.children.length, sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, seated, aside, lean: bench && at, actors: here.actors, neighbours: online.all, ...o });
     if (laid && !sits) pigeon.lift();
     if (laid && sits && bench) trip.plate = true;
     feel(); who.wx = who.wz = 0; who.moving = false;
     const live = !!here.place.alive && (!trip || seated || !!carry) && (!stage.holds || ['seat', 'sat'].includes(hero.doing) || !!carry);
-    const watch = live && !sits ? { ...lens.eye, turn: { yaw: 0, pitch: 0 } } : null;
+    const watch = live && !sits ? { ...lens.eye, get pitch() { return readingPitch(view.camera); }, turn: { yaw: 0, pitch: 0 } } : null;
+    if (!live && !sits) {
+      const e = lens.eye;
+      view.aim(e.x, e.y, e.z, e.yaw, readingPitch(view.camera)); dirty = true;
+    }
     reading = { live, watch, carry, yaw: m.yaw, pace: readingPace(soft.on), elapsed: 0, opened: null, aside: o.asideBook, leave: trip?.company ? trip.company() : sits || carry ? companyAside(m.yaw + aside) : null };
     if (sits) pigeon.model.reads(pigeon.root.children[own]);   /* what lap.js has just hung on him, the book first: the whistle makes room for it */
     return { sits, looks: live, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
@@ -1044,18 +1069,22 @@ async function start() {
     const rest = (x, y, z) => vacant(floor, x, z, .8 * a.r, y, .9 * a.tall) && Math.abs(footing(floor, x, z, a.r, y, a.tall) - y) < .15;
     const y = bench?.y ?? who.y;
     a.look('ahead');
-    if (chair) {
-      const ground = chair.ground ?? chair.y - .47;
-      a.walk(chair.x, chair.z, { y: ground, yaw: chair.yaw, run: true, through: true }).then(ok => {
-        if (ok && !left) { sat = true; a.seat(chair.y - ground); a.pose('sit'); }
+    /* 27/12/2026. Approach a seat from the front. Walking through the backrest
+       left her standing in the planks if the walk was interrupted. */
+    const front = chair && { x: chair.x + .64 * Math.sin(chair.yaw), z: chair.z + .64 * Math.cos(chair.yaw), y: chair.ground ?? chair.y - .47 };
+    if (front && rest(front.x, front.y, front.z)) {
+      a.walk(front.x, front.z, { y: front.y, yaw: chair.yaw, run: true }).then(ok => {
+        if (!ok || left || !game.free([chair])) return;
+        sat = true; a.seat(chair.y - front.y); a.pose('sit');
+        a.aboard({ ...chair, y: front.y, ground: front.y }, { now: true });
       });
     } else for (const angle of [-2.25, -1.83, 2.25, Math.PI, 1.83, -1.56, 1.56]) {
       const by = angle * (lap.side ?? 1);
       const px = who.x + 3.35 * Math.sin(yaw + by), pz = who.z + 3.35 * Math.cos(yaw + by);
-      if (!rest(px, y, pz)) continue;
+      if (!rest(px, y, pz) || floor.solids.some(o => o.bench && o.y1 > y && overlap(o, px, pz, a.r + .15))) continue;
       a.walk(px, pz, { y, yaw, run: true }); break;
     }
-    return () => { left = true; if (sat) { a.seat(null); a.pose('idle'); } a.look(null); walks?.beside(a); };
+    return () => { left = true; if (sat) { a.seat(null); a.pose('idle'); a.place(front.x, front.z, chair.yaw, front.y); } a.look(null); walks?.beside(a); };
   }
 
   /* «you are looking at the floor» (27/12/2026). Look up from the paper by dragging the world. Six pixels let a click stay a click. */

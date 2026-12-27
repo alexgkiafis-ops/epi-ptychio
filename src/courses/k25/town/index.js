@@ -81,7 +81,9 @@ export async function createPlace(game, more) {
   /* 27/12/2026, «take out my book when sitting on a bench too». A metre between readers. Leave the residents their places too.
      The game lens can pass over the seat. The lower eye of a reader behind it sees the wooden back. */
   function sit(id, title, [x, y, z, yaw = 0], length, offsets, raise = .47) {
-    const u = Math.cos(yaw), v = Math.sin(yaw), places = offsets.map(d => ({ x: x + u * d, y: y + raise, ground: y, z: z - v * d, yaw }));
+    /* 27/12/2026. Leave the backrest behind the satchel and tail. A plank has no back. */
+    const u = Math.cos(yaw), v = Math.sin(yaw), front = raise ? .2 : 0;
+    const places = offsets.map(d => ({ x: x + u * d + front * v, y: y + raise, ground: y, z: z - v * d + front * u, yaw }));
     const open = () => game.free ? game.free(places) : places[0];
     spots.push({ id, places, title, verb: 'Κάθισε', x, y, z, w: Math.max(.64, length * Math.abs(u)), d: Math.max(.64, length * Math.abs(v)), reach: 1.54, when: () => !!open(), do() {
       const edge = open(); if (!edge) return;

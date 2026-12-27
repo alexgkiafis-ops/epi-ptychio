@@ -102,7 +102,7 @@ function swallow() {
 let lies = null;   /* the time he holds it now, { phase: 'comes' | 'open' | 'goes', book }, or null */
 function lay(at, { sound, shut, sit, lost, chat, busy, centre, left = '', start = '' }) {
   if (lies) { if (lies.phase === 'open') lies.book.go(at); return; }
-  const me = { phase: 'comes', book: null }; let off = null, painted = null, hurry = false;
+  const me = { phase: 'comes', book: null }; let off = null, painted = null, hurry = false, skipped = 0;
   const show = () => {
     if (lies !== me || me.phase !== 'comes' || !me.book) return;
     me.phase = 'open'; off(); ui().dataset.lap = 'open'; ui().removeAttribute('data-tome-comes'); me.book.show(sat.sits || sat.looks); sound('page');
@@ -124,7 +124,9 @@ function lay(at, { sound, shut, sit, lost, chat, busy, centre, left = '', start 
   async function back() {
     if (lies !== me || me.phase === 'goes') return;
     const seen = me.phase === 'open'; if (!seen) off();
-    me.phase = 'goes'; hurry = false; ui().removeAttribute('data-tome-comes');
+    /* 27/12/2026. Two quick Esc presses mean skip both ways, even when
+       the pages finished loading between the two key events. */
+    me.phase = 'goes'; hurry = hurry && (!seen || performance.now() - skipped < 500); ui().removeAttribute('data-tome-comes');
     if (seen) await centre?.();   /* his head comes back to the middle first, with the pages still there */
     off = guard(() => { hurry = true; sat.skip(); }, sat.sits); ui().dataset.lap = 'goes';
     const last = seen && sat.sits ? await Promise.race([me.book.picture(), sleep(LAST)]) ?? painted : null;
@@ -134,7 +136,7 @@ function lay(at, { sound, shut, sit, lost, chat, busy, centre, left = '', start 
   }
   const sat = sit({ asideBook: on => me.book?.aside(on), pages: () => me.book?.paper() ?? null, show }); lies = me;
   /* A chapter that never comes, over a bad line, must not hold him: a second Esc calls it off, and where there is nothing to skip the first. */
-  off = guard(e => { if (sat.sits && !hurry) { hurry = true; sat.skip(); } else if (e.code === 'Escape') back(); }, sat.sits);
+  off = guard(e => { if (sat.sits && !hurry) { hurry = true; skipped = e.code === 'Escape' ? performance.now() : -Infinity; sat.skip(); } else if (e.code === 'Escape') back(); }, sat.sits);
   ui().setAttribute('data-tome-comes', ''); ui().dataset.lap = 'comes';   /* the little red book is lit meanwhile (bookcard.css) */
   offer?.();
   open({ at, start, left, sound, shut: back, chat, busy }).then(async book => {
