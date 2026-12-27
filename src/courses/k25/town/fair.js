@@ -58,7 +58,7 @@ export function createFair({ mat, at }, { solids = [], world = null, clock = sec
     horse = i + 1;
     f.rect(0, h - .37, 0, 1.19, .53, .49, c, 'plain', true);
     f.rect(-.09, h, 0, .58, SADDLE, .58, i % 2 ? BLUE : RED);
-    f.rect(.21, h - .33, 0, .38, .5, .6, i % 2 ? BLUE : RED);   /* its girth, wide enough for the feet of whoever sits there */
+    f.rect(.07, h - .33, 0, .38, .5, .6, i % 2 ? BLUE : RED);   /* its girth, wide enough for the feet of whoever sits there */
     f.beam([.42, h, 0], [.75, h + .72, 0], .37, c);
     f.rect(.91, h + .47, 0, .59, .32, .33, c, 'plain', true);
     f.rect(.78, h + .45, 0, .09, .38, .36, RED);

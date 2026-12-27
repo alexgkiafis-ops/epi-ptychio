@@ -48,7 +48,7 @@ export const SIGHTS = {
 };
 
 /* The lens of whoever rides: under the canopy, whose fringe would hide the square, and from every horse as high, over the head of the one behind */
-const RIDES = i => ({ reach: 2.6, across: 2.6, pitch: .18, up: 2.68 - HORSES[i].high - SADDLE });
+const RIDES = i => ({ reach: 2.43, across: 2.6, pitch: .18, up: 2.68 - HORSES[i].high - SADDLE });
 /* On and off a horse he hops, in so many seconds. OFFSIDE: so far out he gets off, clear of every horse that comes after. Whoever leaves the lens alone for AGAIN seconds has it behind him again. */
 const HOP = .42, OFFSIDE = .85, AGAIN = 1.1, PAUSE = 1;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), ease = k => k * k * (3 - 2 * k);
