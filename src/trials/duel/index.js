@@ -169,9 +169,14 @@ export async function createTrial({ game, group, at, maker, rest }) {
   /* ---------- What the floor asks ---------- */
   /** Another motor is another visit: he had left the place in the meantime, or taken «Ξεκίνα» of the menu. */
   function visit() { if (motor === game.motor) return; motor = game.motor; queue = []; kept = []; cur = null; seated = false; walks = null; held = null; screen.up(false); call(''); match.away(); shown = match.show; floor.show(shown, true); }
-  const stand = { id: 'duel-stand', get x() { return where(mine()).x; }, get z() { return where(mine()).z; }, reach: 1.15, verb: SPOTS.stand[0], title: SPOTS.stand[1], when: () => !seated, do: () => sit(() => match.stand()) };
-  /* If they had changed squares, he goes back to his while the player steps onto the southern one, beside which these slabs lie. */
-  const levels = PLACES.levels.map((p, i) => ({ id: `duel-level-${i + 1}`, ...at(p.x, p.z), reach: .95, verb: SPOTS.level(i + 1)[0], title: SPOTS.level(i + 1)[1], when: () => !seated, do: () => { const beats = match.choose(i + 1).filter(b => b.do !== 'walk'); return void sit(() => beats); } }));
+  const place = { verb: SPOTS.stand[0], title: SPOTS.stand[1], do: () => sit(() => match.stand()) }, stand = { id: 'duel-stand', get x() { return where(mine()).x; }, get z() { return where(mine()).z; }, reach: 1.15, when: () => !seated, ...place };
+  /* One walks over the slabs of the levels on the way to the footprints. So a level is offered there only when it may be played now, and otherwise what the task line asks for: his place, which on this side of the row is the southern one.
+     Whoever pressed E on that way had else skipped the first level, or thrown away the round that waited (27/12/2026).
+     If they had changed squares, he goes back to his while the player steps onto the southern one, beside which these slabs lie. */
+  const levels = PLACES.levels.flatMap((p, i) => { const k = i + 1, slab = { ...at(p.x, p.z), reach: .95 }; return [
+    { id: `duel-level-${k}`, ...slab, verb: SPOTS.level(k)[0], title: SPOTS.level(k)[1], when: () => !seated && match.offers(k), do: () => { const beats = match.choose(k).filter(b => b.do !== 'walk'); return void sit(() => beats); } },
+    { id: 'duel-stand', ...slab, when: () => !seated && !match.offers(k) && match.side === 'south', ...place }
+  ]; });
   /* On his way to his own square he runs past this one. Whoever stands at it means the square. */
   const talk = maker.spot({ id: 'duel-maker', when: () => !seated && !there(hero, where(mine()), 1.3), do: () => { call(''); game.say({ who: maker, text: match.all && match.phase === 'over' ? BESIDE.all : match.begun && match.phase !== 'over' && match.phase !== 'idle' ? BESIDE.round : BESIDE.idle }); } });
   let parts = null, done = -1, task = null; const listed = k => { if (k !== done) { done = k; parts = k === null ? undefined : TASK.parts.map((text, i) => ({ text, done: i < k })); } return parts; };

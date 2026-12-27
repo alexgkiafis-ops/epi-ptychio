@@ -206,6 +206,45 @@ test('on his square: a cut that only looks good meets the one word that breaks i
   g.take(m.press('left')); g.take(m.press('left')); g.take(m.go()); assert.equal(m.number, 1); g.take(m.touch(0)); t = g.take(m.go()); assert.ok(t.includes(THERE.one)); t = g.take(m.swap()); assert.equal(t[0], CALL.home); assert.deepEqual([m.phase, m.side, m.word], ['word', 'south', '']);
 });
 
+/** Through the levels before this one, as a player gets there. */
+function through(g, k) {
+  const { m } = g; g.take(m.stand());
+  for (const [list, i] of [[['aabb', 'ab', 'a^b^'], 2], [['aaaabbbb', 'a^b^'], 0], [['aa^b^'], 0]].slice(0, k - 1)) { for (const w of list) { g.give(w); if (m.phase === 'times') g.say(i); } assert.equal(m.phase, 'over'); g.take(m.go()); }
+  assert.equal(m.level, k);
+}
+/** From here on with nothing but what stands on the buttons: the shortest way to a big button that answers, as the keys to it, or null. make() → the same player at this point again. */
+function way(make, deep = 2) {
+  for (const keys of ['', ...words(1, deep, 'LRUD')]) {
+    const g = make(), { m } = g; if ([...keys].every(k => { const at = { L: 'left', R: 'right', U: 'up', D: 'down' }[k]; if (!m.move().cross?.[at]) return false; g.take(m.press(at)); return true; }) && !m.move().off) return { g, keys };
+  }
+  return null;
+}
+test('with the keys alone one gets on everywhere: where only one thing is left to choose it is chosen, and no button is there that does nothing', () => {
+  /* In his place, every number there is: with 1 only the first letter may be cut, and it lies there already. */
+  for (const t of [0, 1]) for (let n = 1; n <= 5; n++) {
+    const make = () => { const g = player(), { m } = g; level(g, 1); g.give('aabb'); g.say(2); g.take(m.choose(4)); g.take(m.swap()); if (t) { g.take(m.go()); g.take(m.press('up')); g.take(m.go()); assert.equal(m.phase, 'number'); } for (let i = 0; i < 9 && m.move().middle !== String(n); i++) g.take(m.press(+m.move().middle < n ? 'right' : 'left')); g.take(m.go()); assert.deepEqual([m.phase, m.number], ['cut', n]); return g; };
+    const on = way(make); assert.ok(on, `n = ${n}: nothing one can press lets him cut`); assert.equal(on.keys, n === 1 ? '' : 'R', `n = ${n}`); assert.equal(on.g.m.move().big, 'Κόβω εδώ');
+    const { m } = make(), { cross } = m.move(); if (n === 1) assert.deepEqual(Object.values(cross), ['', '', '', ''], 'nothing can be moved, so nothing says it could'); else assert.ok(Object.values(cross).every(Boolean));
+    const said = on.g.take(on.g.m.go()); assert.notEqual(on.g.m.phase, 'cut'); assert.equal(said.includes(THERE.one), n === 1, 'and he says why a larger number is better');
+  }
+  /* On his own square, every level, with and without a number: how often is always his to choose, and there is always a word. */
+  for (const [k, w] of [[1, 'ab'], [1, 'aabb'], [2, 'abab'], [2, 'aaaabbbb'], [3, 'aaaab'], [3, 'aaaaabbbb'], [4, 'aba'], [4, 'aabaa']]) {
+    const make = () => { const g = player(); level(g, k); g.give(w.length < 4 && k === 1 ? 'aabb' : w); assert.equal(g.m.phase, 'times', `${k} ${w}`); return g; }, on = way(make); assert.ok(on && on.keys.length === 1, `${k} ${w}`); on.g.take(on.g.m.go()); assert.notEqual(on.g.m.phase, 'times');
+  }
+});
+
+test('what he is shown goes before what is over: while the cut is tried on his other words nobody is asked to begin again', () => {
+  const g = player(), { m } = g; through(g, 4); g.take(m.swap()); g.take(m.go()); g.take(m.press('right')); const before = m.task(true); g.take(m.go()); assert.deepEqual([m.phase, m.all], ['over', true]);
+  assert.equal(before.text, TASK.holds); for (const touch of [false, true]) assert.deepEqual(m.task(true, touch), before, 'the whole box is what it was while he tries it'); assert.match(m.task(false).text, /από την αρχή/); assert.match(m.task(false, true).text, /«Από την αρχή»/);
+});
+
+test('a level is offered once the one before it is won, and while a round waits none is', () => {
+  const g = player(), { m } = g, offers = () => [1, 2, 3, 4].filter(k => m.offers(k)); assert.deepEqual(offers(), [1]);
+  g.take(m.stand()); assert.deepEqual(offers(), []); g.write('aab'); g.take(m.rise()); assert.deepEqual(offers(), [], 'up in the middle of a word'); assert.match(m.task().text, /ο γύρος περιμένει/); g.take(m.away()); assert.deepEqual(offers(), [], 'and gone from the place'); assert.match(m.task().text, /ο γύρος περιμένει/);
+  g.take(m.stand()); g.give('aabb'); g.say(2); assert.deepEqual(offers(), []); g.give('ab'); g.give('a^b^'); g.say(2); assert.equal(m.phase, 'over'); assert.deepEqual(offers(), [1, 2]); g.take(m.rise()); assert.deepEqual(offers(), [1, 2]); assert.match(m.task().text, /επίπεδο 2/);
+  g.take(m.stand()); g.take(m.go()); assert.deepEqual([m.level, offers()], [2, []]);
+});
+
 test('the theorem goes one way only: nobody is told that a language is regular because nothing beats him', () => {
   /* {a^k b^m c^m | k ≥ 1} ∪ {b^m c^k}: not regular, and still y = the first letter holds in every word of it, so nobody could ever win. */
   const odd = w => /^a+(b*)(c*)$/.test(w) && num(w, 'b') === num(w, 'c') || /^b*c*$/.test(w), holds1 = w => { for (let i = 0; i < 9; i++) if (!odd(w[0].repeat(i) + w.slice(1))) return false; return true; }; let seen = 0;
@@ -220,7 +259,7 @@ test('in the middle: off the square, on it, gone from the place, another level, 
   const g = player(), { m } = g; g.take(m.stand()); g.write('aab'); assert.deepEqual(g.take(m.rise()), [CALL.wait]); assert.match(m.task().text, /ο γύρος περιμένει/); assert.deepEqual(g.take(m.stand()), [CALL.on]); assert.equal(m.word, 'aab');
   g.give('aaabbb'); const c = m.cut; g.take(m.rise()); g.take(m.stand()); assert.equal(m.phase, 'times'); assert.deepEqual(m.cut, c);
   g.take(m.away()); assert.equal(m.phase, 'idle'); assert.deepEqual(m.show.marks, { you: 0, him: 0 }); assert.equal(m.word, 'aaabbb'); let t = g.take(m.stand()); assert.deepEqual(t, [CALL.on, CALL.say(3)]); assert.equal(m.phase, 'word');
-  g.take(m.go()); t = g.take(m.choose(3)); assert.equal(t[0], CALL.leave(1, 3)); assert.equal(m.word, ''); t = g.take(m.choose(3)); assert.equal(t[0], CALL.again(3)); assert.equal(t.at(-1), CALL.say(3));
+  g.take(m.go()); g.take(m.choose(3)); assert.equal(m.word, ''); t = g.take(m.choose(3)); assert.equal(t[0], CALL.again(3)); assert.equal(t.at(-1), CALL.say(3));
   g.take(m.choose(4)); g.give('aba'); g.say(0); g.take(m.swap()); g.take(m.go()); assert.equal(g.take(m.swap())[0], CALL.drop); g.take(m.swap()); t = g.take(m.choose(2)); assert.ok(t.includes(CALL.home)); assert.equal(m.side, 'south');
   g.take(m.away()); g.take(m.away()); assert.equal(m.phase, 'idle');
 });

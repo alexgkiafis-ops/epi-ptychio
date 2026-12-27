@@ -7,9 +7,9 @@
      m.stand()  m.rise()             onto his square, off it. The round waits       m.away()   gone from the place: an open round is dropped, level and word stay
      m.go()                          the big button, whatever it is now              m.press(way)   'left' 'right' 'up' 'down': the cross
      m.clear()                       all of the word                                 m.touch(k)  while he cuts: letter k of the word
-     m.swap()                        the two change squares, on the last level       m.choose(level)  from the slabs
+     m.swap()                        the two change squares, on the last level       m.choose(level)  from the slabs, where m.offers(level): the one before it is won, and no round waits
      m.move()  → { big, off, cross: { left, right, up, down } | null, middle, swap }   what the buttons say, '' for one that is not there. Always exactly one thing is waited for
-     m.task(looking, touch) → { text, parts }     looking: his bracket is under way
+     m.task(looking, touch) → { text, parts }     looking: his bracket is under way, or he tries that of the player. The state is already what comes after that, and what is shown goes before it
      m.phase                         'idle' nothing has begun, or it was dropped · 'word' · 'times' (he says i) · 'number' · 'cut' (on the other square) · 'over' a level is won
      m.side  m.level  m.seated  m.show  m.won
 
@@ -204,11 +204,13 @@ export function createMatch() {
   function names() {
     const n = s.n = s.said = s.count;
     call(CALL.heard(n)); runs(n);
-    /* The bracket begins on the first letter each time and has to be moved before it cuts: so no round is won or lost by pressing on. */
-    s.w = hisWords(n, s.there)[0]; s.c = { p: 0, q: 1 }; s.moved = false; s.anchor = null; s.phase = 'cut';
+    /* The bracket begins on the first letter each time and has to be moved before it cuts: so no round is won or lost by pressing on. With n = 1 it can lie nowhere else, and then it has been chosen. */
+    s.w = hisWords(n, s.there)[0]; s.c = { p: 0, q: 1 }; s.moved = only(); s.anchor = null; s.phase = 'cut';
     call(CALL.writes); lays(); put('bar', {}, bracket());
   }
   const lays = () => put('write', { w: s.w }, { cells: plain(s.w), bar: null, times: null, had: false, frame: 'in', note: verdict(4, s.w, judge(4, s.w)), light: 2, locked: true, ...slabs(1, slab.w(s.w)) });
+  /** Is there but one piece he may cut? */
+  const only = () => cuts(s.w, s.n).length < 2;
   const bracket = () => ({ ...laid(1), frame: 'idle', note: '', light: 3, ...slabs(2, slab.y(y())) });
   function moves(p, q) { if (p < 0 || q > s.n || q <= p) return no(); s.c = { p, q }; s.moved = true; put('bar', {}, bracket()); }
   /** His word, and if the piece holds there, the same piece in two others. So the one that is right everywhere has to be found once. */
@@ -265,11 +267,8 @@ export function createMatch() {
       s.phase = 'idle'; s.c = null; s.w = '';
       put('set', {}, { ...fresh(), n: null, line: null, frame: 'idle', note: '', cells: s.side === 'south' ? written() : [], locked: false, light: 0 });
     }),
-    choose: act(level => {
-      s.seated = true;
-      if (ROUND.includes(s.phase) && level !== s.level) call(CALL.leave(s.level, level));
-      begin(level);
-    }),
+    offers: level => !s.open && (level === 1 || won.has(level - 1)),
+    choose: act(level => { s.seated = true; begin(level); }),
     swap: act(() => {
       if (!m.can) return no();
       if (s.phase === 'times' || s.phase === 'cut') call(CALL.drop);
@@ -301,16 +300,16 @@ export function createMatch() {
       if (s.phase === 'word') return { ...none, big: BIG.give, off: false, cross: { left: KEYS.a, right: KEYS.b, up: raises() ? KEYS.power : '', down: KEYS.wipe } };
       if (s.phase === 'times') return { ...none, big: s.count === 1 ? BIG.one : BIG.say(s.count), off: s.count === 1, cross: { left: KEYS.less, right: KEYS.more, up: '', down: '' }, middle: `× ${s.count}` };
       if (s.phase === 'number') return { ...none, big: BIG.say(s.count), off: false, cross: { left: KEYS.less, right: KEYS.more, up: '', down: '' }, middle: String(s.count) };
-      if (s.phase === 'cut') return { ...none, big: s.moved ? BIG.cut : BIG.where, off: !s.moved, cross: { left: KEYS.left, right: KEYS.right, up: KEYS.longer, down: KEYS.shorter } };
+      if (s.phase === 'cut') return { ...none, big: s.moved ? BIG.cut : BIG.where, off: !s.moved, cross: only() ? { left: '', right: '', up: '', down: '' } : { left: KEYS.left, right: KEYS.right, up: KEYS.longer, down: KEYS.shorter } };
       if (s.phase === 'over') return { ...none, big: whole() && next() === 1 ? BIG.again : BIG.level(next()), off: false };
       return none;
     },
     task(looking = false, touch = false) {
-      const there = s.side === 'north', stands = s.hidden ? null : says(s.level, Math.max(0, visits[s.level] - 1)), again = whole() && next() === 1;
-      const text = s.phase === 'over' && !s.seated ? (again ? TASK.standAgain : TASK.standNext) : s.phase === 'over' ? (again ? (touch ? TASK.againTouch : TASK.again) : (touch ? TASK.nextTouch : TASK.next)(next())) : !s.seated ? (s.open ? TASK.back : TASK.stand) : looking ? (there ? TASK.holds : TASK.look)
+      const there = s.side === 'north', stands = s.hidden ? null : says(s.level, Math.max(0, visits[s.level] - 1)), again = whole() && next() === 1, shown = looking && s.seated, over = s.phase === 'over' && !shown;
+      const text = shown ? (there ? TASK.holds : TASK.look) : over && !s.seated ? (again ? TASK.standAgain : TASK.standNext) : over ? (again ? (touch ? TASK.againTouch : TASK.again) : (touch ? TASK.nextTouch : TASK.next)(next())) : !s.seated ? (s.open ? TASK.back : TASK.stand)
         : s.phase === 'word' ? (m.can && s.losses ? TASK.choice : stands === null ? TASK.hidden : TASK.word(stands)) : s.phase === 'times' ? TASK.times : s.phase === 'number' ? TASK.number : s.phase === 'cut' ? TASK.cut(s.n) : TASK.stand;
-      const at = s.phase === 'over' ? 4 : { word: stands === null ? 0 : 1, times: 3 }[s.phase] ?? 0;
-      const all = s.phase === 'over' && again, last = s.level === 4 && s.phase !== 'over';
+      const at = over ? 4 : { word: stands === null ? 0 : 1, times: 3 }[s.phase] ?? 0;
+      const all = over && again, last = s.level === 4 && !over;
       return { text: typeof text === 'function' ? text(next()) : text, want: all ? TASK.all.want : TASK.want[s.side], why: all ? TASK.all.why : last ? TASK.last : TASK.why, done: there || all ? null : at };
     }
   };

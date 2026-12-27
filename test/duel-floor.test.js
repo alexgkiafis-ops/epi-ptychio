@@ -7,7 +7,7 @@ import * as floor from '../src/trials/index.js';
 import { TRIALS } from '../src/trials/list.js';
 import { lay } from '../src/trials/look.js';
 import { PLACES } from '../src/trials/duel/floor.js';
-import { CALL, TASK } from '../src/trials/duel/words.js';
+import { CALL, TASK, THERE } from '../src/trials/duel/words.js';
 const { tie } = await import('../src/trials/duel/screen.js');   /* after place.js, which knows what to do with a style sheet */
 
 const DUEL = TRIALS.find(t => t.id === 'duel'), LINE = { ...DUEL, ...lay(0) };
@@ -19,7 +19,13 @@ async function visit(size) {
   g.sit = async () => { const p = PLACES[d.match.side]; await g.go(LINE.x + p.x, LINE.z + p.z + Math.sign(p.z) * .8, { near: .3 }); g.face({ x: LINE.x + p.x, z: LINE.z + p.z }); assert.equal(g.offered(), 'duel-stand'); await g.act(); assert.ok(await g.until(() => d.busy, 8), 'he is there, and it goes on'); };
   /** Until it is the player's turn again: what is said is read. */
   g.on = async () => { assert.ok(await g.run(90, () => { if (g.game.ui.saying) g.game.ui.hush(); if (d.beat === 'turn') g_.keys.KeyE(); return !d.busy; }) || !d.busy, `stuck at ${d.beat}`); await g.run(.4); };
-  g.level = async k => { const l = slab(k - 1); await g.go(l.x, l.z + .3, { near: .3 }); g.face(l); assert.equal(g.offered(), `duel-level-${k}`); await g.act(); assert.ok(await g.until(() => d.busy, 8)); await g.on(); };
+  /** Onto the slab of a level, and what E offers there. */
+  g.over = async k => { const l = slab(k - 1); await g.go(l.x, l.z + .3, { near: .3 }); g.face(l); return g.offered(); };
+  /** To this level as a player gets there: down on his square, and every level before it won with the keys. */
+  g.reach = async k => {
+    await g.sit(); await g.on(); for (const [list, i] of [[['aabb', 'ab', 'a^b^'], 2], [['aaaabbbb', 'a^b^'], 0], [['aa^b^'], 0]].slice(0, k - 1)) { for (const w of list) { await g.type(w); await g.key('KeyE'); await g.on(); if (d.match.phase === 'times') { await g.say(i); await g.on(); } } assert.equal(d.match.phase, 'over'); await g.key('KeyE'); await g.on(); }
+    assert.equal(d.match.level, k); assert.ok(d.match.phase === 'word' && d.seated);
+  };
   g.say = async i => { for (let k = 1; k !== i; k += Math.sign(i - 1)) await g.key(i > 1 ? 'KeyD' : 'KeyA'); await g.key('KeyE'); };
   return g;
 }
@@ -58,27 +64,44 @@ test('no line ends inside n + 1, nor between it and its letter', () => {
 });
 
 test('what he says of a word is said while that word lies there, and the proof waits for E at every move', async () => {
-  const g = await visit(), { duel: d } = g, lines = async f => { for (let i = 0; i < 400 && d.busy; i++) { if (g.game.ui.saying) { f(d); g.game.ui.hush(); } await g.run(.1); } }; await g.level(2); await g.type('abab'); await g.key('KeyE'); await g.on(); for (const k of ['KeyA', 'KeyE']) await g.key(k);
-  const last = () => d.floor.now; let n = 0; await lines(() => { n++; if (n < 3) assert.deepEqual([last().frame, last().cells.length, last().times, last().had, last().slabs[3]], ['in', 2, 0, false, 'i = 0'], 'he said 0, and that is what lies there and stands on his slab when he hears why'); }); assert.ok(n >= 3); assert.equal(last().cells.length, 0);
+  const g = await visit(), { duel: d } = g, lines = async f => { for (let i = 0; i < 400 && d.busy; i++) { if (g.game.ui.saying) { f(d); g.game.ui.hush(); } await g.run(.1); } }; await g.reach(2); await g.type('abab'); await g.key('KeyE'); await g.on(); for (const k of ['KeyA', 'KeyE']) await g.key(k);
+  const last = () => d.floor.now; let n = 0; await lines(() => { n++; if (n < 3) assert.deepEqual([last().frame, last().cells.length, last().times, last().had, last().slabs[3]], ['in', 2, 0, false, 'i = 0'], 'he said 0, and that is what lies there and stands on his slab when he hears why'); }); assert.ok(n >= 2); assert.equal(last().cells.length, 0);
   await g.type('aaaabbbb'); await g.key('KeyE'); await g.on(); await g.key('KeyA'); await g.key('KeyE'); n = 0; await lines(() => { if (!n++) assert.equal(last().frame, 'out'); }); assert.ok(n); await g.type('ab'); await g.key('KeyE'); await g.on(); await g.say(0); await g.on(); await g.type('a^b^'); await g.key('KeyE'); await g.on(); await g.key('KeyA'); await g.key('KeyE');
   for (let i = 0; i < 100 && d.beat !== 'turn'; i++) { if (g.game.ui.saying) g.game.ui.hush(); await g.run(.2); } for (const k of [1, 2, 3, 4]) { await g.run(3); assert.deepEqual([d.beat, last().turned], ['turn', k]); await g.key('KeyD'); assert.equal(last().turned, k, 'another key is not E'); await g.key('KeyE'); } await g.run(.6); assert.equal(d.match.phase, 'over');
 });
 
 test('up after the last level: the row is empty, everybody goes to his own square, and E begins again', async () => {
-  const g = await visit(), { duel: d } = g; await g.level(4); await g.type('aba'); await g.key('KeyE'); await g.on(); await g.say(0); await g.on(); await g.key('KeyC'); await g.on(); await g.key('KeyE'); await g.on(); await g.key('KeyD'); await g.key('KeyE'); await g.on(); assert.equal(d.match.phase, 'over'); assert.ok(on(g, PLACES.north));
+  const g = await visit(), { duel: d } = g; await g.reach(4); await g.key('KeyC'); await g.on(); await g.key('KeyE'); await g.on(); await g.key('KeyD'); await g.key('KeyE');
+  /* While he tries the cut on his other words the task line speaks of that, and asks for the beginning only when E is the beginning. */
+  const told = new Set(); assert.ok(await g.until(() => { told.add(g.goal.text); return d.beat === 'line'; }, 30)); assert.deepEqual([...told].sort(), [TASK.holds, TASK.see.you].sort()); await g.on(); assert.equal(g.goal.text, TASK.again); assert.equal(d.match.phase, 'over'); assert.ok(on(g, PLACES.north));
   await g.key('KeyQ'); await g.run(.3); assert.equal(d.floor.now.cells.length, 0); assert.equal(d.floor.now.bar, null); await g.go(LINE.x + 5.8, LINE.z - 1.8); await g.go(LINE.x + 5.8, LINE.z + 3); await g.go(LINE.x, LINE.z + 3.5, { near: .3 }); g.face({ x: LINE.x, z: LINE.z + 2.7 }); assert.equal(g.offered(), 'duel-stand'); await g.act(); await g.run(3); assert.ok(on(g, PLACES.south)); assert.ok(await g.until(() => maker(g, PLACES.north), 12)); await g.key('KeyE'); await g.on(); assert.deepEqual([d.match.level, d.match.phase], [1, 'word']);
 });
 
-test('on the last level the two change squares and back, on their feet or at once, and a level is chosen from there', async () => {
-  const g = await visit(), { duel: d } = g; await g.sit(); await g.on(); await g.key('KeyC'); assert.equal(d.match.side, 'south', 'not on the first level'); await g.key('KeyQ'); await g.level(4); await g.type('aba'); await g.key('KeyE'); await g.on(); await g.say(0); await g.on();
+test('on the last level the two change squares and back, on their feet or at once, and with the keys one cuts where only one letter may be cut', async () => {
+  const g = await visit(), { duel: d } = g; await g.sit(); await g.on(); await g.key('KeyC'); assert.equal(d.match.side, 'south', 'not on the first level'); await g.key('KeyQ'); await g.reach(4); await g.type('aba'); await g.key('KeyE'); await g.on(); await g.say(0); await g.on();
   await g.key('KeyC'); assert.equal(d.beat, 'walk'); let west = LINE.x; assert.ok(await g.run(9, () => { west = Math.min(west, g.hero.x); return d.beat !== 'walk'; })); assert.ok(west < LINE.x - 5, 'round the row, not over it'); await g.on(); assert.ok(on(g, PLACES.north)); assert.ok(maker(g, PLACES.south)); assert.equal(d.match.phase, 'number');
   await g.key('KeyE'); await g.on(); assert.equal(d.match.phase, 'cut'); await g.key('KeyE'); assert.equal(d.match.phase, 'cut'); await g.key('KeyW'); await g.key('KeyE'); await g.on(); assert.equal(d.match.phase, 'number');
+  /* The number 1: the piece lies on the only letter it may have, no key moves it, and E cuts. */
+  await g.key('KeyA'); await g.key('KeyA'); await g.key('KeyE'); await g.on(); assert.deepEqual([d.match.phase, d.match.number, d.match.move().big], ['cut', 1, 'Κόβω εδώ']); for (const k of ['KeyA', 'KeyD', 'KeyW', 'KeyS']) await g.key(k); assert.deepEqual(d.match.cut, { p: 0, q: 1 }); g.said.length = 0; await g.key('KeyE'); await g.on(); assert.ok(g.said.some(l => l[1] === THERE.one)); assert.equal(d.match.phase, 'number');
   await g.key('KeyC'); await g.run(.5); await g.key('KeyC'); assert.notEqual(d.beat, 'walk', 'a second press is the walk at once'); await g.on(); assert.ok(on(g, PLACES.south) && maker(g, PLACES.north));
-  await g.key('KeyC'); await g.on(); await g.key('KeyQ'); await g.level(2); assert.deepEqual([d.match.level, d.match.side], [2, 'south']); await g.run(4); assert.ok(on(g, PLACES.south), 'the maker has gone past him, and he still stands there'); assert.ok(maker(g, PLACES.north));
+  /* Up on that side: the round waits there, so the slabs on this one offer nothing. */
+  await g.key('KeyC'); await g.on(); assert.ok(on(g, PLACES.north)); await g.key('KeyQ'); await g.go(LINE.x - 5.8, LINE.z - 1.8); await g.go(LINE.x - 5.8, LINE.z + 3); for (const k of [1, 2, 3, 4]) assert.equal(await g.over(k), null, `slab ${k}`); assert.equal(g.goal.text, TASK.back); assert.ok(g.goal.at.z < LINE.z);
+});
+
+test('over the slabs of the levels: E offers what the task line asks for, a level only when the one before it is won, and never while a round waits', async () => {
+  const g = await visit(), { duel: d } = g, all = async () => { const l = []; for (const k of [1, 2, 3, 4]) l.push(await g.over(k)); return l; }, HERE = 'duel-stand';
+  /* On the way in, straight ahead, one walks between the second and the third. */
+  await g.go(LINE.x, LINE.z + 6.9, { near: .2 }); g.face({ x: LINE.x, z: LINE.z }); const offered = new Set(); g.watch = () => { offered.add(g.offered()); }; await g.push(0, -1, 1); g.watch = null; assert.ok(on(g, { x: 0, z: g.hero.z - LINE.z })); assert.deepEqual([...offered].sort(), [HERE, null].sort()); assert.equal(g.goal.text, TASK.stand);
+  assert.deepEqual(await all(), ['duel-level-1', HERE, HERE, HERE]); await g.over(3); await g.act(); assert.ok(await g.until(() => d.busy, 8)); await g.on(); assert.ok(on(g, PLACES.south)); assert.equal(d.match.level, 1, 'and E there is his place, where the first level begins');
+  /* Up in the middle of a word. On each of them E is the way back, to the same word. */
+  await g.type('aab'); await g.key('KeyQ'); assert.equal(g.goal.text, TASK.back); assert.deepEqual(await all(), [HERE, HERE, HERE, HERE]); await g.act(); assert.ok(await g.until(() => d.busy, 8)); await g.on(); assert.deepEqual([d.match.level, d.match.word, d.seated], [1, 'aab', true]); assert.ok(on(g, PLACES.south));
+  /* The first is won: the second is there now, and the first once more. */
+  await g.key('KeyS', .8); await g.type('aabb'); await g.key('KeyE'); await g.on(); await g.say(2); await g.on(); await g.type('ab'); await g.key('KeyE'); await g.on(); await g.type('a^b^'); await g.key('KeyE'); await g.on(); await g.say(2); await g.on(); assert.equal(d.match.phase, 'over'); await g.key('KeyQ');
+  assert.match(g.goal.text, /^Για το επίπεδο 2/); assert.deepEqual(await all(), ['duel-level-1', 'duel-level-2', HERE, HERE]); await g.over(2); await g.act(); assert.ok(await g.until(() => d.busy, 8)); await g.on(); assert.deepEqual([d.match.level, d.match.phase], [2, 'word']); assert.ok(on(g, PLACES.south));
 });
 
 test('out of the place in the middle: the round is dropped, the level and the word stay. And from the beginning by the menu', async () => {
-  const g = await visit(), { duel: d } = g; await g.level(3); await g.type('aaaab'); await g.key('KeyE'); await g.on();
+  const g = await visit(), { duel: d } = g; await g.reach(3); await g.type('aaaab'); await g.key('KeyE'); await g.on();
   g.leave(); assert.equal(g_.keys, null); await g.back({ from: 'yard' }); await g.read(); await g.go(7, -4); await g.sit(); await g.on(); assert.deepEqual([d.match.level, d.match.phase, d.match.word], [3, 'word', 'aaaab']); assert.deepEqual(d.match.show.marks, { you: 0, him: 0 });
   assert.ok(g.place.begun().name); g.leave(); g.place.restart(); await g.back({ from: 'yard' }); assert.equal(g.probe.on, 'duel'); assert.deepEqual([d.match.level, d.match.phase, d.match.word, d.seated], [1, 'idle', '', false]); assert.equal(g.place.begun(), null); await g.sit(); await g.on(); assert.equal(d.bubble, CALL.say(3));
 });
