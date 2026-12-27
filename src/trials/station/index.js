@@ -41,7 +41,7 @@ export async function createTrial(ctx) {
   const yard = station({ ...ctx,sound });
   await rest();
   function win() { won[part] = true; sound('gate'); hero.act('cheer'); if (part < 2) next = part ? 1.5 : .001; }
-  const s = { ...ctx,yard,top,pos,call,tell,pointAt,sound,hold,win,won,handBack,comes,get lastCall() { return voice.last; },get on() { return on; }, get bubble() { return voice.bubble; } };
+  const s = { ...ctx,yard,top,pos,call,tell,pointAt,sound,hold,win,won,handBack,comes,get on() { return on; } };
   s.played = () => games[1].played; s.faster = () => { speeding = down; }; s.box = () => active.box; s.automatic = () => active.automatic?.(); s.run = passing(s);
   const home = [[.42,-2.14],[2.05,-4.48],[2.07,-5.34]];
   function pointAt(p) { maker.face(p.x,p.z); maker.look(p); maker.pose('point'); }
@@ -66,7 +66,7 @@ export async function createTrial(ctx) {
   const talk = maker.spot({ id:'station-maker',when:() => on && !quietNow() && !held && !active.hand && !maker.walking && !active.intro && !game.ui.saying,do:async () => {
     call('');
     const back = await game.scene('station-help',async scene => {
-      for (const text of active.talk()) await scene.say(maker,text);
+      for (const text of voice.pages(active.talk())) await scene.say(maker,text);
       return await scene.ask(maker,MAKER.floor.ask,MAKER.floor.answers) === 0;
     },{ always:true });
     if (on && back) await turn(game,false,() => game.travel('yard'));
@@ -119,7 +119,7 @@ export async function createTrial(ctx) {
       if (!task) return null;
       return { ...task,want:TASK.want[part],parts:PARTS.map((text,i) => ({ text,done:won[i] })) };
     },
-    won:() => won, begun:() => begun && MENU, restart() { begin(0); games[2].clear(); seen = false; },
+    won:() => won, begun:() => begun && MENU, restart() { voice.clear(); begin(0); games[2].clear(); seen = false; },
     probe:{ yard,label:voice.label,get speaking() { return voice.speaking; },get locked() { return voice.speaking || cool > 0 || speeding; },get part() { return part + 1; },get play() { return active; },get bubble() { return voice.bubble; },pos }
   };
 }

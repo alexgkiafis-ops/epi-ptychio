@@ -8,12 +8,38 @@ import { lay } from '../src/trials/look.js';
 import { BOX, LANE, admits, centre, rows, wordOf } from '../src/trials/station/line.js';
 import { createDiscs } from '../src/courses/k25/land/discs.js';
 import { ENTRY } from '../src/courses/k25/land/floor-plain.js';
-import { TASK, CALL, MENU, HAND } from '../src/trials/station/words.js';
+import { AGAIN, TASK, CALL, MENU, HAND } from '../src/trials/station/words.js';
 import { answer } from '../src/trials/station/judge.js';
+import { speech } from '../src/trials/station/speech.js';
 import { blockX, blockZ } from '../src/trials/station/wood.js';
 import { Group } from 'three';
 
 const trial = TRIALS.find(t => t.id === 'station'), { x:X,z:Z } = lay(0);
+const later = new Map(AGAIN);
+
+test('a silent turn leaves no page, no call in the log and no wait before the next train',() => {
+  const heard = [], record = ({ text }) => heard.push(text);
+  const game = { label:() => ({}),say:record,ui:{ wrote:record } };
+  const voice = speech({ game,maker:{} },() => true);
+  for (const [first,[second,last]] of AGAIN) {
+    const calls = [CALL.short,CALL.again,CALL.empty,CALL.some,CALL.behind,CALL.mine].includes(first);
+    for (const reply of [first,second,last,last]) {
+      heard.length = 0;
+      if (calls) {
+        voice.call(first); assert.equal(voice.bubble,reply);
+      } else {
+        assert.equal(voice.tell(first),!!reply); assert.equal(voice.speaking,!!reply);
+        while (voice.speaking) voice.update(0);
+      }
+      assert.deepEqual(heard,[reply].flat().filter(Boolean));
+    }
+  }
+  voice.clear();
+  assert.deepEqual(voice.pages(CALL.wide),CALL.wide);
+  voice.tell(CALL.wide); assert.equal(heard.at(-1),'Πάλι σκάλωσαν οι πέτρες στη γωνία.');
+  voice.update(0); assert.deepEqual(voice.pages(CALL.wide),[]);
+});
+
 async function visit(also = []) {
   let keys;
   const g = await enter({ createPlace:game => {
@@ -59,14 +85,18 @@ test('four rounds, walking away and guessing the right answer before it is knowa
   await g.act(); await g.run(6); assert.equal(g.talking.text,CALL.light[1]); assert.equal(slit.shown,-1);
   assert.ok(!g.offered()); await g.act(); await g.run(1.42); assert.equal(slit.shown,0);
   await push(0,1,.28); assert.equal(slit.step,'ready'); assert.ok(p.yard.all.every(v => !v.car.visible));
-  for (const [n,side,round] of [[0,-1,0],[4,1,0],[4,-1,1],[1,1,1],[3,-1,1],[3,1,2],[2,1,3],[4,-1,4]]) {
+  for (const [n,side,round,attempt = 1] of [
+    [0,-1,0],[0,-1,0,2],[0,-1,0,3],[4,1,0],[4,-1,1],
+    [1,1,1],[1,1,1,2],[1,1,1,3],[3,-1,1],[3,1,2],[2,1,3,2],[4,-1,4,2]
+  ]) {
     await stand(1.05,-1.95);
     for (let j = 0; j <= n; j++) {
       assert.ok(await g.until(() => slit.shown === j,3)); assert.equal(p.yard.all.filter(v => v.car.visible).length,Number(j < p.yard.all.length));
     }
     await push(side,0,.2); assert.equal(slit.step,'show'); await g.run(1);
     assert.ok(await g.until(() => slit.step === 'line',14));
-    const reply = [answer(slit.round,side < 0,n).line].flat();
+    const first = answer(slit.round,side < 0,n).line;
+    const reply = [attempt === 1 ? first : later.get(first)[attempt - 2]].flat();
     for (const text of reply) {
       await g.run(4); assert.equal(g.talking.text,text); assert.equal(slit.step,'line'); assert.ok(!g.offered());
       await g.act(); await g.run(.1);
@@ -175,6 +205,11 @@ test('the chock, the corner, a hint and a piece on the table survive impatient h
   await push(-1,.52,4.5); assert.equal(p.play.hand?.kind,'π'); await g.run(1.7);
   await g.read(); for (let i=0;i<2;i++) await push(-1,0,.2);
   assert.equal(g.talking.text,CALL.wide[0]); await g.read(); assert.equal(g.said.at(-1)[1],CALL.wide[1]);
+  for (let i=0;i<3;i++) await push(-1,0,.2);
+  assert.equal(g.talking.text,later.get(CALL.wide)[0]); await g.act();
+  const count = g.said.length;
+  for (let i=0;i<3;i++) await push(-1,0,.2);
+  assert.equal(g.said.length,count); assert.equal(g.goal.text,TASK.swap); assert.equal(g.offered(),'station-grip');
   await g.run(19.6); assert.equal(p.bubble,'');
   await push(0,1,.62); await g.run(.5); assert.ok(g.hero.carrying);
   await push(0,1,.48); await g.act(); await g.run(.7);
@@ -228,7 +263,7 @@ test('one coach off, all off in a broken train, then a whole train and another f
   const { g,p,t,push,stand } = await visit(), cars = p.yard.all;
   await stand(1.96); await g.act(); await push(-1,0,3.8); await g.run(2); await g.read(); await g.act();
   /* Arrange the hooks directly here. The first play goes through the same joins on foot. */
-  for (const [order,off,said] of [['0213',1,CALL.some],['02',1,CALL.outside],['023',2,CALL.whole],['023',2,CALL.whole],['0231',2,CALL.won]]) {
+  for (const [order,off,said] of [['0213',1,CALL.some],['02',1,CALL.outside],['023',2,CALL.whole],['023',2,later.get(CALL.whole)[0]],['0231',2,CALL.won]]) {
     for (const [i,v] of cars.entries()) {
       const n = order.indexOf(String(i));
       Object.assign(v,{ x:n < 0 ? 2 : 1.6 + n * .8,z:n < 0 ? 0 : -3.6,rail:n >= 0,still:0,out:false,hop:0 });
@@ -364,12 +399,21 @@ test('the first wrong arrow is the only repair, including at the rim, and Q rest
   assert.equal(D.lit,'p1'); assert.equal(d.i,2);
 });
 
-test('a short westward push is answered once, even before the first knock',async () => {
+test('each new short push gets one hint, and only a fresh start brings back the first hint',async () => {
   const { g,p,stand,push,keys } = await visit();
   await stand(1.96); await g.act(); assert.ok(!keys() && !g.panel);
   g.game.motor.body.vx = -.52; await g.run(2.6);
   assert.equal(p.yard.all[0].x,1.6); assert.equal(p.bubble,'');
   await push(-1,0,.7); await g.run(2.6); assert.equal(p.bubble,CALL.short);
   await g.run(1 + .06 * CALL.short.length - .6); assert.equal(p.bubble,CALL.short);
-  await g.run(.7); assert.equal(p.bubble,''); await push(-1,0,.2); await g.run(2.6); assert.equal(p.bubble,'');
+  await g.run(.7); assert.equal(p.bubble,'');
+  await push(-1,0,.2); await g.run(2.6); assert.equal(p.bubble,later.get(CALL.short)[0]);
+  await stand(8,0); await stand(centre(p.yard.all[0])); await g.act();
+  for (let i=0;i<2;i++) {
+    await push(-1,0,.2); await g.run(2.6); assert.equal(p.bubble,'Σπρώχνε, έχει κι άλλο.');
+    await g.run(3); assert.equal(p.bubble,'');
+  }
+  g.leave(); g.place.restart(); await g.back();
+  assert.ok(await g.until(() => p.speaking,14)); await g.read();
+  await stand(1.96); await g.act(); await push(-1,0,.4); await g.run(2.6); assert.equal(p.bubble,CALL.short);
 });

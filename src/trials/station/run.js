@@ -15,7 +15,7 @@ export function passing(s) {
   function wait(from,to) {
     const now = blocks(from,to);
     if (now && !waiting) { if (s.box()) sound('whistle'); else { sound('tock'); call(CALL.mine); } }
-    if (!now && waiting && s.bubble === CALL.mine) call('');
+    if (!now && waiting) call('');
     return waiting = now;
   }
   function start(push) {

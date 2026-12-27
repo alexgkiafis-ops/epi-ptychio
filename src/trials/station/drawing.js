@@ -258,8 +258,10 @@ export async function drawing(s) {
       if (run.phase === 'done') {
         if (step === 'pack') { yard.set(word,undefined,true); run.pack(false); stage('set'); }
         else if (step === 'unpack') opening();
-        else if (announced) { stage('present'); s.tell(announced); announced = null; }
-        else read();
+        else {
+          if (announced && s.tell(announced)) stage('present'); else read();
+          announced = null;
+        }
       }
     } else if (step === 'end') unpack();
     else if (step === 'box' && !D.held) { if (D.over) stock.hide(); else stock.light(); }
