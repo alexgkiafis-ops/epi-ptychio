@@ -2,7 +2,8 @@
    For the role «Παίκτης» of docs/standards.md, «Ποιος λέει ΟΚ». It stays open between two commands, so whoever plays can look, think and go on.
 
      tools/turn.sh node tools/pad.mjs <folder for the pictures> [--port=4390] [--url=http://127.0.0.1:4182/tracks.html] [--minutes=25] [--phone] [--size=1280x720]
-         without --url: the source of this folder. [--storage=file.json]  what the browser remembers, { key: text }      [--at=k25/plain,21.5,-17.5,150]  where he stands, yaw in degrees
+         without --url: the source of this folder. [--storage=file.json]  what the browser remembers, { key: text }      [--at=k25/plain,21.5,-17.5,150]  where he stands, yaw in degrees, and a fifth number for the height,
+                         where one floor lies over another (the square of the town: 14)
      curl -s 'http://127.0.0.1:4390/' --data 'hold d 800; tap e; wait 500'
          → the path of a picture taken after it, and every word that stands on the screen
 
@@ -31,9 +32,9 @@ if (opt.storage) {
 }
 await p.until("document.querySelector('.title .go') && getComputedStyle(document.querySelector('.title .go')).visibility !== 'hidden'", 40000);
 if (opt.at) {
-  const [place, x, z, yaw = 0] = opt.at.split(',');
+  const [place, x, z, yaw = 0, y] = opt.at.split(',');
   await sleep(700); await p.run("document.querySelector('.title .go').click()"); await p.until(`window.game?.name === '${place}' && game.mode === 'play'`, 60000);
-  await p.run((x, z, yaw) => game.warp(x, z, yaw * Math.PI / 180, .1), +x, +z, +yaw); await sleep(900);
+  await p.run((x, z, yaw, y) => y === null ? game.warp(x, z, yaw * Math.PI / 180, .1) : game.warp(x, z, yaw * Math.PI / 180, .1, y), +x, +z, +yaw, y === undefined ? null : +y); await sleep(900);
 }
 
 let n = 0;
