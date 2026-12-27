@@ -5,7 +5,6 @@ import { EFFECTS as CLOCK, LOUD as LEVEL } from '../courses/k25/town/sounds.js';
 import { FLOOR } from '../courses/k25/coast/sounds.js';
 import { EFFECTS as YARD, LOUD as YARDS, paper } from '../courses/k25/yard/sounds.js';
 import { EFFECTS as TRAIN, LOUD as VOLUME } from '../courses/k25/plain/sounds.js';
-import { FLOOR } from '../courses/k25/coast/sounds.js';
 
 export const EFFECTS = {
   cuckoo: CLOCK.cuckoo, flap: CLOCK.flap, tray: CLOCK.tray, stuck: FLOOR.EFFECTS.stuck,
