@@ -63,7 +63,7 @@ export async function createFloor({ game, group, rest }) {
   lies(-1.3, 2.7, .6, .6, { ground: A, ink: INK.a, text: 'a' }); lies(1.3, 2.7, .6, .6, { ground: B, ink: INK.b, text: 'b' }); const power = lies(0, 1.75, .6, .6, { ground: '#cdb98f', ink: '#1c1208', text: 'ⁿ' }); await rest();
   const digits = PLACES.levels.map((p, k) => lies(p.x, p.z, 1, 1, { ground: '#4a546e', text: `${k + 1}` }));
   /* These two arrive together, at the maker's invitation. The sign still has four boxes. */
-  let extra = false, fall = 0, red = 0, lit = null;
+  let loss = 0, extra = false, fall = 0, red = 0, lit = null;
   function drop() {
     for (const w of digits.slice(4)) {
       w.show(extra);
@@ -116,10 +116,10 @@ export async function createFloor({ game, group, rest }) {
     ground.material.color.set(GROUND[s.level]); for (const h of halves) h.visible = s.level === 1 || s.level === 3;
     if (changed('board', s.level)) board.draw(sheet(s.level));
     sheets.forEach((l, j) => l.show(s.won.includes(j + 1))); circles.show(s, snap);
-    digits.forEach((w, k) => { w.set(s.won.includes(k + 1) ? `${k + 1} ✓` : `${k + 1}`).tint(s.level === k + 1 ? '#ffffff' : '#a8a8b4'); });
+    digits.forEach((w, k) => { if (k < 4) w.show(s.won.includes(1)); w.set(s.won.includes(k + 1) ? `${k + 1} ✓` : `${k + 1}`).tint(s.level === k + 1 ? '#ffffff' : '#a8a8b4'); });
     const strokes = (k, a, b, far, x0, y0) => pen => { for (let i = 0; i < Math.min(k, 15); i++) { const five = Math.floor(i / 5), n = i % 5, x = x0 + n * a + (far ? five * 5.6 * a : 0), y = y0 + (far ? 0 : five * (b + .06)); pen.line(n === 4 ? [[x - 3.7 * a, y + b * .9], [x - .3 * a, y + b * .1]] : [[x, y], [x + .02, y + b]], { line: .045, ink: '#fff' }); } };
     if (changed('south', [s.side, s.marks])) { const you = s.side === 'south'; chalk.south.draw(strokes(you ? s.marks.you : s.marks.him, .15, .36, true, .1, .07)); chalk.north.draw(strokes(you ? s.marks.him : s.marks.you, .16, .22, false, .1, .05)); }
-    red = 0; signs.out.tint('#ffffff'); white.color.set(FRAME[s.frame]); for (const k of ['in', 'out']) signs[k].show(s.frame === k);
+    loss = 0; red = 0; signs.in.tint('#ffffff'); signs.out.tint('#ffffff'); white.color.set(FRAME[s.frame]); for (const k of ['in', 'out']) signs[k].show(s.frame === k);
     power.show(s.power); dashes.visible = s.both;
     want.rule = s.line === null ? null : LEFT + STEP * s.line;
     if (snap || want.rule === null || at.rule === null) {
@@ -161,6 +161,11 @@ export async function createFloor({ game, group, rest }) {
       p.y += (.075 + t.y + (t.k < .55 ? .32 : 0) - p.y) * f;
       const k = t.k < 1 ? .2 + .8 * t.k + .22 * Math.sin(t.k * Math.PI) : 1;
       t.mesh.scale.x += (t.w * k - t.mesh.scale.x) * (t.k < 1 ? 1 : e); t.mesh.scale.z = .6 * k;
+    }
+    if (loss > 0) {
+      loss = Math.max(0, loss - dt);
+      const part = loss ? Math.floor((2.25 - loss) * 4) % 3 : -1;
+      signs[now.frame].tint(part === 0 ? '#ffe14d' : '#ffffff'); circles.blink(part);
     }
     if (red > 0) {
       red = Math.max(0, red - dt);
@@ -213,6 +218,8 @@ export async function createFloor({ game, group, rest }) {
     show, update, project, labels, get now() { return now; }, get radius() { return circles.depth; },
     move: circles.move, mine: circles.mine,
     flash(what) {
+      if (what === 'mine') return circles.mine();
+      if (what === 'loss') { loss = 2.25; return; }
       if (!what) { lights = 0; return; }
       if (target === ruler) ruler.material.color.set('#ffe14d'); else target?.tint('#ffffff');
       target = { rule: ruler, feet: square, sheet: sheets[0], board }[what]; blink = what === 'board' ? .6 : 1.1;

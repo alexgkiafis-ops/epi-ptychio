@@ -56,6 +56,12 @@ export const counts = (w, { p, q }) => [0, ...Array.from({ length: Math.floor((R
 
 /* From the middle: nothing yet. To the left the word started with a, to the right with b. */
 const edges = table => table.flatMap(([a, b], i) => [a, b].map((to, j) => ({ from: i + 1, to, c: 'ab'[j] })));
+/* Each new column adds one step before the orange return to circle two. */
+export const FIXED = {
+  4: { n: 4, start: 1, yes: [4], arrows: edges([[2,3],[2,4],[3,3],[3,3]]) },
+  6: { n: 6, start: 1, yes: [5], arrows: edges([[2,4],[3,5],[2,6],[4,4],[4,4],[4,5]]) },
+  8: { n: 8, start: 1, yes: [6], arrows: edges([[2,5],[3,6],[4,7],[2,8],[5,5],[5,5],[5,6],[5,7]]) }
+};
 export const RIGHT = { n: 5, start: 3, yes: [2, 3, 4], arrows: edges([[2, 1], [2, 1], [2, 4], [5, 4], [5, 4]]) };
 export const EVEN = { n: 2, start: 1, yes: [1], arrows: edges([[2, 1], [1, 2]]) };
 export const BOTH = { n: 2, start: 1, yes: [1, 2], arrows: edges([[2, 2], [2, 2]]) };
