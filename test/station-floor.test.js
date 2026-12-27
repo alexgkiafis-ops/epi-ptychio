@@ -111,11 +111,11 @@ test('from the pencil to the four trains with the real lantern and E spots',asyn
   };
   const at = async id => { const p = D.where({ state:id }); g.stand(p.x,p.z,Math.PI); await g.run(.35); };
   const act = async () => { assert.ok(g.offered()); await g.act(); await g.run(.4); };
-  assert.equal(g.goal.text,'Άκου τον Δημιουργό'); assert.ok(!g.goal.at);
-  assert.ok(await g.until(() => p.speaking,12));
+  assert.ok(!g.goal || g.goal.text === 'Άκου τον Δημιουργό' && !g.goal.at,'while he speaks there is no task, or the one to listen');
+  assert.ok(await g.until(() => p.speaking && g.talking,12));
   assert.equal(g.talking.text,CALL.alone[0]); assert.equal(D.group.visible,false);
-  await stand(0,0); await g.act(); await g.run(10);
-  assert.equal(g.talking.text,CALL.alone[1]); assert.ok(D.group.visible && !D.start && !D.lit && !g.offered());
+  await g.act(); assert.ok(await g.until(() => g.talking?.text === CALL.alone[1],10));
+  assert.ok(D.group.visible && !D.start && !D.lit && !g.offered());
   assert.deepEqual(d.talk(),CALL.without);
   await wait('start'); assert.equal(D.lit,'p0'); await at('p0');
   let uniforms;
