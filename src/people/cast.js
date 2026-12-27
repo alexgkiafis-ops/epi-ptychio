@@ -15,7 +15,6 @@ import { miss } from './names.js';
 import { person } from './people.js';
 import { granny } from './peristera.js';
 import { trim as stamps } from './argyris.js';
-import { trim as hatted } from './maker.js';
 
 export const CAST = {
   granny: { name: 'Γιαγιά', voice: 'peristera', line: 'Έφαγες, έτσι;', make: granny, look: { species: 'pigeon' } },
@@ -68,9 +67,13 @@ export const CAST = {
     look: { species: 'pig', build: { tall: 1.5, round: .9 }, top: ['vest', '#4a5a3a', '#8a2238'], bottom: ['trousers', '#3a3a44'], shoes: ['loafers', '#2a2430', '#f2c230'], extras: ['glasses', 'tie'], tie: '#8a2238', frames: '#b8842a', face: { lids: .4, frown: .2 } } },
   mother: { name: 'Η Μάνα', voice: 'guard', line: 'Έφαγες; Πήρες πτυχίο; Με αυτή τη σειρά.',
     look: { species: 'rabbit', ears: 'flop', build: 'round', fur: '#f1e9dc', alt: '#fbf6ee', top: ['sweater', '#d86a8a', '#f7f2e4'], bottom: ['skirt', '#5a4a7a'], shoes: ['slippers', '#d86a8a', '#f7f2e4'], extras: ['scarf', 'tupper'], scarf: '#5a4a7a', scarf2: '#f2c230', marks: ['blush'], face: { lids: .2, frown: -.3 } } },
-  /* The one who makes the game (src/world/maker.js, src/trials): a painter in his whites, with a hat folded from a sheet of his squared paper. Nothing of him says who that is outside of it. */
-  maker: { name: 'Ο Δημιουργός', voice: 'goat', line: 'Αύριο θα είναι έτοιμο. Το λέω από πέρσι.', trim: hatted,
-    look: { species: 'goat', build: { tall: 1.66, round: .45, legs: .37, head: .29 }, fur: '#a9794a', alt: '#f1e4cc', top: ['coat', '#f1ede2', '#32554e'], bottom: ['trousers', '#e4dccb'], shoes: ['boots', '#5a3a22'], extras: ['splashes'], marks: ['bags'], face: { lids: .42, frown: -.05 } } },
+  /* The one who makes the game (src/world/maker.js, src/trials), and the only human among them: a young man in black, tall and lean beside the pigeons, drawn as a comic draws somebody cool. His hair
+     is parted, with one long lock between his eyes and one before each ear, and tied high into a tail that falls to his left shoulder, with a brush stuck through its band. Glasses that catch the
+     light, a pencil in one hand and the other in his pocket. He stands on one leg and is in no hurry, and where another would wipe his brow he takes his head in his hand (palm). Black is black:
+     no blue in it (wear.js, dim). Nothing of him says who that is outside of it. */
+  maker: { name: 'Ο Δημιουργός', voice: { pitch: 130, speed: .88, melody: .6, len: .17, breath: .16, gain: .58 }, line: 'Αύριο θα είναι έτοιμο. Το λέω από πέρσι.',
+    look: { species: 'human', build: { tall: 2, round: .1, legs: .47, head: .248, arms: .8, broad: 1.28, neck: .22, stand: 1.045 }, hair: '#4a3430', top: ['blouson', '#28282e', '#e2dfd6'], bottom: ['worn', '#28282e'], shoes: ['sneakers', '#26262c', '#f1ede2'],
+      extras: ['glasses', 'ponytail', 'brush', 'pencil', 'pocket', 'splashes'], glass: '#dff3ff', band: '#c8442a', face: { lids: .4, frown: .1 }, style: { hip: -1, chin: 6, palm: 24, walk: 1.25, run: .875, bounce: 1.2, swagger: .8, swing: .8 } } },
   invigilator: { name: 'Ο Επιτηρητής', voice: 'door', line: 'Τα μάτια στην κόλλα σου. Τα δικά μου είναι παντού.',
     look: { species: 'bear', build: 'broad', top: ['suit', '#2a2430', '#f1ede2'], bottom: ['trousers', '#2a2430'], shoes: ['loafers', '#2a2430', '#b8b0a0'], extras: ['shades', 'tie'], tie: '#2a2430', face: { lids: .3, frown: .4 } } }
 };

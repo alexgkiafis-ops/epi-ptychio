@@ -85,15 +85,19 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
     asking = WORDS.goals.hear; maker.look(null);
     const yes = await game.scene('maker', async s => {
       try {
-        if (!on) { stand.close(true); s.look(maker, { dist: 3.1, height: 1.45 }); }
+        if (!on) { stand.close(true); s.look(maker, { dist: 3.5, height: 1.68 }); }
         s.pose(maker, 'talk'); await s.say(maker, SAYS.talks[Math.min(talks++, 1)]); s.pose(maker, 'idle'); asking = WORDS.goals.answer;
         return await s.ask(maker, SAYS.ask, SAYS.answers) === 0;
       } finally { asking = null; if (!on) maker.pose('think'); }
     }, { always: true });
     if (yes) { if (!await back()) stand.close(false); return; } stand.close(false); game.say({ who: maker, text: SAYS.no });   /* his board stays whole until the sheet lies over it */
   }
-  /** What he says as one arrives, while one walks. Nobody is told twice, and nobody who has gone on to a test. */
-  const hello = lines => game.scene('hello', async s => { for (const line of lines) { if (on || asking || Math.hypot(maker.x - game.hero.x, maker.z - game.hero.z) > HEARD) return; await s.say(maker, line); } }, { free: true, always: true });
+  /** What he says as one arrives, while one walks. Nobody is told twice, and nobody who has gone on to a test. He says it to whoever came: turned to him, with his hands, and not past him with his chin
+      in his hand. Afterwards he thinks again, unless a test has him by then. */
+  const hello = lines => game.scene('hello', async s => {
+    try { for (const line of lines) { if (on || asking || Math.hypot(maker.x - game.hero.x, maker.z - game.hero.z) > HEARD) return; maker.pose('talk'); await s.say(maker, line); } }
+    finally { if (!on && !asking && maker.posed === 'talk') maker.pose('think'); }
+  }, { free: true, always: true });
   /* Where a test has something to say with him, that goes before this, also while it has him say nothing. */
   const lent = () => !!on?.trial.spots.some(s => s.who === maker), faces = p => { const x = p.x - game.hero.x, z = p.z - game.hero.z; return (x * Math.sin(game.hero.yaw) + z * Math.cos(game.hero.yaw)) / (Math.hypot(x, z) || 1); };
   const spots = [maker.spot({ when: () => !asking && !lent(), do: leaves }), { id: 'back', ...BOARD, ...BACK, when: () => faces(EASEL) > faces(maker), do: back }];
