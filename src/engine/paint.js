@@ -141,7 +141,7 @@ export function atlas(pictures, width = 256, pad = 4) {
   const base = sheet(width, height), g = desk(base);   /* no higher than what is in it: every line of it is there for each figure once more */
   for (const { c, i, x, y } of spots) at[i] = [x / width, 1 - (y + c.height) / height, (x + c.width) / width, 1 - y / height];
   const levels = [base];
-  let whole = false;
+  let whole = false, map = null;
   if (pending) pending.push(pack); else pack();
   function pack() {
     if (whole) return;
@@ -161,8 +161,9 @@ export function atlas(pictures, width = 256, pad = 4) {
       q.drawImage(levels[k - 1], 0, 0, m.width, m.height);
       levels.push(m);
     }
+    if (map) map.needsUpdate = true;   /* it may have been drawn already, with nothing on it */
   }
-  const map = texture(base, { repeat: false });
+  map = texture(base, { repeat: false });
   map.generateMipmaps = false;
   map.mipmaps = levels;
   map.name = 'sheet';

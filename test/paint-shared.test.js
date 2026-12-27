@@ -13,6 +13,7 @@ test('somebody begins a sheet and stops in the middle: whoever sends it has it w
   const yard = outfit(make); yard.next();   /* the yard has made room for it and is waiting for its next frame */
   assert.deepEqual(draws, []); assert.equal(kit.map.mipmaps.length, 1);
   const floor = [...outfit(make)]; assert.equal(floor.length, 1, 'the other place has nothing left to do'); assert.deepEqual(draws, []);
-  assert.equal(kit.map.userData.paint(true), true); assert.deepEqual(draws, ['a', 'b']); assert.equal(kit.map.mipmaps.length, 3, 'with its smaller sizes');
+  const { version } = kit.map;
+  assert.equal(kit.map.userData.paint(true), true); assert.deepEqual(draws, ['a', 'b']); assert.equal(kit.map.mipmaps.length, 3, 'with its smaller sizes'); assert.ok(kit.map.version > version, 'and it is sent once more, if it has been drawn already');
   for (const _ of yard); assert.deepEqual(draws, ['a', 'b'], 'and the yard does not paint it again'); assert.equal(kit.map.mipmaps.length, 3);
 });

@@ -926,7 +926,7 @@ async function start() {
     /** The number at the top left (F3). */
     beat(dt) {
       this.count++; this.span += dt;
-      if (this.span >= 1) { this.fps = Math.round(this.count / this.span); this.count = this.span = 0; if (settings.fps) ui.fps(this.fps, `${view.width}×${view.height}`); }
+      if (this.span >= 1) { this.fps = Math.round(this.count / this.span); this.count = this.span = 0; if (settings.fps) ui.fps(this.fps); }
     }
   });
 
