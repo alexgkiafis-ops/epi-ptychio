@@ -121,7 +121,13 @@ export function number(level, r, stands = null) {
   return { n: fit, how: 'show' };
 }
 export function tries(level, r, n, k) {
-  if (level !== 1 && level !== 2) return [];
+  /* On board one the player chooses again at every size. A previous + need not fit. */
+  if (level === 1) {
+    const list = [];
+    for (let m = n + 1; powered(r) && unroll(r, m).length <= ROOM; m++) list.push({ n: m, ...cut(level, unroll(r, m), m) });
+    return list;
+  }
+  if (level !== 2) return [];
   /* One circle changes hands at a time. If adding one is impossible, take one away instead. */
   function tryAt(m) {
     if (m < 1) return null;
@@ -132,8 +138,7 @@ export function tries(level, r, n, k) {
     const p = counts(w, c).includes(k) ? c.p : m, v = times(w, { p, q: m }, k);
     return v.length && v.length <= ROOM && !has(level, v) ? { n: m, p, q: m } : null;
   }
-  const up = tryAt(n + 1);
-  return up && level === 1 ? [up, tryAt(n + 2)].filter(Boolean) : [up ?? tryAt(n - 1)].filter(Boolean);
+  return [tryAt(n + 1) ?? tryAt(n - 1)].filter(Boolean);
 }
 
 /* ---------- As the exam writes it ---------- */

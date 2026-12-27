@@ -52,7 +52,7 @@ test('two circles from either square, five from the north, including the word wi
 });
 test('both tables, including the last letter alone on a crowded row', () => {
   for (const [l, r, n, p, lists] of [
-    [1, 'AB', 4, 3, [[5, 6], [5], [5]]], [1, 'aABb', 3, 2, [[4, 5], [4], [4]]],
+    [1, 'AB', 4, 3, [[5, 6], [5, 6], [5, 6]]], [1, 'aABb', 3, 2, [[4, 5], [4, 5], [4, 5]]],
     [2, 'AaB', 3, 2, [[4]]], [2, 'aAB', 3, 2, [[4]]], [2, 'A', 2, 2], [2, 'AaaB', 1, 1],
     [3, 'aBa', 2, 2], [3, 'bAb', 2, 2], [3, 'A', 2, 2], [3, 'aaBaa', 3, 3], [3, 'abAba', 3, 3],
     [3, 'AbA', 3, 2, [[], [], []]], [3, 'BaB', 3, 2, [[], [], []]],
@@ -113,7 +113,7 @@ test('all written words that fit, even the ones whose first saving number is too
       if (right(l, v)) continue;
       assert.equal(how, 'show');
       for (const { n: m, p } of tries(l, r, n, k)) {
-        const a = unroll(r, m), b = change(a, p, m, k);
+        const a = unroll(r, m), b = change(a, p, m, l === 1 ? 0 : k);
         assert.ok(m !== n && a.length <= 12 && b.length > 0 && b.length <= 12 && !right(l, b));
         const path = machine(a, m, p); assert.equal(last(path.arrows, b), path.run.at(-1));
       }
@@ -154,15 +154,15 @@ test('the worked game, every circle, banner, tally, call and line, including the
   }
   function play(r, n, path, text, tally) {
     see(press(m, r)); const b = m.go(); see(b);
-    const steps = b.filter(t => t.do === 'step' && !t.show.demo), end = b.find(t => t.do === 'banner');
+    const own = b.slice(0, b.findIndex(t => t.do === 'banner') + 1), steps = own.filter(t => t.do === 'step' && !t.show.demo), end = b.find(t => t.do === 'banner');
     if (powered(r) && m.level !== 5) {
       assert.equal(b[0].show.n, null);
-      assert.equal(b[0].show.line, boundary(r, n));
+      assert.equal(b[0].show.line, m.level === 1 ? null : boundary(r, n));
       assert.ok(b.filter(t => t.do === 'unfold' || t.do === 'back').every(t => t.show.line === n));
     }
     assert.equal(steps.map(t => t.to).join(''), path); assert.equal(end.show.n, n);
     assert.equal(end.text, BANNER[text]); assert.equal(end.show.tally, tally);
-    assert.equal(b.filter(t => t.do === 'back' && !t.show.demo).length, Number(!/[-+]/.test(r) && !!end.show.bar));
+    assert.equal(own.filter(t => t.do === 'back' && !t.show.demo).length, Number(!/[-+]/.test(r) && !!end.show.machine.loop));
     if (/[-+]/.test(r)) assert.ok(steps.every(t => !t.fresh));
     for (const [j, beat] of b.entries()) if (beat.do === 'grow') {
       const row = b[j - 1].show, expanded = b[j + 1].show;
@@ -180,7 +180,9 @@ test('the worked game, every circle, banner, tally, call and line, including the
   play('+', 3, '232322', 'lost', 'ένα a μετά από b'); assert.deepEqual(m.won, []);
   play('aaabbb', 7, '234567', 'kept', 'a: 3 · b: 3'); assert.ok(m.show.power);
   play('AB', 4, '23433333', 'kept', 'a: 4 · b: 4'); play('-', 4, '233333', 'lost', 'a: 2 · b: 4');
-  assert.equal(m.sheet(1).picture.n, 4); assert.equal(m.show.n, 6); assert.equal(m.move().swap, KEYS.sheet); see(m.go());
+  assert.equal(m.number, 5); play('-', 5, '23444444', 'lost', 'a: 3 · b: 5');
+  assert.equal(m.number, 6); play('-', 6, '2345555555', 'lost', 'a: 4 · b: 6');
+  assert.equal(m.sheet(1).picture.n, 4); assert.equal(m.show.n, null); assert.equal(m.move().swap, KEYS.sheet); see(m.go());
   play('AaB', 3, '2323333', 'kept', 'a: 4 · b: 3'); const a = structuredClone(m.show.machine);
   play('+', 3, '232323333', 'kept', 'a: 6 · b: 3'); assert.deepEqual(m.show.machine, a); assert.equal(m.task().text, TASK.again);
   play('-', 3, '23333', 'lost', 'a: 2 · b: 3'); see(m.go());
@@ -210,7 +212,7 @@ test('the worked game, every circle, banner, tally, call and line, including the
   const hear = speaker();
   assert.deepEqual(lines.map(t => hear(t)).filter(Boolean), script.split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1)).slice(7));
   for (const level of m.won) {
-    const list = m.sheet(level).pages; assert.equal(list.length, level === 4 || level === 5 ? 3 : 4);
+    const list = m.sheet(level).pages; assert.equal(list.length, level === 4 || level === 5 ? 3 : level === 1 ? 5 : 4);
     for (const { line, notes } of list) for (const text of [line, ...notes]) assert.ok(script.includes(text), text);
   }
   m.go(); assert.equal(m.level, 1); assert.equal(m.number, 4);
@@ -223,7 +225,7 @@ test('refusals, repetition, overflow and alternate sheets', () => {
   assert.deepEqual(said(press(m, '+')), [NO.over]); press(m, '-'); assert.deepEqual(said(press(m, '-')), [NO.under]);
   const saved = structuredClone(m.show); m.rise(); assert.ok(m.offers(1)); m.stand(); assert.deepEqual(m.show, saved);
   m.go(); press(m, 'ab'); m.go(); assert.deepEqual(said(press(m, '^')), [NO.alone]);
-  for (const text of ['AB', 'aABb']) for (const k of [0, 2, 3, 4]) assert.ok(pages(1, text, k)[3].whole.includes(proof(1, text, k).out));
+  for (const text of ['AB', 'aABb']) for (const k of [0, 2, 3, 4]) assert.ok(pages(1, text, k)[4].whole.includes(proof(1, text, k).out));
   assert.ok(pages(3, 'bAbAb', 2)[1].notes[0].includes('δική σου'));
   for (const l of [LINE, CALL, NO]) for (const s of Object.values(l).flat().filter(t => typeof t === 'string')) {
     assert.ok(script.includes(s), s);
@@ -232,8 +234,8 @@ test('refusals, repetition, overflow and alternate sheets', () => {
 
 test('the bracket previews the answer before the word is given', () => {
   const m = createMatch(); m.stand(); press(m, 'aab'); assert.ok(!m.move().off);
-  press(m, 'b'); m.go(); assert.equal(m.move().big, ''); assert.equal(m.task().text, TASK.times);
-  for (const [way, tone, task] of [['-', 'in', TASK.good(0)], ['++', 'out', TASK.bad]]) {
+  press(m, 'b'); m.go(); assert.equal(m.move().big, ''); assert.equal(m.task().text, TASK.dare);
+  for (const [way, tone, task] of [['-', 'in', TASK.good], ['++', 'out', TASK.send]]) {
     press(m, way); assert.equal(m.show.frame, tone); assert.equal(m.show.machine.banner, null); assert.equal(m.task().text, task);
   }
   for (const text of Object.values(TASK).concat(Object.values(CALL), Object.values(LINE), Object.values(BANNER)).flat()) {
@@ -277,9 +279,9 @@ test('equal numbers in any order, all the written words and all saving prefixes 
 test('the middle stays on the same tiles, and trying both signs can mean writing again', () => {
   const m = createMatch();
   m.stand();
-  for (const word of ['aabb', '+', 'ab', 'AB', '-', '', 'AaB', '-', '']) { press(m, word); m.go(); }
+  for (const word of ['aabb', '+', 'ab', 'AB', '-', '-', '-', '', 'AaB', '-', '']) { press(m, word); m.go(); }
   assert.equal(m.level, 3); assert.deepEqual(m.show.middle, { from: 1, to: 3 });
-  m.go(); press(m, '-'); assert.equal(m.task().text, TASK.good(0)); assert.deepEqual(m.show.middle, { from: 1, to: 3 });
+  m.go(); press(m, '-'); assert.equal(m.task().text, TASK.good); assert.deepEqual(m.show.middle, { from: 1, to: 3 });
   press(m, '++'); assert.equal(m.task().text, TASK.both); assert.deepEqual(m.show.middle, { from: 1, to: 4 });
   m.go(); press(m, 'aBa'); assert.equal(m.number, null); assert.equal(m.show.line, 2);
   assert.deepEqual(m.show.middle, { from: 1, to: 3 });
@@ -294,12 +296,12 @@ test('the maker counts every balanced bracket, including aabb in aaabbb', () => 
   for (const [visit, w, y] of [[0, 'aabb', 'ab'], [3, 'aaabbb', 'aabb']]) {
     const m = createMatch(visit); m.stand(); press(m, w); m.go();
     assert.equal(w.slice(m.cut.p - 1, m.cut.q), y);
-    press(m, '+--'); assert.equal(m.task().text, TASK.good(0));
+    press(m, '+--'); assert.equal(m.task().text, TASK.good);
     assert.deepEqual(said(m.go()), [CALL.equal]);
   }
 });
 test('the script includes the directions and all the numbers', () => {
-  const directions = [TASK.good(0), TASK.good(2), TASK.next(6), TASK.nextTouch(6), TASK.standNext(6), ...Object.values(TASK)];
+  const directions = [TASK.good, TASK.still, TASK.next(6), TASK.nextTouch(6), TASK.standNext(6), ...Object.values(TASK)];
   for (const s of directions) if (typeof s === 'string') {
     assert.ok(script.includes(s), s);
   }

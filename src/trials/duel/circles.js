@@ -86,7 +86,7 @@ export function createCircles({ group, paint, mesh }) {
     height = m.fixed ? .29 : globalThis.innerWidth < globalThis.innerHeight ? .405 : globalThis.innerHeight <= 500 ? .412 : .45;
     const n = m.n; s = m.fixed ? 1.5 : m.real ? 1.7 : Math.min(1.55, 10.6 / n); radius = Math.min(height, .35 * s);
     if (prev?.n !== n || snap) { age = snap ? 1 : 0; birth = n || 0;
-      growth = !snap && (state.demo || m.fixed && prev?.fixed) && prev?.n && n ? prev.n : null; }
+      growth = !snap && (state.growing || state.demo || m.fixed && prev?.fixed) && prev?.n && n ? prev.n : null; }
     if (m.loop && (!prev?.loop || m.at === m.loop.circle && state.read)) flash = .24;
     const now = JSON.stringify([height, n, m.real, m.arrows]);
     if (now !== key) { key = now; draw(); }
@@ -148,5 +148,5 @@ export function createCircles({ group, paint, mesh }) {
     if (m.at && lamps.count) { lamps.setColorAt(0, tint.set(part === 1 ? yellow : tones[m.circles[m.at - 1].says])); lamps.instanceColor.needsUpdate = true; }
     back.material.color.set(part === 2 ? yellow : '#ffffff');
   }
-  return { show, update, move, blink, get depth() { return height; }, mine() { pulse = .5; } };
+  return { show, update, move, blink, pulse() { flash = .24; }, get depth() { return height; }, mine() { pulse = .5; } };
 }
