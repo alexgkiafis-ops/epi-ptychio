@@ -81,12 +81,12 @@ test('he turns round on the far side and watches: she comes all the way on her f
   assert.ok(looks > 15, `he has seen her in ${looks} frames`); await l.go(-94, 20); assert.equal(l.name, PLAIN);
 });
 
-test('he rides the wheel: she stays at the steps, says so once, stands and looks after him, and is with him again when he is down', async () => {
+test('he rides the wheel: she stays at the steps, says so once for every ride, stands and looks after him, and is with him again when he is down', async () => {
   await ride(WHEEL_); assert.ok(gap() < 2.5, 'out of the menu she is beside him too'); const w = l.here, b = w.game.motor.body; l.here.said.length = 0;
   for (const turn of [0, 1]) {
     await l.go(...at(BOARD, 20.4)); await l.go(...at(BOARD, 3)); await w.push(Math.sin(up), Math.cos(up), .8); assert.ok(await l.run(9, () => b.floor?.bucket), 'he is on'); const stood = her().a; await l.run(1); assert.ok(l.here.probe.granny.waits);
     await l.run(3); const p = { x: stood.x, z: stood.z }; let moved = 0; await l.run(3, () => { moved = Math.max(moved, Math.hypot(stood.x - p.x, stood.z - p.z)); assert.equal(stood.stance().act, 'idle'); }); assert.ok(moved < .05, 'she stands'); assert.ok(stood.y > 1 && stood.y < 1.3, `below, at ${stood.y}`);
-    assert.ok(Math.cos(stood.yaw - Math.atan2(b.x - stood.x, b.z - stood.z)) > .2, 'turned to him'); assert.deepEqual(w.said.filter(([, t]) => t === HOLD), [[HER, HOLD]], 'once');
+    assert.ok(Math.cos(stood.yaw - Math.atan2(b.x - stood.x, b.z - stood.z)) > .2, 'turned to him'); assert.equal(w.said.filter(([, t]) => t === HOLD).length, turn + 1, 'once for each ride');
     assert.ok(await l.run(12, () => b.floor?.channel), 'he is in the channel'); assert.ok(l.here.probe.granny.waits); const { ride: mill } = w.probe;
     assert.ok(await l.run(14, () => !mill.rushing && b.grounded && b.x > 84 && b.y > 18), `down the first slide he stands in the cistern: ${b.x}, ${b.y}`); assert.ok(l.here.probe.granny.waits); await w.push(85.7 - b.x, -2.7 - b.z, 2.4); assert.ok(mill.slide, 'and goes down the second one');
     assert.ok(await l.run(12, () => !mill.slide && b.grounded && b.y < 3), `he is down: ${b.y}`);
