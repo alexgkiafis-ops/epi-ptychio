@@ -35,3 +35,24 @@ test('another reader stays on his seat for the whole film and keeps it afterward
     assert.equal(bird.model.joints.wingL.scale.y, 1);
   }
 });
+
+/* The user, 27/12/2026: «does the bird's beak go through the book while he is reading? this is important cause other people can see you studying it shouldnt look bad». On a bench it did, and in every pose the leaf that he turned
+   went through it. So every point of his head and beak is held against both halves of the book and against the leaf on its way, for a whole minute, and while he takes it out. */
+test('no beak in the book and no leaf through the beak: on the ground, on a seat and on his feet', async () => {
+  const { createReader } = await import('../src/online/reader.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { Scene, Vector3 } = await import('three'), v = new Vector3(), w = new Vector3();
+  for (const [how, doing, feet] of [['on the ground', null, false], ['on a seat', { name: 'seat', part: 1, pose: 0 }, false], ['on his feet', null, true]]) for (const from of [Infinity, 0]) {
+    const m = motor(0, 0, 0), bird = avatar(), reader = createReader(bird), { model } = bird, { body } = model, { skinIndex } = body.geometry.attributes; bird.enter(new Scene()); m.doing = doing; bird.show(m, 1 / 16); reader.begin(from, feet);
+    const head = Array.from({ length: skinIndex.count }, (_, i) => i).filter(i => body.skeleton.bones[skinIndex.getX(i)] === model.joints.head); assert.ok(head.length > 40); let was = null, seen = 0, turned = 0;
+    for (let f = 0; f < 16 * (from ? 61 : 6); f++) {
+      reader.step(1 / 16, true, m); model.root.updateMatrixWorld(true); const book = model.root.children.find(o => o.rotation.order === 'YXZ' && o.children.length > 4); if (!book?.visible) { was = null; continue; } seen++;
+      const leaf = book.children[4], now = leaf.visible ? {} : null; turned += +!!now;
+      for (const i of head) {
+        body.localToWorld(body.getVertexPosition(i, v)); const at = `${how}, ${from ? 'he reads' : 'he takes it out'}, picture ${f}`;
+        for (const side of [0, 1]) { book.children[side].worldToLocal(w.copy(v)); const x = side ? w.x : -w.x; assert.ok(x < -.02 || x > .567 || Math.abs(w.y) > .361 || w.z < -.052 || w.z > .108, `his beak is in the book: ${at}`); }
+        if (now) { leaf.worldToLocal(w.copy(v)); now[i] = w.z; assert.ok(!(was && Math.sign(was[i]) !== Math.sign(w.z) && w.x > 0 && w.x < .51 && Math.abs(w.y) < .33), `the leaf goes through his beak: ${at}`); }
+      }
+      was = now;
+    }
+    assert.ok(seen > 40 && (from ? turned > 60 : true), `${seen} pictures, ${turned} of a leaf`);
+  }
+});

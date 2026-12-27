@@ -4,7 +4,7 @@
      hasTheBook()            has he got it?
      openAt(game, station)   he takes it out, open at the page of that station (stations.js). Without one: the very first time at its title, then at the chapter for what he has before
                              him, the first time he opens it there, and after that at the very page where he was reading. The story waits. Where he can he
-                             sits down with it, and the lens goes round behind him and over the pages (lap.js). On a moving ride he can still drag the view behind the pages.
+                             opens it, and the lens goes to its pages (lap.js). On a moving ride he can still drag the view behind the pages.
                              Out of the menu and the notebook it is the same: they go, and he takes it out where he stands, open where he was reading (the user, 25/12/2026:
                              «the animation should play when I select the book from the menu too»). Esc, B, «Κλείσε» or the back button of a phone puts it away: he gets up, and
                              the game goes on.
@@ -108,16 +108,16 @@ function lay(at, { sound, shut, sit, lost, chat, busy, centre, left = '', start 
     me.phase = 'open'; off(); ui().dataset.lap = 'open'; ui().removeAttribute('data-tome-comes'); me.book.show(sat.sits || sat.looks); sound('page');
     place(); addEventListener('resize', place);
   };
-  /* The chat starts beyond the page and its arrow. With a low spread it has the column on the left. */
+  /* The chat has the column to the left of the book, before its arrow. Where that is too narrow to read in, it lies below the pages, to the left of the bar (data-lap-low). Beside one page of a phone on its side: to the right of it. */
   const place = () => {
     const r = me.book.paper(); if (!r) return;
     const set = (k, v) => v == null ? ui().style.removeProperty(k) : ui().style.setProperty(k, Math.round(v) + 'px');
-    const x = ['one', 'low', 'two-left'].includes(r.lay) ? r.left + r.width + (r.span === 2 ? 101 : 34) : null;
-    set('--world', x); set('--room', x ? innerWidth - x - 96 : r.lay === 'two' ? r.left - 110 : null);
+    const x = r.lay === 'low' ? r.left + r.width + 34 : null, beside = r.left - 110, under = r.lay === 'two' && beside < 230;
+    set('--world', x); set('--room', x ? innerWidth - x - 96 : r.lay !== 'two' ? null : under ? innerWidth / 2 - 290 : beside); ui().toggleAttribute('data-lap-low', under);
   };
   const end = () => {
     off(); lies = null; ui().removeAttribute('data-lap'); removeEventListener('resize', place);
-    for (const k of ['--world', '--room']) ui().style.removeProperty(k);
+    for (const k of ['--world', '--room']) ui().style.removeProperty(k); ui().removeAttribute('data-lap-low');
     shut(); tell(); if (me.lost) lost();
   };
   /** He shuts it, or it never came. */

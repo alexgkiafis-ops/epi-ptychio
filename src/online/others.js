@@ -38,6 +38,7 @@ import { DASH, GRAVITY, GRIP, HEIGHT, RUN, act, motor, push, shove } from '../pl
 import { MOVES } from '../player/moves.js';
 import { EVERY, unpack } from './line.js';
 import { createReader } from './reader.js';
+import { level } from '../book/lap.js';
 import { free } from './seats.js';
 
 export const LATE = 200;       /* ms: a message every EVERY, and nearly as much again for a line that stutters */
@@ -381,7 +382,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
         m.body.ground = Math.min(s.y, floorAt(at.world, x, z, m.body.r * .8, s.y - by.y) + by.y); m.body.grounded = s.y - m.body.ground < .05; m.body.under = s.under === undefined ? undefined : s.under + by.y;
         /* He has shut it while nobody could see him, or he runs off already: he has cut the film short. */
         if (v.reader.on && !s.reads && (time - v.seen > 1000 || v.walks || s.act === 'jump')) v.reader.end();
-        if (s.reads && !v.reader.on) { v.a.show(m, 0); v.reader.begin((time - v.took) / 1000); }
+        if (s.reads && !v.reader.on) { v.a.show(m, 0); v.reader.begin((time - v.took) / 1000, !SEATS.includes(s.doing) && !v.next && !level(place.world, { body: m.body, yaw: m.yaw, act: 'idle' })); }
         if (v.reader.on || v.far >= FAR && v.on && m.pose % 2) m.fresh = false;
         v.a.show(m, dt, at.lightAt?.(x, z) ?? 1);
         const { shadow } = v.a; if (shadow.parent !== at.scene) at.scene.add(shadow); if (v.next) shadow.position.set(shadow.position.x - by.x, shadow.position.y - by.y, shadow.position.z - by.z);

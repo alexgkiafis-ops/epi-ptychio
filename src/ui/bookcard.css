@@ -94,6 +94,9 @@
 /* ingame.js measures the edge of the world after the arrow of the book, and the space before the other arrow on a large screen.
    A phone's keyboard measures height only (--keyboard in chat.css). The slips and the other buttons have gone. */
 #ui[data-lap=open][data-hands=keys] .chat{left:var(--world,max(.6rem,env(safe-area-inset-left)));bottom:1rem;width:min(24rem,var(--room,24rem))}
+/* Below the pages there is room for two lines. While he writes it goes up over the corner of the book. */
+#ui[data-lap=open][data-hands=keys][data-lap-low] .chat{bottom:.35rem}
+#ui[data-lap=open][data-hands=keys][data-lap-low] .chat:not(.open) .lines{max-height:3rem}
 #ui[data-lap=open][data-hands=touch] .hud .online{top:var(--t);right:var(--e);pointer-events:auto}
 #ui[data-lap=open][data-hands=touch] .chat{top:calc(var(--t) + 50px);left:var(--world,var(--l));right:auto;width:min(19rem,100% - var(--world,var(--l)) - var(--e))}
 #ui[data-lap=open][data-hands=touch] .hud .chat.rest .write{--fits:1px;display:flex;touch-action:none}
@@ -114,10 +117,10 @@
 /* The band above an upright page ends at its tabs, even in a short window or with a long chat history. */
 @media(max-width:979px) and (min-height:550px){
   #ui[data-lap=open][data-hands=keys] .chat{top:3.2rem;bottom:auto;width:min(24rem,100% - 1.2rem)}
-  #ui[data-lap=open][data-hands=keys] .chat .lines{max-height:calc(26vh - 6.4rem)}
-  #ui[data-lap=open][data-hands=touch] .chat{--space:calc(26vh - var(--t) - 44px)}
-  #ui[data-lap=open][data-hands=touch] .chat.rest{--space:calc(26vh - var(--t) - 94px)}
-  #ui[data-lap=open][data-hands=touch] .chat.open{--space:calc(26vh - var(--t) - 106px)}
+  #ui[data-lap=open][data-hands=keys] .chat .lines{max-height:calc(17vh - 6.4rem)}
+  #ui[data-lap=open][data-hands=touch] .chat{--space:calc(17vh - var(--t) - 44px)}
+  #ui[data-lap=open][data-hands=touch] .chat.rest{--space:calc(17vh - var(--t) - 94px)}
+  #ui[data-lap=open][data-hands=touch] .chat.open{--space:calc(17vh - var(--t) - 106px)}
 }
 /* The way to the end of it, as in the user's prototype: lower right. */
 #ui .lap-skip{position:absolute;bottom:3%;right:3%;z-index:9;min-width:0;min-height:0;margin:0;padding:.46em .92em;border:1px solid #ffdc93;border-radius:6px;background:#261912d9;box-shadow:none;color:#fff4da;font:400 17px/1.35 Commissioner,sans-serif;letter-spacing:0;cursor:pointer;pointer-events:auto;transition:opacity .32s}

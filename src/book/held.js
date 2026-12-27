@@ -2,7 +2,7 @@
    prototype, with its markup, its measures and its numbers. Look: held.css. Its leaves are cut once and for all (leaves.js), so every page has the same number on every screen: two pages
    where there is room, one where there is not. It lies in a shadow root on one element in #ui: no rule of the game comes in and none of these goes out.
 
-     lay(w, h) → how the book leaves room for the view: two, two-left, one, low or band
+     lay(w, h) → two pages, or one: on a phone held upright (band: the world is a band above it) or on its side (low)
      hold({ at, start, left, sound, shut, chat, busy, trial }) → { host, ready, paper(), picture(), show(looks), aside(on), hide(), go(at), close() }
        at      where it opens: 'automata', 'automata#run/3' (keep.js), or '' for where he was: in the same visit the very page, as he left it, and else the page that was kept. Whoever
                has never read anything gets the title page. A chapter he was reading already opens at the very page too
@@ -74,8 +74,8 @@ const written = CHAPTERS.filter(c => c.number > 0), chapters = [...written.map(c
 for (const c of chapters) c.partIndex = PARTS.findIndex(([p]) => p === c.part);
 const { pages, total, pageOf, pageAt, addressOf, own, of } = bind(chapters, LEAVES), first = PARTS.map(([p]) => chapters.find(c => c.part === p)?.first ?? 2);
 /* 27/12/2026, «should not disconnect you from the outside world so much». Keep room for the view on every screen. */
-export const lay = (w, h) => h < 550 ? 'low' : w < 980 ? 'band' : w < 1750 ? 'one' : h < 920 ? 'two-left' : 'two';
-const single = matchMedia('(max-width: 1749px), (max-height: 549px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+export const lay = (w, h) => h < 550 ? 'low' : w < 980 ? 'band' : 'two';
+const single = matchMedia('(max-width: 979px), (max-height: 549px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const pageSize = () => single.matches ? 1 : 2, pair = n => single.matches ? n : n - (n - 1) % 2;
 const title = c => c.id === 'lexiko' ? 'Λεξικό' : `Κεφάλαιο ${c.number}`, textAt = n => maths(pages[n].c?.short ?? (n === 1 ? 'Τίτλος' : 'Περιεχόμενα'));
 const normal = s => s.toLocaleLowerCase('el').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ς', 'σ');

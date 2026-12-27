@@ -123,7 +123,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
  .turn{width:36px}
  #prev{right:calc(100% + 6px)}#next{left:calc(100% + 6px)}
 }
-@media (max-width: 1749px), (max-height: 549px){
+@media (max-width: 979px), (max-height: 549px){
  #binding{width:min(94vw,630px)}
  #spread{grid-template-columns:100%}
  #fold{display:none}
@@ -186,21 +186,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
 .vivlio.text .game .when{display:inline;margin:0 0 0 .7em;font:650 16px/1 Commissioner,sans-serif;letter-spacing:0;color:var(--muted)}
 
 
-/* 27/12/2026. A spread leaves the view above or beside it. One leaf leaves room to the right, or above the tabs on an upright phone.
-   The layout travels with #reader into the copy that makes the picture on the paper. */
-#reader[data-lay=two]{place-items:end center}
-[data-lay=two] #binding{width:1050px;height:640px}
-#reader[data-lay=two-left]{grid-template-columns:1050px;justify-content:start;padding-left:86px}
-#reader[data-lay=one]{grid-template-columns:520px;justify-content:start;padding-left:28px}
-:is([data-lay=one],[data-lay=two-left]) #binding{width:100%;height:min(100%,640px)}
-[data-lay=one] :is(.runner,.foot span,.front>span){font-size:16px}
-#reader[data-lay=low]{grid-template-columns:min(58vw,520px);justify-content:start;padding-left:calc(max(8px,env(safe-area-inset-left)) + 84px)}
+/* 27/12/2026, «dont like how the book became smaller, can take more space up». On a computer it is as large as Codex made it, and the view is what is left round it. Only on a phone the world keeps a part for itself:
+   above the tabs of an upright one (SKY in lap.js, and bookcard.css), and to the right of one on its side. The layout travels with #reader into the copy that makes the picture on the paper. */
+#reader[data-lay=low]{grid-template-columns:min(64vw,600px);justify-content:start;padding-left:calc(max(8px,env(safe-area-inset-left)) + 84px)}
 [data-lay=low] #binding{width:100%}
-#reader[data-lay=band]{padding-top:calc(26vh + 58px)}
+#reader[data-lay=band]{padding-top:calc(17vh + 58px)}
 #binding,#controls{transition:transform .22s cubic-bezier(.2,.7,.2,1),opacity .22s}
 :host(.up) :is(#binding,#controls){transform:translate(var(--ux,0px),var(--uy,0px))}
 :host(.up) [data-lay=low] #controls{transform:translateY(50%);opacity:.35}
 #hint{position:absolute;bottom:3%;right:3%;margin:0;padding:.46em .92em;border:1px solid #ffdc93;border-radius:6px;background:#261912d9;color:#fff4da;pointer-events:none;animation:hint .4s backwards}
 [data-lay=band] #hint,[data-lay=low] #hint{font-size:15px}
-[data-lay=band] #hint{bottom:74vh;right:12px}
+[data-lay=band] #hint{bottom:83vh;right:12px}
+[data-lay=low] #hint{left:calc(min(64vw,600px) + 108px);right:8px;text-align:center}
 @keyframes hint{from{opacity:0;transform:translateY(6px)}}

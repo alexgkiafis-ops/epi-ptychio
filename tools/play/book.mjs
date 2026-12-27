@@ -19,7 +19,7 @@ export default async p => {
   /** A page by its number, as one types it. */
   const go = async n => { await press('#position'); await real(100); await book(r => r.querySelector('#panel input').select()); await p.type(String(n)); await press('#panel .begin'); await real(700); };
   const snap = async name => { await real(500); await p.shot(name); };
-  const two = !(await p.run(`matchMedia('(max-width: 1749px), (max-height: 549px)').matches`)), at = n => two ? `${n - (n - 1) % 2}-${n - (n - 1) % 2 + 1}` : `${n}`;
+  const two = !(await p.run(`matchMedia('(max-width: 979px), (max-height: 549px)').matches`)), at = n => two ? `${n - (n - 1) % 2}-${n - (n - 1) % 2 + 1}` : `${n}`;
 
   await p.begin(); await p.run(`import('/src/content/bag.js').then(m => { m.takeBag(game); return 0; })`); await p.wait(1);
 
