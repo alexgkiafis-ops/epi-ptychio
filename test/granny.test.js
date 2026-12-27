@@ -1,6 +1,6 @@
 /* Γιαγιά goes with him («grandma stuck on that bridge wont follow me and just seems to be walking there», the user, 26/12/2026): over the bridges into the valley of the wheel and into the town and back, up
    the stairs, and where she cannot go she waits. The real places side by side, as they are drawn (test/kit/land.js), and in every frame of all of it: there is one of her, she is never set down where one
-   sees it, and she never walks on the spot. */
+   sees it, she never walks on the spot, and she never glides: when she gets on, her legs go («is following me without walk animation till I stop», out of the town, 27/12/2026). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { land } from './kit/land.js';
@@ -12,11 +12,12 @@ Date.now = () => 4000 + l.here.time * 1000;   /* the wheel turns by the clock on
 const her = () => l.drawn(HER)[0] ?? null, off = () => l.here.place.scene.userData.offset, gap = () => { const g = her(), { hero } = l.here, o = off(); return g ? Math.hypot(g.at.x - hero.x - o.x, g.at.z - hero.z - o.z) : Infinity; };
 const walks = () => (l.here.probe.granny ?? l.here.probe).walks, seen = p => { const o = off(); return walks().seen({ x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }); };
 /* What holds in every frame. last: where she was, null after he has been put somewhere. steps: since when her legs go, and where that was */
-let last = null, steps = [], still = false;
+let last = null, steps = [], still = false, slides = 0;
 l.watch = () => {
   const all = l.drawn(HER), n = `${l.name} at ${l.here.hero.x.toFixed(1)}, ${l.here.hero.z.toFixed(1)}`; assert.ok(all.length < 2, `two of her. ${n}`);
   const g = all[0]; if (!g || still) { last = null; steps = []; return; }
   if (last) { const d = Math.hypot(g.at.x - last.x, g.at.z - last.z); if (d > .4) { assert.ok(!seen(last) && !seen(g.at), `she is set down ${d.toFixed(1)} m further on where one sees it. ${n}`); steps = []; } }
+  if (last) { const v = Math.hypot(g.at.x - last.x, g.at.z - last.z) / DT; slides = v > 1 && v < .4 / DT && !['run', 'walk'].includes(g.a.posed) ? slides + 1 : 0; assert.ok(slides < 3, `she glides at ${v.toFixed(1)} m a second and stands like «${g.a.posed}». ${n}`); }
   last = g.at;
   if (['run', 'walk'].includes(g.a.stance().act)) { steps.push(g.at); if (steps.length > 1 / DT) { const p = steps.shift(), way = steps.reduce((m, q) => Math.max(m, Math.hypot(q.x - p.x, q.z - p.z)), 0); assert.ok(way > .3, `a second on the spot at ${g.a.x.toFixed(1)}, ${g.a.z.toFixed(1)} in ${g.place}. ${n}`); } } else steps = [];
 };

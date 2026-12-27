@@ -62,7 +62,8 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     if (post !== p || Math.hypot(lady.x - p.x, lady.z - p.z) > .3) { granny.walks.halt(lady); lady.place(p.x, p.z, p.yaw, 3); }
     post = p;
   }
-  function carry(what) { lady.carry(what); lady.pose(what ? 'hold' : 'idle'); }
+  /** Only whoever had something in her hands is told to let them down. As he leaves the town all this is put away, and she walks beside him with nothing: told to stand there she glided into the plain without moving a leg (the user, 27/12/2026). */
+  function carry(what) { const held = lady.carry(what); if (what || held) lady.pose(what ? 'hold' : 'idle'); }
   lessons.moment('bun burnt offer listen drawing gold parcel sheet-cuckoo', { near, place: () => at(AT.under), goal: G.under });
   lessons.moment('bun', { holds: true, views: { bun: basket, black: bun, clock: closed }, between(key) { if (key === 'black') carry(oven.bun); }, finish() { carry(null); } });
   lessons.moment('listen drawing', { before() { stand(BASKET); } });

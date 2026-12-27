@@ -187,7 +187,7 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
     if (goes || Math.abs(turn(on.yaw, face)) > 1 || c.turns) { const by = turn(on.yaw, face); c.turns = Math.abs(by) > .08; on.yaw += by * Math.min(1, dt * 8); }
     on.x = b.x; on.y = b.y; on.z = b.z; on.ground = b.ground;
     const act = !goes ? 'idle' : went > (c.act === 'run' ? 1.5 : 2) ? 'run' : 'walk';
-    if (act !== c.act) { c.act = act; who.pose(act); }
+    if (act !== c.act || goes && who.posed !== act) { c.act = act; who.pose(act); }   /* also when somebody else has told her to stand meanwhile: whoever is carried along by this has legs that go */
   }
 
   /* Over there she goes on in the middle of her step: as fast, on the same side, in the same pose and as far into it. Otherwise she would stand for a moment on the very line, and run after him. */
