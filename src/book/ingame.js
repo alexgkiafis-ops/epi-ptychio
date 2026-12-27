@@ -4,7 +4,7 @@
      hasTheBook()            has he got it?
      openAt(game, station)   he takes it out, open at the page of that station (stations.js). Without one: the very first time at its title, then at the chapter for what he has before
                              him, the first time he opens it there, and after that at the very page where he was reading. The story waits. Where he can he
-                             opens it, and the lens goes to its pages (lap.js). On a moving ride he can still drag the view behind the pages.
+                             sits down with it, and the lens goes round behind him and over the pages (lap.js). On a moving ride he can still drag the view behind the pages.
                              Out of the menu and the notebook it is the same: they go, and he takes it out where he stands, open where he was reading (the user, 25/12/2026:
                              «the animation should play when I select the book from the menu too»). Esc, B, «Κλείσε» or the back button of a phone puts it away: he gets up, and
                              the game goes on.

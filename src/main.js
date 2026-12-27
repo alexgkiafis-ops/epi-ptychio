@@ -10,7 +10,7 @@
      game.progress(course) { saved, seats, bar }, the same object until something in it changes
      game.again()          the room the player is in forgets what was done in it and begins as on arrival: restart() of the place
      game.leave()          out of it: to `leave` of the place, else through its exit, else to the classroom of its course or the yard
-     game.read({ pages, show })   he takes his book out: the story waits, the view stays alive, and where he can he opens it before what he sees (src/book/lap.js, src/book/ingame.js)
+     game.read({ pages, show })   he takes his book out: the story waits, the view stays alive, and where he can he sits down with it where he can (src/book/lap.js, src/book/ingame.js)
      game.audio, game.ui   as they are
      game.free(places)     nearest unoccupied seat, or null. A stationary way may say reads: true or reads() while he can take his book out
      game.board(way | null)   somebody carries the player: way.tick(dt) → { x, y, z, yaw, ground } says every frame where he sits, or null when it is over,
@@ -38,7 +38,7 @@ import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
 import { attach, openAt } from './book/ingame.js';
-import { createLap, stands, readingPitch, readingPace, turned } from './book/lap.js';
+import { createLap, level, outlook, readingPitch, readingPace, settles } from './book/lap.js';
 import { createHero } from './game/hero.js';
 import { soft } from './engine/samples.js';
 import { createBeside, createStove, createWork, gap, shift } from './game/next.js';
@@ -659,7 +659,7 @@ async function start() {
     }
     return null;
   }
-  /** He takes his book out (src/book/ingame.js). Only the story waits. He opens it before what the lens looks at (src/book/lap.js), and
+  /** He takes his book out (src/book/ingame.js). Only the story waits. Where he can, he sits down with it (src/book/lap.js), and
       o says where the pages are and when they appear. → { sits, paint(canvas), skip(), up(canvas) → Promise }: paint and up take a picture of the pages for his book, skip goes to the end of
       the way there or back, up() is the way back to his feet, and after it resume(). null: the game does not stand.
       Out of the pause, or the notebook that lies on it, it is the same: they go, and he takes it out where he stands («the animation should play when I select the book from the menu too»). */
@@ -677,8 +677,9 @@ async function start() {
     }
     const carry = passenger();
     const world = trip?.reading?.() ?? here.place.world, seated = !stage.holds && ['seat', 'sat'].includes(hero.doing) && !!(trip ? val(trip.reads) : here.place.reads?.());
-    const may = !stage.holds && (!trip || seated), by = may ? turned(m, lens.eye.yaw, seated) : 0, aside = seated ? by : 0;
-    if (!seated) m.yaw += by;
+    const may = !stage.holds && (!trip || seated), by = may && !seated && settles(world, m) || 0;
+    m.yaw += by;
+    const aside = may ? outlook(world, m, lens.eye.yaw, seated) : 0;   /* which way he looks behind the pages */
     /* «why is the opening book animation gone?» (26/12/2026). His wings must be free even if there is no floor beside the seat. */
     const { x, z } = m.body;
     /* 27/12/2026. The 7:12 board rests on the pavement against the end of the bench.
@@ -690,7 +691,7 @@ async function start() {
       /* The short end is across the planks. The top of the tilted board touches it. */
       return { x: bench.x + side * u, y: bench.y, z: bench.z - side * v, yaw: bench.yaw + Math.sign(side) * Math.PI / 2, lean: true };
     }
-    const at = may && pigeon.load && (seated || stands(m)) && (bench ? lean() : !seated && atHisSide(world) || { back: true });
+    const at = may && pigeon.load && (seated || level(world, m)) && (bench ? lean() : !seated && atHisSide(world) || { back: true });
     const laid = at && pigeon.lay(at), own = pigeon.root.children.length, sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, seated, aside, lean: bench && at, neighbours: online.all, ...o });
     if (laid && !sits) pigeon.lift();
     if (laid && sits && bench) trip.plate = true;
@@ -1032,7 +1033,7 @@ async function start() {
   let company = 0;   /* how many of them are in the picture */
   const others = (dt, hide) => { online.sees(beside.on ? beside.now.room : null); company = online.show(dt, who, { hide, start: state === 'title', eye: view.camera.position, step: pace.step }); ui.mates(hide ? null : online.all); };
   /** What they hear of him. While the game stands still he stands. */
-  function tells() { if (state !== 'title') online.tell(m, { reads: lap.reads, free: free && state === 'play', still: state !== 'play' && !lap.on && !reading?.carry }); }
+  function tells() { if (state !== 'title') online.tell(m, { reads: lap.on ? lap.reads : !!reading && state === 'read', free: free && state === 'play', still: state !== 'play' && !lap.on && !reading?.carry }); }
 
   /* ---------- The world behind the pages ---------- */
   let reading = null, hand = null;
