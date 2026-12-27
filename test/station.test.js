@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOX, BUFFER, CORNER, END, admits, beside, known, lift, limit, put, rear, rest, roll, rows, seat, train } from '../src/trials/station/line.js';
 import { answer, ROUNDS } from '../src/trials/station/judge.js';
-import { CALL } from '../src/trials/station/words.js';
+import { readFileSync } from 'node:fs';
+import { CALL,TASK } from '../src/trials/station/words.js';
 import { differ } from '../src/theory/automata.js';
 import { SCENE, FOUR, astray, broken, lost, next, read } from '../src/trials/station/reader.js';
-import { TASK } from '../src/trials/station/words.js';
 
 const expected = [
   ['', -5.9], ['κ', -5.9, 1], ['π', -4.2, 0, 0, 1], ['κκ', -5.9, 12], ['κπ', -5, 1, 0, 2], ['πκ', -4.2, 0, 2, 1], ['ππ', -4.2, 0, 0, 12],
@@ -100,8 +100,9 @@ test('the first wrong turn takes precedence over changing a ring',() => {
   }
   for (const [w,finals] of [['κκπ',['a']],['πκ',['a','b','c']]]) assert.equal(astray({ ...machine(),finals },w),undefined);
 });
-test('his calls and the tasks fit on the wood',() => {
-  for (const line of Object.values(CALL)) assert.ok(line.length <= 90,line);
-  for (const line of [...Object.values(TASK).flat(),TASK.astray('π'),TASK.ring(true),TASK.ring(false)])
-    if (typeof line === 'string') assert.ok(line.length <= 80,line);
+test('the station script contains both pages, both routes and each task as it is played',() => {
+  const script = readFileSync(new URL('../docs/script-station.md',import.meta.url),'utf8');
+  for (const text of [...Object.values(CALL).flat(),...Object.values(TASK).flat(),TASK.astray('κ'),TASK.astray('π'),TASK.ring(true),TASK.ring(false)])
+    if (typeof text === 'string') assert.ok(script.includes(text),text);
+  assert.notEqual(CALL.all,CALL.outside);
 });
