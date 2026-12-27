@@ -18,7 +18,7 @@
      g.actors  g.cam         whoever stands here, and the camera that follows him
      g.written               all that was written on things (game.writing()), as it was asked for: here it is no picture
      g.panel                 what the place has hung on the screen (game.panel()), or null
-     g.sheet                 the exam sheet that lies there (ui/exam.js and ui/answer.js are a stand-in here), or null. g.sheet.done()   it has been written
+     g.sheet                 the exam sheet that lies there (ui/exam.js and ui/answer.js are a stand-in here), or null. g.sheet.written()   the answer is in ink   g.sheet.done()   it has been folded too
                              g.sheet.leave()   put away: a sheet of ui/exam.js        g.sheet.later()   put away: a paper of ui/answer.js
    Chance is the same in every run. */
 import { registerHooks } from 'node:module';
@@ -114,7 +114,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     frame(f, secs = .8) { fixed = f?.from ? f : null; reframe(cam, fixed ? null : f); lens.go(secs); }, scene: (id, script, o) => stage.play(`${name}/${id}`, script, o),
     actor(o) { const a = createActor({ scene, world, lightAt: () => 1, ...o }), { remove } = a; a.remove = () => { actors.splice(actors.indexOf(a), 1); remove.call(a); }; actors.push(a); return a; }
   };
-  globalThis.examSheet = (game, sheet, machine, options) => { let got; const s = { goal: 'Διάβασε το χαρτί', done() { options?.written?.(); got = { done: true, wrong: [] }; }, later() { got = { done: false, wrong: [] }; }, leave() { got ??= null; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (got === undefined) await scene.wait(.05); return got; } }; return paper = s; };
+  globalThis.examSheet = (game, sheet, machine, options) => { let got; const written = () => (options ?? machine)?.written?.(), s = { written, goal: 'Διάβασε το χαρτί', done() { written(); got = { done: true, wrong: [] }; }, later() { got = { done: false, wrong: [] }; }, leave() { got ??= null; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (got === undefined) await scene.wait(.05); return got; } }; return paper = s; };
 
   built = await place.createPlace(game);
   built.spots ??= []; built.scene.add(scene); built.world.solids.push(...early); built.world.grid = null;

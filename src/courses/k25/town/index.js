@@ -1,6 +1,6 @@
 /* Ρολογάδες is open from the start. Nothing here asks for progress in the fields.
    Benches and saddles wait for the approach key to come up. The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
-   story.js queues talk, actions and papers as in the plain. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
+   story.js queues talk, actions and papers. The painter resumes here, the baker at her oven. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
 import { GRAVITY } from '../../../player/motor.js';
 import { slices } from '../../../game/next.js';
 import { createEyepiece } from '../land/eyepiece.js';
@@ -142,6 +142,7 @@ export async function createPlace(game, more) {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
     start(from, how) {
       story.clear(); spoken = -9; looks = false; game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start();
+      if (story.lessons.has('master')) story.lessons.resume();
       if (game.shared.plate === 2) h.carry(room.sign, HELD);
       else if (game.shared.plate !== 3) stack(room, PILE);
       else room.sign.removeFromParent();

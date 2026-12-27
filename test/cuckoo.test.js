@@ -1,4 +1,5 @@
-/* One letter, two trays. Enumerate every reachable drawing, then pull the chain in the real town with and without grandma. */
+/* One letter, two trays. Enumerate every reachable drawing, then pull the chain in the real town with and without grandma.
+   Leave before and after the cuckoo, the trays and the parcel appear. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -181,7 +182,7 @@ test('the key he came with moves nobody while the lens is away, one pushed anew 
   await g.go(4.35, 20.6, { near: .3 }); assert.ok(await g.until(() => bird.asking === 0, 8), 'nor come back');
   g.leave(); await g.back({ met, mem: { baker: 1 } });
   g.stand(4.32, 20.52, Math.PI, 3); await g.run(.3); g.place.spots.find(s => s.id === 'cuckoo').do(); await g.push(1, 0, 2);
-  assert.equal(g.mem.baker, 2); assert.equal(bird.task, 'burn'); assert.ok(off(g.hero, { x: 4.32, z: 20.52 }) < .3, 'he runs on, and does not see where');
+  assert.equal(g.mem.baker, 1); assert.equal(bird.task, 'burn'); assert.ok(off(g.hero, { x: 4.32, z: 20.52 }) < .3, 'he runs on, and does not see where');
   g.leave();
 });
 
@@ -211,19 +212,22 @@ test('nothing of the street stands before the board, and what the letter means l
   g.leave();
 });
 
-test('the same arrow and an interrupted retry keep the correction, a good test survives the film', async () => {
+test('the same arrow and an interrupted retry keep the correction, turning away cancels an unseen bake', async () => {
   const g = await visit(drawn(machine(3,2,4))), { bird } = g.probe, { D } = bird;
   const bake = async () => { g.stand(-2.1,22.4,Math.PI,3); await g.run(.6); press(g,'KeyT'); await g.run(.1); };
   await bake(); await watch(g); await g.run(1.2);
   D.take('p2','a'); D.lay('p2'); assert.deepEqual(D.blamed, { arrow: ['p2','a'] });
   await g.run(2); await bake(); await g.push(0,1,.62);
   assert.deepEqual(D.blamed, g.mem.red.blame);
-  g.leave(); await g.back({ met, mem: drawn(good) }); await bake(); g.leave(); await g.back();
-  assert.ok(g.mem.sings); assert.equal(g.game.shared.buns,'good'); g.leave();
+  g.leave(); await g.back({ met, mem: drawn(good) }); await bake(); await g.push(0,1,.62);
+  assert.ok(!g.mem.sings && !g.game.shared.buns); await bake(); g.leave(); await g.back(); assert.ok(!g.mem.sings);
+  await bake(); await watch(g); assert.ok(g.mem.sings); assert.equal(g.game.shared.buns,'good'); g.leave();
 });
 
 test('the parcel and the chalk survive leaving during either thank you', async () => {
   const g = await visit({ ...drawn(good), sings: true }), { bird, granny } = g.probe;
+  g.stand(8.61,20.56,Math.PI,3); await g.run(.6); await g.act();
+  assert.ok(!g.mem.took); g.leave(); await g.back();
   g.stand(8.61,20.56,Math.PI,3); await g.run(.6); await g.act();
   assert.ok(await g.until(() => !!g.talking, 10)); await g.push(0,1,.8); await g.read();
   assert.ok(g.mem.took); assert.equal(bird.goal().text, ORDER.paper.text);
@@ -233,4 +237,14 @@ test('the parcel and the chalk survive leaving during either thank you', async (
   let chalk; bird.D.sign = text => { chalk = text; }; g.sheet.done();
   assert.ok(await g.until(() => !!g.talking, 3)); g.leave(); await g.back();
   assert.equal(chalk, CARDS.language + '\n' + CARDS.chalk); g.leave();
+});
+
+test('the first pull alone never starts the questions', async () => {
+  const g = await visit({ baker: 1 });
+  for (const cut of [false, true]) {
+    g.stand(4.65, 20.6, Math.PI, 3); await g.run(1.4); await g.act(); await g.run(.6);
+    if (cut) { g.leave(); await g.back(); } else await g.push(0, 1, .6);
+    assert.equal(g.mem.baker, 1); await g.read();
+  }
+  g.leave();
 });

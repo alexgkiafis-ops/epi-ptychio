@@ -4,7 +4,7 @@
    A sheet of an exam that has been written lies behind its card on «Πρόοδος» (finished() in exam.js or answer.js, SHEETS of the course). Esc or «Πίσω» puts it away first.
 
    createBook(root, { sound, shut }) → { open(model, tab), close(), reading, tab }
-     tab: 'notes', 'books' or 'progress'. Without one it opens where it was. shut(): the player asked to close it.
+     tab: 'notes', 'books' or 'progress'. Without one it opens where it was. While writing, only notes stay closed. shut(): the player asked to close it.
    Keys while it is open, taken before the game sees them: Esc or Backspace closes, Q and E turn to the paper before and after,
    A D or the arrows change area, or go from book to book, and Enter opens one, W S or the arrows scroll. Tab walks through the buttons, and through what opens with a press
    («και άλλα …», a <summary>), and stays inside. */
@@ -27,7 +27,8 @@ export function createBook(root, { sound, shut }) {
     for (const b of box.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
     box.dataset.tab = tab; box.querySelector('.how u').textContent = tab === 'books' ? 'βιβλίο' : 'ενότητα';
   };
-  const turn = to => { if (to === tab) return; tab = to; sound('click'); draw(); };
+  const closed = () => root.dataset.exam === 'write';
+  const turn = to => { if (to === tab || to === 'notes' && closed()) return; tab = to; sound('click'); draw(); };
   const next = way => turn(TABS[Math.max(0, Math.min(TABS.length - 1, TABS.findIndex(t => t[0] === tab) + way))][0]);
   const open = id => read(id, { sound, shut() { if (!reading) return; draw(); desk.querySelector(`[data-read="${id}"]`)?.focus({ preventScroll: true }); } }).catch(console.error);
   /** The sheet as he wrote it, from its card. */
@@ -97,6 +98,8 @@ export function createBook(root, { sound, shut }) {
       model = m;
       if (reading && paper) return;   /* new numbers wait until he has put the sheet away */
       tab = TABS.some(x => x[0] === t) ? t : tab;
+      box.querySelector('[data-tab="notes"]').disabled = closed();
+      if (closed() && tab === 'notes') tab = 'books';
       /* It opens on whatever is new, and after that it stays where you left it. */
       if (!reading) { const fresh = first(model); area = fresh >= 0 ? fresh : area ?? 0; }
       draw();

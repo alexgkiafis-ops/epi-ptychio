@@ -1,4 +1,5 @@
-/* The Κάμπος as one plays it, in the real place and without a browser (test/kit/place.js): what is said, and what the goal says, one after the other, and how the small lines take his feet. */
+/* The Κάμπος as one plays it, in the real place and without a browser (test/kit/place.js): what is said, and what the goal says, one after the other, and how the small lines take his feet.
+   Try leaving before the result, during the explanation and while a finished machine is running. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
@@ -94,15 +95,15 @@ test('whoever leaves by the menu in the middle of something finds it as if it ha
   await g.leave();
 });
 
-test('the train has come in: Lena calls him to the telegraph wherever he stands, and then the goal sends him there', async () => {
+test('the train has come in: the goal sends him to the telegraph while Lena calls him from wherever he stands', async () => {
   for (const [x, z] of [[8.4, -10], [14, -5], [20.4, -2]]) {
     const all = goals(); await g.back({ mem: { ...before('entry'), entry: { n: 7, text: WHOLE.entry } } }); g.stand(x, z, 0);
     assert.ok(await g.until(() => !!g.mem.entered, 40), 'it comes in'); let early = null; const was = g.watch; g.watch = () => { was(); if (!has(g, words(L.WIRE.call)[0]) && /τηλέγραφο/.test(g.goal?.text)) early = g.goal.text; };
     await g.run(1); await g.read(60); await g.run(2); await g.read(20);
     for (const line of words(L.WIRE.call)) assert.ok(has(g, line), `from ${x}, ${z}: «${line}» of ${g.said.map(s => s.join(': ')).join(' | ')}`);
-    assert.equal(early, null, `from ${x}, ${z} the goal was there before her`); assert.match(all.at(-1), /τηλέγραφο/);
+    assert.equal(early, L.GOALS.wire.go.text); assert.match(all.at(-1), /τηλέγραφο/);
   }
-  for (const [mem, again] of [[{ ...before('wire') }, true], [{ ...before('wire'), lena: 2 }, false]]) { await g.back({ mem }); await g.run(3); await g.read(); assert.equal(has(g, words(L.WIRE.call)[0]), again, 'whoever comes back before he has been there hears it once more'); await g.run(2); assert.match(g.goal.text, again ? /τηλέγραφο/ : /ταμπέλα a\*/); }
+  for (const [mem, again] of [[{ ...before('wire') }, true], [{ ...before('wire'), lena: 2 }, false]]) { await g.back({ mem }); await g.run(3); await g.read(); assert.ok(!has(g, words(L.WIRE.call)[0]), 'old visits owe nothing'); await g.run(2); assert.match(g.goal.text, again ? /τηλέγραφο/ : /ταμπέλα a\*/); }
 });
 
 test('the four small lines: first the one with a*, which counts when he has gone round and straight, whichever comes first, and what each gives stands under its board', async () => {
@@ -208,7 +209,7 @@ test('he is the signal himself for five small trains: what he says happens, a wr
         if (n < times) {
           if (n === 2 && times === 3) assert.ok(!has(s, J.together[lets(w) ? 'yes' : 'no'])); s.said.length = 0; button(other).click(); await s.until(() => !!s.talking, 20); assert.equal(D.small, w, 'one sees the train he has decided about'); await s.read();
           assert.deepEqual(s.said.map(l => l[1]), [J.wrong[w], ...n === 1 ? [J.look] : n === 2 ? [J.together[lets(w) ? 'yes' : 'no']] : []]); assert.equal(s.mem.judged ?? 0, i);
-        } else { if (times === 3) assert.ok(!button(other), 'the third time only that button is left'); button(right).click(); assert.equal(s.mem.judged, i + 1); }
+        } else { if (times === 3) assert.ok(!button(other), 'the third time only that button is left'); button(right).click(); assert.equal(s.mem.judged ?? 0, i); await s.run(.4); assert.equal(s.mem.judged, i + 1); }
       }
       if (i === 2) { const m = structuredClone(s.mem); await s.leave(); await s.back({ mem: m }); s.stand(P.x, P.z, 0); await s.run(1); assert.ok(!has(s, L.ENTRY.hello[0][1]), 'he goes on with the next one'); }
     }
@@ -261,7 +262,11 @@ test('at each drawing whoever speaks stands in its picture, on every screen and 
 test('the end, as long as nothing comes after it: the train stands there, nobody is told to get on, and the driver says why', async () => {
   await g.back({ mem: { ...before('leave') } }); await g.run(1); await g.read(); const at = () => { const { x, z } = g.place.spots.find(s => s.id === 'train'); g.stand(x, z + 1, Math.PI); }; at(); await g.run(1); await g.read(); await g.run(1.2); assert.equal(g.offered(), 'train', 'once it is loaded he gets on'); assert.match(g.goal.text, /^Μπες στο τρένο/);
   await g.act(); assert.ok(await g.until(() => g.offered() === 'whistle', 10)); await g.act();
-  assert.ok(await g.until(() => g.probe.room.train.moving, 10)); assert.ok(g.mem.gone);   /* before she tells him to sleep */
+  const train = g.probe.room.train;
+  assert.ok(await g.until(() => train.moving, 10)); await g.run(.5); assert.ok(!g.mem.gone);
+  g.leave(); await g.back(); await g.run(2); await g.read(); at(); await g.run(1.5); assert.equal(g.offered(), 'train');
+  await g.act(); assert.ok(await g.until(() => g.offered() === 'whistle', 10)); await g.act();
+  assert.ok(await g.until(() => g.mem.gone, 10)); assert.ok(train.moving && train.x < train.STANDS.stop);   /* before she tells him to sleep */
   await g.leave(); await g.back({ mem: structuredClone(g.mem) }); await g.run(1.5); assert.equal(g.goal.text, ENDS['k25/plain'].goal); at(); await g.run(1.5); assert.notEqual(g.offered(), 'train'); assert.equal(g.probe.room.train.at, 'stop');
   await use('driver'); await g.read(); assert.ok(has(g, L.LEAVING.waits)); assert.ok(!has(g, L.LEAVING.ready), 'nor does he call him'); await use('granny'); await g.read(); assert.ok(has(g, ENDS['k25/plain'].granny));
 });
@@ -414,10 +419,10 @@ test('finished drawings and desk can be used again without changing the solution
     assert.ok(!wipe.disabled); wipe.click(); await s.run(.3); assert.ok(!f.reading.over);
   }
   await s.leave(); await s.back({ mem: { ...before('hour'), sent: false, sheets: {} } }); await stand(P.telegraph); await s.act(); await s.run(1); W.send();
-  assert.ok(W.sending && s.mem.sent);
+  assert.ok(W.sending && !s.mem.sent); await s.run(2); assert.ok(s.mem.sent);
   await s.leave(); await s.back({ mem: { ...before('exit'), red: true } }); await stand(P.telegraph); await s.act(); await s.run(.5); assert.ok(W.writing && s.panel);
   await s.leave(); await s.back(); const copy = s.place.spots.find(o => o.id === 'copy'); s.stand(copy.x - 5, copy.z + 4); await s.run(.3); await s.act();
-  assert.ok(s.mem.copied && s.probe.doing);
+  assert.ok(!s.mem.copied && s.probe.doing); await s.run(6); assert.ok(s.mem.copied);
   await s.leave(); await s.back({ mem: { ...before('exit'), red: true, copied: true, exit: { n: 1, text: JSON.stringify({ ...JSON.parse(WHOLE.exit), finals: ['clear', 'cargo'] }) } } });
   await stand(D.exit.where({ state: 'cargo' })); await s.act(); assert.ok(s.mem.out && s.probe.doing);
 });
@@ -439,7 +444,9 @@ test('the lantern has its own example and finishing it counts before the explana
   const a = s.probe.WHO.tasos; s.stand(a.x + 1, a.z, -Math.PI / 2); await s.run(1.5); await s.act(); await s.read(); await s.run(5); await s.read(); await s.run(6); await s.read(); await s.run(1);
   assert.ok(has(s, 'Κοίτα πρώτα το φανάρι. Θα ξεγελάσει κι αυτό τη μηχανή.'));
   for (const i of [0, 0, 1]) { s.panel.querySelectorAll('button')[i].click(); await s.run(3); }
-  assert.ok(s.mem.round);
+  assert.ok(!s.mem.round); assert.ok(await s.until(() => s.mem.round, 8));
+  assert.ok(await s.until(() => s.talking)); await s.act(); s.leave(); s.said.length = 0; await s.back(); await s.read();
+  assert.deepEqual(s.said.map(l => l[1]), words(L.ROUNDS.after(2)).slice(1)); s.leave();
 });
 
 test('each pebble counts once even across visits, including the last while Tasos speaks', async () => {
@@ -450,6 +457,7 @@ test('each pebble counts once even across visits, including the last while Tasos
     assert.equal(f.done, i % 5); assert.equal(f.way, i < 5 ? 'put' : 'take'); await s.act();
   }
   assert.ok(s.mem.loaded && s.game.shared.lit.mills); await s.run(2.5); assert.equal(s.goal, null, 'the letter is over, even while Tasos is talking'); await s.leave(); await s.back(); assert.equal(s.probe.station, 'leave');
+  assert.ok(s.talking?.who && s.talking.who === s.probe.WHO.tasos); await s.read(); assert.deepEqual(s.mem.owed, []); s.leave();
 });
 
 test('no restart promises to remove only arrows from the desk or the switch', async () => {
@@ -463,4 +471,47 @@ test('the light is saved before praise, and Tasos sees the train the moment it s
   const a = s.probe.things.mountain.where({ state: 'engine' }); s.stand(a.x, a.z); await s.run(1); await s.act(); assert.ok(s.mem.lamp);
   await s.read(); await s.run(3); await s.read(); const t = s.probe.WHO.tasos; s.stand(t.x + 1.25, t.z, -Math.PI / 2); await s.run(2); await s.read(); await s.run(1.3);
   assert.ok(await s.until(() => s.mem.atStop, 30)); await s.act(); assert.ok(has(s, L.SILO.hello[0][1])); assert.ok(!has(s, L.SILO.before));
+});
+
+test('after the verdict, a new walk from 0 needs no button', async () => {
+  const s = await enter(plain, { mem: { ...before('leave'), gone: true } }), C = s.probe.things.counter;
+  for (let i = 0; i < 2; i++) {
+    const z = C.where({ state: '0' }), a = C.where({ plate: ['0','a'] });
+    s.stand(z.x,z.z); await s.run(1); await s.go(a.x,a.z,{ near:.42 }); await s.run(2);
+    assert.equal(C.word, 'a'); assert.ok(!C.reading.over); s.panel.querySelector('button').click(); await s.run(3); await s.read();
+  }
+  s.leave();
+});
+
+test('the Mountain answers only the telegram he actually sent', async () => {
+  const s = await enter(plain, { mem: before('exit'), shared: { whistle:true, plate:3 } }), { P, S } = s.probe, W = S.wire.probe;
+  s.stand(P.telegraph.x, P.telegraph.z); await s.run(2); await s.act(); await s.run(1);
+  const tape = s.panel.querySelector('.ribbon'); assert.ok(tape.textContent); W.erase(); assert.equal(tape.textContent, '');
+  W.type('*'); assert.ok(tape.textContent); s.leave();
+});
+
+test('finished signals release E and the camera as soon as he walks off', async () => {
+  const s = await enter(plain, { mem: before('switch') }), { P, things, room } = s.probe;
+  for (const p of [P.handle, things.entry.where({ state: 'p0' }), things.exit.where({ state: 'clear' })]) {
+    s.stand(p.x, p.z); await s.run(2); await s.read(); await s.act(); assert.ok(s.probe.doing);
+    const d = room.train.door(); s.stand(d.x,d.z+.8,Math.PI); await s.run(.3);
+    assert.ok(!s.probe.doing && !s.panel); assert.equal(s.offered(), 'train');
+  }
+  s.leave();
+});
+
+test('the train coming to rest does not start a word under his feet', async () => {
+  const s = await enter(plain, { mem: { ...before('switch'), atSwitch: true, mountain: { n: 1, text: '{"moves":[],"finals":["people"]}' } } });
+  const M = s.probe.things.mountain, p = M.where({ state: 'engine' }); s.stand(p.x,p.z); await s.run(1); await s.act();
+  await s.read(); await s.run(3); await s.read(); await s.run(30);
+  assert.ok(s.mem.atStop); assert.ok(!M.reading && !s.panel);
+  s.stand(-60,8); await s.run(1); s.stand(p.x,p.z); await s.run(1); assert.ok(M.reading?.ready); s.leave();
+});
+
+test('the new goal is there before he closes the passenger’s line', async () => {
+  const entry = JSON.parse(WHOLE.entry); entry.finals = ['p0'];
+  const s = await enter(plain, { mem: { ...before('entry'), judged:5, entry: { n:3, text:JSON.stringify(entry) } } });
+  const p = s.probe.things.entry.where({ state:'p1' }); s.stand(p.x,p.z); await s.run(3); await s.read(); await s.act();
+  assert.doesNotMatch(s.goal?.text ?? '', /Κάνε διπλό/);
+  await s.act(); assert.ok(await s.until(() => s.mem.entered, 40)); await s.run(3); assert.ok(s.talking && s.goal); s.leave();
 });

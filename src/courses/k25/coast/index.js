@@ -3,7 +3,7 @@
    is land/floor.js. Read them in that order, then this.
 
    How it hangs together
-     mem          what is remembered, listed in play.js. Achievements are kept before the talk or film. The free walk after the lesson remembers nothing
+     mem          what is remembered, listed in play.js. Achievements are kept when seen. lessons keeps the unread lines and the bridge film. The free walk after the lesson remembers nothing
      update()     looks where the player is, and everything else follows from that and from mem: where grandma stands, which machine is at
                   hand, what the goal line says (goal() and steady() of play.js). So a reload, a way out in the middle and somebody who runs ahead need no case of their own
      tell()       one talk after the other, every line waits for E, and the player walks on meanwhile
@@ -12,6 +12,8 @@
                   of a walk waits for ever: trek() sees to it that everybody gets there. And whoever the goal names answers E wherever he is on his way (test/meet.test.js)
    The little gate, the lighthouse, the tolls, the sheet, in this order below, then the hill, the water, and the wooden gate where the road ends for now. tools/play/coast.mjs plays it.
    The boat, the telegraph and the ribbons (village*.js) wait: nothing here makes createVillage(), so nothing of them stands there. What is remembered of them stays remembered. */
+import { createLessons } from '../story.js';
+import { named } from '../lines.js';
 import { costume } from '../../../engine/paint.js';
 import { slices } from '../../../game/next.js';
 import { detail } from '../../../engine/pace.js';
@@ -101,10 +103,10 @@ export async function createPlace(game) {
   let talking = false, speaker = null;   /* who has the word: a name of WHO */
   const known = who => Object.keys(WHO).find(k => WHO[k] && WHO[k] === who) ?? null;
   /** lines: a text, a list, or [[who, text]…], where who is a name of WHO, or null for what the pigeon thinks. between: called with the index before each line. still: false, and what is left is not said. → a promise, kept when it has been read */
-  function tell(who, lines, { between, still, first = false } = {}) {
+  function tell(who, lines, { after, between, still, first = false } = {}) {
     const all = [lines].flat().map(l => Array.isArray(l) ? [WHO[l[0]] ?? l[0], l[1]] : [who, l]);
     if (!all.length) return Promise.resolve();
-    return new Promise(done => { line[first ? 'unshift' : 'push']({ all, between, still, done }); talk(); });
+    return new Promise(done => { line[first ? 'unshift' : 'push']({ all, after, between, still, done }); talk(); });
   }
   /** A question at the end of what is said. → a promise of 0 for the first answer */
   const ask = (who, text, options) => new Promise(done => { line.push({ all: [[who, text]], options, done }); talk(); });
@@ -115,13 +117,23 @@ export async function createPlace(game) {
       while (line.length) {
         const t = line.shift();
         if (t.options) { const [who, text] = t.all[0]; speaker = known(who); t.done(await s.ask(who, text, t.options)); }
-        else { for (const [i, [who, text]] of t.all.entries()) { if (t.still && !t.still()) break; t.between?.(i); speaker = known(who); await s.say(who, text); } t.done(); }
+        else { for (const [i, [who, text]] of t.all.entries()) { if (t.still && !t.still()) break; t.between?.(i); speaker = known(who); await s.say(who, text); t.after?.(i); } t.done(); }
         await 0; speaker = line.length ? known(line[0].all[0][0]) : null;   /* whoever waited for the end of it may have more to say */
         await s.wait(.05);
       }
     }, { free: true }).then(() => { talking = false; speaker = null; talk(); });
   }
 
+  const lessons = createLessons(game, tell);
+  lessons.add(granny, {
+    mind: () => mem.lamp ? named({ ...HANDS.mind.parts, light: HANDS.late }) : HANDS.mind,
+    rail: k => HANDS.rails[k], letters: HANDS.all, b: WALK.b.after, ba: WALK.ba.after, empty: WALK.empty.after,
+    own: WALK.own.after, language: LANGUAGE, onward: ONWARD, knows: KNOWS, road: SAID.road,
+    arrow: k => ARROWS[k]?.yes, start: TOLL.start.yes, final: k => TOLL.finals.yes[k], trap: TOLL.finals.trap,
+    try: TOLL.ready, free: TOLL.free, twice: TOLL.twice, bridge: TOLL.after, sheet: SHEET.after,
+    next: () => !mem.lamp ? SHEET.light : goesOn ? OVER.sheet : unlearnt(mem) ? SHEET.left : SHEET.end
+  });
+  lessons.add(fani, { rings: TOLL.rings, works: TOLL.works });
   /** The same mistake once more → 1, 2, 3… It is counted for as long as he stays, and written down for the skill map. */
   const counts = new Map(), wrong = id => { const n = (counts.get(id) ?? 0) + 1; counts.set(id, n); mem.fails = { ...mem.fails, [id]: Math.max(n, mem.fails?.[id] ?? 0) }; keep(); return n; };
 
@@ -210,11 +222,11 @@ export async function createPlace(game) {
     }
     if (reading() || walkOn) return;
     const fresh = !mem.rails?.[k] && railsSeen(mem) < 4;
-    if (fresh) { T.dim(ALL.filter(([p, l]) => `${p} ${l}` !== k && !mem.rails?.[`${p} ${l}`])); T.shine(from, letter); mem.rails = { ...mem.rails, [k]: true }; keep(); }
+    if (fresh) { T.dim(ALL.filter(([p, l]) => `${p} ${l}` !== k && !mem.rails?.[`${p} ${l}`])); T.shine(from, letter); mem.rails = { ...mem.rails, [k]: true }; lessons.owe('rail:' + k, ...railsSeen(mem) === 4 ? ['letters'] : []); }
     await T.roll(letter);
     if (!fresh || mine !== stay) return;
     T.plate(from, letter, 'word');
-    tell(granny, HANDS.rails[k]);
+    lessons.read('rail:' + k);
     if (railsSeen(mem) === 4) letters();
     if (k === 'open a') tell(granny, IDLE.back, { still: past });   /* the way to the lighthouse lies open before him, and there is more to see here */
   }
@@ -223,19 +235,22 @@ export async function createPlace(game) {
   function sweep(first = null) {
     if (sweep.on) return;
     const [from, letter] = first?.split(' ') ?? [], stand = first ? step(TURNSTILE, from, letter) : lamp, mine = stay;
-    sweep.on = true; mem.pier = true; if (first) mem.rails = { ...mem.rails, [first]: true }; keep();
+    sweep.on = true; mem.pier = true; if (first) mem.rails = { ...mem.rails, [first]: true };
+    if (!lessons.has('mind')) lessons.owe('mind', ...first ? ['rail:' + first] : []);
     if (post !== 'turnstile') attend();
     T.show({ discs: true, names: true, rails: true, plates: 'none', start: false, finals: false, post: false }); T.dim(true); T.lamp(stand);
     const seen = () => { for (const [p, l] of ALL) if (mem.rails?.[`${p} ${l}`]) T.plate(p, l, 'word'); T.dim(ALL.filter(([p, l]) => !mem.rails?.[`${p} ${l}`])); };
-    /* She calls him also from further away. The rest is said beside him: whoever walks on hears it when he comes back, and nothing of it twice (sweep.said). Then the goal says what he does next. */
+    /* She calls him also from further away. The rest is said beside him: whoever walks on hears it when he comes back, and nothing of it twice. Then the goal says what he does next. */
     const explain = async () => {
       if (first) tell(granny, HANDS.stop);
-      await tell(granny, HANDS.mind.map((l, i) => i === 1 && mem.lamp ? HANDS.late : l).slice(sweep.said), { still: () => near(granny, h, 13), between: () => { sweep.said++; } });
+      await lessons.read('mind', { still: () => near(granny, h, 13) });
       if (mine !== stay) return;
       sweep.on = false;
-      if (sweep.said < HANDS.mind.length) return;
+      if (lessons.has('mind')) return;
       mem.hands = 4; keep(); seen(); if (first) T.shine(from, letter);
-      if (first || railsSeen(mem) < 4) tell(granny, first ? HANDS.rails[first] : IDLE.try[`${lamp} ${untried(mem, lamp)}`], { first: true });   /* before what she has to say to anything he has done meanwhile */
+      const rail = first ? 'rail:' + first : mem.owed.find(k => k.startsWith('rail:'));
+      if (rail) lessons.read(rail, { first: true });
+      else if (railsSeen(mem) < 4) tell(granny, IDLE.try[`${lamp} ${untried(mem, lamp)}`], { first: true });   /* before what she has to say to anything he has done meanwhile */
     };
     if (first) explain();
     game.sound('sweep', T.where({ state: 'locked' }));
@@ -253,7 +268,8 @@ export async function createPlace(game) {
   function letters() {
     if (letters.on) return;
     letters.on = true;
-    tell(granny, HANDS.all, { between: i => { if (i === 2) { sign('turnstile', board(TURNSTILE)); for (const p of ['locked', 'open']) for (const l of ['a', 'b']) T.plate(p, l, 'letter'); } } })
+    if (!lessons.has('letters')) lessons.owe('letters');
+    lessons.read('letters', { between: (_, key) => { if (key === 'letters') { sign('turnstile', board(TURNSTILE)); for (const p of ['locked', 'open']) for (const l of ['a', 'b']) T.plate(p, l, 'letter'); } } })
       .then(() => { mem.letters = true; letters.on = false; keep(); T.show({ plates: 'letter' }); T.lamp(null); });
   }
 
@@ -288,7 +304,7 @@ export async function createPlace(game) {
   function leaveWalk() { walkOn = false; T.rest(); if (practice()) T.lamp(lamp); T.hint(null); hush(false); hidePanel(); }
 
   function ended({ word: w, yes }) {
-    const t = task(), said = WALK[t], good = guided || (t === 'empty' ? !w : t !== 'own' || yes);
+    const t = task(), good = guided || (t === 'empty' ? !w : t !== 'own' || yes);
     unsay(); view?.look(yes ? 'good' : 'bad'); hush(false); if (!w && (practice() || t === 'empty') && view) { view.set('', null); view.style.display = ''; } buttons();
     if (practice()) return;
     if (good) {
@@ -307,7 +323,9 @@ export async function createPlace(game) {
         if (n > 2) { guided = true; beginWalk(); } else clean();
       });
     }
-    tell(granny, typeof said.after === 'function' ? said.after(short(w)) : said.after, { between: i => { if (i === said.ring) { T.show({ finals: true }); game.sound('mark', T.where({ state: 'open' })); } } }).then(() => {
+    const id = t === 'own' ? 'own:' + short(w) : t;
+    lessons.owe(id, ...t === 'own' ? ['language', mem.lamp ? 'knows' : 'onward'] : []);
+    lessons.read(id, { between: (_, key) => { if (key === 'double') { T.show({ finals: true }); game.sound('mark', T.where({ state: 'open' })); } } }).then(() => {
       if (t === 'b') T.show({ finals: true });
       guided = false; leaveWalk();
       if (task() === 'end') language();
@@ -318,13 +336,14 @@ export async function createPlace(game) {
   function language() {
     if (language.on) return;
     language.on = true;
-    tell(granny, LANGUAGE, { between: i => { if (i === 1) sign('turnstile', board(TURNSTILE, true)); } }).then(() => {
+    if (!lessons.has('language')) lessons.owe('language', mem.lamp ? 'knows' : 'onward');
+    lessons.read('language', { between: (_, key) => { if (key === 'ending') sign('turnstile', board(TURNSTILE, true)); } }).then(() => {
       mem.walked = 6; keep(); T.light(null); lamp = 'locked'; T.lamp(lamp); room.turnstile({ open: false });
       game.audio.layer('turnstile', 1, 4);
       bye = { x: h.x, z: h.z }; if (!mem.lamp) send(granny, P.granny.pier, corners(granny, P.granny.pier));   /* to the bar: from there they go on */
     });
   }
-  const onward = () => { bye = null; tell(granny, mem.lamp ? KNOWS : ONWARD); };
+  const onward = () => { bye = null; lessons.read(lessons.has('knows') ? 'knows' : 'onward'); };
   /** A correction that still stands there is out of date as soon as he does the right thing. */
   let astrayNow = false;
   function unsay() { if (astrayNow) { astrayNow = false; game.ui.hush?.(); } }
@@ -393,13 +412,15 @@ export async function createPlace(game) {
       const fixed = to === 'high' && from === 'low' && !mem.lamp;
       if (fixed) {
         shining = stays = true;
-        mem.lamp = true; shared.lit = { ...shared.lit, lighthouse: true }; keep();
-        game.won(['dfa-state-meaning'], { spot: 'lighthouse' }); game.rescue('argyris');
       } else if (says === 'off' || says === 'same') { keepText(mem, 'light', ''); keep(); }
       await L.roll(letter); if (v !== visit) return;
       if (!to) { game.sound('question', where); return void (says === 'empty' ? tell(his, SAID.empty) : talking || talkArgyris('nothing')); }
       room.lamp(GLOW[to]); if (to === 'off' && from !== 'off') game.sound('dim', P.light); if (to === 'low' && from !== 'low') game.sound('low', P.light);
-      if (fixed) return void shines();
+      if (fixed) {
+        mem.lamp = true; shared.lit = { ...shared.lit, lighthouse: true };
+        if (mem.bridge) keep(); else lessons.owe('road');
+        game.won(['dfa-state-meaning'], { spot: 'lighthouse' }); return void shines();
+      }
       if (!says) return;
       await pause(1.3);   /* one sees what the lamp does, and then somebody says it */
       if (says === 'lower') return void (talking || talkArgyris('lower'));
@@ -425,9 +446,9 @@ export async function createPlace(game) {
     shining = false;
     B.wake(null); room.note(false); L.may(null);
   }).then(() => game.scene('thanks', async s => {
-    await tell(argyris, SAID.shines); toBed(); await s.wait(1.2);   /* one sees him go before somebody else has the word */
+    await tell(argyris, SAID.shines); game.rescue('argyris'); toBed(); await s.wait(1.2);   /* one sees him go before somebody else has the word */
     if (!near(granny, h, 3)) send(granny, P.argyrisDown, [], { run: true }); await s.wait(.7);   /* and she comes to where he stood */
-    await tell(granny, mem.sheet ? goesOn ? OVER.back : unlearnt(mem) ? IDLE.left : SHEET.over : mem.bridge ? IDLE.sheet : SAID.road); stays = false;
+    if (mem.bridge) await tell(granny, mem.sheet ? goesOn ? OVER.back : unlearnt(mem) ? IDLE.left : SHEET.over : IDLE.sheet); else await lessons.read('road'); stays = false;
   }, { free: true }));
   /** Αργύρης goes to lie down, as he says: to the blue door of his lighthouse, it opens, he is in the dark behind it, and it shuts. */
   const toBed = () => game.scene('to-bed', async s => {
@@ -510,7 +531,7 @@ export async function createPlace(game) {
     done = !mem.bridge && asked(B).ready && mem.paid?.text || ''; side = 1; under = null; tape.set(done, done.length); tape.look(done ? 'good' : '');
     if (done) { B.light('yes'); saying = 'ready'; }
     raised = !!(mem.bridge || done); room.tollBar(raised, { now: true }); B.lamp(raised ? 'open' : mem.wish && !asked(B).start ? 'locked' : null); room.money(null); bow(0); granny.pose('idle');
-    sign('tolls', mem.wish ? wishSign() : []); room.bridge(mem.bridge ? 1 : 0, { now: true });
+    sign('tolls', mem.wish ? wishSign() : []); room.bridge(mem.bridge && !lessons.has('lower') ? 1 : 0, { now: true });
   }
   const wishSign = () => mem.bridge ? [TOLLS.sign.language, TOLLS.sign.letters] : [TOLLS.sign.wish, TOLLS.sign.letters];
   async function wish() {
@@ -569,7 +590,7 @@ export async function createPlace(game) {
         } else if (s.finals) {
           aside(c); stage('locked'); B.light(null); if (s.finals.length < 2) return void await tell(granny, TOLL.finals.more);
           await tell(granny, TOLL.finals.say, { between: i => { if (!i) blink(); } });
-        } else { aside(c); stage('locked'); B.light(null); if (!mem.tried?.alarm || !mem.tried?.pass) await tell(granny, mem.tried?.alarm ? IDLE.tolls.pay : mem.tried?.pass ? TOLL.free : TOLL.ready); }
+        } else { aside(c); stage('locked'); B.light(null); await lessons.read('try'); }
       } finally { acting = asking = false; showWhere(); panelBuild(); }
     }, { free: true });
   }
@@ -578,11 +599,15 @@ export async function createPlace(game) {
   /** Whatever he laid: the tolls do it, somebody says what it was, and what was wrong is taken away again. redo: how. back: grandma is again where she was asked from. */
   const act = (kind, happens, yes, no, redo, back = () => {}) => {
     acting = true; B.may(null); B.hint(null); hidePanel();
-    if (!no) store();
+    if (!no) { store(); lessons.owe(...yes); }
     game.scene('acts', async c => {
       try {
         await happens(c);
-        if (!no) { help = null; game.sound('mark', P.fani); return void await tell(granny, yes, { between: i => { if (yes[i] === TOLL.finals.trap) B.hint({ state: 'alarm' }); } }); }
+        if (!no) {
+          help = null; game.sound('mark', P.fani);
+          for (const id of yes) { if (id === 'trap') B.hint({ state: 'alarm' }); if (id !== 'try') await lessons.read(id); }
+          return;
+        }
         const n = wrong(kind); no.seen?.();
         await tell(granny, [no.what, ...n === 2 ? [no.hint] : n > 2 ? [no.hint, no.together] : []]);
         help = n > 2 ? no.right : null; mine(redo); await back(c);
@@ -598,19 +623,19 @@ export async function createPlace(game) {
       const rolled = B.roll(letter);
       if (passes) { game.sound('a', { ...P.tollBar, delay: .1 }); if (raised && bowed) await c.wait(.18, k => bow(1 - k)); await through(c); if (to !== 'open') bar(false); } else { room.money('in'); await c.wait(.45); c.pose(granny, 'idle'); }
       await rolled; granny.look('hero'); await c.wait(.35);
-    }, Q.yes, to !== right && { what: Q.no[to], hint: Q.hint, together: TOLL.together(called(right)), right }, () => {
+    }, ['arrow:' + from + ' ' + letter], to !== right && { what: Q.no[to], hint: Q.hint, together: TOLL.together(called(right)), right }, () => {
       stage(from); B.take(from, letter); if (!B.inside(h.x, h.z, 2)) B.drop();
     }, c => does(c, letter));
   }
   function started(id) {
     const S = TOLL.start;
-    act('start', async c => { stage(id); await c.wait(.4); if (id === 'open') { await toBar(c); await through(c); granny.look('hero'); } }, S.yes, id !== TOLLS.start && { what: S.no[id], hint: S.hint, together: TOLL.together(called(TOLLS.start)), right: TOLLS.start },
+    act('start', async c => { stage(id); await c.wait(.4); if (id === 'open') { await toBar(c); await through(c); granny.look('hero'); } }, ['start'], id !== TOLLS.start && { what: S.no[id], hint: S.hint, together: TOLL.together(called(TOLLS.start)), right: TOLLS.start },
       () => { B.put('start', id); B.lamp(null); ring(false); }, async c => { if (beyond()) { await toBar(c); await through(c); } bar(false); });
   }
   function ringed(id, yes) {
     const S = TOLL.finals, right = TOLLS.finals.includes(id);
     if (!yes) return;
-    act('final', async c => { stage(id); await c.wait(.4); B.light('yes'); game.sound('yes'); await c.wait(.7); }, [S.yes[id], ...asked(B).ready ? [S.trap] : []], !right && { what: S.no, seen: () => { B.light('no'); game.sound('no'); }, hint: S.hint, together: S.together(called(asked(B).finals[0])), right: asked(B).finals[0] },
+    act('final', async c => { stage(id); await c.wait(.4); B.light('yes'); game.sound('yes'); await c.wait(.7); }, ['final:' + id, ...asked(B).ready ? ['trap', 'try'] : []], !right && { what: S.no, seen: () => { B.light('no'); game.sound('no'); }, hint: S.hint, together: S.together(called(asked(B).finals[0])), right: asked(B).finals[0] },
       () => { B.put('final', id); B.light(null); stage('locked'); });
   }
 
@@ -628,7 +653,10 @@ export async function createPlace(game) {
       game.sound('a', P.tollBar);
       mem.tried = { ...mem.tried, [to === 'alarm' ? 'alarm' : 'pass']: true };
     }
-    if (mem.tried?.alarm && mem.tried.pass) opened(); else keep();
+    if (to === 'alarm' && twice()) lessons.owe('twice');
+    if (mem.tried?.alarm && mem.tried.pass) opened(true);
+    else if (letter === 'a') lessons.owe(to === 'alarm' ? 'rings' : 'free');
+    else keep();
     ring(to === 'alarm'); bar(to === 'open');
     await B.roll(letter); if (v !== visit) return;
     const yes = TOLLS.finals.includes(to); B.light(yes ? 'yes' : 'no'); tape.look(yes ? 'good' : 'bad'); game.sound(yes ? 'yes' : 'no');
@@ -650,29 +678,33 @@ export async function createPlace(game) {
     if (now === side) return;
     if (!raised || h.x < GATEWAY.x0 || h.x > GATEWAY.x1) side = now; else if (!acting) { side = now; happens('a'); }
   }
+  const twice = () => { const times = l => done.split(l).length - 1; return times('b') > 1 && times('b') >= times('a'); };
   /** He has seen this. After both Φανή lowers the bridge. */
   function tried(what) {
     const { alarm, pass } = mem.tried, v = visit;
-    if (what === 'pass') return alarm ? works() : void tell(granny, TOLL.free);
+    if (what === 'pass') return alarm ? works() : void lessons.read('free');
     acting = true;
-    const times = l => done.split(l).length - 1, paid = times('b') > 1 && times('b') >= times('a');   /* bbaa: as many payments as people, and it rings all the same */
     game.scene('rang', async c => {
       try {
-        await c.wait(.8); if (paid) await tell(granny, TOLL.twice); await tell(fani, pass ? TOLL.ringsLast : TOLL.rings); await stops(c);
+        await c.wait(.8); await lessons.read('twice');
+        if (pass) await tell(fani, TOLL.ringsLast); else await lessons.read('rings');
+        await stops(c);
         done = ''; tape.set(''); hidePanel();
         /* She lets him back to where one pays: the bar goes up for him, and what was done before does not count any more. */
         if (!pass) { B.lamp(null); if (h.z < LINE + .5) { bar(true); await c.wait(.3); await c.walk(h, inLane(h.x), LINE + 1.5); } side = 1; stage('locked'); }
       } finally { acting = false; panelBuild(); }
     }, { free: true }).then(() => { if (pass && v === visit) works(); });
   }
-  /** The tolls do both, and the bridge is down for good. Whoever has seen both and left while it came down finds it so (start). */
-  function opened() {
+  /** The tolls do both, and the bridge is down for good. The film itself is owed until both halves are down. */
+  function opened(show = false) {
     /* No mistake, from somebody who never read a word at the little gate: he knew it. */
     const knew = walked() < 3 && !Object.keys(mem.fails ?? {}).some(k => /^(arrow (locked|open|alarm)|start|final)/.test(k));
-    mem.bridge = true; shared.lit = { ...shared.lit, tolls: true }; keep();
+    mem.bridge = true; shared.lit = { ...shared.lit, tolls: true }; if (show) lessons.owe('works', 'lower', 'bridge'); else keep();
     game.won(['dfa-design'], { spot: 'tolls', hard: knew ? 2 : 1 }); game.note('dfa-design');
   }
-  const works = () => { if (lowering) return; const v = visit; acting = true; tell(fani, TOLL.works).then(() => { if (v === visit) down(); }); };
+  const works = async () => {
+    acting = true; await lessons.read('works'); await lessons.read('lower'); await lessons.read('bridge');
+  };
   const down = () => game.scene('bridge', async s => {
     lowering = filming = true;
     game.frame(null); frameOn = null; hidePanel(); hush(false); done = ''; tape.set('');
@@ -684,8 +716,9 @@ export async function createPlace(game) {
     if (!near(h, E, .7)) h.place(E.x, E.z, E.yaw); if (!near(granny, G, .7)) granny.place(G.x, G.z, G.yaw); h.face(P.bridge.x, P.bridge.z); granny.look('hero');
     room.bridge(1); game.frame({ yaw: Math.PI, pitch: .16 }); game.frame(null); s.look(null, { secs: 1.5 }); lowering = acting = false;   /* the camera is his again, and looks over the bridge along the road behind it */
     post = 'edge'; help = null; hums();
-    tell(granny, TOLL.after, { between: i => { if (i === 0) sign('tolls', wishSign()); } });
-  });
+    sign('tolls', wishSign());
+  }, { always: true });
+  lessons.film('lower', down);
 
   /* ================ Whoever has not learned to read a drawing yet ================ */
   /** Whoever stands at the machine asks him. Not yet: he hears where he learns it, and nothing here is taken from him. → true: he knows it, he says */
@@ -796,16 +829,19 @@ export async function createPlace(game) {
       while (her.at === 'sill') await s.wait(.05);
       if (her.at === 'booth') sill(false);   /* she comes out, and stands beside him when it is written */
       hidePanel(); B.may(null); B.light(null); B.lamp(null); B.hint(null);
-      const written = () => { mem.sheet = true; keep(); game.award('june-1a'); game.rescue('arrow'); };
-      paper = createExam(game, JUNE_1A, PAPER, { floor: B, written }); took = { x: h.x, z: h.z, on: false };
-      let done; try { done = await paper.write(s); } finally { paper.remove(); paper = null; sheet.on = false; game.frame(null); frameOn = null; }
-      if (!done) { B.lamp('open'); if (fani && near(fani, h, 9)) tell(fani, SHEET.kept); return; }   /* he has put it away, and may have it again whenever he likes */
+      const written = () => { if (mem.sheet) return; mem.sheet = true; lessons.owe('sheet', 'next'); game.award('june-1a'); };
+      const page = paper = createExam(game, JUNE_1A, PAPER, { floor: B, written }); took = { x: h.x, z: h.z, on: false };
+      let done; try { done = await page.write(s); } finally {
+        page.remove();   /* A cut may finish unwinding after the next visit has already started. */
+        if (paper === page) { paper = null; sheet.on = false; game.frame(null); frameOn = null; }
+      }
+      if (!done && !mem.sheet) { B.lamp('open'); if (fani && near(fani, h, 9)) tell(fani, SHEET.kept); return; }   /* he has put it away, and may have it again whenever he likes */
       B.lamp('open');
       /* She comes to him, and the picture is his again: from her window nobody would see who speaks. Then she goes, and grandma comes. */
       while (her.at === 'sill') await s.wait(.05);
       if (fani) halt(fani); if (fani && !near(fani, h, 5)) await Promise.race([fani.walk(h.x + (h.x < fani.x ? 1.9 : -1.9), h.z - .5, { run: true }), s.wait(3.5)]);
       await s.wait(.9);
-      tell(fani, SHEET.thanks).then(() => { if (fani) send(fani, VILLAGE, corners(fani, VILLAGE), { run: false, gone: true, then: leaves }); return comes(); }).then(() => tell(granny, [...SHEET.after, !mem.lamp ? SHEET.light : goesOn ? OVER.sheet : unlearnt(mem) ? SHEET.left : SHEET.end]));   /* down the road, as far as one sees her */
+      tell(fani, SHEET.thanks).then(() => { game.rescue('arrow'); if (fani) send(fani, VILLAGE, corners(fani, VILLAGE), { run: false, gone: true, then: leaves }); return comes(); }).then(() => lessons.read('sheet')).then(() => lessons.read('next'));   /* down the road, as far as one sees her */
     }, { free: true });
   }
 
@@ -1093,7 +1129,7 @@ export async function createPlace(game) {
     { id: 'up', ...on(P.up), about: { x: P.up.x, z: P.up.z, r: .8, tall: 2 }, w: .3, d: .3, reach: 1.2, peck: true, verb: 'Τράβα', title: 'Δυνάμωσε', when: () => !L.held && !pulling && !shining && !stays, do: () => pull('a') },
     { id: 'down', ...on(P.down), about: { x: P.down.x, z: P.down.z, r: .8, tall: 2 }, w: .3, d: .3, reach: 1.2, peck: true, verb: 'Τράβα', title: 'Χαμήλωσε', when: () => !L.held && !pulling && !shining && !stays, do: () => pull('b') },
     { id: 'pay', ...on(P.tollTray), about: { ...P.tollBooth, tall: 3.4 }, w: 1.5, d: .4, reach: 1.25, peck: true, verb: 'Πλήρωσε', title: 'Σπιτάκι', when: () => !acting && tries() && h.z > LINE, do: pay },
-    { id: 'under', ...on(P.tollBar), w: 3, d: .2, reach: 1.3, verb: 'Πέρνα από κάτω', title: 'Μπάρα', when: () => !raised && !paper && !B.held && (tries() ? !acting : h.z < LINE), do: duck },
+    { id: 'under', ...on(P.tollBar), w: 3, d: .2, reach: 1.3, verb: 'Πέρνα από κάτω', title: 'Μπάρα', when: () => !raised && !(mem.bridge && rings) && !paper && !B.held && (tries() ? !acting : h.z < LINE), do: duck },
     ...BOOKS.map(([id, p]) => ({ id: `book-${id}`, ...on(p), w: .4, d: .4, reach: 1.4, verb: 'Πάρε', title: 'Βιβλίο', when: () => !hasBook(game, id), do: () => { collectBook(game, id); room.book(id, false); } }))
   );
 
@@ -1144,7 +1180,7 @@ export async function createPlace(game) {
   return {
     scene, world, spots, lightAt: (x, z) => room.lightAt(x, z) - (wet.much && near(h, { x, z }, .1) ? wet.much : 0), mood: 'silence',   /* wet, he is darker */
     sounds: new URL('./sounds.js', import.meta.url),
-    leave: { to: 'k25' }, passages: room.passages.map(p => ({ ...p, when: () => !!(mem.told || mem.bridge), open: () => !!mem.bridge })),   /* open: only over a bridge that is down the plain itself is drawn from here (docs/engine.md, «Περάσματα») */   /* nobody gets there before the tolls work, and to build it takes a weak computer a quarter of a minute: it begins while he lays their arrows */
+    leave: { to: 'k25' }, passages: room.passages.map(p => ({ ...p, when: () => !!(mem.told || mem.bridge), open: () => !!mem.bridge && !lessons.has('lower') })),   /* open: only over a bridge that is down the plain itself is drawn from here (docs/engine.md, «Περάσματα») */   /* nobody gets there before the tolls work, and to build it takes a weak computer a quarter of a minute: it begins while he lays their arrows */
     spawn(from, how) {
       if (restarted) { const p = STATIONS[restarted]; restarted = null; return p ?? room.spawn; }
       return first(how) ? room.spawn : STATIONS[mem.at?.text] ?? (mem.sheet ? STATIONS.tolls : room.spawn);
@@ -1153,7 +1189,7 @@ export async function createPlace(game) {
       const wakes = first(how); stay++; elsewhere(); seamless = !!how?.seamless;
       if (!mem.hill) mem.hill = mem.seen ? wakes ? 'told' : undefined : 'new';
       if (mem.tried?.alarm && mem.tried.pass && !mem.bridge) opened();
-      visit++; line.length = 0; treks.clear(); granny.haste = 1; if (fani) fani.haste = 1; room.door(false, { now: true }); talking = turning = pulling = acting = asking = walkOn = shining = stays = filming = lowering = hushed = guided = putting = wishing = false; linger = waited = 0; sweep.on = sweep.done = pier.on = letters.on = language.on = sheet.on = tellLight.on = L.told = false; sweep.said = helped = 0; lowered = takes = false; card.clear();
+      visit++; spoken = -9; granny.aboard(null); line.length = 0; treks.clear(); granny.haste = 1; if (fani) fani.haste = 1; room.door(false, { now: true }); talking = turning = pulling = acting = asking = walkOn = shining = stays = filming = lowering = hushed = guided = putting = wishing = false; linger = waited = 0; sweep.on = sweep.done = pier.on = letters.on = language.on = sheet.on = tellLight.on = L.told = false; helped = 0; astrayNow = presses = false; paper = took = gazes = null; lowered = takes = false; card.clear();
       lamp = 'locked'; help = area = post = frameOn = shown = saying = begun = speaker = shutAt = null; counts.clear(); leans = soaked = 0; dry = []; then = {};
       room.turnstile({ open: false, now: true }); room.print('');
       dress(); dressLight(); dressTolls(); dressFani(); hums(.01); shows = bye = null;
@@ -1163,6 +1199,17 @@ export async function createPlace(game) {
       if (mem.sheet) leaves();
       if (mem.lamp) game.rescue('argyris'); if (mem.sheet) game.rescue('arrow');   /* whoever left before they had finished talking. Nothing happens the second time */
       enter(place()); move(true);
+      /* The next job can already be at the other end of the village. She finishes this one beside him. */
+      if (mem.owed?.length && !near(granny, h, 8) && !walks.with(granny)) {
+        const p = [-1, 1, -2, 2].map(dx => ({ x: h.x + dx * 1.6, z: h.z - 1 })).find(p => holds(granny, p));
+        if (p) { post = null; settles(p); granny.place(p.x, p.z, 0); granny.look('hero'); }
+      }
+      if (lessons.has('lower')) acting = true;
+      lessons.resume(id => {
+        if (id === 'mind') { mem.hands = 4; keep(); }
+        if (id === 'letters') { mem.letters = true; keep(); T.show({ plates: 'letter' }); }
+        if (id === 'language') { mem.walked = 6; keep(); sign('turnstile', board(TURNSTILE, true)); }
+      });
       if ((wakes || mem.hill === 'new' && !mem.seen) && h.x > 70) rise(); else if (eyes.open < 1) setTimeout(() => openEyes(1.6), 280);
     },
     stop() { visit++; walks.part(granny); walks.clear(); wet.stop(); if (soaked) h.freeze(false); if (walkOn) leaveWalk(); for (const f of floors) f.drop?.(); game.panel(null); game.frame(null); ui.removeAttribute('data-crowd'); game.audio.layer('calm', null); ring(false); },
@@ -1201,7 +1248,7 @@ export async function createPlace(game) {
       }
       if (f === T && practice()) {
         if (walkOn && !T.inside(h.x, h.z)) leaveWalk();
-        else if (T.over === 'locked' && was !== T.over && !turning && !paper) {
+        else if (T.over === 'locked' && (!walkOn || was !== T.over) && !turning && !paper) {
           if (!walkOn) beginWalk(); else if (T.reading.over) clean();
         }
       }
@@ -1211,10 +1258,10 @@ export async function createPlace(game) {
         else if (reading() && !walkOn && !past()) beginWalk();
         else if (task() === 'end' && gap) language();
       }
-      if (area === 'light') { L.may({ arrows: !mem.lamp && !!L.told && !pulling, centre: null }); waited = mem.called && !mem.lamp && !talking && L.inside(who.x, who.z) ? waited + dt : 0; if (waited > (near(granny, h, 16) ? 0 : 3)) tellLight(); }
+      if (area === 'light') { L.may({ arrows: !mem.lamp && !!L.told && !lessons.returning && !pulling, centre: null }); waited = mem.called && !mem.lamp && !talking && L.inside(who.x, who.z) ? waited + dt : 0; if (waited > (near(granny, h, 16) ? 0 : 3)) tellLight(); }
       /* The plan of the tolls lies there from the first minute, with every arrow off, and only she knows how they are to be. */
       if (area === 'tolls' && !isBack(mem) && !mem.wonders && (mem.met || mem.noted) && !talking && B.inside(who.x, who.z)) { mem.wonders = true; keep(); tell(null, LOOKS.arrows); }
-      if (area === 'tolls' && !paper && mem.lamp && mem.wish && !mem.bridge) {
+      if (area === 'tolls' && !lessons.returning && !paper && mem.lamp && mem.wish && !mem.bridge) {
         const s = asked(B);
         const due = !acting && !talking && !B.held && saying !== idOf(s) && (mem.told && near(granny, h, 7.5) || B.inside(who.x, who.z));
         if ((waited = due ? waited + dt : 0) > (post === 'bar' && near(granny, P.tollBar, 5) ? 0 : 4)) askNext(s);   /* she is at the bar first, where the picture shows her, and then she speaks */
@@ -1246,7 +1293,7 @@ export async function createPlace(game) {
       if (!(acting && !asking) && !pulling) then = { floor: area ? { ...look(F[area]) } : null, up: raised, help };
       const g = card.show(goal(mem, Object.assign(now, { lying, area, lamp, speaks: talking ? speaker ?? 'nobody' : null, high: h.x > 27, past: past(), away: h.x > 8 || h.x < -16 || Math.abs(h.z) > 14, stops: !!sweep.on && !swept(), tells: tellLight.on, told: !!L.told, asks: asking, ...then, waits: area === 'tolls' ? B.inside(h.x, h.z) : area === 'light' && L.inside(h.x, h.z) && !near(granny, h, 16), comes: !!mem.lamp && ['sea', 'boat', 'quay'].includes(her.at), shut: shut(), touch: ui.dataset.hands === 'touch', film: shining ? 'light' : lowering || acting && mem.bridge ? 'bridge' : null,
         ended: atEnd(), goesOn, takes, paper: paper?.goal ? asGoal(paper.goal) : null })), dt, !!paper || lying || unseen);
-      want = glass.shut ? null : g.at; target.want = g.want ?? null; target.why = g.why ?? null; unseen = eyes.open < .99 || eyes.ink > 0 || filming || shining; game.goal(unseen ? null : g.text, target);   /* nothing lies over the picture while he opens his eyes, or looks on */
+      want = glass.shut ? null : g.at; target.want = g.want ?? null; target.why = g.why ?? null; unseen = eyes.open < .99 || eyes.ink > 0 || filming || shining || mem.bridge && lessons.has('lower'); game.goal(unseen ? null : g.text, target);   /* nothing lies over the picture while he opens his eyes, or looks on */
     },
     on: { insist() {} },
     /* for tools/play/coast.mjs and test/meet.test.js */

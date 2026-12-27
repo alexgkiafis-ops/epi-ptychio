@@ -4,7 +4,7 @@
    save.course('k25')   the progress in one course. The same object every time, so a place can hold on to its own part of it:
      at       'k25/gate', where to continue from, or null before the first visit. That place may be gone by now
      doing    { place, text }            where he was last and what was asked of him there, for the start screen
-     places   { 'k25/gate': { … } }      what each place remembers (game.mem)
+     places   { 'k25/gate': { … } }      what each place remembers (game.mem). The newest list of unread lessons replaces the older one.
      skills   { 'dfa-build': { … } }     src/game/learn.js
      notes    { 'dfa-build': 1 }         written in the notebook: 1 fresh, 2 the player has seen it there
      saved    { porter: 1798031160000 }  who was rescued, and when (ms)
@@ -62,7 +62,11 @@ function join(a, b, newer, number = Math.max, sure = [false, false]) {
       return more > 0 || newer && !more ? Object.assign(a, b) : a;
     }
     const both = [a.whole === true, b.whole === true];   /* now, because a.whole is about to be joined too */
-    for (const k of Object.keys(b)) a[k] = join(own(a, k), b[k], newer, number, both);
+    for (const k of Object.keys(b)) {
+      /* Unlike awards, unread lines go away. A union would read them all twice after a merge. */
+      if (k === 'owed' && Array.isArray(a[k]) && Array.isArray(b[k])) { if (newer) a[k] = b[k]; }
+      else a[k] = join(own(a, k), b[k], newer, number, both);
+    }
     return a;
   }
   if (Array.isArray(a) && Array.isArray(b)) {

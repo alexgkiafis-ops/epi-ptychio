@@ -7,7 +7,7 @@
    How it goes, all of it from mem: the arm for the Mountain has been red from the first picture on, and its question has hung on the wall since yesterday. As soon as the train is in, Lena says so where she
    stands, and runs (mem.lena 1) · at the telegraph she says what the Mountain wants and how far she has got with it, train by train, and asks whether he knows the signs (mem.lena 2, mem.known) · the small
    lines, first the one with a*, because that is the answer to a list that does not end, then the others in any order (mem.signs, mem.star). One may walk them from the first minute on, but nobody explains
-   and nothing counts before · he writes and sends (mem.board, mem.tries) until it is right (mem.sent). The bell rings when an answer comes, and only then · Lena goes to the platform with the paper.
+   and nothing counts before · he writes and sends (mem.board, mem.tries) until it is right (mem.sent). The answer stays beside that telegram alone. Its lesson survives a cut · Lena goes to the platform with the paper.
    The four lines lie two by two, so that each has its train right behind it and nothing of another one before it. While he is on any of the five nobody walks beside him there: apart(), posts(). guide() lets the rails take his feet as he comes over the >. Whoever only stops on them is free (land/along.js). */
 import { parse } from '../../../theory/regex.js';
 import { createRails, guide } from '../land/rails.js';
@@ -131,7 +131,15 @@ export function createWire(ctx) {
     const t = spaced(text); five.set(half(text), { now, text: text ? t : '…' }); draws();
   }
   function draws() { desk.write(spaced(text), { fault, look, may: s => !sending && may(text, s), send: !sending && (mem.sent ? !!trains.length : !!text), erase: !sending && !!text, next: together && !sending ? next(text) ?? 'send' : null, busy: sending }); }
-  function changes(t) { text = t; fault = look = ''; if (!mem.sent) { keepText(mem, 'board', text); keep(); } shows(); }
+  function changes(t) {
+    text = t; fault = look = '';
+    if (!mem.sent) { keepText(mem, 'board', text); keep(); }
+    else {
+      const answer = text === mem.board?.text ? SAY.replies.right()[0] : '';
+      room.tape([SAY.tape[0], answer]); desk.print(answer, true);
+    }
+    shows();
+  }
   function type(sign) { if (!writing || sending) return; if (!may(text, sign)) return void game.sound('stuck'); game.sound('tile', P.telegraph); changes(text + sign); }
   function erase() { if (!writing || sending || !text) return; game.sound('unmark', P.telegraph); changes([...text].slice(0, -1).join('')); }
   /** He sits down to it: his keys are signs now, and one that means walking gets him up again. */
@@ -148,6 +156,8 @@ export function createWire(ctx) {
   /** The answer comes in the place of what Lena had sent, and with it the bell rings: seconds until it stands there. */
   const prints = t => { room.bell(); game.sound('bell', { ...P.telegraph, far: 20 }); room.tape([SAY.tape[0], t]); desk.print(t); return t.length / 34 + .3; };
 
+  ctx.lessons.add('lena', { telegram: SAY.replies.right()[1] });
+  ctx.lessons.add('granny', { expression: SAY.right, simpler: SAY.simpler });
   function send() {
     if (sending || busy() || !text) return;
     if (mem.sent) {
@@ -156,7 +166,7 @@ export function createWire(ctx) {
       return act(null, async s => { panel('telegraph', () => desk.element); await five.run(trains[train++ % trains.length], { fast: () => s.skipped }); }).then(() => { sending = false; draws(); });
     }
     const r = reply(text);
-    if (r.kind !== 'unread') { mem.tries = (mem.tries ?? 0) + 1; if (r.kind === 'right') { mem.sent = true; game.won(['regex-write'], { spot: 'telegraph', hard: mem.tries < 2 ? 2 : 1 }); game.note('regex-write'); } keep(); }
+    if (r.kind !== 'unread') { mem.tries = (mem.tries ?? 0) + 1; keep(); }
     sending = true; fault = look = ''; draws();
     act(L.GOALS.wire.trial, async s => {
       panel('telegraph', () => desk.element);
@@ -164,22 +174,25 @@ export function createWire(ctx) {
       game.sound('telegraph', P.telegraph); await s.wait(.6);
       if (r.kind === 'unread') { fault = SAY.faults[r.word]; return void await says(SAY.unread, 'bad'); }
       const [tape, answer] = SAY.replies[r.kind](r.word); await says(tape, r.kind === 'right' ? 'good' : 'bad');
-      if (r.kind === 'right') { await five.run('bba', { fast }); await s.wait(.3); return answer; }   /* the train that has just come in comes out of it too */
+      if (r.kind === 'right') {
+        mem.sent = true; ctx.lessons.owe('telegram', 'expression', ...tidy(text) === SHORT ? [] : ['simpler']);
+        game.won(['regex-write'], { spot: 'telegraph', hard: mem.tries < 2 ? 2 : 1 }); game.note('regex-write');
+        await five.run('bba', { fast }); await s.wait(.3); return true;
+      }   /* the train that has just come in comes out of it too */
       game.lost(['regex-write'], { spot: 'telegraph' });
       await five.run(r.word, { fast }); await s.wait(.2);
       await tell('lena', answer);
       const more = hint(text, mem.tries); together = more === 2;
       if (more !== null) await tell('granny', [SAY.hints[more], ...!more && lostStar() ? [SAY.star] : []]);
-    }).then(answer => answer && opens(answer)).then(() => { sending = false; if (writing) { shows(true); panel('telegraph', () => desk.element); } else treads(); });
+    }).then(right => right && opens()).then(() => { sending = false; if (writing) { shows(true); panel('telegraph', () => desk.element); } else treads(); });
   }
   /** It is right: the arm that kept the train here goes up. */
-  function opens(answer) {
+  function opens() {
     leaves(true); together = false; shows(true);
     return act(null, async s => {
       await film(s, [{ ...ARM, secs: 1.2, hold: 2.2, each: k => { if (k > .4) room.signal('out', true); } }]); room.signal('out', true); s.look(null, { secs: .9 });
       game.audio.layer('board', 1, 4);
-      await tell('lena', answer);
-      tell('granny', [...SAY.right, ...tidy(text) === SHORT ? [] : [SAY.simpler]]);
+      await ctx.lessons.read('telegram'); await ctx.lessons.read('expression'); await ctx.lessons.read('simpler');
     });
   }
 
@@ -219,7 +232,7 @@ export function createWire(ctx) {
     apart, posts, rides: () => lines.some(r => r.on),   /* his feet are on the rails of a line */
     desk: () => writing ? deskView() : null,
     view: () => writing || sending && !mem.sent ? deskView() : on5() || five.on ? view5 : (asking || mem.sent && talking()) && near(h, P.telegraph, 5) ? room.views.talk : trackView(), needs: () => writing || sending || asking || !!mem.sent && talking() || lines.some(r => r.waiting),
-    spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: 1.6, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => (mem.sent || mine && asked()) && !writing && !asking && !talking(), do: () => { sits(); } }],
+    spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: 1.6, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => !room.train.moving && (mem.sent || mine && asked()) && !writing && !asking && !talking(), do: () => { sits(); } }],
     update(dt, time, who, turn) {
       mine = turn; line = place(); desk.tick(dt); under = beneath(h) < 0 ? Math.min(0, under) - dt : Math.max(0, under) + dt;
       if (!mine || mem.sent || asked() || busy()) return;

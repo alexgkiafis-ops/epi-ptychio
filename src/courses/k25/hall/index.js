@@ -2,7 +2,8 @@
    what the goal says: play.js. The papers, the sheet and the examiner: papers/. Try it: ?place=k25/hall. From elsewhere: game.travel('k25/hall', { with: { exam, door } })
      exam   true: the lecture is over, and this is the real one. It stays so. Not told: whether the professor has ended his lecture (`answered` of the classroom)
      door   'up' (if not told) or 'down': where he comes in
-   A paper goes with him wherever he walks: Q stands up, and he goes on from any seat. The notebook stays shut while he writes. During marking the desk waits for the correction. */
+   A paper goes with him wherever he walks: Q stands up, and he goes on from any seat. The notebook stays shut while he writes. During marking the desk waits for the correction. Entry clears even an interrupted marking. The rules follow the paper until read. */
+import { createLessons } from '../story.js';
 import { role, CAST } from '../../../people/cast.js';
 import { person } from '../../../people/people.js';
 import { save as store } from '../../../game/save.js';
@@ -33,6 +34,13 @@ export function createPlace(game) {
   const save = () => { hold(mem, draft); game.keep(); kept = draft?.secs ?? 0; };
   const say = (s, lines) => lines.reduce((p, t) => p.then(() => s.say(her, t)), Promise.resolve());
 
+  const lessons = createLessons(game, (who, lines, { lesson, after }) => game.scene(lesson, async s => {
+    if (lesson === 'rules') await s.look(who, { dist: 3.4, height: 1.6, side: .5 });
+    for (const [i, line] of lines.entries()) { await s.say(who, line); after(i); }
+    mem[lesson] = true; game.keep();
+  }, { always: true }));
+  lessons.add(her, { rules: LINES.rules, page: LINES.page });
+
   /* ---------- The sheet ---------- */
   function open() {
     const paper = paperOf(draft.paper);
@@ -41,8 +49,8 @@ export function createPlace(game) {
   }
   async function sit(s) {
     seat = s; h.place(s.x, s.z, s.yaw, s.y); h.freeze('calm'); h.act('sit');
-    if (!mem.rules) await game.scene('take', rules);
-    if (!mem.page) await game.scene('page', async q => { await say(q, LINES.page); mem.page = true; game.keep(); });
+    if (!mem.rules) await lessons.say('rules');
+    if (!mem.page) await lessons.say('page');
     if (seat === s && draft && !sheet) { sat = true; open(); }
   }
   function rise() {
@@ -64,14 +72,10 @@ export function createPlace(game) {
       met();
     } finally { talking = false; }
   });
-  const rules = async s => {
-    await s.look(her, { dist: 3.4, height: 1.6, side: .5 }); await say(s, LINES.rules);
-    mem.rules = true; game.keep();
-  };
   function take(paper) {
     game.sound('page', P.table);
     draft = begin(mem, paper); sat = false; result = null; game.keep();
-    if (!mem.rules) game.scene('take', rules);
+    if (!mem.rules) lessons.say('rules');
   }
   async function give() {
     const paper = paperOf(draft.paper), left = white(paper, draft.kept);
@@ -92,8 +96,10 @@ export function createPlace(game) {
     if (r.points === 100) award('clean');
     game.keep();
     /* She takes it and looks at it. The mouse, that the question gave back, needs that moment too: a sheet that opens at once would not get it. */
-    talking = true;
-    try { await game.scene('mark', s => s.wait(.6), { free: true }); } finally { talking = false; }
+    await game.scene('mark', async s => {
+      talking = true;
+      try { await s.wait(.6); } finally { talking = false; }
+    }, { free: true });
     review(paper, was, r, () => after(paper, r, real));
   }
   function review(paper, was, r, then = () => {}) {
@@ -162,9 +168,9 @@ export function createPlace(game) {
     spawn: (from, w) => room.spawn(w?.door === 'down' ? 'down' : 'up'),
     exit: { ...doors.up, to: 'yard' }, leave: { to: 'yard' },
     start(from, w) {
-      here = true; if (w?.exam) { mem.exam = true; game.keep(); }
+      talking = false; here = true; if (w?.exam) { mem.exam = true; game.keep(); }
       draft = draftOf(mem); kept = draft?.secs ?? 0; sat = !!draft && partsOf(paperOf(draft.paper)).some(p => p.pieces.some(x => touched(x, draft.kept)));
-      result = null; second = -1; shown = null; board = ''; dress();
+      result = null; second = -1; shown = null; board = ''; dress(); lessons.resume();
     },
     stop() {
       if (draft) save();

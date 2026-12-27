@@ -1,4 +1,5 @@
-/* Progress that cannot be lost: written in time, read with suspicion, joined and never swapped. */
+/* Progress that cannot be lost: written in time, read with suspicion, joined and never swapped.
+   The newer list of unread lines can be shorter, even empty. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSave } from '../src/game/save.js';
@@ -279,4 +280,13 @@ test('somebody who listens and breaks does not stop the others, and can leave', 
   const off = a.on(why => said.push(why));
   a.reset(); off(); a.reset();
   assert.deepEqual(said, ['reset']);
+});
+
+test('merging a newer visit cannot bring back the lines already read', () => {
+  const a = tab(browser()), places = a.course('k25').places;
+  places.coast = { owed: ['b#accepts', 'b#double'] }; a.keep();
+  const later = owed => file({ k25: { places: { coast: { owed } } } }, { when: NOW + 1000 });
+  assert.ok(a.merge(later(['b#double'])).ok); assert.deepEqual(places.coast.owed, ['b#double']);
+  places.coast.owed = []; a.keep(); assert.ok(a.merge(file({ k25: { places: { coast: { owed: ['b#double'] } } } }, { when: NOW - 1 })).ok);
+  assert.deepEqual(places.coast.owed, []);
 });

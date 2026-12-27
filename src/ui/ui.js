@@ -107,7 +107,8 @@
      on.again()   on.leave()   the two rows of ui.room() were pressed. The game closes the menu itself
      on.chats()       a finger asked for the field of the chat. Answer with ui.chat.open()
      on.write(text)   he has sent that to the others      on.writes(yes)   he began to write, or stopped (optional)
-     on.nick()   on.style()   on.paint(style)   the name he has without having chosen one, the feathers he wears, and others put on (self.js) */
+     on.nick()   on.style()   on.paint(style)   the name he has without having chosen one, the feathers he wears, and others put on (self.js)
+   While he writes in the hall the notebook card tells him why it is closed. Books and progress are still his. */
 import { STICK, TITLE } from '../config.js';
 import { mine, onChange } from '../book/ingame.js';
 import { pickFile } from '../game/transfer.js';
@@ -417,8 +418,9 @@ export function createUI(root, on) {
     const own = mine(), tome = $('.docs .tome'); tome.hidden = !own;
     if (own) tome.querySelector('small').innerHTML = !own.at ? 'Άρχισε' : own.at.chapter ? `Συνέχισε από: ${maths(own.at.chapter)}` : 'Συνέχισε';
     const t = tally(on.model?.()), [crib, books, slip] = root.querySelectorAll('.doc small'), found = shelf(), unread = found.filter(b => b.fresh).length;
-    crib.textContent = t.notes ? many(t.notes, 'σημείωση', 'σημειώσεις') + (t.fresh ? ` · ${many(t.fresh, 'νέα', 'νέες')}` : '') : 'Άδειο ακόμα';
-    crib.parentNode.classList.toggle('fresh', t.fresh > 0);
+    crib.parentNode.disabled = ui.writing;
+    crib.textContent = ui.writing ? root.dataset.closed : t.notes ? many(t.notes, 'σημείωση', 'σημειώσεις') + (t.fresh ? ` · ${many(t.fresh, 'νέα', 'νέες')}` : '') : 'Άδειο ακόμα';
+    crib.parentNode.classList.toggle('fresh', !ui.writing && t.fresh > 0);
     books.textContent = unread ? many(unread, 'αδιάβαστο', 'αδιάβαστα') : found.length ? many(found.length, 'βιβλίο', 'βιβλία') : 'Κανένα ακόμα';
     books.parentNode.classList.toggle('fresh', unread > 0);
     slip.textContent = t.grade === null ? 'Τίποτα ακόμα' : `${percent(t.bar)} του μαθήματος`;
@@ -634,7 +636,6 @@ export function createUI(root, on) {
     menu(settings = on.settings) {
       if (fled) { fled = false; chat.close(true); on.sound('back'); return void queueMicrotask(() => on.resume()); }   /* Esc in the field of the chat */
       page = ''; root.dataset.page = '';
-      for (const b of root.querySelectorAll('[data-book]')) b.disabled = ui.writing;
       screen('menu'); show(settings); dress(); count(); speech.hold(); slips(); pause.scrollTop = 0; fold();
       /* The pen of the notebook is a font of its own: fetch it now, so that the paper never shows in other letters first. */
       if (!penned) { penned = true; document.fonts?.load('1rem Hand', 'αa').catch(() => {}); }

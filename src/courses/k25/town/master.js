@@ -1,4 +1,4 @@
-/* E at the owl's bench. The request and the board are his as soon as he presses E. */
+/* E at the owl's bench. The permission is his on E. He still hears the rest of the request on return. */
 import { PLATE } from './lines.js';
 import { PILE } from './workshops.js';
 import { canTake, master, old } from './play.js';
@@ -10,11 +10,12 @@ const pile = (w, h) => ({ from: { x: 13.84, y: 17.9, z: -9.93 }, at: { x: 11.96,
 
 export function atMaster(game, room, pop, granny, story) {
   const { mem, shared, hero } = game, { tell } = story;
+  story.lessons.add('master', { master: PLATE.first });
   pop.says('master', () => {
     const lines = master(mem, shared.plate);
-    if (lines !== PLATE.first) return lines;
+    if (shared.plate !== 1 || mem.master) return lines;
     mem.master = 1; game.keep();
-    return { lines, hideGoal: true, holds: true, shows: [null, null, pile] };
+    return { lesson: 'master', hideGoal: true, holds: true, views: { time: pile } };
   });
   const take = () => canTake(mem, shared.plate);
   /* The two prompts are closer than an arm's reach. He can turn back to the painter from the left half, even with the plate in his wings. */

@@ -1,4 +1,4 @@
-/* The sheet of the exam on the screen: four pages, everything can be changed until it is handed in, no notes and no help. The same paper as src/ui/exam.css, with
+/* The sheet of the exam on the screen: four pages, everything can be changed until it is handed in, no notes and no help. data-closed gives the menu her own reason. The same paper as src/ui/exam.css, with
    the same manners as src/ui/answer.js: W A S D or the arrows choose, E presses, mouse and finger press the thing itself. 1 to 4 are the pages, X takes the last tile
    back, Q stands up. What is written: write.js. What it is worth: mark.js.
 
@@ -9,6 +9,7 @@
        note        a line for the box at the end, like 'Αν έγραφες μόνο ΔΕΝ ΓΝΩΡΙΖΩ, θα έπαιρνες 5 μονάδες.' (a list)       read(step)   a new page of the correction
        blank       is nothing white left?                     goal        what the goal line has to say
      No scene is needed, but the pigeon stands still while it is open. Call remove() in the stop() of the place too. */
+import { CLOSED } from '../lines.js';
 import '../../../../ui/exam.css';
 import './sheet.css';
 import { createDrawing } from '../../../../ui/drawing.js';
@@ -213,7 +214,7 @@ export function createSheet(game, paper, { kept, result = null, clock = () => 0,
 
   /* ---------- It comes and goes ---------- */
   game.quiet(true); game.keys(keys); game.hero.freeze('calm');
-  root.setAttribute('data-exam', result ? 'read' : 'write'); root.setAttribute('data-answer', ''); root.querySelector('.hud').append(element);
+  root.setAttribute('data-closed', CLOSED); root.setAttribute('data-exam', result ? 'read' : 'write'); root.setAttribute('data-answer', ''); root.querySelector('.hud').append(element);
   draw(); game.sound('page'); requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add('on')));
   const watch = $('.clock'), tick = () => { const t = time(clock()); if (watch.textContent !== t) watch.textContent = t; }; tick();
   const beat = result ? null : setInterval(tick, 500);
@@ -224,7 +225,7 @@ export function createSheet(game, paper, { kept, result = null, clock = () => 0,
     remove() {
       if (gone) return;
       gone = true; clearInterval(beat); drawing?.remove(); element.classList.add('away'); setTimeout(() => element.remove(), 400);
-      root.removeAttribute('data-exam'); root.removeAttribute('data-answer'); game.keys(null); game.quiet(false); game.hero.freeze(false);
+      root.removeAttribute('data-closed'); root.removeAttribute('data-exam'); root.removeAttribute('data-answer'); game.keys(null); game.quiet(false); game.hero.freeze(false);
     }
   };
 }

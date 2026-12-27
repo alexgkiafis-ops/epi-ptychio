@@ -1,4 +1,5 @@
-/* The papers of the hall: everything that is printed as right is worked out again by src/theory, and the examiner is asked what he gives for what. */
+/* The papers of the hall: everything that is printed as right is worked out again by src/theory, and the examiner is asked what he gives for what.
+   Leave while she marks a paper and take another on the next visit. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accepts, differ, minimize, problems } from '../src/theory/automata.js';
@@ -164,8 +165,10 @@ test('the seat stays the goal until every answer is in, and the desk waits for t
   assert.equal(draftOf(mem).paper, p.id); assert.ok(!mem.rules); g.leave();
   const draft = draftOf(mem);
   draft.kept = ours(p, 1); draft.kept['4-προτάσεις'] = { α: true }; hold(mem, draft);
-  await g.back(); await g.run(.2);
+  await g.back(); await g.run(1); await g.read(); assert.ok(mem.rules);
   assert.equal(g.goal.text, 'Κάθισε να συνεχίσεις, ή παράδωσε το φύλλο');
   g.stand(1.9, -5.15, Math.PI); assert.equal(g.offered(), 'hand'); await g.act(); await g.until(() => g.talking); await g.read(); assert.ok(g.asked); g.answer(0); await g.run(.2);
   assert.ok(g.probe.result); assert.equal(g.offered(), null); assert.equal(g.goal, null); g.leave();
+  await g.back(); g.stand(0, -5, Math.PI); await g.run(1); assert.ok(g.goal); assert.equal(g.offered(), 'stack-1');
+  await g.act(); assert.equal(g.probe.draft.paper, p.id); g.leave();
 });

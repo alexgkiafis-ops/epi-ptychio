@@ -1,6 +1,6 @@
 /* The round (docs/places/plain.md, 2, line 6; every word: docs/script-plain.md). Before Tasos has his letter the lantern does on the drawing of the silo what the letter says: it walks a word of its own that fools the
    machine as far as the last circle, goes round there as often as he sends it, one sack more each time, and then down again. However often that was, the machine says ΝΑΙ. On the screen lie the three pieces of
-   the word with the names the course has for them, x, y and z: so the Pumping Theorem is something he has done before any paper asks for it. What it looks like in signs is in the notebook.
+   the word with the names the course has for them, x, y and z: so the Pumping Theorem is something he has done before any paper asks for it. Only the final light and ramp count. The theorem is owed until read. What it looks like in signs is in the notebook.
 
      const round = createRound(ctx, { C, sack, clears, lies, sacks })      C: the counter. sack(letter): one comes down, or goes into the wagon. clears(): whatever lies there goes into the wagon. lies() → a promise,
                                                                            kept when all of them are where they belong. sacks(name) → the ramp as a piece of the panel, put(n) look(k)
@@ -10,8 +10,8 @@ const LOOK = `.round{display:flex;align-items:flex-start;gap:.5rem}.round :is(.x
 [data-hands=touch] .round{flex-direction:column;align-items:center;gap:6px}[data-hands=touch] .round .word{flex-direction:row;align-items:center;gap:.35rem;--cell:.95rem;padding:.2rem .4rem}[data-hands=touch] .round .press{white-space:nowrap}[data-hands=touch] .round .sacks .tag{display:none}[data-hands=touch] .round .sacks svg{height:1.6rem}
 @media(max-height:480px){[data-hands=touch] .round{flex-direction:row}}`;
 
-export function createRound({ game, did, act, tell, panel, word, button, lines: L }, { C, sack, clears, lies, sacks }) {
-  const T = L.ROUNDS; let answer = null;
+export function createRound({ game, lessons, mem, act, tell, panel, word, button, lines: L }, { C, sack, clears, lies, sacks }) {
+  const T = L.ROUNDS; lessons.add(null, { pump: T.after }); let answer = null;
   const press = yes => { if (!answer || game.ui?.saying) return false; answer(yes); };
   const more = button(T.more, () => press(true), { key: 'KeyE' }), enough = button(T.enough, () => press(false), { key: 'KeyT' }); more.classList.add('main');
   /* On a phone held upright along the row, from the last circle to 0: so the circle with the round is large and near, and the ramp with the sacks lies behind it. He does not stand on the row, so its own window would not go along
@@ -37,9 +37,10 @@ export function createRound({ game, did, act, tell, panel, word, button, lines: 
       else if (l === 'a') { Y.hidden = false; Y.set('a'.repeat(++rounds)); }
       else { Z.hidden = false; Z.set('b'.repeat(i + 1 - n - rounds)); return; }
       on = await asks();
-      if (!on) { did('round'); game.won(['loop-gives-xyz'], { spot: 'silo' }); }
     } });
-    await lies(); ramp.look('hot'); await s.wait(.5); const said = T.after(rounds); await tell(null, said, { shows: said.map(() => look) }); panel(null);   /* they speak of the drawing, and stand beside him */
+    await lies(); await s.wait(0); ramp.look('hot');
+    mem.round = true; lessons.owe('pump:' + rounds); game.won(['loop-gives-xyz'], { spot: 'silo' });
+    await s.wait(.5); await lessons.read('pump:' + rounds, { shows: T.after(rounds).map(() => look) }); panel(null);   /* they speak of the drawing, and stand beside him */
     C.light(null); C.rest(); clears();
   }, look); };
 }

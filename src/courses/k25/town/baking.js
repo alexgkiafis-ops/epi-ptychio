@@ -1,7 +1,7 @@
 /* The baker's hands and feet. Moves yield seconds of game time, a movement over that time, or a condition to wait for.
    run takes one such sequence. Discarding it at the door stops it at once, even halfway between the oven and the chain.
    After the repair the same moves make a round of about 24 seconds. A call interrupts it to take out whatever is in.
-   brisk(k, steps) is the same sequence k times as fast. at() is for a cut of the lens: what lies between two pictures is not waited for. */
+   gold(shown) and wrap(shown) report the tray or parcel as it appears in her hands. brisk(k, steps) is the same sequence k times as fast. at() is for a cut of the lens: what lies between two pictures is not waited for. */
 import { AT } from './oven.js';
 
 const mouth = [7.28, 17.57, 2.64], dough = [7.33, 18.8, 1.33], door = [7.18, 19.98, 0], chain = [AT.pulls[0], AT.pulls[2], -2.02];
@@ -102,21 +102,21 @@ export function baking(pop, oven) {
   /** What the listener did not see: the tray is in, or turned, and she is on her way out to the chain. */
   function done(turned) { carry(null); tray = turned ? 'turned' : 'raw'; oven.put('mouth', turned ? 'gold' : 'raw'); at(door); }
   /** The same tray as take(), but it leaves the oven in one picture and is held out in the next. */
-  function* fetch(state) {
+  function* fetch(state, shown) {
     at(mouth); face('stoop'); yield .4;
-    tray = null; oven.put('mouth'); carry(state); yield .3;
+    tray = null; oven.put('mouth'); carry(state); shown?.(); yield .3;
   }
   function shows() { at(show, p.tool ? 'hold' : 'think'); who.look('hero'); }
   /** Gold goes straight to the counter. */
-  function* gold() { yield* fetch('gold'); yield* walk([7.35, 19.6, 1.2]); yield* serve(); }
+  function* gold(shown) { yield* fetch('gold', shown); yield* walk([7.35, 19.6, 1.2]); yield* serve(); }
   function* serve() {
     yield* walk(counter); reach(); yield .34;
     carry(null); oven.put('counter', 'gold').steam(true);
   }
   function* serveBurnt() { yield* walk([8.42, 20.38, 2.26]); reach(); yield .45; carry(null); }
-  function* wrap() {
+  function* wrap(shown) {
     hold(); yield* inside(door); yield* walk(counter); face('stoop'); yield .45;
-    carry('parcel'); reach(1.02); yield .47;
+    carry('parcel'); shown?.(); reach(1.02); yield .47;
   }
   function* knead(secs) { yield* inside(dough); face('write'); yield secs; }
   /* Calls while the oven is empty leave her free to finish her walk. A caller never turns a tray for her. */

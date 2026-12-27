@@ -1,11 +1,12 @@
 /* Whoever the goal sends the player to can be spoken to at once, wherever they stand, walking or not (docs/feedback.md, 27). A friend was told «Πάρε το χαρτί από τη Φανή» and stood
    before her, and no E came: she was on her way to the door of her booth, there was no way for her between the shelf and the post, and she had to get there before she answered.
-   Here the real places run in Node (test/kit/place.js), with everybody in them: in every state of Φανή, in every memory a player can have, and whatever cuts somebody's way off. */
+   Here the real places run in Node (test/kit/place.js), with everybody in them: in every state of Φανή, in every memory a player can have, and whatever cuts somebody's way off.
+   Also leave during the last greeting, each trial at the bar and the writing of the sheet. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enter } from './kit/place.js';
 import { walked } from './kit/road.js';
-import { OVER, SHEET } from '../src/courses/k25/coast/lines.js';
+import { LIGHT as SAID, OVER, SHEET, TOLL } from '../src/courses/k25/coast/lines.js';
 import { LIGHT, TOLLS, TURNSTILE } from '../src/courses/k25/coast/play.js';
 import { free, route } from '../src/people/steer.js';
 import { role } from '../src/people/cast.js';
@@ -173,7 +174,7 @@ test('in the yard and in the class it is the same', async () => {
     assert.ok(to(g, 'granny'), `${name}: E beside her is ${g.offered()}`); await g.act(); await g.read(); await g.run(3); assert.notEqual(g.goal?.text, goal, `${name}: he has talked to her, and it still says so`);
   }
   const g = await enter(room, { name: 'k25', mem: { slept: true, back: true }, ...met() }); await g.run(1.5); assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν');
-  for (const id of ['argyris', 'arrow']) { assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν'); assert.ok(to(g, `seat-${id}`), `beside ${id} E is ${g.offered()}`); await g.act(); assert.ok(g.mem.met[id]); await g.read(); await g.run(1.5); }
+  for (const id of ['argyris', 'arrow']) { assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν'); assert.ok(to(g, `seat-${id}`), `beside ${id} E is ${g.offered()}`); await g.act(); assert.ok(!g.mem.met?.[id]); assert.ok(g.goal.at); await g.read(); assert.ok(g.mem.met[id]); await g.run(1.5); }
   assert.equal(g.goal?.text, 'Αυτά ήταν για την ώρα');
   /* and whoever has just woken up there, at his desk */
   g.leave(); await g.back({ from: last, mem: { slept: true, back: true }, ...met() }); await g.run(4); assert.match(g.goal.text, /μίλα σε όσους ξύπνησαν/); assert.ok(to(g, 'seat-argyris'));
@@ -257,7 +258,10 @@ test('the lighthouse keeps a lifted end and a repair, and the telescope sees the
   const p = L.where({ state: 'low' }); g.stand(p.x, p.z); await g.run(1); await settle(g);
   L.take('low', 'a'); L.drop(); assert.equal(g.mem.light.text, L.text());
   g.leave(); await g.back({ mem: { ...M.called, light: text({ moves: [['low', 'a', 'off']] }), ...at('light') } }); await use('up'); assert.ok(!g.mem.light.text);
-  g.leave(); await g.back({ mem: { ...M.called, ...at('light') } }); await use('up'); assert.ok(g.mem.lamp);
+  g.leave(); await g.back({ mem: { ...M.called, ...at('light') } }); const woke = []; g.game.rescue = id => woke.push(id);
+  await use('up'); assert.ok(!g.mem.lamp); await g.run(3); assert.ok(g.mem.lamp); assert.deepEqual(woke, []);
+  await g.until(() => g.talking); await g.act(); await g.until(() => g.talking?.text === SAID.shines); assert.deepEqual(woke, []);
+  await g.read(); assert.deepEqual(woke, ['argyris']);
   g.leave(); await g.back({ mem: { ...M.lit, ...at('light') } });
   for (let i = 0; i < 2; i++) { await use('down'); await g.run(3); }
   assert.equal(L.lit, 'off'); await use('telescope'); await g.until(() => g.talking); assert.ok(g.said.some(([, t]) => t === 'Ο φάρος του χωριού. Τώρα είναι σβηστός.')); g.leave();
@@ -278,4 +282,29 @@ test('if he leaves while granny congratulates him, only the story page is left',
   const talk = async () => { g.stand(-.44, 5.14, Math.PI); await g.run(1.2); await g.act(); };
   await talk(); await g.until(() => g.talking); await g.act(); assert.ok(await g.until(() => g.talking?.text.includes('Πέρασες'), 3));
   g.leave(); await g.back(); const n = g.said.length; await talk(); await g.read(); assert.ok(g.panel); assert.equal(g.said.length, n); g.leave();
+});
+
+test('standing on > as the last explanation ends starts a free word', async () => {
+  const g = await enter(coast, { mem: { ...M.words, walked: 5, empty: true, ...at('turnstile') } }), T = g.probe.F.turnstile;
+  const go = async o => { const p = T.where(o); await g.go(p.x, p.z, { near: .16 }); await g.run(.3); };
+  await go({ state: 'locked' }); await settle(g); await go({ plate: ['locked', 'b'] }); await go({ state: 'open' });
+  assert.equal(T.reading?.word, 'b'); assert.ok(g.panel); g.leave();
+});
+
+test('the last siren bars a second duck and leaves the bridge film to be seen', async () => {
+  const g = await enter(coast, { mem: { ...M.down, bridge: false, tried: { pass: true } } });
+  g.stand(5.9, -41.4, Math.PI); await settle(g); await g.act(); await g.run(.95); g.face(g.probe.P.tollBar);
+  assert.ok(g.probe.tolls.rings); assert.notEqual(g.offered(), 'under');
+  await g.run(.75); assert.ok(g.probe.tolls.rings); assert.doesNotMatch(g.goal?.text ?? '', /γέφυρα κατεβαίνει/);
+  g.leave(); await g.back(); await g.read(); assert.ok(await g.until(() => g.probe.film === 'bridge'));
+  g.leave(); await g.back(); await g.run(12); await g.read();
+  for (const l of [TOLL.works, ...TOLL.after]) assert.equal(g.said.filter(s => s[1] === l).length, 1);
+  g.leave();
+});
+
+test('walking away with the answer in ink is folding the sheet', async () => {
+  const g = await enter(coast, { mem: copy(M.down) }); await settle(g); beside(g, 'fani'); await g.act(); await g.read();
+  assert.ok(await g.until(() => g.sheet)); g.sheet.written(); g.stand(11.5, -33);
+  for (let i = 0; i < 6; i++) { await g.run(2); await g.read(); }
+  assert.ok(g.mem.sheet); assert.ok(!g.said.some(l => l[1] === SHEET.kept)); assert.ok(g.said.some(l => l[1] === SHEET.after[0])); g.leave();
 });
