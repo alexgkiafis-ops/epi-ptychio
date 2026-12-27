@@ -6,5 +6,6 @@
      levels  how many it has: a little square on its sign for each. won() of the test fills them
      load    () => import('./<id>/index.js'), the module with its createTrial */
 export const TRIALS = [
-  { id: 'duel', name: 'Μονομαχία', ground: 'στο σκούρο πάτωμα', levels: 4, load: () => import('./duel/index.js') }
+  { id: 'duel', name: 'Μονομαχία', ground: 'στο σκούρο πάτωμα', levels: 4, load: () => import('./duel/index.js') },
+  { id: 'station', name: 'Σταθμός', ground: 'στο ξύλινο πάτωμα', levels: 3, load: () => import('./station/index.js') }
 ];
