@@ -52,7 +52,6 @@
      gift                                            Lena's whistle (whistle.js): wear on arrival, give at the door. on.blow answers the seated move at all three stops
      views                                           pictures that more than one needs: driver, at his window, wherever the train stands
      pause(secs)                                     so many seconds of the game     hurries(go): his E does this, until game.keys(null) */
-import { cast } from '../../../engine/physics.js';
 import { costume } from '../../../engine/paint.js';
 import { LINED } from '../../../engine/rig.js';
 import { slices } from '../../../game/next.js';
@@ -388,14 +387,10 @@ export async function createPlace(game) {
   let framed = null, cut = false, turned = 0, calm = 0, shape = 0, wasX = 0, wasZ = 0, stood = 0, looks = false;   /* framed: the picture there is now. wasX, wasZ: where he was a frame ago. stood: for so many seconds he has been standing, or nearly.
      looks: he has stopped at the drawing he is on, and sees it from above */
   /** The picture over a small line is one that he can turn, like that of every other drawing on the ground: the arrow keys are the camera’s there too. And when he walks off it comes down
-      behind him looking the same way, so that he still knows where he is, and the ground with the lines before him. Only where a wall or the train is right behind him it turns aside, no further than it must, to the side where the line lies. Before, it looked wherever he had last looked (27/12/2026). */
+      behind him looking the same way, so that he still knows where he is, and the ground with the lines before him. Where the train is at his back it does not turn aside (it stood in his neck then, or before a wagon, 27/12/2026): it rises
+      and looks down on him, as it does for everybody who walks along the train (narrow of room.js). */
   let level = null, lined = false;
   const turns = ({ from, at }) => { const x = at.x - from.x, y = from.y - at.y, z = at.z - from.z, flat = Math.hypot(x, z); return level = { reach: Math.hypot(flat, y), across: .1, pitch: Math.atan2(y, flat), yaw: Math.atan2(x, z), up: 0, about: { x: at.x, z: at.z, k: 1 }, through: true, then: .5 }; };
-  function roomy(line) {
-    const far = (x, z, yaw, most) => cast(world, x, h.y + .7, z, Math.sin(yaw), 0, Math.cos(yaw), most, .2), on = far(h.x, h.z, h.yaw, 1.6), x = h.x + Math.sin(h.yaw) * Math.max(0, on - .4), z = h.z + Math.cos(h.yaw) * Math.max(0, on - .4), side = line.about.x < h.x ? 1 : -1;
-    const room_ = by => Math.min(far(h.x, h.z, line.yaw + by + Math.PI, 3.6), far(x, z, line.yaw + by + Math.PI, 3.6)), all = [0, .5, .9, 1.3, 1.55, -.5, -.9, -1.3, -1.55].map(k => k * side);
-    return line.yaw + (all.find(by => room_(by) > 3.5) ?? all.toSorted((a, b) => room_(b) - room_(a))[0]);
-  }
   function camera(dt) {
     stood = Math.hypot(h.x - wasX, h.z - wasZ) > 1.5 * dt || Math.hypot(game.input?.ahead ?? 0, game.input?.right ?? 0) > .1 ? 0 : stood + dt; wasX = h.x; wasZ = h.z;
     /* The picture of a drawing on the ground comes when he stops there, and not for whoever only runs past. It looks from the south: whoever came from the north with his finger on «ahead» was suddenly running back the way he
@@ -405,9 +400,8 @@ export async function createPlace(game) {
     const v = story.doing?.film ? framed : story.paper ? story.paper.view : story.shown ?? story.doing?.view ?? line ?? (looks ? here : null), wide = innerWidth / innerHeight;
     if (v !== framed || typeof v === 'function' && shape !== wide) {
       const to = v && v === line ? turns(picture(v)) : picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 45;   /* from one end of the plain to the other nobody flies, nor from the first drawing to the platform, through the engine: there the picture changes at once */
-      let turn = false;
-      if (!v && lined) { const yaw = game.camera ? game.camera.yaw : level.yaw; if (Math.abs(Math.sin(yaw - level.yaw)) < .1) { const to = roomy(level); turn = Math.abs(to - level.yaw) > .6; game.frame({ yaw: to, pitch: .5, then: .5 }, .9); } }   /* what he has turned himself stays. turn: where it has to look elsewhere it does so at once: on the way there it went through the train */
-      lined = !!v && v === line; framed = v; shape = wide; game.frame(to, turn || far || cut || to?.cut ? .01 : .9); cut = !!to?.cut; lensNear.value = to?.close ? .35 : 1;
+      if (!v && lined) { const yaw = game.camera ? game.camera.yaw : level.yaw; game.frame({ yaw: Math.abs(Math.atan2(Math.sin(yaw - level.yaw), Math.cos(yaw - level.yaw))) < .1 ? level.yaw : yaw, pitch: .5, then: .5 }, .9); }   /* what he has turned himself stays */
+      lined = !!v && v === line; framed = v; shape = wide; game.frame(to, far || cut || to?.cut ? .01 : .9); cut = !!to?.cut; lensNear.value = to?.close ? .35 : 1;
     }
     /* What is written on a floor stays upright: if he has turned the picture and leaves it alone for a while, it comes back. */
     const upright = v?.frame ?? (v && v === line ? level : null); if (!upright) return void (calm = 0);

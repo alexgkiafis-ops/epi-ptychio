@@ -25,7 +25,7 @@ function yard(text, hz, seed) {
   const where = () => net.page(b.x, b.z), whole = () => `${text} at ${hz}, seed ${seed}, ${time.toFixed(2)} s, at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}, behind him ${r.trail?.slice(-4).map(e => e.key).join(' | ')}: ${log.slice(-9).join(' · ')}`, ok = (yes, what) => { if (!yes) assert.fail(`${what} (${whole()})`); };
   /* every node one can stand on with exactly this word */
   const memo = new Map(), after = w => { if (!memo.has(w)) { const set = w ? net.edges.filter(e => e.letter === w.at(-1) && after(w.slice(0, -1)).has(e.from)).map(e => e.to) : [net.start], all = new Set(); for (const n of set) for (const k of net.reach(n)) all.add(k); memo.set(w, all); } return memo.get(w); };
-  const leads = (w, p) => net.edges.some((e, i) => closest(e.pts, p.x, p.y).d < (!i ? 1.4 : e.to === net.end ? 2 : Math.max(b.grounded ? .72 : .95, .55 * net.s)) && (after(w).has(e.from) || e.letter !== null && w.at(-1) === e.letter && after(w.slice(0, -1)).has(e.from))) || net.discs.some(d => Math.hypot(d.x - p.x, d.y - p.y) < .8 * net.s + .15 && after(w).has(d.n));
+  const leads = (w, p) => net.edges.some((e, i) => closest(e.pts, p.x, p.y).d < (!i ? 1.6 : e.to === net.end ? 2 : Math.max(b.grounded ? 1.07 * net.s : 1.2, .55 * net.s, .52 * net.foot)) && (after(w).has(e.from) || e.letter !== null && w.at(-1) === e.letter && after(w.slice(0, -1)).has(e.from))) || net.discs.some(d => Math.hypot(d.x - p.x, d.y - p.y) < .8 * net.s + .15 && after(w).has(d.n));
   const speed = () => Math.hypot(b.vx, b.vz);
   function step(x = 0, z = 0, { jump = false, dash = false } = {}) {
     const l = Math.hypot(x, z) || 1, before = { on: r.on, ready: r.reading.ready, p: where(), v: speed(), heard: heard.length, answers: r.answers, word: r.reading.word };
@@ -37,7 +37,7 @@ function yard(text, hz, seed) {
     if (!ready) ok(!word && !r.wagons, 'without a train there is no wagon');
     /* what takes him: one of the ends, a disc on which he has stopped, or the line on which he has already played */
     /* on the straight track for a moment, standing there or running along it: so close to a third of a second is that at ten frames a second too */
-    bed = net.edges.some(e => e.ring === null && closest(e.pts, before.p.x, before.p.y).d < .72 * Math.max(net.s, .75 * net.foot)) ? bed + dt : 0;
+    bed = net.edges.some(e => e.ring === null && closest(e.pts, before.p.x, before.p.y).d < Math.max(1.07 * net.s, .54 * net.foot)) ? bed + dt : 0;
     if (held && !before.on && !was) { const near = q => Math.hypot(q.x - before.p.x, q.y - before.p.y); ok(near(from) < 1.4 || near(last) < 1.6 || net.discs.some(d => near(d) < 1) && before.v < .6 || own || bed > .28, 'the rails take somebody who has not asked for it'); }
     own = ready && (own || (held || before.on) && !!(x || z || speed() > .05)); was = held;
     /* the end never keeps silent to whoever the rails have brought there */

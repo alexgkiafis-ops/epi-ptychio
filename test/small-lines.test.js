@@ -50,9 +50,9 @@ test('the train is read wagon by wagon from the engine on, in at most a second a
     while (b.x < end - 1.4) step(1); for (let i = 0; i < 100; i++) step(0); assert.equal(r.wagons, word); heard.length = 0; tints.clear(); while (!r.reads) step(1); const from = now; for (let i = 0; i < (whole + .03) * 100; i++) { assert.ok(r.reads || now - from > whole - .03, `«${word}» is still after ${now - from}, not ${whole}`); step(1); } assert.ok(!r.reads, `«${word}» is still after ${whole}`);
     const got = heard.filter(e => e[1] !== 'tile').map(([t, ...o]) => [t - from, ...o]), bad = judged ? rule(word) : -1, colours = [...tints.values()].map(l => l.join()), of = c => colours.filter(l => l === c).length; assert.deepEqual(got[0].slice(1), ['whistle', .5]);
     assert.equal(got.filter(e => /^[ab]$/.test(e[1])).map(e => e[1]).join(''), bad < 0 ? word : word.slice(0, bad)); assert.equal(got.some(e => e[1] === 'yes'), !!judged && bad < 0); assert.equal(got.some(e => e[1] === 'blame'), bad >= 0); assert.ok(Math.abs(got.at(-1)[0] - last) < .025, `«${word}»: ${got.at(-1)}`);
-    if (!judged) assert.equal(of('#ffd21f,#ffffff'), word.length, 'a yellow wave that leaves nothing'); else assert.deepEqual([of('#3fae58'), of('#f0412a')], [bad < 0 ? word.length : bad, +(bad >= 0)], 'green stays, and so does red');
-    /* he goes back: it is plain again, at once, and whatever was still due is not heard */
-    const all = heard.length; step(0); while (r.reading.over) step(-1); assert.ok([...tints.values()].every(l => l.at(-1) === '#ffffff')); assert.ok(!r.reads); assert.ok(heard.slice(all).every(e => e[1] === 'tile'));
+    if (!judged) assert.equal(of('#ffd21f,#ffffff'), word.length || 1, 'a yellow wave that leaves nothing'); else assert.deepEqual([of('#3fae58'), of('#f0412a')], [bad < 0 ? word.length || 1 : bad, +(bad >= 0)], 'green stays, and so does red. The train without wagons carries the ε, and that is read');
+    /* he goes back: it is plain again, at once, but for the last one, which blinks, for it is the next to go. And whatever was still due is not heard */
+    const all = heard.length; step(0); while (r.reading.over) step(-1); assert.ok([...tints.values()].every(l => ['#ffffff', '#ffd21f'].includes(l.at(-1)))); if (word) { const last = new Set(); for (let i = 0; i < 25; i++) { step(0); if (r.wagons === word) last.add([...tints.values()].filter(l => l.at(-1) === '#ffd21f').length); } assert.deepEqual([...last].sort(), [0, 1], `«${word}»: ${[...last]}`); } assert.ok(!r.reads); assert.ok(heard.slice(all).every(e => e[1] === 'tile'));
   }
 });
 

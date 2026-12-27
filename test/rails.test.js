@@ -157,6 +157,17 @@ test('the picture shows all of a line, as large as the screen allows and clear o
   }
 });
 
+test('whoever turns back knows beforehand which letters go next: the last one, or all of a disc', () => {
+  const at = (text, plan) => { const f = feet(text); for (const [x, z, until] of plan) { f.go(x, z, b => until(f, b)); f.step(); f.step(); } return f; }, still = f => f.still(), stop = [1, 0, f => f.runner.ends], near = (n, d) => (f, b) => Math.abs(b.x - f.net.discs[n].x) < d;
+  const ba = at('ba', [stop]); assert.equal(ba.runner.keeps, null, 'at the end nothing is lost yet'); ba.step(-1); assert.equal(ba.word, 'ba'); assert.equal(ba.runner.keeps, 1); ba.go(-1, 0, () => ba.word === 'b'); assert.equal(ba.runner.keeps, 0); ba.step(); ba.step(1); assert.equal(ba.runner.keeps, null, 'and going on he loses nothing');
+  const s = at('a*b*', [[1, 0, near(0, .5)], [0, 1, still], [0, 1, still], [1, 0, near(1, .5)], [0, 1, still], stop]); assert.equal(s.word, 'aab'); s.go(-1, 0, () => s.still()); assert.ok(near(1, .1)(s, s.b)); assert.equal(s.word, 'aab', 'he stands at the disc of b, and has lost nothing'); assert.equal(s.runner.keeps, 2);
+  s.step(); s.go(-1, 0, () => s.word === 'aa'); assert.equal(s.runner.keeps, 0, 'both a at once');
+});
+test('where he may choose nothing points at one of the branches', () => {
+  const to = (text, x) => { const f = feet(text); f.go(1, 0, b => b.x > x || f.still()); return [f.walk.next(), f.net]; };
+  for (const t of ['a∪b', 'a*', '(ba)*']) { const [p, net] = to(t, 1); assert.equal(p, net.nodes[net.end], t); } const [p, net] = to('ba', 1); assert.equal(p, net.edges.find(e => e.letter === 'b').plate);
+});
+
 /* The actual feet, including their grip. A step is one frame, and the reader sees only the ground they reached. */
 function feet(text, { x = 0, z = 0, hz = 30, halts, ...size } = {}) {
   const net = createNet(typeof text === 'string' ? parse(text) : text, size), log = [], says = [], walk = createWalk(net, { on: { step: a => log.push(a.letter), end: a => log.push('>' + a.word) } });

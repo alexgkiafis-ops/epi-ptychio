@@ -531,7 +531,8 @@ export async function createRoom(game) {
 
   /* ---------- What moves ---------- */
   const shore = await createShore({ rest, scene, b, mat, at, T, house, band, lay, solids, casts, west: W1, beyond: W0, far: FAR });
-  const world = { solids, floor: 0, ground, slide: tiles, narrow: () => true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
+  const BESIDE = { ramp: { z: RAMP.z0 - .1 }, train: { z: 2.15 } };   /* z: the eaves of the train hang over its side, and on the ramp lie stones, with the crane over them */
+  const world = { solids, floor: 0, ground, slide: tiles, narrow: (x, z) => z < -3.7 || z > 2.6 || x < 27.4 || x > 53.2 ? true : x < 37.3 ? z < RAMP.z0 ? BESIDE.ramp : true : train.at === 'platform' && !train.moving ? BESIDE.train : true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof. Between the small lines and the train there is no room for it behind him: there it rises instead */
   await rest();
   const train = await createTrain({ rest, game, scene, look, solids, world, heard, hides });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */

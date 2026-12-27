@@ -6,7 +6,8 @@
        drive(m, want, dt, hand) → what the motor should do instead. hand: the stick on the glass, independent of the camera       feel()  after his step: where that has brought him
        on   on the line     waiting   stopped there, or come to stand on a disc where there is a train     led   going by himself     light   the edge he has chosen     asks   the branches he has to choose from, or null
        ring  the disc whose round he is led on or stands in, or null     ends   he stands at the end     lost   he stands on the line where there is no train     above   he is on the line, whether they lead him or not: he has stood on it or run along it for a moment
-                       strays   he stands on a round that he has not gone into from its disc
+                       strays   he stands on a round that he has not gone into from its disc     calls   that disc, or null
+       returns   he goes back, or stands where that has brought him     keeps   so many letters are left when the next ones go, or null
        round(disc) home()   E. homes: he is on that way         pointed(x, z) → a tap for main.js, or null. Only following it sets him off, never hovering.
    A step below means one whole edge and which way along it (+1 as the word is written, −1 on the way back). A choice is made once, just before the points. Even the far side of a round is then straight ahead.
    Whom it holds: whoever stands on the >, at the end or on a disc, and sets off along the line. Any other push is a way off at once. Whoever has stepped off may step on again as
@@ -17,7 +18,7 @@
 import { DASH, GRIP, RUN } from '../../../player/motor.js';
 import { closest, point, TRACK } from './track.js';
 
-const SAME = Math.cos(.5), ACROSS = .25, FLASH = .08, THERE = .025, CLEAR = .8, AGAIN = 1.6, STAND = .3, COMES = -.5, TWO = .12;   /* CLEAR: a push that means along the track. Two keys at once, half to the side, do not. AGAIN: metres into a round in which the same key twice is one push. STAND: seconds. COMES: so far to the left a push down means the arm by which a round comes back. TWO: seconds in which two keys are one push: the first of them must not cost him the wagons of the disc */
+const SAME = Math.cos(.5), ACROSS = .25, FLASH = .08, THERE = .025, CLEAR = .8, AGAIN = 1.6, STAND = .3, BED = 1.05, BESIDE = .95, COMES = -.5, TWO = .12;   /* CLEAR: a push that means along the track. Two keys at once, half to the side, do not. AGAIN: metres into a round in which the same key twice is one push. STAND: seconds. BED: so far from the middle of a track he is on it: half its bed, and the feet of somebody who stands on its edge. The way round the buffer sets him down there, .75 m beside the middle (27/12/2026). BESIDE: whoever runs along its edge has to run nearly straight along it, or he only comes across. COMES: so far to the left a push down means the arm by which a round comes back. TWO: seconds in which two keys are one push: the first of them must not cost him the wagons of the disc */
 const dot = (a, b) => a.x * b.x + a.y * b.y;
 const facing = (edge, dir) => ({ edge, dir, from: dir > 0 ? edge.from : edge.to, to: dir > 0 ? edge.to : edge.from });
 const end = (e, dir) => dir > 0 ? e.length : 0;
@@ -63,15 +64,16 @@ export function createRunner(walk, { halts = () => false, on = {} } = {}) {
      asked: a push that came before the points it is meant for: on, or the upper branch. early: what it will be there. again: the same for one more round of the disc he comes home to, or goes back to.
      toward: the next piece, if this step ends on it. mine: his feet belong on it, also after somebody has shown him something. Not where he has only come to stand, at the two ends and on a disc. played: he has set off along it in this word, and can come back to it
      as long as his train waits. aloft: he is in the air. hopped: and has asked for nothing since */
-  let toward = null, edge = null, dir = 0, held = null, across = 0, auto = false, choice = null, flash = 0, trip = null, last = null, asked = null, early = null, again = null, mine = false, played = false, hopped = false, aloft = false, lost = false, strays = false, rattled = false, lately = 0, stood = 0, rested = false, guest = false, ran = false;
+  let toward = null, edge = null, dir = 0, held = null, across = 0, auto = false, choice = null, flash = 0, trip = null, last = null, asked = null, early = null, again = null, mine = false, played = false, hopped = false, aloft = false, lost = false, strays = false, rattled = false, lately = 0, stood = 0, rested = false, guest = false, ran = false, came = false, retreats = false;
   /* lately: seconds since he was on his way back. Between two keys there is a moment without any. stood: seconds he has been on the line. rested: he has stood on this disc without a key. Whoever comes back to it with one held down adds the other for one more round.
-     guest: he was running along when the line took him, and still has that key down. He may only be on his way somewhere: going back nothing stops him, and over the > he is out */
-  const free = () => { toward = choice = trip = asked = early = again = null; dir = across = flash = 0; auto = false; }, clear = () => { free(); edge = held = null; lost = strays = false; };
+     guest: he was running along when the line took him, and still has that key down. He may only be on his way somewhere: going back nothing stops him, and over the > he is out.
+     came: he has played here, and has not gone away since: both ends take him again wherever he comes round them. retreats: the last thing he did was to go back */
+  const free = () => { toward = choice = trip = asked = early = again = null; dir = across = flash = 0; auto = false; }, clear = () => { free(); edge = held = null; lost = strays = retreats = false; };
   /* The key that took him away is still down, and must not bring him back. */
   const leave = () => { const key = held; clear(); held = key; mine = guest = false; stood = 0; };
   const pick = a => { choice = a; flash = a.edge.part === 'round' || a.edge.part === 'fork' ? FLASH : a.dir < 0 && points[a.from].disc ? TWO : 0; };
   /** He is on it now. own: he plays there, and does not only stand at one of its ends. */
-  const hold = (e, own) => { const key = held; clear(); edge = e; held = key; mine = own; };
+  const hold = (e, own) => { const key = held; clear(); edge = e; held = key; mine = own; came = true; };
   /** The disc on which this point lies. */
   const discAt = p => net.discs.find(o => distance(o, p) < TRACK.disc * s + .1);
   /** He steps on where he stands: on a disc, or on the nearest piece. Where a letter is missing there is no train then. */
@@ -179,19 +181,19 @@ export function createRunner(walk, { halts = () => false, on = {} } = {}) {
 
   const heads = (e, dir, at) => { const t = point(e.pts, at); return { x: t.dx * dir, y: t.dy * dir }; };
   /** Does this push go along this place of a track? On the slope of a fork the way to its far end counts as well. */
-  function clearly(e, at, v) {
+  function clearly(e, at, v, least = CLEAR) {
     const t = point(e.pts, at), a = nodes[e.from], c = nodes[e.to], l = distance(a, c);
-    return Math.abs(t.dx * v.x + t.dy * v.y) > CLEAR || e.part === 'fork' && Math.abs((c.x - a.x) * v.x + (c.y - a.y) * v.y) > CLEAR * l;
+    return Math.abs(t.dx * v.x + t.dy * v.y) > least || e.part === 'fork' && Math.abs((c.x - a.x) * v.x + (c.y - a.y) * v.y) > least * l;
   }
   /** Does it go along one of the tracks of a disc? */
   const tracks = (d, v) => Math.abs(v.x) > CLEAR || aside(points[d.n], v) && dot(points[d.n].arm, v) > .35;
   /** Is he on the line now? Only the two ends take him at speed, and only whoever runs along the line there: across the yard he can run right over a sleeper. */
   function taken(m, p, v, stick, dt) {
     const fresh = v && (!held || dot(held, stick) < SAME), q = nearest(p), still = m.speed < .2, { over, ready } = walk.reading, near = still ? 1.1 * foot : .06, sets = x => v ? x > CLEAR : still;
-    held = v ? fresh ? stick : held : null; played &&= ready; mine &&= played && q.d < .9 * s; lost = strays = false; if (distance(p, buffer) > 1.2 * foot) rattled = false;
+    held = v ? fresh ? stick : held : null; played &&= ready; mine &&= played && q.d < BED * s; lost = strays = false; if (distance(p, buffer) > 1.2 * foot) rattled = false;
     const at = () => { held = null; return true; };
-    if (!mine && Math.abs(p.y) < .58 * s) {
-      if (p.x > -1.13 * s && p.x < near && sets(v?.x)) { hold(lead, false); walk.enter(lead, 0); return at(); }
+    if (!mine && Math.abs(p.y) < (came ? BED : .58) * s) {
+      if (p.x > -1.13 * s && p.x < near && Math.hypot(p.x, p.y) < 1.4 * s && sets(v?.x)) { hold(lead, false); walk.enter(lead, 0); return at(); }
       /* Whoever leans against the buffer has come to stand there too. */
       const leans = !over && !rattled && still && v && v.x > CLEAR;
       if (p.x < buffer.x + .6 * s && p.x > buffer.x - near && (leans || sets(-v?.x))) {
@@ -202,14 +204,14 @@ export function createRunner(walk, { halts = () => false, on = {} } = {}) {
     const ends = v && (q.edge === lead && q.s < .3 && v.x < 0 || q.edge === out && v.x > 0 && (over || q.s > out.length - .3));
     if (q.d < .51 * foot && !ends && (v ? (mine || fresh && played) && clearly(q.edge, q.s, v) : mine && still)) { board(); return at(); }
     /* He has stopped on a disc: the first push along one of its tracks takes him on. */
-    const d = still && discAt(p), bed = q.d < Math.max(.51 * foot, .7 * s), runs = !!v && !ends && m.speed > 1 && q.edge.ring === null && bed && clearly(q.edge, q.s, v);
+    const d = still && discAt(p), bed = q.d < Math.max(.51 * foot, BED * s), runs = !!v && !ends && m.speed > 1 && q.edge.ring === null && bed && clearly(q.edge, q.s, v, q.d < .7 * s ? CLEAR : BESIDE);
     if (runs !== ran) { stood = 0; ran = runs; }   /* standing on a round and then running along the straight are two things */
     stood = still && !v && (bed || d) || runs ? stood + dt : v || !bed ? 0 : stood;
     if (d && (v ? fresh && tracks(d, v) : walk.may(d.n))) { board(); mine = !!v; return at(); }
     const fits = walk.fits(q.edge, q.s);
-    /* The train that is through is not opened by whoever stands there and listens. */
-    if (stood >= STAND && !over && q.edge.ring === null && fits) { board(); mine = guest = !!v; return at(); }
-    lost = still && (d ? !walk.may(d.n) : bed && !fits); strays = still && !d && bed && !over && fits && q.edge.ring !== null && stood >= STAND;
+    /* The train that is through is not opened by whoever stands there and listens, but by whoever runs back along it. */
+    if (stood >= STAND && (runs || !over) && q.edge.ring === null && fits) { board(); mine = guest = !!v; return at(); }
+    lost = still && (d ? !walk.may(d.n) : bed && !fits); strays = still && !d && bed && !over && fits && stood >= STAND && net.discs.find(o => o.path === q.edge.ring) || false;
     return false;
   }
 
@@ -226,7 +228,7 @@ export function createRunner(walk, { halts = () => false, on = {} } = {}) {
     const t = j.on && d < THERE ? j.on : heads(edge, 1, at);   /* on a disc he stands on the straight track, whichever way he has come */
     const fresh = push && (!held || dot(held, stick) < SAME);
     const stop = () => { b.vx = b.vz = 0; return { x: 0, z: 0, jump: want.jump }; };
-    lately = dir < 0 ? .3 : lately - dt;
+    lately = dir < 0 ? .3 : lately - dt; if (dir) retreats = dir < 0;
     rested = !!j.disc && d < THERE && (rested || !push && !dir && !choice);
     /* A hop along the rails is a step along the rails. It only ends what he does by himself. */
     if (off) { auto = false; choice = trip = again = null; } hopped = off || air && hopped;
@@ -321,15 +323,18 @@ export function createRunner(walk, { halts = () => false, on = {} } = {}) {
 
   const waits = () => !!edge && !dir && !across && !walk.reading.over;
   return {
-    walk, drive, round, home: back, pointed, clear() { leave(); held = null; played = rattled = false; },
+    walk, drive, round, home: back, pointed, clear(away = true) { leave(); held = null; played = rattled = false; if (away) came = false; },
     /* The end answers as he comes into its circle, and not only when he stands there. */
     feel() {
       if (!edge || walk.reading.over) return;
       if (toward && Math.abs(along_() - end(edge, dir)) < 1e-6) { const a = toward; toward = null; cross(a, a !== choice); }
       const at = along_(); walk.on(edge, at); if (edge === out && dir > 0 && walk.news && out.length - at < 1.1 * foot) walk.end();
     },
-    get on() { return !!edge && (!!dir || !walk.reading.over && (mine || edge === lead || edge === out)); }, get waiting() { return waits(); }, get led() { return auto || !!trip?.home || choice?.edge.part === 'round'; }, get lost() { return lost || !!edge && !dir && !walk.reading.ready; }, get strays() { return strays; },
+    get on() { return !!edge && (!!dir || !walk.reading.over && (mine || edge === lead || edge === out)); }, get waiting() { return waits(); }, get led() { return auto || !!trip?.home || choice?.edge.part === 'round'; }, get lost() { return lost || !!edge && !dir && !walk.reading.ready; }, get strays() { return !!strays; }, get calls() { return strays || null; },
     get above() { return this.on || this.ends || stood >= STAND; },
+    /** How many letters are left to him if he goes on back, as soon as he has turned back, also while he stands at a disc and thinks about it. null: he does not go back, or has nothing to lose */
+    get keeps() { if (!edge || !(retreats || dir < 0) || dir > 0 || walk.reading.over) return null; return walk.keeps(home() ? edge.to : points[edge.from].disc && distance(feet(), nodes[edge.from]) < THERE ? edge.from : null); },
+    get returns() { return !!edge && (dir < 0 || !dir && retreats); },
     get homes() { return !!trip?.home; }, get ends() { return edge === out && !dir && (!mine || walk.reading.over); },
     get light() { const a = choice ?? early ?? (again && points[again.n].arm); return a && a.edge.part !== 'join' ? a.edge : (edge?.part === 'fork' && dir ? edge : null); },
     get asks() { const list = waits() && points[edge.to].fork && points[edge.to].out; return list && list.length > 1 && distance(feet(), nodes[edge.to]) < .2 * foot ? list.map(a => a.edge) : null; },

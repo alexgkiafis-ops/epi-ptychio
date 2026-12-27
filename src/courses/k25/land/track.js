@@ -21,7 +21,7 @@
         nothing else ever changes it. Forward puts an edge behind it, back cuts it off where he came over that edge last: whoever goes back past a disc loses what he won there. Only the rails move
         it (along.js), at the points and as he passes the near edge of a plate, never how near something is. While he is beside them the train waits
         enter(edge, metres)  meet(node)  go(edge, dir)  on(edge, metres)  begin()  end()  open()  drop()      fits(edge, metres)  may(node)  back(node) → the edges he may go back on from there
-        gone(x, z)  next(x, z)  ahead(n)  trail  news  reading → { word, ready, over, path }     ready: there is a train. Where a letter is missing between the > and him there is none. over: it is finished, until he goes back along it
+        gone(x, z)  beside(x, z)  next()  keeps(node)  ahead(n)  trail  news  reading → { word, ready, over, path }     ready: there is a train. Where a letter is missing between the > and him there is none. over: it is finished, until he goes back along it
         It tells ready() · step({ letter, i, word, path }) · back({ i, word }) · end({ word, news }), news: he has been away from the end since he came in or opened it · open() · gone()
      walk.shut(edge, n)   is this piece closed, once the first n letters are read? It can no longer come, and it is not simply what he has come by: a letter that hangs on his train is not lost, so it stays as it was.
         The round of a star is closed even if he has been on it: there he could go again and again, and now he cannot
@@ -241,6 +241,7 @@ const GONE = 1.7;   /* so far from all of it he has gone away */
 export function createWalk(net, { on = {} } = {}) {
   /* On the telegraph alone he can write so much that the drawing must shrink below half size. The plates shrink less than the line. */
   const tell = (name, ...a) => on[name]?.(...a), { start, end, s, box, foot, edges } = net, half = T.plate / 2 * Math.max(s, .68 * foot), bare = net.reach(start), discs = new Set(net.discs.map(d => d.n));
+  const rings = net.discs.map(d => { const pts = edges.filter(e => e.ring === d.path).flatMap(e => e.pts), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; });
   /* trail: null as long as there is no train. down: he is past the near edge of the plate on its last edge. read: the edges whose letters are on the train. guess: so many of the first edges he has
      not walked himself, because he came in further on. away: he has been outside the circle of the end */
   let trail = null, down = false, read = [], over = false, guess = 0, away = false;
@@ -300,14 +301,32 @@ export function createWalk(net, { on = {} } = {}) {
       const all = edges.filter(e => e.to === n && e.part !== 'none' && !(discs.has(n) && e.part === 'round')), i = trail ? trail.findLastIndex(e => all.includes(e)) : -1;
       return all.length < 2 ? all : i >= guess ? [trail[i]] : bare.has(n) ? all.filter(e => e.letter === null && bare.has(e.from)) : all;
     },
+    /** Goes he back from here: how many letters are left when the next one goes, or all that he won at a disc. at: the node he stands on, or null. null: there is nothing to lose. */
+    keeps(at = null) {
+      if (!trail || !read.length) return null;
+      const letters = list => list.filter(e => e.letter !== null).length; let list = trail.slice(), n = at;
+      if (unread(list.length - 1)) n ??= list.pop().from; else if (last().letter !== null && at !== last().to) return read.length - 1;
+      while (list.length) {
+        n ??= list.at(-1).from; const i = list.findLastIndex(e => e.to === n && !(discs.has(n) && e.part === 'round')); if (i < 0) return null;
+        list = list.slice(0, i + 1); const left = letters(list); if (left < read.length) return left;
+        if (list.at(-1).letter !== null) return left - 1;
+        n = null;
+      }
+      return null;
+    },
+    /** Metres from the edge of the nearest bed, 0 on it and inside a round. */
+    beside(x, z) {
+      const p = net.page(x, z); if (rings.some(r => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1)) return 0;
+      return Math.max(0, Math.min(...edges.map(e => closest(e.pts, p.x, p.y).d)) - T.bed / 2 * s);
+    },
     /** Is he away from all of it? */
     gone(x, z) { const p = net.page(x, z); return p.x < box.x0 - GONE || p.x > box.x1 + GONE || p.y < box.y0 - GONE || p.y > box.y1 + GONE; },
-    /** What comes next, on the page: the > before he has begun, the end when it can be reached, otherwise the plate that is nearest to him. null: the word is over. */
-    next(x, z) {
+    /** What comes next, on the page: the > before he has begun, the end when it can be reached, otherwise the plate that is due. Where he may choose it is the end as well: an arrow over one of two branches would choose for him. null: the word is over. */
+    next() {
       if (over) return null;
       if (!trail) return net.nodes[start];
-      const all = net.reach(unread(trail.length - 1) ? last().from : last().to), p = net.page(x, z), far = q => Math.hypot(q.x - p.x, q.y - p.y);
-      return all.has(end) ? net.nodes[end] : edges.filter(e => e.letter !== null && all.has(e.from)).map(e => e.plate).sort((a, b) => far(a) - far(b))[0] ?? net.nodes[end];
+      const all = net.reach(unread(trail.length - 1) ? last().from : last().to), due = edges.filter(e => e.letter !== null && all.has(e.from));
+      return all.has(end) || due.length !== 1 ? net.nodes[end] : due[0].plate;
     },
     /** All that can still come after the first n letters of his word (net.ahead). null: nothing is read yet, and all of it can. */
     ahead: n => n > 0 && read.length ? net.ahead(read[Math.min(n, read.length) - 1]) : null,
