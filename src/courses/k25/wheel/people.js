@@ -1,5 +1,5 @@
 /* The one who counts the buckets, and the one who has been round more times than his father can count.
-   A rider on the outside seat, the child never stops somebody stepping in. */
+   The child rides on the outside seat and takes a long dive off the flume before swimming back. */
 import { detail } from '../../../engine/pace.js';
 import { ink } from '../../../engine/ink.js';
 import { fades } from '../../../engine/batch.js';
@@ -23,12 +23,15 @@ function round(q) {
     return pos(mix(1.43, 4.1, k), mix(23, flume(4.1), k) + 1.8 * k * (1 - k), mix(.35, -4.4, k), 2.6, 'cheer', k * .5, true);
   }
   if (t < 10) { const u = mix(4.1, 7.6, (t - tip - .56) / (10 - tip - .56)); return pos(u, flume(u), -4.4, Math.PI / 2, 'cheer', 0, true); }
-  if (t < 11.8) {
-    const k = (t - 10) / 1.8;
-    return pos(7.6 + 4 * k, flume(7.6) + 8.6 * k - (flume(7.6) + 8.4) * k * k, -4.4 - 4.7 * k, 2.5, 'cheer', 2 * k, true);
+  /* Allow time for the dive, easing into the water. At thirty frames a
+     second his last step used to span almost a metre. */
+  const water = 12.8;
+  if (t < water) {
+    const k = (t - 10) / (water - 10);
+    return pos(7.6 + 4 * k, mix(flume(7.6), .1, k * k * (2 - k)) + 6 * k * (1 - k), -4.4 - 4.7 * k, 2.5, 'cheer', 2 * k, true);
   }
   if (t < 17.4) {
-    const k = (t - 11.8) / 5.6;
+    const k = (t - water) / (17.4 - water);
     return pos(mix(11.6, BOARD + .92, k), mix(.1 + .11 * Math.sin(24 * k), 1.15, Math.max(0, 5 * k - 4)), mix(-9.1, 19, k), -.6, 'idle', 1 - k ** 5);
   }
   if (t < 20.5) {

@@ -126,7 +126,7 @@ test('whatever cuts somebody off on the way, he gets there', async () => {
 test('whoever goes away and comes back, in whatever phase, finds everybody where the goal says', async () => {
   const g = await enter(coast, { mem: copy({ ...M.lit, ...at('light') }) }), { her, fani, P } = g.probe;
   for (const [mem, state, p, secs] of [[M.lit, 'boat', null, 1], [M.lit, 'quay', { x: -9, z: 2 }, 1], [M.last, 'tolls', P.fani, .5], [M.down, 'door', P.fani, .4], [M.down, 'door', P.tollGap, .1], [M.down, 'sill', P.tollDoor, .1], [M.down, 'booth', P.tollSeat, .2]]) for (const how of [undefined, { asleep: true }]) {
-    g.leave(); await g.back({ mem: copy({ ...mem, ...at('tolls') }), how }); her.at = state; if (p) fani.place(p.x, p.z, 0, 1); await g.run(secs);
+    g.leave(); await g.back({ mem: copy({ ...mem, ...at('tolls') }), how, start() { her.at = state; if (p) fani.place(p.x, p.z, 0, 1); } }); await g.run(secs);
     g.leave(); await g.back({ how }); await g.run(.6); assert.ok(['tolls', 'booth'].includes(her.at), `left while she was at «${state}», and now she is at «${her.at}»`); await g.read(); await g.run(2.2);
     if (named(g.goal)) await answers(g, named(g.goal), `left while she was at «${state}»`);
   }
@@ -201,7 +201,7 @@ test('the painter and the baker can always answer, even with their watches stopp
       shared.plate = plate; await ask(q, id === 'master' ? answer : LINES.baker);
     }
     const at = { ...q.p, x: q.p.x - 1.1, pose: 'think' }, time = q.time;
-    pop.hold(id, () => at); await g.run(.1);
+    pop.hold(id, () => at); g.stand(at.x, at.z + 2.5, Math.PI, at.y); await g.run(.1);
     await ask(q, LINES[id]); assert.equal(q.time, time); assert.equal(q.p.pose, 'think');
     pop.says(id, () => LINES[id][1]); await ask(q, [LINES[id][1]]);
     pop.says(id, null); await ask(q, LINES[id]);

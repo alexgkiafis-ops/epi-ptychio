@@ -145,11 +145,11 @@ export async function createPlace(game) {
   const lensNear = { value: 1 }, dissolves = a => fades(a.model.root, 1.6, 2.4, a === granny || a === WHO.lena ? lensNear : null);
   for (const a of Object.values(WHO)) if (a && a !== WHO.driver) dissolves(a);
   /** Somebody goes away for good, on his own feet, and is taken out as soon as nobody sees it. */
-  function leaves(id, way) { const who = WHO[id]; if (!who || gone.has(id)) return; const [last, ...rest] = [...way].reverse(); gone.add(id); walks.send(who, last, { way: rest.reverse(), run: false, gone: true, then: () => { who.remove(); WHO[id] = null; } }); }
+  function leaves(id, way) { const who = WHO[id]; if (!who || gone.has(id)) return; const [last, ...rest] = [...way].reverse(); gone.add(id); if (id === 'marina') room.suitcase?.(null); walks.send(who, last, { way: rest.reverse(), run: false, gone: true, then: () => { who.remove(); WHO[id] = null; } }); }
   const gone = new Set(), INTO = [[36, 8.6], [40, 9.6], [40, 13], [40, 24], [40, 46]].map(([x, z]) => ({ x, z }));   /* INTO: from the platform through the station and away */
 
   /* E and a quiet frame use the same test. A word already in progress has the floor. */
-  const quiet = () => !room.train.moving && !S.wire.desk() && !laid.some(t => t.held || t.reading?.ready && !t.reading.over && (t.on || t.reading.word && t.inside?.(h.x, h.z)));
+  const quiet = () => !S[id]?.thinks && !room.train.moving && !S.wire.desk() && !laid.some(t => t.held || t.reading?.ready && !t.reading.over && (t.on || t.reading.word && t.inside?.(h.x, h.z)));
   const story = createStory(game, WHO, { camera, quiet, point, beside: besideLesson, createAnswer, createExam, occupied: () => !!bench.on || ride.on, later(id) { if (!PAPERS[id]) return; if (id === 'lena') did('unloaded'); return L.LATER; } });
   const { lessons, tell, ask, pause, act, film, exam, busy, panel, picture } = story;
   let spoken = -9;   /* when the last line was still on the screen */
@@ -267,9 +267,13 @@ export async function createPlace(game) {
 
   /* ---------- The stations ---------- */
   /* A callback can come from the far end of a little line. Bring her to its side before cutting to the drawing. */
-  function besideLesson() {
+  function besideLesson(scene) {
     if (bench.on || near(granny, h, 9)) return;
-    const p = beside(); post = null; walks.halt(granny); granny.place(p.x, p.z, p.yaw ?? h.yaw, p.y);
+    post = null; walks.catchUp(granny); walks.send(granny, beside(), { run: true });
+    /* She can be behind a long train. Let her round it while he is here. */
+    const from = { x: h.x, z: h.z };
+    async function approach() { for (let t = 0; t < 4 && !near(granny, h, 9) && near(h, from, 2); t += .1) await scene.wait(.1); }
+    if (scene && !near(granny, h, 9)) return approach();
   }
   const ctx = { lessons, beside: besideLesson, game, mem, shared, room, P, WHO, hero: h, lines: L, views, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => story.talking, sit, blow, ride: go, rise, bench, sides, hurries, sits: () => bench.on, whistle: () => S.exit.whistle(), walks, leaves, pause, seat: id => SEATS[id] };
   if (WHO.lena) { await rest(); ctx.gift = await costume(rest, () => createWhistle(ctx, story)); dissolves(WHO.lena); }
@@ -347,11 +351,27 @@ export async function createPlace(game) {
       if (now) { post = there; walks.halt(granny); stands(); const q = there !== 'beside' ? there : seamless && walks.back(granny) || beside(); granny.place(q.x, q.z, q.yaw ?? h.yaw, q.y); if (there === 'beside') walks.beside(granny); }
       else if (there !== post) { post = there; if (there === 'beside') walks.beside(granny); else walks.send(granny, there, { way: there.way, run: there.run }); }
     }
+    others(to, now);
+  }
+  function others(to, now) {
+    if (now) room.suitcase?.(null);
     for (const who of ['lena', 'marina', 'tasos']) {
       const a = WHO[who], p = to[who];
-      if (!a || gone.has(who) || !p || posts[who] === p || story.talking && story.speaker === who && !now) continue;
-      posts[who] = p; if (who === 'marina') room.suitcase?.(!mem.entered ? null : p.seat ? 'signalOut' : 'platform');
-      if (now) { a.place(p.x, p.z, p.yaw ?? 0, p.y); a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle'); } else { a.seat(null); a.pose('idle'); walks.send(a, p, { way: p.way, then: () => { a.seat(p.seat ?? null); if (p.seat) a.pose('sit'); } }); }
+      if (!a || gone.has(who) || !p || !now && (posts[who] === p || story.talking && story.speaker === who)) continue;
+      posts[who] = p;
+      /* She carries her seat with her. Let her reach the spot before putting it down. */
+      if (who === 'marina') {
+        if (!now) room.suitcase?.(null);
+        /* Like the other passengers she first appears in the doorway, never on the platform before the door opens. */
+        a.model.root.visible = !!mem.entered;
+        if (!mem.entered) { a.aboard({ x: p.x, y: -60, z: p.z, ride: true }, { now: true }); continue; }
+      }
+      const arrived = () => {
+        a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle');
+        if (who === 'marina') room.suitcase?.(p.seat ? 'signalOut' : 'platform');
+      };
+      if (now) { a.place(p.x, p.z, p.yaw ?? 0, p.y); arrived(); }
+      else { a.seat(null); a.pose('idle'); walks.send(a, p, { way: p.way, then: arrived }); }
     }
   }
   /** Choose the nearer edge on arrival. While he works it is the drawing he must leave, however far the other edge is from her. */
@@ -420,21 +440,32 @@ export async function createPlace(game) {
   let framed = null, cut = false, turned = 0, calm = 0, shape = 0, wasX = 0, wasZ = 0, stood = 0, looks = false;   /* framed: the picture there is now. wasX, wasZ: where he was a frame ago. stood: for so many seconds he has been standing, or nearly.
      looks: he has stopped at the drawing he is on, and sees it from above */
   /** The picture over a small line is one that he can turn, like that of every other drawing on the ground: the arrow keys are the camera’s there too. And when he walks off it comes down
-      behind him looking the same way, so that he still knows where he is, and the ground with the lines before him. Where the train is at his back it does not turn aside (it stood in his neck then, or before a wagon, 27/12/2026): it rises
-      and looks down on him, as it does for everybody who walks along the train (narrow of room.js). */
+      behind him looking the same way, so that he still knows where he is, and the ground with the lines before him. Where the train is at his back it turns to the open side (narrow of room.js). */
   let level = null, lined = false;
   const turns = ({ from, at }) => { const x = at.x - from.x, y = from.y - at.y, z = at.z - from.z, flat = Math.hypot(x, z); return level = { reach: Math.hypot(flat, y), across: .1, pitch: Math.atan2(y, flat), yaw: Math.atan2(x, z), up: 0, about: { x: at.x, z: at.z, k: 1 }, through: true, then: .5 }; };
+  /* A close-up belongs to where he stopped. Walking away gives him his
+     lens back, even through the following lines of the same demonstration. */
+  let watching = null;
   function camera(dt) {
     stood = Math.hypot(h.x - wasX, h.z - wasZ) > 1.5 * dt || Math.hypot(game.input?.ahead ?? 0, game.input?.right ?? 0) > .1 ? 0 : stood + dt; wasX = h.x; wasZ = h.z;
     /* The picture of a drawing on the ground comes when he stops there, and not for whoever only runs past. It looks from the south: whoever came from the north with his finger on «ahead» was suddenly running back the way he
        had come, out of it, had his own picture again, and ran in once more («the forward I Was pressing now takes the character back leaving … annoying to walk past», the user, 26/12/2026). Once it is there it stays while he
        walks about on it. Whoever has run into something and still wants on has not stopped. What a scene or somebody who talks has to show comes at once, and so does what he cannot do without (S[…].needs). The five small lines have one rule of their own, whichever station has its turn, and nothing waits there: over() of wire.js. */
     const own = bench.on || away, line = own ? null : S.wire.over(), here = own ? null : S.wire.desk() ?? S.switch.practice() ?? (mem.loaded && things.counter.reading && on(things.counter) ? things.counter : S[id].view?.() ?? null); looks = !!here && (looks || stood > .25 || !!S[id].needs?.());
-    const v = story.doing?.film ? framed : story.paper ? story.paper.view : story.shown ?? story.doing?.view ?? line ?? (looks ? here : null), wide = innerWidth / innerHeight;
+    if (own || story.paper || story.doing?.film || !story.talking && !story.doing) watching = null;
+    else {
+      /* If the line starts on the way in, show it at his first stop. Once
+         he has stopped there, walking on gives him back the view for good. */
+      watching ??= { x: h.x, z: h.z };
+      if (game.motor.speed > .2 && Math.hypot(h.x - watching.x, h.z - watching.z) > (watching.stopped ? .4 : 3.5)) watching.left = true;
+      if (!watching.stopped && stood > .15) { watching.stopped = true; watching.x = h.x; watching.z = h.z; }
+    }
+    const show = watching?.left || watching && !watching.stopped && !stood ? null : story.shown ?? story.doing?.view;
+    const v = story.doing?.film ? framed : story.paper ? story.paper.view : show ?? line ?? (looks ? here : null), wide = innerWidth / innerHeight;
     if (v !== framed || typeof v === 'function' && shape !== wide) {
       const to = v && v === line ? turns(picture(v)) : picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 45;   /* from one end of the plain to the other nobody flies, nor from the first drawing to the platform, through the engine: there the picture changes at once */
       if (!v && lined) { const yaw = game.camera ? game.camera.yaw : level.yaw; game.frame({ yaw: Math.abs(Math.atan2(Math.sin(yaw - level.yaw), Math.cos(yaw - level.yaw))) < .1 ? level.yaw : yaw, pitch: .5, then: .5 }, .9); }   /* what he has turned himself stays */
-      lined = !!v && v === line; framed = v; shape = wide; game.frame(to, far || cut || to?.cut ? .01 : .9); cut = !!to?.cut; lensNear.value = to?.close ? .35 : 1;
+      lined = !!v && v === line; framed = v; shape = wide; game.frame(to, far || cut || to?.cut ? .01 : !v && !stood ? .45 : .9); cut = !!to?.cut; lensNear.value = to?.close ? .35 : 1;
     }
     /* What is written on a floor stays upright: if he has turned the picture and leaves it alone for a while, it comes back. */
     const upright = v?.frame ?? (v && v === line ? level : null); if (!upright) return void (calm = 0);
@@ -468,7 +499,7 @@ export async function createPlace(game) {
     const his = !framed || !!framed.frame, eye = game.view.camera.position, about = (p, r) => near(p, he, r * detail.reach) || near(p, eye, r * detail.reach);
     for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && !a.away && k !== 'driver' && !farm.who[k] && !fishers.who[k]) {
       const { root, line } = a.model, metres = 64;
-      root.visible = (k !== 'marina' || !!mem.entered) && about(a, Math.max(metres, .13 / pixel.value) + (root.visible ? 4 : 0)) && (his && near(a, he, 8) || k === story.speaker || !room.hides(a, a.tall + .4));
+      root.visible = (k !== 'marina' || a.y >= 0) && about(a, Math.max(metres, .13 / pixel.value) + (root.visible ? 4 : 0)) && (his && near(a, he, 8) || k === story.speaker || !room.hides(a, a.tall + .4));
       a.distant = detail.reach > 1 && !near(a, eye, metres) && !near(a, he, metres);
       line.visible = near(a, eye, LINED * detail.reach);
     }
@@ -500,7 +531,7 @@ export async function createPlace(game) {
       { x: 71.95, z: 36, w: 1.5, d: 3.4, to: 'k25/wheel', beside: true, open: () => OPEN.includes('k25/wheel'), see: 26 }] : [],   /* twice: what is the village's and stands here too, until the village itself is drawn beside the plain (docs/engine.md, «Περάσματα») */
     spawn(from) { const p = from === 'k25/coast' ? null : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
     start(from, how) {
-      seamless = !!how?.seamless; if (!seamless || !hers.here) { walks.clear(); stands(); } story.clear(); spoken = -9; calls++; road.sees = road.on = false; bench.may = bench.haste = false; away = looks = cut = false; framed = null; stood = 0; bench.on = bench.blows = null; bench.leaves = bench.breath = false; left = UNLOAD;
+      seamless = !!how?.seamless; if (!seamless || !hers.here) { walks.clear(); stands(); } watching = null; story.clear(); spoken = -9; calls++; road.sees = road.on = false; bench.may = bench.haste = false; away = looks = cut = false; framed = null; stood = 0; bench.on = bench.blows = null; bench.leaves = bench.breath = false; left = UNLOAD;
       departed(); counts.clear(); for (const k in posts) delete posts[k];
       id = turn(mem); load(); for (const t of tracks) t.board(false);
       for (const b of BOOKS) room.book(b, !hasBook(game, b));
@@ -522,7 +553,7 @@ export async function createPlace(game) {
       departed(); id = turn(mem); try { load(false); } finally { room.heard = heard; } for (const b of BOOKS) room.book(b, !hasBook(game, b)); if (mem.entered) room.train.off(null, { now: true });
       const to = { ...homes(), ...S[id].people?.() };
       if (!hers.here) hers.away();   /* he has her beside him, wherever he is */
-      for (const who of ['lena', 'marina', 'tasos']) { const a = WHO[who], p = to[who]; if (!a || !p || typeof p !== 'object') continue; posts[who] = p; a.place(p.x, p.z, p.yaw ?? 0, p.y); a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle'); if (who === 'marina') { room.suitcase?.(!mem.entered ? null : p.seat ? 'signalOut' : 'platform'); a.model.root.visible = !!mem.entered; } }
+      others(to, true);
     },
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time; breath.tick(dt);

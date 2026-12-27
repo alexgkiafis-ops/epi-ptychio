@@ -29,7 +29,7 @@ import { belt, outskirts } from './road.js';
 
 const ROUND = [FAIR[0] - 4.6, FAIR[1], FAIR[2] - 4.6, FAIR[0] + 4.6, FAIR[1] + 6.3, FAIR[2] + 4.6];
 /** now: the seconds of the carousel, those of the world. A test has its own. */
-export async function createRoom(game, { now } = {}) {
+export async function createRoom(game, { now = game.now } = {}) {
   const rest = slices(game.breathe);   /* it is built while he still walks in the plain: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
   const scene = new THREE.Scene(), far = await createCountry('k25/town', { scene, lit: () => game.shared.lit }, rest);
   await rest();

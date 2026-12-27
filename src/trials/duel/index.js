@@ -1,6 +1,6 @@
 /* The first test: the pumping lemma as a duel against the maker. rules.js knows the game, match.js its course and words.js what is said. Here all of it gets a floor (floor.js), a screen (screen.js), keys, feet and time:
    the match gives beats, and they are played one after the other. Whoever does not wait ends them: E goes to the next line or verdict at once, and the picture is then what it would have been.
-   A letter that is pressed while he speaks does the same, and is not lost: it comes onto the row when it is the player's turn (kept).
+   Skipping the walk cuts to a wider view of both new squares. A letter that is pressed while he speaks does the same, and is not lost: it comes onto the row when it is the player's turn (kept).
    Nothing is stored. Off the square the round waits; gone from the place it is dropped, and the level and the word stay. */
 import { Vector3 } from 'three';
 import { box } from '../../engine/physics.js';
@@ -93,7 +93,9 @@ export async function createTrial({ game, group, at, maker, rest }) {
     };
   }
   /** Everybody on his square, and the pigeon stays there. */
+  let wideUntil = 0;
   function settle() {
+    if (seated && (!there(maker, where(his())) || !there(hero, where(mine())))) wideUntil = game.time + .5;
     walks = null; const a = where(mine()), b = where(his()); if (seated) { led(null); hero.place(a.x, a.z, mine().yaw); hero.freeze('calm'); }
     if (Math.hypot(maker.x - b.x, maker.z - b.z) > .05 || Math.abs(maker.yaw - his().yaw) > .05) maker.place(b.x, b.z, his().yaw); maker.look('hero');
   }
@@ -183,14 +185,14 @@ export async function createTrial({ game, group, at, maker, rest }) {
   let parts = null, done = -1, task = null; const listed = k => { if (k !== done) { done = k; parts = k === null ? undefined : TASK.parts.map((text, i) => ({ text, done: i < k })); } return parts; };
   /* On a phone held upright there is room above and below, and none beside: so all of the ground is to be seen there, and high enough that his words have room between the near slabs and the cross (duel.css).
      From so far south it looks down a little more steeply: otherwise the pigeon's head stands before the row. */
-  const view = (across, z = -1, pitch = .672) => { const p = at(0, z); return { yaw: Math.PI, pitch, reach: 9.96, across, up: .4, about: { x: p.x, z: p.z, k: 1 } }; }, VIEW = view(10.4), TALL = view(11.8, 1.7, .76), WRITES = { ...VIEW, about: { ...VIEW.about, x: VIEW.about.x + 1.5 } };   /* WRITES: beside the lines of the proof, so that they do not lie on the slab they speak of */
+  const view = (across, z = -1, pitch = .672) => { const p = at(0, z); return { yaw: Math.PI, pitch, reach: 9.96, across, up: .4, about: { x: p.x, z: p.z, k: 1 } }; }, BOTH = { from: { ...at(0, 8), y: 13 }, at: { ...at(0, 0), y: .4 }, across: 14, cut: true }, VIEW = view(10.4), TALL = view(11.8, 1.7, .76), WRITES = { ...VIEW, about: { ...VIEW.about, x: VIEW.about.x + 1.5 } };   /* WRITES: beside the lines of the proof, so that they do not lie on the slab they speak of */
 
   return {
     spots: [talk, stand, ...levels], solids: POSTS.map(u => {
       const { x, z } = at(u, -4.97);
       return box(x - .07, x + .07, z - .05, z + .05, 0, 3.8, { cam: false });
     }),
-    view: (w, h) => seated ? w < h ? TALL : shown.lines.length ? WRITES : VIEW : null,
+    view: (w, h) => seated ? game.time < wideUntil ? BOTH : w < h ? TALL : shown.lines.length ? WRITES : VIEW : null,
     goal() {
       /* Until the frame has spoken nothing new is asked of him, and while he is told something he has nothing to do but listen. */
       const on = cur ? [cur, ...queue] : [], waits = !look && task && on.some(b => b.do === 'judge'), g = waits ? task : match.task(look && !!cur, root.dataset.hands === 'touch'), hears = !waits && !look && on.some(b => b.do === 'line'), p = where(mine()); task = g;

@@ -170,5 +170,7 @@ test('the seat stays the goal until every answer is in, and the desk waits for t
   g.stand(1.9, -5.15, Math.PI); assert.equal(g.offered(), 'hand'); await g.act(); await g.until(() => g.talking); await g.read(); assert.ok(g.asked); g.answer(0); await g.run(.2);
   assert.ok(g.probe.result); assert.equal(g.offered(), null); assert.equal(g.goal, null); g.leave();
   await g.back(); g.stand(0, -5, Math.PI); await g.run(1); assert.ok(g.goal); assert.equal(g.offered(), 'stack-1');
-  await g.act(); assert.equal(g.probe.draft.paper, p.id); g.leave();
+  await g.act(); assert.equal(g.probe.draft.paper, p.id); await g.read();
+  g.place.spots.find(s => s.id.startsWith('seat-') && s.when()).do(); await g.run(.1);
+  assert.ok(g.probe.seat); assert.equal(g.goal, null); g.leave();
 });

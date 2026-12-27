@@ -111,8 +111,8 @@ export const GOAL = {
   wire(mem, { platform, writes, lost, line = null, mark = null } = {}) {
     if (mem.sent) return at(platform ? G.wire.paper : G.wire.back, 'lena');
     if ((mem.lena ?? 0) < 2) return at(G.wire.go, 'telegraph');
-    if (writes || (mem.known || (mem.signs?.length ?? 0) > 3) && !lost) return at(G.wire.write, writes ? null : 'telegraph');
-    return at(line ? G.wire[line] : mem.signs?.includes('a*') ? G.wire.try(mem.signs.length + 1) : G.wire.star, mark);
+    if (writes || !line && mem.lastTry?.text || (mem.known || (mem.signs?.length ?? 0) > 3) && !lost) return at(mem.lastTry?.text ? G.wire.fix : G.wire.write, writes ? null : 'telegraph');
+    return at(line ? G.wire[line] : mem.signs?.includes('a*') ? G.wire.try(4 - mem.signs.length) : G.wire.star, mark);
   },
   hour: (mem, { plate, crossed } = {}) => plate === 2 ? at(G.hour.hang, 'board') : at(G.hour.go, crossed ? 'townBridge' : 'crossing'),
   exit(mem, { sits, here, step = 'turn', turned = 0, started = 0, mark = null } = {}) {

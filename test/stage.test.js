@@ -215,3 +215,11 @@ test('more than 45 words without letting the player do anything are reported', a
   await t.run(3); await t.answer(0); await t.run(3);
   assert.deepEqual(t.log.filter(l => /words/.test(l)), ['50 words']);
 });
+
+test('after a cut a failed walk cannot put the speaker at the previous window', async () => {
+  const { crew, stage, turn } = theatre(), granny = { x: 0 };
+  let fail;
+  crew.walk = () => new Promise(done => { fail = done; });
+  stage.play('window', s => s.walk(granny, 6, 0)); await turn(); stage.cut();
+  granny.x = 2; fail(false); await turn(); assert.equal(granny.x, 2);
+});

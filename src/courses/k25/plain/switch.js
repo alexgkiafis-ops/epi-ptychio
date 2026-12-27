@@ -19,7 +19,7 @@ export function createSwitch(ctx) {
   const M = lay(createFloor(game, placed(MOUNTAIN, room.floors.toMountain), { y: 1, yours: { finals: true }, says: SENTENCES, also: [silo], on: { final: ringed } }), 'mountain'), right = RIGHT.mountain.finals;
   const between = { x: -62.6, y: 1, z: 17.6, yaw: -Math.PI / 2, watch: d => M.inside(h.x, h.z, d) || silo.inside(h.x, h.z, d) };
   lessons.moment('junction mountain more complement closure', { view: M, place: () => between });
-  lessons.moment('junction', { once: true, finish: () => may() });
+  lessons.moment('junction', { near: () => here(), once: true, finish: () => may() });
   lessons.moment('complement', {
     directions: ['stop'], views: { stop: views.driver },
     before() { room.lamp('mountain', true); }

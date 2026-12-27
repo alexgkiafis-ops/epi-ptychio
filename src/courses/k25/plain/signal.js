@@ -192,7 +192,7 @@ export function createEntry(ctx) {
       await s.wait(1); panel(null);
       /* Queue the passenger before releasing the station, or Lena can call ahead of her on the next frame. */
       comes.on = false; D.light(null); D.lamp(null);
-      room.train.off(WHO.marina); tell('marina', T.comes.parts.passenger[1], { shows: [VIEWS.marina] }); lessons.read('complete');
+      room.train.off(WHO.marina); room.suitcase?.('platform'); tell('marina', T.comes.parts.passenger[1], { shows: [VIEWS.marina] }); lessons.read('complete');
     }, VIEWS.comes);
   }
 
@@ -314,7 +314,7 @@ export function createExit(ctx) {
     lessons.moment(id, { picture: () => X, before() { if (!trial.on) X.lamps(lights); }, finish() { if (!trial.on) X.lamps(null); } });
   function trial() {
     if (trial.on || mem.out) return;
-    mem.out = true; store(); lessons.owe(...demonstration.split(' ')); game.won(['rewire-arrows', 'nfa-accepts'], { spot: 'signal-out' });
+    mem.out = true; lessons.forget('red'); store(); lessons.owe(...demonstration.split(' ')); game.won(['rewire-arrows', 'nfa-accepts'], { spot: 'signal-out' });
     demonstrate();
   }
   function demonstrate() {
@@ -378,11 +378,12 @@ export function createExit(ctx) {
       if (!turn || !X || busy()) return;
       if (X.held && !X.inside(who.x, who.z, 3)) X.drop();
       if (!mem.red && !ctx.shared.whistle && !heard.whistle && !talking() && near(WHO.lena, h, 9)) whistle();
-      if (mem.red && !mem.copied && !lessons.heard('backwards') && X.inside(who.x, who.z, .6) && near(WHO.granny, aside(), 2) && near(WHO.marina, P.marina.signalOut, 1)) { lessons.say('backwards'); }   /* and what he copies: the first drawing */
+      if (mem.red && !mem.copied && !talking() && !lessons.heard('backwards') && X.inside(who.x, who.z, .6) && near(WHO.granny, aside(), 2) && near(WHO.marina, P.marina.signalOut, 1)) { lessons.say('backwards'); }   /* and what he copies: the first drawing */
       if (mem.copied && !mem.out && !thinks && !talking() && newcomer() && laid() > 1 && !X.finals.includes('cargo') && on(X, 1)) trial();   /* he went away in the middle of it */
       if (X.held) hands();   /* the panel at the other end of the station belongs to the desk */
     },
     load() {
+      if (mem.out) lessons.forget('red');   /* an older save may still report the red signal */
       if (mem.red && !ctx.shared.whistle) { ctx.shared.whistle = true; keep(); }
       ctx.gift?.wear();
       sampling = false; sample = 0; heard = {}; thinks = backs = trial.on = false; if (!mem.entered) return;

@@ -516,8 +516,8 @@ async function start() {
     },
     limit: (who, x, z, o) => 2 + 2 * Math.hypot(x - who.x, z - who.z) / (who === hero ? RUN : who.model?.gait?.speed[o?.run ? 'run' : 'walk'] ?? 1.2),
     walk(who, x, z, o) {
-      /* Whoever finds no way is put there, unless he was sent somewhere else meanwhile. */
-      if (who !== hero) return who.walk(x, z, o).then(there => { if (!there && !who.walking) who.place(x, z, who.yaw, o?.y); });
+      /* The scene alone knows whether a failed walk still needs its destination. */
+      if (who !== hero) return who.walk(x, z, o);
       forget();
       return new Promise(done => { errand = { x, z, done }; });
     },

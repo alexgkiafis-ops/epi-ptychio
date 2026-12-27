@@ -103,10 +103,10 @@ export async function createPlace(game) {
   let talking = false, speaker = null;   /* who has the word: a name of WHO */
   const known = who => Object.keys(WHO).find(k => WHO[k] && WHO[k] === who) ?? null;
   /** lines: a text, a list, or [[who, text]…], where who is a name of WHO, or null for what the pigeon thinks. between: called with the index before each line. still: false, and what is left is not said. → a promise, kept when it has been read */
-  function tell(who, lines, { after, between, still, first = false } = {}) {
+  function tell(who, lines, { lesson, after, between, still, first = false } = {}) {
     const all = [lines].flat().map(l => Array.isArray(l) ? [WHO[l[0]] ?? l[0], l[1]] : [who, l]);
     if (!all.length) return Promise.resolve();
-    return new Promise(done => { line[first ? 'unshift' : 'push']({ all, after, between, still, done }); talk(); });
+    return new Promise(done => { line[first ? 'unshift' : 'push']({ all, lesson, after, between, still, done }); talk(); });
   }
   /** A question at the end of what is said. → a promise of 0 for the first answer */
   const ask = (who, text, options) => new Promise(done => { line.push({ all: [[who, text]], options, done }); talk(); });
@@ -116,6 +116,14 @@ export async function createPlace(game) {
     game.scene('talk', async s => {
       while (line.length) {
         const t = line.shift();
+        if (t.lesson && !acting && t.all[0][0] === granny && !near(granny, h, 9) && !walks.with(granny)) {
+          const at = lessons.place(t.lesson);
+          if (at && !near(h, at, 14)) { t.done(); continue; }   /* He left while she was still on her way. */
+          if (post === 'turnstile' && near(place0, h, 9)) {
+            /* She is walking to the right side already. Don't call her off the path. */
+            for (let t = 0; t < 4 && !near(granny, h, 9); t += .1) await s.wait(.1);
+          } else { post = null; settles({}); walks.catchUp(granny); await comes(); }
+        }
         if (t.options) { const [who, text] = t.all[0]; speaker = known(who); t.done(await s.ask(who, text, t.options)); }
         else { for (const [i, [who, text]] of t.all.entries()) { if (t.still && !t.still(i)) break; t.between?.(i); speaker = known(who); await s.say(who, text); t.after?.(i); } t.done(); }
         await 0; speaker = line.length ? known(line[0].all[0][0]) : null;   /* whoever waited for the end of it may have more to say */
@@ -124,18 +132,8 @@ export async function createPlace(game) {
     }, { free: true }).then(() => { talking = false; speaker = null; talk(); });
   }
 
-  const lessons = createLessons(game, (who, lines, opts) => tell(who, lines, { ...opts, between(i) {
-    if (who === granny) besideLesson(); opts.between(i);
-  } }), () => !talking && !acting && !paper && !pulling && !filming && !turning && !sweep.on && !floorNow()?.held && (!T.reading?.word || T.reading.over));
-  /* The next task may have sent her to a different post. Use a clear patch beside the reader. */
-  function besideLesson() {
-    if (near(granny, h, 9) || walks.with(granny)) return;
-    if (place0 && near(place0, h, 9)) {
-      halt(granny); settles(place0); granny.place(place0.x, place0.z, place0.yaw, place0.y); return;
-    }
-    const p = [-1, 1, -2, 2].map(dx => ({ x: h.x + dx * 1.6, z: h.z - 1 })).find(p => holds(granny, p));
-    if (p) { halt(granny); post = null; settles(p); granny.place(p.x, p.z, 0, h.y); granny.look('hero'); }
-  }
+  /* She keeps her feet at the window or walks up, even when he reads on the move. */
+  const lessons = createLessons(game, tell, () => !talking && !acting && !paper && !pulling && !filming && !turning && !sweep.on && !floorNow()?.held && (!T.reading?.word || T.reading.over));
   lessons.add(granny, {
     mind: () => mem.lamp ? named({ ...HANDS.mind.parts, light: HANDS.late }) : HANDS.mind,
     rail: k => HANDS.rails[k], letters: HANDS.all, b: WALK.b.after, ba: WALK.ba.after, empty: WALK.empty.after,
@@ -237,7 +235,7 @@ export async function createPlace(game) {
     if (!fresh || mine !== stay) return;
     T.plate(from, letter, 'word');
     lessons.read('rail:' + k);
-    if (railsSeen(mem) === 4) letters('letters:' + k);
+    if (railsSeen(mem) === 4) letters();
     if (k === 'open a') tell(granny, IDLE.back, { still: past });   /* the way to the lighthouse lies open before him, and there is more to see here */
   }
   lessons.moment('mind', { before() { dress(); } });
@@ -274,9 +272,9 @@ export async function createPlace(game) {
     send(granny, p, [], { run: !near(granny, p, 4) });
   }
   /** All four arrows have been seen: what such a drawing is called, and how the exam writes on it. */
-  function letters(id = 'letters') {
+  function letters() {
     if (letters.on) return;
-    letters.on = true; lessons.say(id);
+    letters.on = true; lessons.say('letters:' + Object.keys(mem.rails).at(-1));
   }
 
   /* ---------- Walking a word ---------- */
@@ -740,10 +738,13 @@ export async function createPlace(game) {
     game.frame(null); frameOn = null; hidePanel(); hush(false); done = ''; tape.set('');
     stage('open'); B.light(null); await s.wait(.6);
     /* Both of them go up to the bridge, under the bar that stays up. One sees them go there, from the side, and both halves that still stand up. Then they come down. */
-    halt(granny); const E = P.tollEdge, G = P.tollSide, late = o => o.z > LINE - .4, step = async (who, to, o) => { if (late(who)) await s.walk(who, P.tollFront.x, P.tollFront.z, o); await s.walk(who, to.x, to.z, o); };
-    for (const go of [step(granny, G, { run: true }), step(h, E)]) go.catch(() => {});   /* he may leave in the middle of it */
+    /* A stopped scene walk can put her at its destination even after a return. Her ordinary walk belongs to this visit. */
+    const E = P.tollEdge, late = o => o.z > LINE - .4;
+    send(granny, P.tollSide, late(granny) ? [P.tollFront] : [], { run: true });
+    const step = async () => { if (late(h)) await s.walk(h, P.tollFront.x, P.tollFront.z); await s.walk(h, E.x, E.z); };
+    step().catch(() => {});   /* he may leave in the middle of it */
     await film(s, [{ ...SHOTS.bridge, secs: 1.3, hold: .3, each: k => { if (k === 1) { game.sound('bridge', P.bridge); game.audio.layer('bridge', 1, 4); } } }, { ...SHOTS.bridge, secs: 0, hold: 6.6, each: k => room.bridge(Math.min(1, k * 6.6 / 5)) }]);   /* five seconds: then the bridge is heard to land too (sounds.js) */
-    if (!near(h, E, .7)) h.place(E.x, E.z, E.yaw); if (!near(granny, G, .7)) granny.place(G.x, G.z, G.yaw); h.face(P.bridge.x, P.bridge.z); granny.look('hero');
+    if (!near(h, E, .7)) h.place(E.x, E.z, E.yaw); h.face(P.bridge.x, P.bridge.z); granny.look('hero');
     room.bridge(1); game.frame({ yaw: Math.PI, pitch: .16 }); game.frame(null); s.look(null, { secs: 1.5 }); lowering = acting = false;   /* the camera is his again, and looks over the bridge along the road behind it */
     post = 'edge'; help = null; hums();
     sign('tolls', wishSign());
@@ -797,9 +798,14 @@ export async function createPlace(game) {
   const goesOut = () => { her.at = 'tolls'; send(fani, P.fani, [P.tollCorner, P.tollGap].slice(fani.z < P.tollCorner.z - .3 ? 0 : fani.x > P.tollGap.x ? 1 : 2)); };
   /** Through the door. */
   const sill = inside => game.scene(`her door ${++pauses}`, async s => {
-    const D = P.tollDoor, on = { ...D, x: inside ? D.x : D.x - 1, yaw: inside ? D.yaw : -D.yaw, ground: 1 };
-    her.at = 'sill'; fani.aboard(on);
-    await s.wait(.5, k => { on.x = D.x - (inside ? k : 1 - k); });
+    /* Someone may have stopped her short of the sill. Start where her feet are. */
+    const D = P.tollDoor, from = { x: fani.x, y: fani.y, z: fani.z }, to = inside ? sits : D;
+    const on = { ...from, yaw: inside ? D.yaw : -D.yaw, ground: 1 };
+    her.at = 'sill';
+    await s.wait(.65, k => {
+      for (const axis of ['x', 'y', 'z']) on[axis] = from[axis] + k * (to[axis] - from[axis]);
+      fani.aboard(on);   /* A walk sent after her cannot put her down inside the wall. */
+    });
     if (inside) return atWindow();
     fani.pose('idle'); fani.aboard(null); goesOut();
   }, { free: true });
@@ -983,7 +989,7 @@ export async function createPlace(game) {
       else if ((t.left -= dt * who.haste) < 0) { late(who, t); if (treks.get(who) !== t) continue; }
       if (!t.on && !t.there && t.asked <= 0 && (t.rest -= dt) <= 0) leg(who, t);   /* something was in the way, or she was asked something: on again */
       if ((t.look -= dt) > 0) continue;
-      t.look = LOOK; t.out = seenAt(who) ? 0 : t.out + LOOK;
+      t.look = LOOK; t.out = seenAt(who, t.gone) ? 0 : t.out + LOOK;
       const lost = t.out > .4 && !near(who, h, LOST), e = game.view.camera.position;
       who.haste = lost ? 2 : moving && hides(who) ? .45 : 1;
       if (!lost || !t.gone && Math.hypot(t.p.x - e.x, t.p.z - e.z) < TINY && seenAt(t.p)) continue;
@@ -991,11 +997,12 @@ export async function createPlace(game) {
       over(who, t);
     }
   }
-  /** Does one see somebody who stands there? In the picture or right beside it, and no house in between. */
-  function seenAt({ x, y = 1, z }) {
+  /** Does one see somebody who stands there? For a move the whole frame counts:
+      even behind a wall a step can bring her back into view. */
+  function seenAt({ x, y = 1, z }, walls = true) {
     const c = game.view.camera, m = c.matrixWorldInverse.elements, q = c.projectionMatrix.elements, e = c.matrixWorld.elements, at = i => m[i] * x + m[i + 4] * (y + .8) + m[i + 8] * z + m[i + 12], deep = -at(2);
     if (deep < -1 || (Math.abs(at(0)) - 1.1) * q[0] > deep || (Math.abs(at(1)) - 1.3) * q[5] > deep) return false;
-    return [[0, 1.3], [.45, .7], [-.45, .7]].some(([side, up]) => clearWay(world, e[12], e[13], e[14], x + e[0] * side, y + up, z + e[2] * side));
+    return !walls || [[0, 1.3], [.45, .7], [-.45, .7]].some(([side, up]) => clearWay(world, e[12], e[13], e[14], x + e[0] * side, y + up, z + e[2] * side));
   }
   /** The corners between the stations: along the pier, on its north side because he walks in the middle, and through its blue gate, along the quay to the tolls, and from the square up the road to the bridge. */
   const PIERWAY = [{ x: -9.2, z: 1.97 }, { x: -14.8, z: .5 }, { x: -18.5, z: -1.3 }, { x: -46.5, z: -1.3 }], QUAYSIDE = [{ x: -5, z: -9 }, { x: 0, z: -27 }], ROADSIDE = [{ x: 14.5, z: -12.5 }, { x: 8.8, z: -24 }, { x: 6.5, z: -34 }];

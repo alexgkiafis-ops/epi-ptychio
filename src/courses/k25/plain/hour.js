@@ -19,8 +19,8 @@ export function createHour(ctx) {
   /* Halfway along the platform, in earshot of both Lena and the driver. */
   ctx.lessons.moment('hour ready', { place: () => ({ x: room.train.STANDS.platform + 1, y: 1.2, z: 8.2, yaw: Math.PI }) });
   ctx.lessons.moment('hour', {
-    views: { ready: engine, sign: clock, clock, errand: hill }, before() { watch(true); },
-    between(key) { if (key === 'errand') { shared.plate = 1; keep(); } }, finish() { watch(false); }
+    when: () => !(shared.plate > 1), views: { ready: engine, sign: clock, clock, errand: hill }, before() { watch(true); },
+    between(key) { if (key === 'errand' && !shared.plate) { shared.plate = 1; keep(); } }, finish() { watch(false); }
   });
   ctx.lessons.moment('ready', { view: engine });
   function first() { if (!busy() && !talking()) return ctx.lessons.say('hour'); }

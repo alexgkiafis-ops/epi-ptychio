@@ -101,8 +101,8 @@ test('the whistle is offered soon, wherever grandma is, and also to whoever gets
   g.leave();
   for (const [x, z] of [[45, 9], [10, 40], [-80, 20]]) {
     const g = await enter(plain, { name: 'k25/plain', shared: { plate: 3, whistle: true }, mem: before('exit') }), { WHO, walks, room } = g.probe, d = room.train.door();
-    await g.run(.5); await g.read(); g.stand(d.x, d.z + .9, Math.PI, d.y); await g.run(.1);
-    walks.halt(WHO.granny); WHO.granny.place(x, z, 0);
+    await g.run(.5); await g.read(); walks.halt(WHO.granny); WHO.granny.place(x, z, 0);
+    g.stand(d.x, d.z + .9, Math.PI, d.y); await g.run(.1);   /* Put both in this shot before the first frame. */
     const t = g.time; await g.act(); assert.ok(await g.until(() => g.offered() === 'whistle', 3), `grandma at ${x}, ${z}`); assert.ok(g.time - t < 2, `${(g.time - t).toFixed(1)} s`);
     g.leave();
   }

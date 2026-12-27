@@ -13,6 +13,7 @@
        walks.seen({ x, y, z })   does one see somebody who stands there? In the picture or right beside it, and nothing solid in between
        walks.part(who)           her step as she leaves, for game/company.js
        walks.meet(who, p, step)  she carries it on at the same point on the boards, in the metres of the new place
+       walks.catchUp(who)        she can enter on foot from behind the camera if both ends are out of sight
        walks.back(who)           → { x, y, z } behind him, where nobody sees her, or null
        walks.update(dt, him)     every frame. him: where he is in the metres of this place, if he is not in it any more
 
@@ -36,10 +37,10 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
   const treks = new Map(), pals = new Map(), last = { x: 0, z: 0, vx: 0, vz: 0, speed: 0, fresh: true };
 
   /** Does one see somebody who stands there? */
-  function seen({ x, y = 1, z }) {
+  function seen({ x, y = 1, z }, screen = false) {
     const c = game.view.camera, m = c.matrixWorldInverse.elements, q = c.projectionMatrix.elements, e = c.matrixWorld.elements, at = i => m[i] * x + m[i + 4] * (y + .8) + m[i + 8] * z + m[i + 12], deep = -at(2);
     if (deep < -1 || (Math.abs(at(0)) - 1.1) * q[0] > deep || (Math.abs(at(1)) - 1.3) * q[5] > deep) return false;
-    return [[0, 1.3], [.45, .7], [-.45, .7]].some(([side, up]) => clearWay(world, e[12], e[13], e[14], x + e[0] * side, y + up, z + e[2] * side));
+    return screen || [[0, 1.3], [.45, .7], [-.45, .7]].some(([side, up]) => clearWay(world, e[12], e[13], e[14], x + e[0] * side, y + up, z + e[2] * side));
   }
   const farFromLens = p => { const e = game.view.camera.position; return Math.hypot(p.x - e.x, p.z - e.z); };
   /** The line from the lens to him, or to somebody else: far long, x, z its direction, and how far beside it somebody stands, on which side (aside), and how far along it (on). */
@@ -122,9 +123,13 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
     const can = h.grounded === false ? undefined : may(h, who, !!c.waits); if (can === undefined || can === !c.waits) return;
     c.waits = can ? null : settle(c, who); c.path = c.job = null; c.next = c.round = 0; c.aside = null; who.look?.(can ? null : 'hero');
   }
-  function back(who, c = pals.get(who) ?? {}) {
+  function catchUp(who) {
+    const p = !seen(who, true) && back(who, undefined, true);
+    if (p) { halt(who); who.place(p.x, p.z, h.yaw, p.y); }
+  }
+  function back(who, c = pals.get(who) ?? {}, close = false) {
     const r = who.r * .8, tall = who.tall * .9, yaw = game.camera?.yaw ?? h.yaw;
-    for (const far of [7, 9, 12]) for (const by of [0, .5, -.5, .9, -.9]) { const p = { x: h.x - Math.sin(yaw + by) * far, z: h.z - Math.cos(yaw + by) * far }; if (seen({ ...p, y: h.y })) continue; p.y = without(c, () => glide(world, h.x, h.z, p.x, p.z, r, h.y, tall)); if (p.y === p.y && !seen(p)) return p; }
+    for (const far of close ? [7, 8.5, 6, 9, 12] : [7, 9, 12]) for (const by of close ? [0, .5, -.5, .9, -.9, 1.4, -1.4, 2, -2, 2.6, -2.6, Math.PI] : [0, .5, -.5, .9, -.9]) { const p = { x: h.x - Math.sin(yaw + by) * far, z: h.z - Math.cos(yaw + by) * far }; if (seen({ ...p, y: h.y }, close)) continue; p.y = without(c, () => close ? stand(world, p.x, p.z, r, h.y, tall) : glide(world, h.x, h.z, p.x, p.z, r, h.y, tall)); if (p.y === p.y && !seen(p, close)) return p; }
     return null;
   }
   /** Straight there, and on the floor that is meant: below a stair one may be right under him and no nearer. */
@@ -201,7 +206,7 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
   }
 
   return {
-    send, halt, asked, seen, beside, part, meet, back, waits: who => !!pals.get(who)?.waits, gate(who, p) { const c = pals.get(who); if (c) { c.gate = p; c.next = 0; } }, with: who => pals.has(who), on: who => treks.get(who)?.p ?? null,
+    send, halt, asked, seen, beside, part, meet, back, catchUp, waits: who => !!pals.get(who)?.waits, gate(who, p) { const c = pals.get(who); if (c) { c.gate = p; c.next = 0; } }, with: who => pals.has(who), on: who => treks.get(who)?.p ?? null,
     clear() { for (const who of [...treks.keys(), ...pals.keys()]) halt(who); last.fresh = true; },
     update(dt, he = null) {
       him = he;

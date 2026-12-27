@@ -12,7 +12,7 @@
      update(dt)   next()   what E does: the rest of the words, then the next line. true if there was something to do
      skip()       a scene that has been seen before: every `await s.…` is over at once, so the world ends up as if it had been watched.
                   A question stops the hurry, because nobody answers in place of the player. true if there was something to skip
-     cut()        the player leaves. Each script stops at the `await` where it is, and its `finally` still runs.
+     cut()        the player leaves. Each script stops at the `await` where it is, and its `finally` still runs. A walk cut short cannot put its actor back afterwards.
      playing      a scene is running, even if he can walk     holds    a scene has the player     asking   the player has to choose     rushing   being skipped: nobody should hear it */
 
 const CUT = Symbol('cut');
@@ -115,7 +115,10 @@ export function createStage(crew) {
     walk(who, x, z, o) {
       let left = 0, there = false;
       return until(c, {
-        begin() { left = crew.limit(who, x, z, o); crew.walk(who, x, z, o).then(() => { there = true; }); },
+        begin() { left = crew.limit(who, x, z, o); crew.walk(who, x, z, o).then(arrived => {
+          if (!c.dead && arrived === false && !who.walking) crew.put(who, x, z, o);
+          there = true;
+        }); },
         tick: dt => there || (left -= dt) < 0 && (crew.put(who, x, z, o), true),
         end: () => crew.put(who, x, z, o)
       });

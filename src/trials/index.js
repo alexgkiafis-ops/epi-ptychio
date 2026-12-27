@@ -20,7 +20,7 @@
                               follows. That spot stays free of solids
        won() → [true, false…]  which of its levels he has won, asked every frame while he is near. The place remembers it for this visit, whatever restart() forgets: the little squares on the sign
        view(w, h) → what game.frame() takes, or null       how he sees the square while he is on it, for a window of w × h. Asked every frame, and the camera moves when something in it has changed: so a level
-                              may have a view of its own. Without view() the test may call game.frame() itself
+                              may have a view of its own. cut changes the view at once. Without view() the test may call game.frame() itself
      ctx = {
        game       as every place gets it (docs/engine.md): game.keys, game.panel, game.scene, game.say, game.actor, game.writing … Scenes are named after the test, 'empty-hello': the floor is one place
        group      THREE.Group in the middle of the square, y 0, for all one sees of it. In the picture as soon as createTrial is over. game.writing({ on: group }) writes there, in its metres
@@ -160,7 +160,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
       }
       if (on?.trial.view) {
         const f = on.trial.view(globalThis.innerWidth, globalThis.innerHeight) ?? null, now = JSON.stringify(f);
-        if (now !== framed) { framed = now; game.frame(f); stand.visible = on.sign.group.visible = !f; }   /* from high above, on a phone held upright, the sign and the easel would stand under his thumbs */
+        if (now !== framed) { framed = now; game.frame(f, f?.cut ? 0 : undefined); stand.visible = on.sign.group.visible = !f; }   /* from high above, on a phone held upright, the sign and the easel would stand under his thumbs */
       }
       if (!on && !asking && !maker.walking) { if (game.ui.saying) maker.look(null); else follows(maker, who, 'ahead'); }
       if (!told && !game.ui.saying && faint.some(f => outside(f, who.x, who.z) < -IN)) { told = true; game.say({ text: EMPTY }); }

@@ -69,7 +69,7 @@ export default async p => {
   const fill = async (id, sheet, done) => {
     const bad = new Set(), gaps = sheet.parts.flatMap(x => Object.values(x.gaps ?? {})), plain = t => t.replace(/[^Ͱ-Ͽἀ-῿]/g, ''); let left = !wrong, n = 0, pics = 0;
     await until(`!!${P}.paper`, 25); await p.wait(.8); await shot(`${id}-paper`);
-    for (; n < 140 && !await get(done); n++) {
+    for (; n < 140 && (!await get(done) || await get(`!!${P}.paper`)); n++) {
       const [ask, q, ids, late] = await get(`(e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelector('[data-do=later]')] : [null, '', [], false])(document.querySelector('.exam-sheet'))`);
       if (!q) { if (await get(done)) break; if (n > 3 && !await get(`${P}.busy || ${P}.talking`)) await use(id); await quiet(); await p.wait(.4); continue; }
       if (ask === 'gap' && ids.length) {
@@ -155,9 +155,9 @@ export default async p => {
       if (wrong) { await sits(); await type('a*b*'); await send('wire-1'); heard('Έχει επιβάτες πίσω από το φορτίο'); await type('<<<<bb'); await send('wire-2'); heard('Πρώτα όσοι επιβάτες θέλεις'); heard(L.WIRE.hints.star ?? L.WIRE.star); await p.key('KeyQ'); await p.wait(.6); await wants(L.GOALS.wire.star.text); }
       if (wrong) { await line(2, [{ disc: '' }], 'line-star-0'); heard(L.WIRE.signs['a*']('')[0]); heard(L.WIRE.round); await wants(L.GOALS.wire.round.text); ok('and it does not count yet', !(await mem()).signs?.includes('a*')); await line(2, [{ disc: '' }, 'E', 'E'], 'line-star'); heard(L.WIRE.signs['a*']('aa')[0]); }
       else { await line(2, [{ disc: '' }, 'E', 'E'], 'line-star'); heard(L.WIRE.signs['a*']('aa')[0]); heard(L.WIRE.straight); await wants(L.GOALS.wire.straight.text, true); ok('and it does not count yet', !(await mem()).signs?.includes('a*')); await line(2, [{ disc: '' }], 'line-star-0'); heard(L.WIRE.signs['a*']('')[0]); }
-      ok('now it counts', (await mem()).signs?.includes('a*')); await shot('line-star-chalk'); await go({ x: 30, z: -20 }, 1.2); await wants(L.GOALS.wire.try(2).text, true); await line(0, [{ path: '0' }, { path: '1' }], 'line-ba'); heard(L.WIRE.signs.ba()[0]); await line(1, [{ path: '1' }], 'line-or'); heard('Το λένε ένωση');
-      await line(3, [{ disc: '' }], 'line-pair-0'); heard(L.WIRE.round); await wants(L.GOALS.wire.round.text); await line(3, [{ disc: '' }, 'E', 'E'], 'line-pair'); for (const l of L.WIRE.signs['(ba)*']('ba')) heard(l); await p.wait(1.4); await shot('line-pair-chalk'); await wants(L.GOALS.wire.write.text, true);
-      await go({ x: 24, z: -20 }, 1.5); await sits(); await shot('wire-writes'); if (wrong) { await type('<<'); await type('b*('); await send('wire-open'); await type('<'); await send('wire-3'); heard('δεν δίνει το bba, που μόλις μπήκε'); heard('Οι επιβάτες γράφονται b*'); await type('<<bba'); await send('wire-4'); heard('Μπαίνουν και τρένα μόνο με φορτίο'); heard('Πάμε μαζί: b, *, a, *'); await type('<<<'); }
+      ok('now it counts', (await mem()).signs?.includes('a*')); await shot('line-star-chalk'); await go({ x: 30, z: -20 }, 1.2); await wants(L.GOALS.wire.try(3).text, true); await line(0, [{ path: '0' }, { path: '1' }], 'line-ba'); heard(L.WIRE.signs.ba()[0]); await line(1, [{ path: '1' }], 'line-or'); heard('Το λένε ένωση');
+      await line(3, [{ disc: '' }], 'line-pair-0'); heard(L.WIRE.round); await wants(L.GOALS.wire.round.text); await line(3, [{ disc: '' }, 'E', 'E'], 'line-pair'); for (const l of L.WIRE.signs['(ba)*']('ba')) heard(l); await p.wait(1.4); await shot('line-pair-chalk'); await wants((wrong ? L.GOALS.wire.fix : L.GOALS.wire.write).text, true);
+      await p.walk(0, 1, .8); await go({ x: 24, z: -20 }, 1.5); await sits(); await shot('wire-writes'); if (wrong) { await type('<<'); await type('b*('); await send('wire-open'); await type('<'); await send('wire-3'); heard('δεν δίνει το bba, που μόλις μπήκε'); heard('Οι επιβάτες γράφονται b*'); await type('<<bba'); await send('wire-4'); heard('Μπαίνουν και τρένα μόνο με φορτίο'); heard('Πάμε μαζί: b, *, a, *'); await type('<<<'); }
       await type('b*a*'); await p.wait(.6); await shot('wire-right'); if (p.phone) await p.click('.telegraph .main'); else await p.key('KeyE'); await until('game.mem.sent', 20); await p.wait(2.4); await shot('wire-green'); await settle(); heard('Πάω να το πω στον μηχανοδηγό'); heard('λέγεται κανονική έκφραση'); heard('λέγεται κανονική'); await wants('Γύρνα στη Λένα, στην αποβάθρα', true);
     },
     paper: async () => {
@@ -170,7 +170,7 @@ export default async p => {
         ok('grandma came ' + where, d < 6, d);
       };
       const refused = async n => {
-        for (const id of ['train', 'lena', 'driver']) { await use(id); await quiet(); heard(L.HOUR[id === 'lena' ? id : 'driver'][n]); }
+        for (const id of way === 'strays' ? ['train', 'driver'] : ['train', 'lena', 'driver']) { await use(id); await quiet(); heard(L.HOUR[id === 'lena' ? id : 'driver'][n]); }
         ok('no boarding without a change of time', await get(`!${P}.bench.on && !game.mem.hung`));
       };
       if (!await get('game.shared.plate')) {

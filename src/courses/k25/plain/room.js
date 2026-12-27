@@ -601,7 +601,7 @@ export async function createRoom(game) {
   /* ---------- What moves ---------- */
   const shore = await createShore({ rest, scene, b, mat, at, T, house, band, lay, solids, casts, west: W1, beyond: W0, far: FAR });
   const BESIDE = { ramp: { z: RAMP.z0 - .1 }, train: { z: 2.15 } };   /* z: the eaves of the train hang over its side, and on the ramp lie stones, with the crane over them */
-  const world = { solids, floor: 0, ground, slide: tiles, narrow: (x, z) => z < -3.7 || z > 2.6 || x < 27.4 || x > 53.2 ? true : x < 37.3 ? z < RAMP.z0 ? BESIDE.ramp : true : train.at === 'platform' && !train.moving ? BESIDE.train : true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof. Between the small lines and the train there is no room for it behind him: there it rises instead */
+  const world = { solids, floor: 0, ground, slide: tiles, narrow: (x, z) => z < -3.7 || z > 2.6 || x < 27.4 || x > 53.2 ? true : x < 37.3 ? z < RAMP.z0 ? BESIDE.ramp : true : train.at === 'platform' && !train.moving ? BESIDE.train : true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof. Between the small lines and the train there is no room for it behind him: there it turns aside */
   await rest();
   const train = await createTrain({ rest, game, scene, look, solids, world, heard, hides });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */
@@ -731,6 +731,7 @@ export async function createRoom(game) {
   /* Books. */
   await rest();
   const CASE = { platform: [44, PLATFORM.y, 7.4, .5], signalOut: [STAND.marina.signalOut[0], G, STAND.marina.signalOut[1], -1.2] }, suitcase = thing(T.trunk('#b8506e'), 0, -9, 0); suitcase.visible = false;
+  let caseBody = null;   /* She sets it down when she takes her seat. */
   const BOOKS = { expressions: thing(T.book(), 45.9, PLATFORM.y + .47, 9.9, .4), guessing: thing(T.book(), HUT.x - .5, G + 1.06, HUT.z - 1.72, -.3), closure: thing(T.book(), 1.42, .48 + .98, .5, .5, train.cars[2]), pumping: thing(T.book(), COTE.x - .6, G, COTE.z + .5, .9) };
   let millsOn = false, spin = 0, seen = -1, posed = false, shipped = false, now = 0;
   const RAD = Math.PI / 180, walks = FIELD.find(f => f.act === 'walk'), turn = (2 * walks.long) / PACE;
@@ -786,7 +787,16 @@ export async function createRoom(game) {
     lantern(i, on) { const l = LANTERNS[i]; if (l) { flames.setMatrixAt(i, on ? m4.makeTranslation(l[0], i < 2 ? PLATFORM.y : G, l[1]) : m4.makeScale(0, 0, 0)); flames.instanceMatrix.needsUpdate = true; } return room; },
     pebbles(n) { n = Math.max(0, Math.min(5, Math.round(n))); let heardOne = false; for (const p of pebbles) { const inside = p.i < n; if (p.in !== inside) { p.in = inside; p.k = 0; rolling = true; if (!heardOne) heard('pebble', { x: TRAY.x, y: 2, z: TRAY.z }); heardOne = true; } } return room; },
     book(id, there) { if (BOOKS[id]) BOOKS[id].visible = !!there; return room; },
-    suitcase(where) { const c = CASE[where]; suitcase.visible = !!c; if (c) { suitcase.position.set(c[0], c[1], c[2]); suitcase.rotation.y = c[3]; } return room; },
+    suitcase(where) {
+      if (caseBody) { solids.splice(solids.indexOf(caseBody), 1); caseBody = null; world.grid = null; }
+      suitcase.visible = !!CASE[where];
+      if (suitcase.visible) {
+        const [x, y, z, yaw] = CASE[where];
+        suitcase.position.set(x, y, z); suitcase.rotation.y = yaw;
+        solids.push(caseBody = turned(x, z, .96, .54, yaw, y, y + .46, hide)); world.grid = null;
+      }
+      return room;
+    },
     update(dt, time, who) {
       if (!room.crowd.length) lone[0] = who ?? game.hero; wheat.tick(dt, time, room.crowd.length ? room.crowd : lone, game.view?.camera); far.tick(time); look.wind(time);
       const hx = who?.x ?? game.hero?.x ?? 40, hz = who?.z ?? game.hero?.z ?? 60, tick = Math.floor(time * 4), step = Math.floor(time * 6) / 6, beat = Math.floor(time * 8);

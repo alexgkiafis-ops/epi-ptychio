@@ -153,6 +153,11 @@ test('nobody calls across the border, and whoever stands by her turns just once 
   }
 });
 
+test('the last line of the errand cannot take a fetched plate back', async () => {
+  const shared = { plate: 2 }, g = await home(shared, { ...before('hour'), owed: ['hour#errand'] });
+  await g.run(2); assert.equal(shared.plate, 2); assert.ok(g.hero.carrying); assert.equal(g.goal.text, GOALS.hour.hang.text); g.leave();
+});
+
 test('whoever leaves halfway through the talk about the errand hears it again, and the permission to take a plate survives', async () => {
   const shared = {}, g = await home(shared);
   await g.act(); await g.run(.3); assert.ok(g.probe.talking); g.leave();

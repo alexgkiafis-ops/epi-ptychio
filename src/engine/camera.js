@@ -1,4 +1,4 @@
-/* Camera behind the player. Pure maths, so the tests can check that it never leaves the yard. */
+/* Camera behind the player, with a side view when the train blocks it. Pure maths, so the tests can check that it never leaves the yard. */
 import { cast, fixedFloorAt } from './physics.js';
 
 /** Angles in radians. pitch > 0 looks down on the player. */
@@ -54,8 +54,8 @@ function reach(world, c, pitch, ground, lid) {
    back on a wall has it over him, and it looks past his HEAD, which is in the lower half of the picture, at what lies before him. TIGHT: with so much
    room behind him all of that begins. LEVEL: whoever looks higher than this does so on purpose, and then the lens lets him.
    { z }: there he walks north of something long in the open, a train at its platform. Beside it the lens would be in his neck, or before a wagon. It never goes further south than that z, however high that thing is and whatever hangs
-   over from it, and rises instead, HIGH metres from him, until it looks straight down on whoever leans there. Then what it looks at lies up to ASIDE metres before that line, so that it has a way up. */
-const BREAST = 1, OVER = .22, WAIST = .8, HEAD = 1.7, ARM = .95, TIGHT = 2.2, LEVEL = .07, HIGH = 4.2, ASIDE = .6, HALF = Math.tan((LENS.fov / 2 - 1) * Math.PI / 180);
+   over from it, and swings to the nearest side with room for him. ASIDE leaves room for the corners of the lens. */
+const BREAST = 1, OVER = .22, WAIST = .8, HEAD = 1.7, ARM = .95, TIGHT = 2.2, LEVEL = .07, ASIDE = .6, HALF = Math.tan((LENS.fov / 2 - 1) * Math.PI / 180);
 const over = room => Math.sqrt(Math.max(0, ARM * ARM - room * room));
 function steep(room) {
   const b = Math.max(.02, room), m = (EYE + OVER - WAIST) / b, line = m > HALF ? Math.atan((Math.sqrt(m * m * HALF * HALF + 4 * HALF * (m - HALF)) - m * HALF) / 2 / HALF) : 0;
@@ -108,14 +108,28 @@ export function track(c, world, who, dt, snap = false) {
   let k = 0;
   if (narrow && !tight && !c.over) { const out = Math.cos(c.pitch); k = Math.max(0, Math.min(1, (CLOSE - cast(world, who.x, who.y + EYE, who.z, -Math.sin(c.yaw) * out, Math.sin(c.pitch), -Math.cos(c.yaw) * out, CLOSE, MARGIN)) / 1.6)); }
   const up = (c.frame ? c.frame.up : EYE) + OVER * Math.max(0, Math.min(1, (TIGHT - room) / 1.1)) + .42 * k;
-  const close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : c.over ? HIGH : k ? CLOSE - (CLOSE - narrow) * k : Math.min(CLOSE, room * .97);
+  const close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : c.over ? CLOSE : k ? CLOSE - (CLOSE - narrow) * k : Math.min(CLOSE, room * .97);
   const a = c.frame?.about, lean = a ? a.k ?? .6 : 0;
   c.tx = a ? who.x + (a.x - who.x) * lean : who.x; c.tz = a ? who.z + (a.z - who.z) * lean : who.z;
   c.aside += ((c.over ? Math.max(0, who.z - c.over.z + ASIDE) : 0) - c.aside) * ease(8); c.tz -= c.aside;
   c.ty += (who.y + up - c.ty) * ease(13);
   const ground = Math.min(who.y, c.ty - up);
 
+  /* At the platform try the two sides at walking height. Keep the chosen
+     side while approaching the train, including on the way down from a line. */
+  if (c.over && reach(world, c, c.pitch, ground, lid) < CLOSE) {
+    const yaw = c.yaw, side = Math.sin(yaw) >= 0 ? -1 : 1;
+    let best = 0, to = yaw;
+    for (let i = 1; i <= 12 && best < CLOSE; i++) for (const sign of [side, -side]) {
+      c.yaw = yaw + i * sign * Math.PI / 12;
+      const d = reach(world, c, c.pitch, ground, lid);
+      if (d > best) { best = d; to = c.yaw; }
+      if (best >= CLOSE) break;
+    }
+    c.yaw = to;
+  }
   /* If a wall is right behind, rise and look down instead of pressing into the player's neck. */
+  if (c.over) c.tilt = Math.min(c.tilt, PITCH.max);
   let tilt = Math.max(c.pitch, least), back = reach(world, c, tilt, ground, lid), under = false;
   if (back < close && tight) {
     /* In a narrow way there is always room towards the horizon: under a balcony, an awning or a tree the lens goes down, and stays with him under it. */
@@ -126,8 +140,9 @@ export function track(c, world, who, dt, snap = false) {
     under = (lo ?? flat) < c.tilt; tilt = lo ?? flat;
   } else if (back < close) {
     let lo = tilt, hi = null, best = back, bestTilt = tilt;
-    for (let p = tilt; p < STEEP;) {
-      p = Math.min(STEEP, p + .1);
+    const top = c.over ? PITCH.max : STEEP;
+    for (let p = tilt; p < top;) {
+      p = Math.min(top, p + .1);
       const r = reach(world, c, p, ground, lid);
       if (r > best) { best = r; bestTilt = p; }
       if (r >= close) { hi = p; break; }

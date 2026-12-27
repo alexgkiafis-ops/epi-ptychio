@@ -1,4 +1,4 @@
-/* createLessons keeps the unread names and offers the first nearby talk. Only speech reads that list. The plain and Ρολογάδες share a queue of lines, the pictures that go with them, an action or a paper at a time, a panel and a goal.
+/* createLessons keeps the unread names, shares one reading per lesson and offers the first nearby talk. Only speech reads that list. The plain and Ρολογάδες share a queue of lines, the pictures that go with them, an action or a paper at a time, a panel and a goal.
    tell, ask, act, film, exam, panel: as in plain/index.js. WHO is the cast by name. camera(0) puts the picture up with the very first letter.
    goal(dt, next, ride) asks next() for the goal when nothing else has the screen. point(at) finds its arrow. tag labels an optional goal, including the paper. exam can name its reader (by) separately from its save (id). tell with hideGoal puts it away until the last word. With linger, a gap keeps the last line.
    tell with holds: he stands still for as long as the picture is somewhere else. With the key held down he ran on blindly, and saw himself again at the other end of the square.
@@ -47,7 +47,18 @@ export function createLessons(game, tell, idle = () => true, cast = {}) {
     const how = stage.get(name(id)), p = how?.place?.() ?? cast[by] ?? by;
     return how?.near ? how.near() : !p || p.x == null || !hero || Math.hypot(hero.x - p.x, hero.z - p.z) < (how?.radius ?? 9);
   }
-  async function read(id, options, fresh = true) {
+  /* A machine and the quiet frame can offer the same passage before either
+     has finished. Both wait for the same reading, including a queued one. */
+  const reading = new Map();
+  function read(id, options, fresh = true) {
+    if (reading.has(id)) return reading.get(id);
+    const task = speak(id, options, fresh);
+    reading.set(id, task);
+    const done = () => { if (reading.get(id) === task) reading.delete(id); };
+    task.then(done, done);
+    return task;
+  }
+  async function speak(id, options, fresh) {
     if (films.has(id)) { if (owed().includes(id)) { await films.get(id)(); drop(id); } return; }
     const how = { ...stage.get(name(id)), ...options }, arg = id.split(':')[1];
     const left = parts(id).filter(item => owed().includes(item[0]) || fresh && !keepPart(item));
@@ -87,7 +98,7 @@ export function createLessons(game, tell, idle = () => true, cast = {}) {
       return read(id, null, false);
     }
   }
-  return { clear() { line = null; }, update, place, moment, heard, once, forget, add, film: (id, f) => films.set(id, f), owe, read, say };
+  return { clear() { line = null; reading.clear(); }, update, place, moment, heard, once, forget, add, film: (id, f) => films.set(id, f), owe, read, say };
 }
 
 export function createStory(game, WHO, { camera, point, beside, quiet = () => true, createAnswer, createExam, occupied = () => false, later = () => null, linger = true, always = false }) {
@@ -113,8 +124,9 @@ export function createStory(game, WHO, { camera, point, beside, quiet = () => tr
         const t = line.shift(); hide = t.hideGoal;
         for (const [i, [by, text]] of t.all.entries()) {
           if (t.still && !t.still(i)) break;
-          if (t.lesson && by === 'granny') beside?.();
-          t.between?.(i); shown = t.shows?.[i] ?? null; speaker = by; hold(!!t.holds && !!shown); camera(0);
+          speaker = by;   /* Her post must not call her back while she walks up to speak. */
+          if (t.lesson && by === 'granny') { const walk = beside?.(s); if (walk) await walk; }
+          t.between?.(i); shown = t.shows?.[i] ?? null; hold(!!t.holds && !!shown); camera(0);
           if (t.options) t.done(await s.ask(WHO[by] ?? null, text, t.options)); else { await s.say(WHO[by] ?? null, text); t.after?.(i); }
         }
         hold(false); shown = null; hide = false; if (!t.options) t.done();

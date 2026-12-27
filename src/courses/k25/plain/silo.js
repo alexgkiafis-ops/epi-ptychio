@@ -156,8 +156,11 @@ export function createSilo(ctx) {
     greets = false; does(null);
   }
   async function letter() {
-    mem.tasos = 2; keep();
-    if (!mem.round) { await tell('tasos', L.LETTER.give); await round(); }
+    if (!mem.round) {
+      if (mem.tasos !== 2) await tell('tasos', L.LETTER.give);
+      mem.tasos = 2; keep();
+      if (!near(h, WHO.tasos, 5) || !await round()) return;
+    }
     chalk(true, fooling(C.upto));
     try { await exam('tasos', LETTER, { after: L.LETTER.after, key: 'letter', view: HALF }); } finally { chalk(false); }
   }

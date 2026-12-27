@@ -135,7 +135,7 @@ export function createPlace(game) {
 
   const over = (p, up) => ({ x: p.x, y: p.y + up, z: p.z });
   function aim() {
-    if (sheet) return [sheet.goal, null];
+    if (sheet || seat) return [sheet?.goal ?? null, null];
     const [text, where] = goal({ met: !!mem.met && (!exam() || !!mem.metExam), isNew: isNew() && !exam() && !mem.done?.length, draft, sat, filled: !!draft && filled(paperOf(draft.paper), draft.kept), result: result ?? (has('passed') ? { pass: true } : null), exam: exam(), ended: !!mem.ended });
     const s = where === 'seat' && nearest();
     return [text, { desk: () => over(her, FACE + .5), stack: () => over(P.stacks[PAPERS.indexOf(suggest(written()))], .45), seat: () => s && { x: s.x, y: s.y + 1, z: s.z }, upper: () => doors.up.top, lower: () => doors.down.top }[where]?.() ?? null];

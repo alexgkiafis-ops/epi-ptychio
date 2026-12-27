@@ -5,6 +5,7 @@
    E has a second to change the picture, paper, speech, player or machine. A held direction
    has half a second to move him, stop at a marked choice, rattle or meet a solid obstacle.
    Toys that disappear under the camera aren't obstacles. Count time in the game, never on the host. */
+import { picture } from './picture.js';
 import { nearby, overlap } from '../../src/engine/physics.js';
 
 const faults = new Map();
@@ -35,12 +36,14 @@ export function answers(g) {
     const q = t.net.page(hero.x, hero.z);
     return t.net.nodes.some(n => Math.hypot(n.x - q.x, n.y - q.y) < .22);
   }
+  const view = picture(g, fail, tracks);
   return {
-    sound(id) { response++; if (['stuck','blame','wrong','knock'].includes(id)) contact = game.time; },
+    view,
+    sound(id) { response++; if (['wrong', 'no', 'blame'].includes(id)) view.wrong(); if (['stuck','blame','wrong','knock'].includes(id)) contact = game.time; },
     change() { response++; },
-    reset() { quiet = 0; push = press = null; },
-    act(id) { press ??= { id, was: stamp(), x: hero.x, z: hero.z, t: game.time }; },
-    frame(dt, want, free) {
+    reset() { view.reset(); quiet = 0; push = press = null; },
+    act(id) { view.act(id); press ??= { id, was: stamp(), x: hero.x, z: hero.z, t: game.time }; },
+    frame(dt, want, free, fixed) {
       frames++;
       const { x, z } = hero, m = game.motor, b = m.body;
       const moved = p => Math.hypot(x - p.x, z - p.z) > .035;
@@ -49,6 +52,7 @@ export function answers(g) {
         else if (game.time - press.t >= 1) { fail('silent E ' + press.id); press = null; }
       }
       free &&= !m.frozen && !m.flight && !game.stage.holds && !g.sheet && !g.asked && game.mode === 'play';
+      view.frame(dt, free, fixed);
       if (free && game.hasGoals && (game.asked || !place.goalOptional) && !game.stage.playing && !g.talking && !p?.film && !p?.doing) {
         const a = game.asked;
         if (a?.text?.trim() && (!a.at || Number.isFinite(g.goal.at?.x + g.goal.at?.z))) quiet = 0;

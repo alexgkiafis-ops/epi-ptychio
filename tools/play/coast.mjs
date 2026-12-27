@@ -87,7 +87,7 @@ export default async p => {
   const hands = async () => {
     heard('Για τον φάρο περνάς από αυτό το πορτάκι'); await p.use('local-harbour'); await p.wait(1.2); await p.shot('06a-harbour'); await quiet(); heard('Οι βάρκες είναι ακόμα έξω');
     await wants('Ρίξε ένα κέρμα στη σχισμή', true); await p.shot('06b-task'); await p.use('granny'); await quiet(); heard('και μετά σπρώξε την μπάρα');
-    await does('coin'); await p.shot('07-stopped'); await wants('Άκου τη γιαγιά'); await showing('Το φανάρι δείχνει πώς είναι τώρα'); await p.shot('08-drawing'); await showing('Έριξες κέρμα και το φανάρι πήγε'); await p.shot('09-first'); await quiet(); heard('Στάσου λίγο πριν περάσεις. Κοίτα κάτω.');
+    await does('coin'); await p.shot('07-stopped'); await wants('Ρίξε και δεύτερο κέρμα'); await showing('Το φανάρι δείχνει πώς είναι τώρα'); await p.shot('08-drawing'); await showing('Έριξες κέρμα και το φανάρι πήγε'); await p.shot('09-first'); await quiet(); heard('Στάσου λίγο πριν περάσεις. Κοίτα κάτω.');
     ok('the drawing is there, and the coin is its first arrow', (await mem()).hands === 4 && (await arrows()).join() === 'locked b' && await get(`${P}.lamp === 'open' && ${P}.F.turnstile.lit === 'open'`), JSON.stringify(await mem())); ok('and he has not been through yet', !await past());
     await tries(); ok('two coins, once through', coins === 2 && through === 1, `${coins} coins, ${through} times`); ok('and she has said nothing twice', ['Για τον φάρο περνάς', 'Αυτό δεν κόλλησε', 'Στάσου λίγο', 'Είναι το σχέδιο', 'Έχει δύο κύκλους'].every(t => said.filter(l => l.includes(t)).length === 1));
   };
@@ -192,7 +192,7 @@ export default async p => {
     const finger = async (x, y, z) => p.click(await get(`(() => { const v = new game.view.camera.position.constructor(${x}, ${y}, ${z}).project(game.view.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; })()`));
     if (p.phone) { await p.go(5.4, -39.2, { near: .5 }); await p.wait(1.2); await finger(9.4, 4, -42.2); await p.wait(3.2); } else await p.use('pay');
     await p.wait(1.6); await p.shot('33d-paid'); ok('b: the bar is up', await at({ up: true, done: 'b', lit: 'open' })); await wants('Πέρνα, η μπάρα σηκώθηκε', true);
-    if (p.phone) { await finger(5.9, 1, -43.8); await p.wait(2.6); } else { await p.go(5.9, -41.2, { near: .4 }); await p.go(5.9, -43.6, { near: .3 }); } await p.wait(1.3); await p.shot('33e-through'); ok('ba: it came down behind him', await at({ up: false, done: 'ba', lit: 'locked', side: -1 })); await quiet(); heard('Εσύ θα περνάς δωρεάν');
+    if (p.phone) { await finger(5.9, 1, -43.8); await p.wait(2.6); } else { await p.go(5.9, -41.2, { near: .4 }); await p.go(5.9, -43.6, { near: .3 }); } await p.wait(1.3); await p.shot('33e-through'); ok('ba: Fani opens the way for good', await at({ up: true, done: 'ba', lit: 'open', side: -1 })); await quiet(); heard('Εσύ θα περνάς δωρεάν');
   };
   /** The other way round, and with everything that nobody asked for. */
   const paysFirst = async () => {
@@ -208,7 +208,7 @@ export default async p => {
     ok('the machine lies there whole', await get(`${P}.F.tolls.missing.length === 0`), await get(`${P}.F.tolls.text() + JSON.stringify(game.mem)`));
     await wants('Πάρε το χαρτί', true); await p.use('fani'); await p.wait(.5); await quiet(); heard('Έπεσε στην εξέταση τον Ιούνιο'); await until(`!!${P}.paper`, 15); await p.wait(1.5); await p.shot('36-sheet');
     let shots = 0;
-    for (let i = 0; i < 90 && !(await mem()).sheet; i++) {
+    for (let i = 0; i < 90 && await get(`!!${P}.paper`); i++) {
       const ask = await get(`document.querySelector('.exam-sheet')?.dataset.ask ?? null`), g = await goal();
       if (p.phone) {   /* a finger answers on the sheet itself */
         const circles = await get(`[...document.querySelectorAll('.exam-sheet .dw-can')].map(e => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })`);

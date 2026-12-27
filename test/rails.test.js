@@ -267,11 +267,16 @@ test('jump, end and one sustained push across let him off. Flicks in opposite di
   for (let i = 0; i < 180; i++) f.step(0, i % 2 ? 1 : -1);
   for (let i = 0; i < 120; i++) f.step();
   assert.ok(f.runner.on); assert.deepEqual(f.log, ['b']);
-  for (let i = 0; i < 14; i++) f.step(0, 1);
+  for (let i = 0; i < 19; i++) f.step(0, 1);
   assert.equal(f.b.z.toFixed(2), '0.00'); assert.ok(f.runner.on);
   f.step(0, 1); assert.ok(!f.runner.on && f.b.vz > 0);
   const a = feet('a*'); a.go(1, 0, b => b.x > 3.6); a.go(0, 1, b => b.z > 1);
-  a.step(0, 1, { jump: true }); assert.ok(a.runner.on && !a.b.grounded && !a.runner.led, 'a hop along the rails is a step along them, and ends only what he does by himself'); a.pass(40); assert.ok(a.b.grounded && a.still() && a.runner.ring);
+  a.step(0, 1, { jump: true }); assert.ok(!a.runner.on && !a.b.grounded && !a.runner.led, 'a jump also leaves a running round'); a.pass(40, 0, 1); assert.ok(a.b.grounded && !a.runner.on);
+  for (const release of [false, true]) for (const sign of [-1, 1]) {
+    const r = feet('(ba)*'); r.go(1, 0, b => b.x > r.disc().x - .5); r.go(0, 1, b => b.z > 1); if (release) r.step();
+    const e = r.net.edges.find(e => closest(e.pts, r.b.x, r.b.z).d < .1), p = point(e.pts, closest(e.pts, r.b.x, r.b.z).s);
+    r.pass(10, -sign * p.dy, sign * p.dx); assert.ok(!r.runner.on, 'one third of a second across a running round');
+  }
   const c = feet('a*'); c.go(1, 0, b => b.x > 5); c.step(0, 1, { jump: true }); assert.ok(!c.runner.on && !c.b.grounded, 'and to the side it is a way off');
   const g = feet('ba'); g.go(1, 0, () => !g.runner.on); assert.ok(g.walk.reading.over);
 });
@@ -283,7 +288,7 @@ test('a diagonal crossing never takes even one step', () => {
   }
 });
 
-test('whoever only stops on a track goes where he pushes, all eight ways, but along the straight track, where it leads him if no letter is missing before him. It holds whoever plays, also after a hop and when he comes back', () => {
+test('whoever only stops on a track goes where he pushes, all eight ways, but along the straight track, where it leads him if no letter is missing before him. It holds whoever plays, again when he comes back', () => {
   for (const text of ['ba', 'a∪b', 'a*', '(ba)*']) for (const e of createNet(parse(text)).edges) for (const u of [.2, .5, .8]) for (let i = 0; i < 8; i++) {
     const p = point(e.pts, e.length * u), a = i * Math.PI / 4, x = Math.cos(a), z = Math.sin(a), f = feet(text, { x: p.x, z: p.y, hz: 60 }), end = p.x > f.end.x - 1.15; if (p.x < 1.1 && x > .4 || end && Math.abs(x) > .8 || f.net.discs.some(d => Math.hypot(d.x - p.x, d.y - p.y) < 1)) continue;   /* so near the > he means the line */
     const a_ = f.net.nodes[e.from], c = f.net.nodes[e.to], l = Math.hypot(c.x - a_.x, c.y - a_.y), along = Math.abs(p.dx * x + p.dy * z) > .8 || e.part === 'fork' && Math.abs((c.x - a_.x) * x + (c.y - a_.y) * z) > .8 * l, led = e.ring === null && f.walk.fits(e, e.length * u);
@@ -293,8 +298,8 @@ test('whoever only stops on a track goes where he pushes, all eight ways, but al
   }
   /* whoever runs along it is on it too, and over the > he is out again, with the same key. Whoever lets go in between is at home there, and stops */
   for (const lets of [false, true]) { const f = feet('a*b*', { x: 7 }); for (let i = 0; i < 9; i++) f.step(-1); assert.ok(!f.runner.on); for (let i = 0; i < 6; i++) f.step(-1); assert.ok(f.runner.on && f.runner.above); if (lets) f.step(); for (let i = 0; i < 90; i++) f.step(-1); assert.equal(f.b.x < -2, !lets); }
-  /* a hop: he comes down on the line, and it still leads him. Off to the side and back: along it he is taken again, and his word goes on */
-  const f = feet('(ba)*'), d = f.net.discs[0]; f.go(1, 0, b => b.x > 1.5); f.step(1, 0, { jump: true }); while (!f.b.grounded) f.step(1, 0); f.step(1, 0); assert.ok(f.runner.on);
+  /* A jump releases him even along the line. A new push takes him on again. Off to the side and back: along it he is taken again, and his word goes on */
+  const f = feet('(ba)*'), d = f.net.discs[0]; f.go(1, 0, b => b.x > 1.5); f.step(1, 0, { jump: true }); while (!f.b.grounded) f.step(1, 0); f.step(1, 0); assert.ok(!f.runner.on); f.step(); f.step(1, 0); assert.ok(f.runner.on);
   f.go(1, 0, b => b.x > d.x - .5); f.go(0, 1, f.still); assert.equal(f.walk.reading.word, 'ba');
   f.go(1, 0, b => b.x > d.x + 1.2); f.go(0, -1, b => !f.runner.on && b.z < -.8); f.step(); f.step(); f.go(0, 1, b => b.z > -.2); f.step(); f.step(); assert.ok(!f.runner.on); f.step(1, 0); assert.ok(f.runner.on); f.go(1, 0); assert.equal(f.log.at(-1), '>ba');
   /* and at the end: with a new push on he leaves it */

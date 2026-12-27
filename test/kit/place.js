@@ -1,6 +1,6 @@
-/* A place of the game in Node: its real rooms, people, scenes and camera, and the real pigeon that walks, talks and presses E. No picture and no browser, and thirty frames
+/* A place of the game in Node: its real rooms, people, scenes and camera, and the real pigeon that walks, talks and presses E. The carousel uses the same simulated clock as his feet. No picture and no browser, and thirty frames
    a second, as on a weak computer: a minute of the game takes a second or two. For what depends on who stands where, and for how long: test/meet.test.js.
-   kit/answers.js watches the goal, the action key and each push in the same frames.
+   kit/answers.js watches the goal, the action key and each push in the same frames. kit/picture.js watches speech, the lens and visible jumps.
    Every frame checks every visible actor for sliding and walking on the spot, also in the neighbouring place (kit/land.js). STUDY_STEPS=1 counts frames and visits.
 
      const g = await enter(place, { course, name, mem, bag, met, size, from, how, bird })
@@ -56,7 +56,7 @@ class Element {
   querySelectorAll(q) { const tag = /^[a-z]+/.exec(q)?.[0], name = /^[a-z]*\.([\w-]+)/.exec(q)?.[1], out = []; const walk = e => { for (const k of e.children) { if ((!tag || k.tagName === tag.toUpperCase()) && (!name || k.classList.contains(name))) out.push(k); walk(k); } }; if (tag || name) walk(this); return out; }
   querySelector(q) { return this.querySelectorAll(q)[0] ?? null; }
   getContext() { return this.brush ??= brush(this); } getBoundingClientRect() { return { left: 0, top: 0, right: 0, bottom: 0, x: 0, y: 0, width: 0, height: 0 }; }
-  addEventListener() {} removeEventListener() {} animate() { return { finished: Promise.resolve() }; } focus() {} click() { this.onclick?.(); }
+  addEventListener() {} removeEventListener() {} animate() { return { finished: Promise.resolve() }; } focus() {} click() { if (this.disabled) return; for (let b = this; b; b = b.parentNode) b.pressed?.(this); this.onclick?.(); }
 }
 const ids = {}, page = globalThis.document = Object.assign(new Element('document'), {
   createElement: t => new Element(t), createElementNS: (_, t) => new Element(t), getElementById: id => ids[id] ??= Object.assign(new Element('div'), { id }), documentElement: { clientWidth: 1280, clientHeight: 720 }, head: new Element('head'), hidden: false, fonts: { load: async () => [], ready: Promise.resolve(), status: 'loaded' }
@@ -133,22 +133,22 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   const feel = () => Object.assign(who, { x: m.body.x + m.soft.x, y: m.body.y + m.soft.y, z: m.body.z + m.soft.z, yaw: m.yaw, moving: m.speed > 1 });
 
   /* ---------- Talking, filming and walking, as src/main.js does it for the stage ---------- */
-  const hush = () => { words.saying = false; talker?.talk?.(false); talker = null; }, crew = {
+  const hush = () => { observer?.view.hush(); words.saying = false; talker?.talk?.(false); talker = null; }, crew = {
     seen: () => false, saw() {}, get line() { return line; }, get saying() { return words.saying; }, typing: false, finish() {}, hush, hold(yes) { if (!yes && errand) { errand.done(); errand = null; } },
-    say(by, text) { hush(); words.saying = true; words.text = text; since = game.time; said.push([by?.name ?? by?.who ?? (by ? String(by) : null), text]); talker = by ?? null; talker?.talk?.(true); return ++line; },
+    say(by, text) { hush(); observer?.view.say(by, text, line + 1); words.saying = true; words.text = text; since = game.time; said.push([by?.name ?? by?.who ?? (by ? String(by) : null), text]); talker = by ?? null; talker?.talk?.(true); return ++line; },
     ask(by, text, options) { crew.say(by, text); return new Promise(done => { asks = { text, options, done: i => { asks = null; hush(); done(i); } }; if (answers.length) asks.done(answers.shift()); }); },
     look(target, { secs = .7, ...o }) { shot = !target ? null : target.from ? p => still(p, target, cam.wide) : p => portrait(world, target === hero ? feel() : target, feel(), o, lens.eye.yaw, cam.wide); lens.go(secs); return secs; },
     limit: (by, x, z, o) => 2 + 2 * Math.hypot(x - by.x, z - by.z) / (by === hero ? 4 : by.model?.gait?.speed[o?.run ? 'run' : 'walk'] ?? 1.2),
-    walk: (by, x, z, o) => by !== hero ? by.walk(x, z, o).then(there => { if (!there && !by.walking) by.place(x, z, by.yaw, o?.y); }) : new Promise(done => { errand = { x, z, done }; }),
+    walk: (by, x, z, o) => by !== hero ? by.walk(x, z, o) : new Promise(done => { errand = { x, z, done }; }),
     put(by, x, z, o) { if (by !== hero) return by.place(x, z, by.yaw, o?.y); errand = null; by.place(x, z, by.yaw, o?.y ?? footing(world, x, z, m.body.r, m.body.y, m.body.h)); },
     pose(by, pose) { if (by === hero) hero.act(pose); else by.pose(pose); }, fail(id, e) { throw Object.assign(e, { message: `the scene ${id}: ${e.message}` }); }, long() {}
   }, stage = createStage(crew);
   const nothing = () => {}, written = [], writing = o => (written.push(o), { mesh: new Group(), remove: nothing, show: nothing, draw(f) { o.redraw = f; }, set() { return this; }, tint: nothing, fade: nothing });
   const game = {
-    time: 0, name, hero, stage, mem, shared, ui: { get saying() { return words.saying; }, hush, get asking() { return !!asks; } }, view: { camera, width: size[0] / 2 | 0, height: size[1] / 2 | 0 }, get motor() { return m; }, get place() { return built; }, get spots() { return built.spots; }, mode: 'play', log: calls,
-    audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound(id) { observer?.sound(id); }, shake() { observer?.change(); }, flash() { observer?.change(); }, region: nothing, writing, label: () => ({ remove: nothing }), panel(el) { hung = el ?? null; }, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
+    time: 0, now: () => game.time, name, hero, stage, mem, shared, ui: { get saying() { return words.saying; }, hush, get asking() { return !!asks; } }, view: { camera, width: size[0] / 2 | 0, height: size[1] / 2 | 0 }, get motor() { return m; }, get place() { return built; }, get spots() { return built.spots; }, mode: 'play', log: calls,
+    audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound(id) { observer?.sound(id); }, shake() { observer?.change(); }, flash() { observer?.change(); }, region: nothing, writing, label: () => ({ remove: nothing }), panel(el) { hung = el ?? null; if (hung) hung.pressed = button => observer?.view.act(button.dataset.key ?? button); }, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
     get camera() { return cam; }, board(way) { trip = way; }, input: { get right() { return want.x; }, get ahead() { return -want.z; } },
-    keep: () => save.keep(), won: nothing, lost: nothing, stuck: nothing, award: id => { all.awards[id] ??= 1; }, rescue: id => { all.saved[id] ??= 1; }, progress: () => ({ saved: Object.keys(all.saved).length, seats: 12, bar: 0 }),
+    keep: () => save.keep(), won: nothing, lost() { observer?.view.wrong(); }, stuck: nothing, award: id => { all.awards[id] ??= 1; }, rescue: id => { all.saved[id] ??= 1; }, progress: () => ({ saved: Object.keys(all.saved).length, seats: 12, bar: 0 }),
     goal(text, o = {}) { game.hasGoals = true; game.asked = text ? { text, ...o } : null; }, asked: null, travel: async to => { calls.push(to); return true; },
     say(l, o = {}) { const one = Array.isArray(l) ? l[0] : l; crew.say(o.who ?? one.who ?? null, one.text ?? one); },
     frame(f, secs = .8) { fixed = f?.from ? f : null; reframe(cam, fixed ? null : f); lens.go(secs); }, scene: (id, script, o) => stage.play(`${name}/${id}`, script, o),
@@ -181,10 +181,11 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     feel(); track(cam, built.world, who, DT);
     if (game.mode === 'read') built.alive?.(DT, game.time, who); else built.update?.(DT, game.time, who);
     for (let i = actors.length; i--;) actors[i]?.update(DT, game.time, who);
-    frames++; g.check(); observer.frame(DT, want, !on && !errand);
-    bird?.show(m, DT); aim(DT);
+    frames++; g.check(); bird?.show(m, DT); aim(DT);
+    observer.frame(DT, want, !on && !errand, shot || fixed || cam.frame?.about);
   }
   /* The promises of the scenes come between two frames, as in a browser. */
+  const next = () => { if (!asks) observer.view.next(); return stage.next(); };
   const g = {
     check() { for (const a of actors) checkLegs(a, name, game.time); },
     hero, game, mem, said, actors, halts: false, get cam() { return cam; }, place: built, get probe() { return built.probe; }, get time() { return game.time; }, get goal() { const a = game.asked; if (!a) return null; const p = typeof a.at === 'function' ? a.at({}) : a.at; return { text: a.text, want: a.want, why: a.why, at: p ? { x: p.x, y: p.y, z: p.z } : null }; },
@@ -205,8 +206,8 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
       }); want = { x: 0, z: 0 }; await g.run(.15); return ok;
     },
     here: () => stage.holds || asks ? null : trip ? trip.spot ?? null : nearest(built.spots, m.body.x, m.body.z, m.yaw, spot, m.body.y), offered: () => g.here()?.id ?? null,
-    async act(wait = .05) { if (stage.next()) return void await g.run(wait); const s = g.here(); if (!s) return void hush(); observer.act(s.id); if (s.peck) { hero.face((s.who ?? s).x, (s.who ?? s).z); await Promise.race([hero.act('peck'), g.run(.6)]); } s.do(); await g.run(wait); },
-    async read(secs = 40) { let quiet = 0; await g.run(secs, () => { if (asks) return true; if (words.saying && game.time - since > .12) { stage.next() || hush(); quiet = 0; } else quiet += DT; return quiet > .5; }); },
+    async act(wait = .05) { if (next()) return void await g.run(wait); const s = g.here(); if (!s) return void hush(); observer.act(s.id); if (s.peck) { hero.face((s.who ?? s).x, (s.who ?? s).z); await Promise.race([hero.act('peck'), g.run(.6)]); } s.do(); await g.run(wait); },
+    async read(secs = 40) { let quiet = 0; await g.run(secs, () => { if (asks) return true; if (words.saying && game.time - since > .12) { next() || hush(); quiet = 0; } else quiet += DT; return quiet > .5; }); },
     answer(i) { if (asks) asks.done(i); else answers.push(i); },
     takes(old, d, from) {
       const { body: a, yaw } = old.game.motor, eye = old.game.view.camera; game.time = old.game.time;
