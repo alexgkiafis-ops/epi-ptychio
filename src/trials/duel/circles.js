@@ -1,5 +1,6 @@
 /* The machine on the floor. The light follows the same curves used to draw the arrows.
    The rings and the strips are instances. Only a change of arrows repaints the strips or their letters. */
+import { column, depth, path } from './paths.js';
 import * as THREE from 'three';
 
 const Z = -1.73, yellow = '#ffe14d', cream = '#f4efe0', tones = { a: '#f08a2e', b: '#3c8fe0', yes: '#3fbf6f', no: '#e0503c' };
@@ -20,9 +21,14 @@ export function createCircles({ group, paint, mesh }) {
   /* Small writing laid flat is illegible in portrait. Use colour here and put the words in the strip. */
   let growth = null;
   let m, s, height, radius, key, last = '', pulse = 0, flash = 0, age = 1, birth = 0;
-  const x = i => (i - (m.n + 1) / 2) * s;
+  const z = i => m.fixed ? -1.65 + depth(m.n, i) * 1.48 : Z;
+  const x = i => m.fixed ? column(m.n, i) * s : (i - (m.n + 1) / 2) * s;
   /* Bring arrows right up to a circle's rim. Only the light travels the rest of the way, to its centre. */
   function point(a, t, travel = false) {
+    if (m.fixed) {
+      const [u, v] = path(m.n, a, t, travel);
+      return [u * s, -1.65 + v * 1.48];
+    }
     const left = x(a.from), right = x(a.to), d = Math.sign(right - left);
     if (!d) {
       const u = travel ? Math.max(0, Math.min(1, (t - .2) / .6)) : t, angle = (u - .5) * 4.8, f = travel ? Math.min(1, t * 5, (1 - t) * 5) : 1;
@@ -54,10 +60,10 @@ export function createCircles({ group, paint, mesh }) {
   function draw() {
     trail = null;
     for (const o of [strokes, tips]) o.count = 0;
-    if (m.n) put(tips, m.real ? 0 : x(1) - radius - .14, m.real ? Z - .62 : Z, .06, .12, .12, cream, m.real ? Math.PI / 2 : 0);
+    if (m.n) put(tips, m.real ? 0 : x(1) - radius - .14, m.real ? Z - .62 : z(1), .06, .12, .12, cream, m.real ? Math.PI / 2 : 0);
     for (const a of m.arrows) {
       const start = strokes.count, self = a.from === a.to, twin = self && m.arrows.find(b => b !== a && b.from === a.from && b.to === a.to);
-      const n = self ? 16 : Math.abs(a.to - a.from) > 1 ? 12 : 1;
+      const n = self ? 16 : Math.abs(a.to - a.from) > 1 && (!m.fixed || z(a.from) === z(a.to)) ? 12 : 1;
       let [u, v] = point(a, 0);
       for (let j = 1; j <= n; j++) {
         const [p, q] = point(a, j / n), angle = Math.atan2(q - v, p - u), length = Math.hypot(p - u, q - v);
@@ -77,10 +83,10 @@ export function createCircles({ group, paint, mesh }) {
     if (painting) showTrail(1);
     const prev = m; m = state.machine;
     /* The phone sees the floor from higher up. It takes less depth to match a tile there. */
-    height = globalThis.innerWidth < globalThis.innerHeight ? .405 : .45;
-    const n = m.n; s = m.real ? 1.7 : Math.min(1.55, 10.6 / n); radius = Math.min(height, .35 * s);
+    height = m.fixed ? .29 : globalThis.innerWidth < globalThis.innerHeight ? .405 : globalThis.innerHeight <= 500 ? .412 : .45;
+    const n = m.n; s = m.fixed ? 1.5 : m.real ? 1.7 : Math.min(1.55, 10.6 / n); radius = Math.min(height, .35 * s);
     if (prev?.n !== n || snap) { age = snap ? 1 : 0; birth = n || 0;
-      growth = !snap && state.demo && prev?.n && n ? prev.n : null; }
+      growth = !snap && (state.demo || m.fixed && prev?.fixed) && prev?.n && n ? prev.n : null; }
     if (m.loop && (!prev?.loop || m.at === m.loop.circle && state.read)) flash = .24;
     const now = JSON.stringify([height, n, m.real, m.arrows]);
     if (now !== key) { key = now; draw(); }
@@ -90,14 +96,14 @@ export function createCircles({ group, paint, mesh }) {
       inner.count = lamps.count = 0;
       m.circles.forEach(({ label, says, lamp }, j) => {
         const u = x(j + 1);
-        if (lamp) put(lamps, u, Z, .072, radius * .85, height * .85, tones[says]);
+        if (lamp) put(lamps, u, z(j + 1), .072, radius * .85, height * .85, tones[says]);
         if (label || n === 2 && m.circles.every(c => c.says)) put(inner, u, Z, .076, radius * .72, height * .72, tones[says]);
       });
       done(lamps, inner);
     }
-    back.visible = !!m.loop; if (m.loop) back.position.set(x(m.loop.circle), .081, Z);
+    back.material.color.set('#ffffff'); back.visible = !!m.loop; if (m.loop) back.position.set(x(m.loop.circle), .081, z(m.loop.circle));
     light.visible = !!m.at && !m.circles[m.at - 1].lamp;
-    if (light.visible) { light.position.set(x(m.at), .1, Z); light.scale.setScalar(Math.min(.26, .22 * s)); }
+    if (light.visible) { light.position.set(x(m.at), .1, z(m.at)); light.scale.setScalar(m.fixed ? .21 : Math.min(.26, .22 * s)); }
     update(0);
   }
   function update(dt) {
@@ -106,19 +112,30 @@ export function createCircles({ group, paint, mesh }) {
       age += dt; rings.count = 0;
       const f = smooth(Math.min(1, age / .2));
       /* The count changes on the very frame the new ring appears. The arrow rides with ring one. */
-      const shift = growth ? (m.n - growth) * s * (1 - f) / 2 : 0;
-      tips.position.x = shift;
+      const shift = growth ? (m.n - growth) * s * (1 - f) / (m.fixed ? 4 : 2) : 0;
+      tips.position.x = strokes.position.x = shift;
+      if (m.fixed && m.at) light.position.x = x(m.at) + shift;
       for (let i = 0; i < m.n; i++) {
-        const left = growth ? i >= growth ? 1 - f : 0 : Math.max(0, 1 - (age - i * .06) / .16);
-        put(rings, x(i + 1) + shift, Z, .052 + .52 * left ** 2, radius, height, cream);
+        const fresh = m.fixed ? i % (m.n / 2) === m.n / 2 - 1 : i >= growth;
+        const left = growth ? fresh ? 1 - f : 0 : Math.max(0, 1 - (age - i * .06) / .16);
+        put(rings, x(i + 1) + shift, z(i + 1), .052 + .52 * left ** 2, radius, height, m.circles[i].says ? tones[m.circles[i].says] : cream);
       }
       done(rings);
     }
-    if (pulse > 0) { pulse = Math.max(0, pulse - dt); const c = new THREE.Color(cream).lerp(tint.set(yellow), Math.sin(2 * Math.PI * pulse)); for (let i = 0; i < rings.count; i++) rings.setColorAt(i, c); rings.instanceColor.needsUpdate = true; }
+    if (pulse > 0) {
+      pulse = Math.max(0, pulse - dt);
+      const flash = Math.sin(2 * Math.PI * pulse);
+      for (let i = 0; i < rings.count; i++) {
+        const c = m.fixed && m.circles[i]?.says;
+        rings.setColorAt(i, new THREE.Color(c ? tones[c] : cream).lerp(tint.set(yellow), flash));
+      }
+      rings.instanceColor.needsUpdate = true;
+    }
     if (flash > 0) flash = Math.max(0, flash - dt);
     if (back.visible) back.scale.setScalar(radius + .09 + .075 * Math.sin(Math.PI * flash / .24));
   }
   function move(a, t) {
+    if (a.spring) { light.position.x = x(a.from) + .75 * Math.sin(Math.PI * t); return; }
     const b = m.arrows.find(b => b.from === a.from && b.c === a.c) ?? a, k = smooth(t);
     const [u, v] = point(b, k, true);
     if (a.fresh && trail?.a.from === a.from && trail.a.c === a.c) {
@@ -127,5 +144,9 @@ export function createCircles({ group, paint, mesh }) {
     }
     light.position.set(u, .1, v);
   }
-  return { show, update, move, get depth() { return height; }, mine() { pulse = .5; } };
+  function blink(part) {
+    if (m.at && lamps.count) { lamps.setColorAt(0, tint.set(part === 1 ? yellow : tones[m.circles[m.at - 1].says])); lamps.instanceColor.needsUpdate = true; }
+    back.material.color.set(part === 2 ? yellow : '#ffffff');
+  }
+  return { show, update, move, blink, get depth() { return height; }, mine() { pulse = .5; } };
 }

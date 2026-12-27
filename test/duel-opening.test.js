@@ -1,0 +1,112 @@
+/* The first three machines play every possible word. Drive the same clock with rushed and patient hands. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { FIXED, has, reads } from '../src/trials/duel/rules.js';
+import { checkWord, createOpening, picture } from '../src/trials/duel/opening.js';
+import { BANNER, CALL, LINE, NO, STARTING as S, plate } from '../src/trials/duel/words.js';
+
+test('the first words on the floor are the first words in the script', () => {
+  const script = readFileSync(new URL('../docs/script-duel.md', import.meta.url), 'utf8');
+  const first = [S.invite, S.boast, S.luck, S.check[6], S.check[8], ...LINE.erase, LINE.after];
+  assert.deepEqual(script.split('\n').filter(l => l.startsWith('> Δ: ')).slice(0, first.length).map(l => l.slice(6, -1)), first);
+  const labels = [S.feet, S.watch, S.still, S.want, S.why, ...S.parts, ...S.hints, S.caption(false), S.caption(true)];
+  for (const n of [4, 6, 8]) labels.push(plate(n), S.turn(n), S.hint('a'.repeat(n / 2) + 'b'));
+  for (const s of [...labels, ...Object.values(BANNER)]) assert.ok(script.includes(s), s);
+});
+
+test('the three tables, every loss, every reply', () => {
+  const cases = ['', 'a', 'b', 'ab', 'aab', 'abb', 'aabb', 'aaab', 'aaabb', 'aabbb', 'aaabbb', 'aaaab', 'aaaabbbb', 'abab'];
+  for (const [n, count, answers] of [[4,15,[3,4,7,11]], [6,13,[3,6,7]], [8,10,[3,6,10,11]]]) {
+    const m = FIXED[n];
+    cases.forEach((w, i) => assert.equal(reads(m, w).yes, answers.includes(i), n + ' ' + w));
+    for (let from = 1; from <= n; from++) for (const c of 'ab')
+      assert.equal(m.arrows.filter(a => a.from === from && a.c === c).length, 1);
+    let total = 0;
+    for (let i = 2; i < 8192; i++) {
+      const w = i.toString(2).slice(1).replaceAll('0', 'a').replaceAll('1', 'b');
+      const { run, loop, yes } = reads(m, w), { machine, lost, frame } = picture(n, w, true);
+      assert.equal(machine.at, run.at(-1)); assert.equal(lost, yes !== has(1, w));
+      assert.equal(frame === 'in', has(1, w)); assert.equal(machine.banner.tone, lost ? 'gold' : 'grey');
+      if (!lost) continue;
+      total++; assert.equal(run[loop.q], 2);
+      if (n < 8) {
+        const reply = checkWord(n + 2, w);
+        assert.equal(reads(FIXED[n + 2], reply).yes, has(1, reply));
+      }
+    }
+    assert.equal(total, count);
+  }
+});
+function play() {
+  const calls = [], noop = () => {};
+  const o = createOpening({}, { draw: noop, call: t => calls.push(t), sound: noop, move: noop, flash: noop, pose: noop, blink: noop, cheer: noop, end: noop });
+  o.arrive(); o.update(10); o.sit(); assert.equal(o.goal().want, undefined);
+  for (const k of ['first', 'shortNo', 'lost']) {
+    o.press('left'); o.go(); assert.equal(o.row.machine.banner.text, BANNER[k]); assert.equal(o.row.marks.you, 0);
+  }
+  o.go(); assert.equal(o.scene, 'turn'); assert.equal(o.goal().want, S.want);
+  return { o, calls };
+}
+test('four presses to play, queued hops, erasure, repeated words, hints and three strokes', () => {
+  const { o, calls } = play();
+  for (const n of [4,6,8]) {
+    o.go(); assert.equal(calls.at(-1), NO.empty);
+    for (let j = 0; j < 13; j++) o.press('left');
+    for (let i = 1; i <= 12; i++) {
+      assert.equal(o.row.machine.at, reads(FIXED[n], 'a'.repeat(i)).run.at(-1));
+      assert.equal(o.row.caption, S.caption(false));
+      assert.equal(o.row.cells.filter(x => x.at).length, Math.floor((i - 1) / (n / 2 - 1)) * (n / 2 - 1));
+      o.update(.18);
+    }
+    assert.equal(calls.at(-1), NO.full);
+    o.press('down'); o.update(.2); assert.equal(o.row.machine.at, reads(FIXED[n], 'a'.repeat(11)).run.at(-1));
+    o.press('clear'); assert.equal(o.row.machine.at, 1); assert.equal(o.row.machine.loop, null);
+    o.update(41); assert.equal(o.hint(), S.hints[0]);
+    for (let i = 1; i <= 6; i++) {
+      o.press('right'); o.go(); o.update(.2); assert.equal(o.row.machine.banner.text, BANNER.no);
+      o.update(1.7); o.go(); assert.equal(calls.at(-1), CALL.tried); assert.equal(o.row.cells.length, i);
+    }
+    assert.equal(o.hint(), S.hint('a'.repeat(n / 2) + 'b'));
+    o.press('clear');
+    for (const c of 'aaaabbbb') o.press(c === 'a' ? 'left' : 'right');
+    o.go(); for (let i = 0; i < 8; i++) o.update(.18); assert.equal(o.row.machine.banner.text, BANNER.missed);
+    assert.equal(o.row.marks.you, n / 2 - 1); assert.ok(o.goal().parts.every(x => x.done));
+    o.go();
+    if (n < 8) { o.go(); o.go(); assert.equal(o.row.machine.banner.text, BANNER.kept); o.go(); }
+  }
+  assert.equal(o.scene, 'done');
+});
+
+/* Each visit starts with a different number. Check every possible first word, including one letter.
+   The rejecting walk must be just as reproducible as the walks used for the proof. */
+test('a fresh drawing for the first wrong word, and no new arrows for − or +', async () => {
+  const { createMatch } = await import('../src/trials/duel/match.js');
+  const { LINE, TASK } = await import('../src/trials/duel/words.js');
+  for (let visit = 0; visit < 4; visit++) for (let i = 2; i < 128; i++) {
+    const m = createMatch(visit); m.stand();
+    const w = i.toString(2).slice(1).replaceAll('0', 'a').replaceAll('1', 'b');
+    for (const c of w) m.press(c === 'a' ? 'left' : 'right');
+    assert.equal(m.show.machine.at, 1); assert.equal(m.show.caption, S.still);
+    const beats = m.go(), end = beats.find(b => b.do === 'banner').show, a = end.machine;
+    const run = reads(a.arrows, w).run, correct = has(1, w);
+    assert.deepEqual(beats.filter(b => b.do === 'step').map(b => b.to), run.slice(1));
+    assert.equal(a.at, run.at(-1)); assert.equal(a.circles[a.at - 1].says, correct ? 'yes' : 'no');
+    assert.equal(a.banner.text, correct ? BANNER.kept : BANNER.no);
+    assert.equal(beats.filter(b => b.text === LINE.after).length, 1);
+    assert.equal(beats.some(b => b.do === 'spring'), !!a.loop);
+    assert.equal(m.show.marks.you, 3);
+    if (!correct) {
+      assert.equal(m.task().text, TASK.accepted); assert.ok(m.move().off);
+      assert.equal(m.show.line, null); assert.equal(m.show.bar, null);
+      assert.equal(m.show.marks.him, 0); assert.equal(m.go()[0].do, 'no');
+    }
+    if (m.phase === 'times') {
+      m.press('left'); const again = m.go().find(b => b.do === 'banner').show;
+      assert.deepEqual(again.machine.arrows, a.arrows);
+    } else {
+      m.press('right'); assert.equal(m.show.machine.at, 1);
+      assert.ok(m.show.machine.circles.every(c => !c.says)); assert.equal(m.show.machine.arrows.length, 0);
+    }
+  }
+});

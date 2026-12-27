@@ -5,6 +5,7 @@
 import { Vector3 } from 'three';
 import { box } from '../../engine/physics.js';
 import { createFloor, POSTS, PLACES, round } from './floor.js';
+import { createOpening, card } from './opening.js';
 import { createMatch } from './match.js';
 import { createScreen } from './screen.js';
 import { BESIDE, BIG, CALL, KEYS as BUTTONS, LINE, MENU, PAPERS, SPOTS, TASK } from './words.js';
@@ -12,6 +13,7 @@ import { BESIDE, BIG, CALL, KEYS as BUTTONS, LINE, MENU, PAPERS, SPOTS, TASK } f
 const HOLD = .6, GAP = .09, WALK = 9;
 export async function createTrial({ game, group, at, maker, rest }) {
   const floor = await createFloor({ game, group, rest }), root = document.getElementById('ui'), sound = (name, o) => game.sound(name, o), { hero } = game;
+  let opening;
   let match = createMatch(), seated = false, near = false, motor = game.motor, queue = [], cur = null, play = {}, t = 0, held = null, shown = match.show;
   let walks = null, steps = 0, kept = [], due = 0, still = 0, rose = false, paused = false, book = null, page = 0, bubble = '', refusal = false, bound = false;
   floor.show(shown, true); await rest();
@@ -19,9 +21,11 @@ export async function createTrial({ game, group, at, maker, rest }) {
   /* A call belongs to the maker. On the near square the tail points down to his feet, leaving the row clear. */
   const label = game.label({ text: '', at: o => {
     const back = maker.z > where(PLACES.south).z - 1.5;
-    o.x = maker.x; o.y = back ? .1 : (maker.y ?? 0) + (maker.tall ?? 1.7) + .25; o.z = maker.z + (back ? .7 : 0); return o;
+    o.x = maker.x; o.y = back ? .1 : (maker.y ?? 0) + maker.model.tall + .25; o.z = maker.z + (back ? .7 : 0); return o;
   }, look: 'speech', far: 60, when: () => near && seated && !!bubble && !book && innerWidth >= innerHeight });
-  function call(text) { bubble = text; screen.call(text, !seated); if (text) { label.set?.(text); game.ui.wrote?.({ who: maker.name, voice: maker.voice, text }); } }
+  const reading = text => 1 + .06 * [...text].length;
+  let left = 0;
+  function call(text, wrong = false) { refusal = wrong; left = reading(text); bubble = text; screen.call(text, !seated, wrong); if (text) { label.set?.(text); game.ui.wrote?.({ who: maker.name, voice: maker.voice, text }); } }
   const note = (c, delay = 0, rate = 1, gain = 1) => sound('tile-' + c, { delay, rate, gain });
   const tune = (w, gap, gain) => [...w].forEach((c, i) => note(c, i * gap, 1, gain));
   const line = () => cur?.do === 'line';
@@ -44,27 +48,26 @@ export async function createTrial({ game, group, at, maker, rest }) {
   function announce(text) {
     call(text);
     if (text === CALL.paper) floor.flash('sheet');
-    if ([CALL.next, CALL.board, CALL.intro, CALL.four].includes(text)) floor.flash('board');
-    if (text === CALL.end[1] && floor.unlock()) sound('pop');
   }
   const PLAY = {
     call(b) {
       announce(b.text);
       /* A call can stay over the next move. Only leave reading time before other words replace it. */
-      return { secs: ['line', 'call', 'unmask'].includes(queue[0]?.do) ? 3.5 : 0 };
+      return { secs: ['line', 'call', 'unmask'].includes(queue[0]?.do) ? reading(b.text) : 0 };
     },
     line(b) {
       call('');
       if (b.seams) floor.flash();
-      if (b.drop) { sound('plank'); floor.flash('rule'); }
+      if ([...CALL.next, CALL.board, CALL.last, ...CALL.intro, CALL.four].includes(b.text)) floor.flash('board');
+      if (b.text === CALL.end[1] && floor.unlock()) sound('pop');
       game.say({ who: maker, text: b.text });
-      let blink = b.text === LINE.unmask;
+      let blink = b.text === LINE.unmask[0];
       return { during: b.text === LINE.gift[1] ? gift(b.show) : elapsed => {
         if (blink && (elapsed >= 1.6 || !game.ui.typing)) { blink = false; floor.flash('feet'); }
       } };
     },
     no(b) {
-      if (b.text) { refusal = true; call(b.text); screen.alert(b.text); if (b.wrong) floor.reject(); }
+      if (b.text) { call(b.text, true); if (b.wrong) floor.reject(); }
       else screen.blink();
       sound('tock');
     },
@@ -78,14 +81,15 @@ export async function createTrial({ game, group, at, maker, rest }) {
       let popped = 0; const secs = n * .06 + .15;
       return { secs, each(f) { while (popped < n && popped * .06 <= secs * f) sound('pop', { rate: 1 + popped++ * .085 }); } };
     },
-    mine() { maker.pose('point'); floor.mine(); },
+    erase() { sound('wipe'); return { secs: .5 }; },
+    spring(b) { sound('tock'); return { secs: .25, each: k => move({ ...b, spring: true }, k) }; },
     lock() { call(''); sound('stamp'); return { secs: .18 }; },
     solid() { call(''); sound('stamp'); return { secs: .18 }; },
     unfold(b) { tune(b.show.cells.map(c => c.c).join(''), .04, .5); return { secs: b.show.demo ? .4 : .45 }; },
     count(b) { if (bubble === CALL.loop) call(''); tune(b.y, .09, .65); },
     tune() { return { secs: .15 }; },
     step(b) { note(b.c, 0, 1, b.pace === 'fast' ? .6 : .82); return { secs: pace(b), each: k => move(b, k) }; },
-    back(b) { sound('again'); return { secs: b.pace === 'fast' ? .25 : .5 }; },
+    back(b) { sound('again'); if (b.show.line) sound('plank'); return { secs: b.pace === 'fast' ? .25 : .5 }; },
     lamp(b) { if (queue[0]?.tone !== 'gold') sound(b.yes ? 'yes' : 'no'); },
     banner() { return { secs: .12 }; },
     judge(b) {
@@ -114,10 +118,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
   };
   function start(b) {
     cur = b;
-    if (b.do !== 'no') {
-      if (refusal) { call(''); refusal = false; }
-      screen.alert('');
-    }
+    if (refusal && b.do !== 'no') call('');
     if (b.do !== 'real') display(b.show);
     play = PLAY[b.do](b) ?? {};
   }
@@ -199,14 +200,17 @@ export async function createTrial({ game, group, at, maker, rest }) {
   }
   /** Onto his square, and then what follows. */
   async function sit(then) {
-    if (seated) return; call(''); seated = true; paused = true; now = false; const me = walks = {}, a = where(mine()), b = where(his()), from = game.time, late = secs => game.time - from > secs;
+    if (seated) return; call(''); rose = false; seated = true; paused = true; now = false; const me = walks = {}, a = where(mine()), b = where(his()), from = game.time, late = secs => game.time - from > secs;
     take(); game.panel(screen.strip); screen.up(true); refresh();
     if (!there(hero, a, .12)) { led([a]); await waits(() => walks !== me || there(hero, a, .12) || late(2)); }
     if (walks !== me) return; led(null); hero.place(a.x, a.z, mine().yaw); hero.freeze('calm');
     if (!there(maker, b)) comes();
     /* The rings come up while he takes his last few steps. */
     await waits(() => walks !== me || there(maker, b, now ? 4 : 2) || late(7));
+    /* Coming from his side, the camera still has half a turn to make. Show the first tile from our own square. */
+    if (opening && !opening.started) await waits(() => walks !== me || now || late(1.05));
     if (walks !== me) return; walks = null; paused = false;
+    if (opening) { opening.sit(); if (now && opening.scene === 'lesson') opening.go(); return; }
     const beats = then();
     if (cur) {
       display(shown, true);
@@ -221,16 +225,17 @@ export async function createTrial({ game, group, at, maker, rest }) {
   function rise() {
     if (book) return close();
     if (!seated) return;
+    opening?.rise(); screen.hint('');
     if (line()) game.ui.hush();
     if (shown.won.includes(4)) floor.unlock();
     /* Standing up halfway round gives the feet back right here. He can finish his own walk. */
     if (cur?.do === 'walk') { walks = null; t = WALK; comes(); }
     walks = null; paused = false; led(null); match.rise(); seated = false; held = null; rose = true; still = 0;
-    call(''); refusal = false; screen.alert(''); screen.up(false); release(); game.panel(null); hero.freeze(false); maker.pose('idle');
+    call(''); screen.up(false); release(); game.panel(null); hero.freeze(false); maker.pose('idle');
   }
 
   /* ---------- Hands ---------- */
-  const watching = () => ['step', 'back', 'tries', 'grow', 'unfold', 'lay', 'press', 'same'].includes(cur?.do) || cur?.do === 'circles' && cur.n;
+  const watching = () => ['step', 'spring', 'back', 'tries', 'grow', 'unfold', 'lay', 'press', 'same'].includes(cur?.do) || cur?.do === 'circles' && cur.n;
   /* During consecutive calls the hands already belong to the next move. */
   const available = () => cur?.do === 'call' && queue.every(b => ['call', 'wipe', 'same', 'set', 'circles'].includes(b.do));
   function interrupt() {
@@ -242,6 +247,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
     if (book) { if (page + 1 === book.pages.length) return close(); page++; sound('paper'); refresh(); return; }
     if (!seated) return;
     if (paused) { now = true; return; }
+    if (opening) return opening.go();
     if (line()) {
       const { ui } = game;
       if (ui.back) ui.turn(1); else if (ui.typing) ui.finish(); else { ui.hush(); flows(0); }
@@ -258,6 +264,10 @@ export async function createTrial({ game, group, at, maker, rest }) {
   }
   function press(way) {
     if (book || paused || cur?.do === 'walk') return nothing();
+    if (opening) {
+      if (way === 'down' && ['turn', 'grey'].includes(opening.scene)) held = 0;
+      return opening.press(way);
+    }
     interrupt();
     if (shown.demo && !line()) return nothing();
     if (cur && !line() && !queue.some(b => ['line', 'judge', 'walk', 'tries'].includes(b.do))) hasten();
@@ -280,6 +290,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
   function close() { if (!book) return; book = null; sound('paper'); if (!seated) { release(); screen.up(false); } else refresh(); }
   function swap() {
     if (book) return close();
+    if (opening) return nothing();
     if (paused || cur?.do === 'walk') return nothing();
     interrupt();
     if (match.phase === 'over' && shown.won.includes(match.level) && !queue.some(b => b.do === 'line')) return open(match.level);
@@ -287,24 +298,35 @@ export async function createTrial({ game, group, at, maker, rest }) {
     kept = []; run(match.swap());
   }
   const screen = createScreen({ press, lift, go, rise, swap });
+  function first() {
+    return createOpening(match.show, { draw: display, move, sound, call, pose: p => maker.pose(p), flash: floor.flash,
+      cheer: () => hero.act('cheer'), blink: screen.miss, end() {
+        opening = null; held = null; screen.hint(''); call('');
+        const loss = { ...shown, opening: null, stage: 3, done: 3 };
+        const empty = { ...match.show, stage: 3, done: 3, marks: loss.marks };
+        run([...LINE.erase.map(text => ({ do: 'line', text, show: loss })), { do: 'erase', show: empty }, ...match.stand()]);
+      } });
+  }
+  opening = first();
   const way = w => ({ down: () => press(w), up: () => lift(w) });
   const KEYS = { KeyA: way('left'), KeyD: way('right'), KeyW: way('up'), KeyS: way('down'), Backspace: way('down'), KeyB: () => match.phase === 'times' ? nothing() : press('right'), KeyE: go, Enter: go, NumpadEnter: go, Space: go, KeyQ: rise, KeyC: swap };
   function refresh() {
-    if (seated || book) screen.show(shown, match.move(), { busy: !available() && (!!cur || !!walks || paused), beat: cur, walking: watching(), line: line(), book, page });
+    if (seated || book) screen.show(shown, opening?.move() ?? match.move(), { busy: !available() && (!!cur || !!walks || paused), beat: cur, walking: watching(), line: line(), book, page });
   }
 
   /* ---------- What the floor asks ---------- */
   function visit() {
     if (motor === game.motor) return;
     leave(); motor = game.motor; queue = []; kept = []; cur = book = held = walks = null; seated = paused = rose = false; t = still = 0;
-    screen.up(false); screen.alert(''); call(''); match.away(); shown = match.show; floor.show(shown, true);
+    if (opening) return;
+    screen.up(false); call(''); match.away(); shown = match.show; floor.show(shown, true);
   }
   let chatting = false;
   function leave() {
     if (chatting && game.ui.saying) game.ui.hush();
     chatting = false;
     close(); rise(); walks = null; steps++; near = false; rose = false; still = 0;
-    release(); screen.up(false); screen.alert(''); call(''); floor.prompt(null);
+    opening?.rise(); screen.hint(''); release(); screen.up(false); call(''); floor.prompt(null);
   }
   const resume = {
     id: 'duel-resume', get x() { return where(mine()).x; }, get z() { return where(mine()).z; },
@@ -313,7 +335,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
   };
   const levels = PLACES.levels.map((p, i) => {
     const k = i + 1, active = () => match.begun && match.phase !== 'over';
-    const when = () => near && !seated && !book && (k <= 4 || floor.extra);
+    const when = () => near && !seated && !book && shown.won.includes(1) && (k <= 4 || floor.extra);
     return { id: 'duel-level-' + k, ...at(p.x, p.z), reach: .95, when,
       get verb() {
         const { you, him } = shown.marks;
@@ -328,27 +350,34 @@ export async function createTrial({ game, group, at, maker, rest }) {
       }
     };
   });
-  const talk = maker.spot({ id: 'duel-maker', when: () => near && !seated && !book && !there(hero, where(mine()), 1.3), do: () => { call(''); chatting = true; game.say({ who: maker, text: match.all && match.phase === 'over' ? BESIDE.all : match.begun && match.phase !== 'over' && match.phase !== 'idle' ? BESIDE.round : BESIDE.idle }); } });
+  const talk = maker.spot({ id: 'duel-maker', when: () => near && !seated && !book && !there(hero, where(mine()), 1.3), do: () => { call(''); chatting = true; game.say({ who: maker, text: opening?.started ? BESIDE.round : match.all && match.phase === 'over' ? BESIDE.all : match.begun && match.phase !== 'over' && match.phase !== 'idle' ? BESIDE.round : BESIDE.idle }); } });
   const view = (across, z = -1, pitch = .672) => { const p = at(0, z); return { yaw: Math.PI, pitch, reach: 9.96, across, up: .4, about: { x: p.x, z: p.z, k: 1 } }; };
   const VIEW = view(11.9), TALL = view(12.5, -1.35, .76);
+  /* On a short phone the drawing takes the right third. Keep the whole row to its left. */
+  const WIDE = view(12.5, -1.15, .75);
+  WIDE.about.x += 1.15; WIDE.reach = 12.35;
   return {
     spots: [talk, resume, ...levels], solids: POSTS.map(u => {
       const { x, z } = at(u, -4.97);
       return box(x - .07, x + .07, z - .05, z + .05, 0, 3.8, { cam: false });
     }),
-    view: (w, h) => seated ? w < h ? TALL : VIEW : null,
+    view: (w, h) => seated ? w < h ? TALL : h <= 500 ? WIDE : VIEW : null,
     goal() {
       const p = where(mine()), g = match.task(false, root.dataset.hands === 'touch');
-      return { text: !seated ? rose && there(hero, p, 1.3) ? root.dataset.hands === 'touch' ? TASK.resumeTouch : TASK.resume : there(hero, p, 1.3) ? TASK.settle : g.text
+      const at = seated ? null : { x: p.x, y: 1.4, z: p.z };
+      if (opening) return { ...opening.goal(), at, ...(rose && there(hero, p, 1.3) && { text: root.dataset.hands === 'touch' ? TASK.resumeTouch : TASK.resume }) };
+      return { ...card(shown.stage, shown.done), text: !seated ? rose && there(hero, p, 1.3) ? root.dataset.hands === 'touch' ? TASK.resumeTouch : TASK.resume : there(hero, p, 1.3) ? TASK.settle : g.text
         : line() ? TASK.hear : cur?.do === 'walk' ? TASK.walks
+        : shown.stage === 3 && ['lock', 'tune', 'step', 'spring', 'back', 'lamp', 'banner', 'judge'].includes(cur?.do) ? TASK.paint
         : watching() ? shown.demo || cur.do !== 'step' ? TASK.wait : TASK.look
         : cur && !available() ? TASK.hear : paused ? TASK.settle : g.text, at: seated ? null : { x: p.x, y: 1.4, z: p.z } };
     },
-    enter() { visit(); near = true; hurries(); comes(); },
+    enter() { visit(); near = true; hurries(); comes(); opening?.arrive(); },
     leave,
     update(dt) {
       visit(); if (!game.ui.saying) chatting = false;
       if (book) return;
+      if (bubble && (left -= dt) <= 0) call('');
       for (let i = pending.length; i--;) if (pending[i].when()) pending.splice(i, 1)[0].done();
       if (near) floor.prompt(seated ? null : match.side, game.time);
       if (near && !seated) {
@@ -357,16 +386,24 @@ export async function createTrial({ game, group, at, maker, rest }) {
         still = close && !rose && !game.ui.saying && game.motor.speed < .12 ? still + dt : 0;
         if (still >= .4) { still = 0; sound('stamp', { rate: .7 }); void sit(() => match.stand()); }
       }
+      if (opening && near && !paused && !chatting) {
+        floor.update(dt); opening.update(dt);
+        if (opening && seated) {
+          screen.hint(opening.hint());
+          if (held !== null && (held += dt) > HOLD) { held = null; opening.press('clear'); }
+        }
+        return;
+      }
       if (!seated) { if (near) floor.update(dt); return; }
       due -= dt; brings();
       if (held !== null && (held += dt) > HOLD) { held = null; if (!cur) run(match.clear()); }
       if (!walks && cur?.do !== 'walk') { const a = where(mine()); if (!there(hero, a, .03)) hero.place(a.x, a.z, mine().yaw); }
       floor.update(dt); flows(dt); screen.place(floor);
     },
-    begun: () => match.begun ? MENU : null,
+    begun: () => match.begun || opening?.started ? MENU : null,
     papers: () => !near ? [] : shown.won.map(level => ({ name: PAPERS, sub: BIG.level(level), open: () => open(level) })),
     won: () => [1, 2, 3, 4].map(k => shown.won.includes(k)),
-    restart() { leave(); queue = []; kept = []; cur = null; t = 0; match = createMatch(1); shown = match.show; floor.show(shown, true); },
-    probe: { get match() { return match; }, get seated() { return seated; }, get busy() { return paused || !!cur || !!queue.length; }, get beat() { return cur?.do ?? null; }, get bubble() { return bubble; }, get page() { return book ? page + 1 : 0; }, keys: KEYS, floor }
+    restart() { leave(); queue = []; kept = []; cur = null; t = 0; match = createMatch(); opening = first(); shown = match.show; floor.show(shown, true); },
+    probe: { get match() { return match; }, get seated() { return seated; }, get opening() { return opening; }, get busy() { return paused || !!opening?.busy || !!cur || !!queue.length; }, get beat() { return cur?.do ?? null; }, get bubble() { return bubble; }, get page() { return book ? page + 1 : 0; }, keys: KEYS, floor }
   };
 }
