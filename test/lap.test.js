@@ -98,7 +98,7 @@ test('the lens, horizon and corners of every layout, including both sides of a s
   for (const [w, h, lay, left, top, width, height, pitch, horizon] of [
     [1280,720,'one',41,68,494,577,7.1,274], [1366,650,'one',41,68,494,507,7.1,247],
     [1920,1080,'two',454,392,1012,610,16,243], [1920,900,'two-left',105,141,1012,610,7.1,342],
-    [844,390,'low',105,50,463.5,312,7.1,148], [390,844,'band',24.7,287.44,340.6,481.56,9.54,321],
+    [844,390,'low',105,50,463.5,312,7.1,148], [390,844,'band',24.7,287.44,340.6,481.56,22,178],
     [2560,1080,'two',774,392,1012,610,16,243], [2560,1440,'two',774,752,1012,610,10.4,466]
   ]) for (const side of lay.startsWith('two') ? [0] : [0, 1]) {
     const span = lay.startsWith('two') ? 2 : 1, s = stage(w, h, { left, top, width, height, span, side, lay }), sides = span === 1 ? [1 - side] : [0, 1];

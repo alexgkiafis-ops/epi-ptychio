@@ -211,7 +211,7 @@ export function path(c, y, z, { tilt: level = null, away = .91 } = {}) {
     away: the distance to the paper. Keep the horizon over a low spread even on an ultrawide screen. The layout, not the margin, says where to put it. */
 export function laid(p, aspect, lens) {
   const whole = p.span !== 1, across = whole ? 2 * FACE.w : FACE.w, half = Math.min(lens, .7), away = across / (2 * half * p.w * aspect);
-  const top = (1 - p.y - p.h) / 2, f = p.lay === 'two' ? top * .62 : .38;
+  const top = (1 - p.y - p.h) / 2, f = p.lay === 'two' || p.lay === 'band' ? top * .62 : .38;   /* over the pages, where the world is a band: lower down they would hide it, and only sky is left */
   return { whole, half, away, tilt: atan((1 - 2 * f) * half), tall: p.h * 2 * away * half / FACE.h, aside: whole ? 0 : p.side ? -FACE.w / 2 : FACE.w / 2 };
 }
 
