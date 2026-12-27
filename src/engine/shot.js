@@ -34,7 +34,7 @@ export function title(to, who, aspect, time) {
 }
 
 /** Behind the player: c from camera.js. */
-export const behind = (to, c) => { put(to, c.tx, c.ty, c.tz, c.yaw, c.tilt, c.reach, c.y - c.ty - Math.sin(c.tilt) * c.reach); return stretch(c); };
+export const behind = (to, c) => { put(to, c.tx, c.ty, c.tz, c.yaw, c.tilt, c.reach, c.y - c.ty - Math.sin(c.tilt) * c.reach, !!c.frame?.through); return stretch(c); };
 
 /** Exactly from one point towards another. Straight down, north is at the top. across: metres from side to side round `at` that every
     screen has to show: a narrow one stands back along the same line, but only as far as that takes. Without it, `wide` times as far. */

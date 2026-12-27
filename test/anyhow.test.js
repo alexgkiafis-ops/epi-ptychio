@@ -21,11 +21,11 @@ function yard(text, hz, seed) {
   const chance = dice(seed), of = l => l[Math.floor(chance() * l.length)], heard = [], m = motor(-3, 2), b = m.body, dt = 1 / hz, game = { hero: b, writing: paper, sound: n => heard.push(n), place: null };
   const said = { word: '', asks: false, quiet: true }, r = createRails(game, half(text), { id: 'x', fit: 17.4, tall: 6.4, least: 0, halts: () => said.asks && !r.reading?.word, judge: w => w.indexOf('ab') + (w.includes('ab') ? 1 : 0), speaks: () => said.quiet ? null : 'now', on: { end: e => { said.word = e.word; said.ends = (said.ends ?? 0) + 1; }, open: () => { said.opened = true; } } });
   const world = { solids: r.solids }, { net } = r, last = net.nodes[net.end], from = net.nodes[net.start]; guide(world, [r]); r.walk();
-  let time = 0, spot = null, was = null, log = [], own = false, came = false, mute = 0;
+  let bed = 0, time = 0, spot = null, was = null, log = [], own = false, came = false, mute = 0;
   const where = () => net.page(b.x, b.z), whole = () => `${text} at ${hz}, seed ${seed}, ${time.toFixed(2)} s, at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}, behind him ${r.trail?.slice(-4).map(e => e.key).join(' | ')}: ${log.slice(-9).join(' · ')}`, ok = (yes, what) => { if (!yes) assert.fail(`${what} (${whole()})`); };
   /* every node one can stand on with exactly this word */
   const memo = new Map(), after = w => { if (!memo.has(w)) { const set = w ? net.edges.filter(e => e.letter === w.at(-1) && after(w.slice(0, -1)).has(e.from)).map(e => e.to) : [net.start], all = new Set(); for (const n of set) for (const k of net.reach(n)) all.add(k); memo.set(w, all); } return memo.get(w); };
-  const leads = (w, p) => net.edges.some((e, i) => closest(e.pts, p.x, p.y).d < (!i ? 1.4 : e.to === net.end ? 2 : Math.max(.6, .55 * net.s)) && (after(w).has(e.from) || e.letter !== null && w.at(-1) === e.letter && after(w.slice(0, -1)).has(e.from))) || net.discs.some(d => Math.hypot(d.x - p.x, d.y - p.y) < .8 * net.s + .15 && after(w).has(d.n));
+  const leads = (w, p) => net.edges.some((e, i) => closest(e.pts, p.x, p.y).d < (!i ? 1.4 : e.to === net.end ? 2 : Math.max(b.grounded ? .72 : .95, .55 * net.s)) && (after(w).has(e.from) || e.letter !== null && w.at(-1) === e.letter && after(w.slice(0, -1)).has(e.from))) || net.discs.some(d => Math.hypot(d.x - p.x, d.y - p.y) < .8 * net.s + .15 && after(w).has(d.n));
   const speed = () => Math.hypot(b.vx, b.vz);
   function step(x = 0, z = 0, { jump = false, dash = false } = {}) {
     const l = Math.hypot(x, z) || 1, before = { on: r.on, ready: r.reading.ready, p: where(), v: speed(), heard: heard.length, answers: r.answers, word: r.reading.word };
@@ -36,7 +36,9 @@ function yard(text, hz, seed) {
     if (ready && !over && r.trail) ok([...word].every((c, i) => c === r.trail.filter(e => e.letter)[i]?.letter), 'the letters are those of the trail');
     if (!ready) ok(!word && !r.wagons, 'without a train there is no wagon');
     /* what takes him: one of the ends, a disc on which he has stopped, or the line on which he has already played */
-    if (held && !before.on && !was) { const near = q => Math.hypot(q.x - before.p.x, q.y - before.p.y); ok(near(from) < 1.4 || near(last) < 1.6 || net.discs.some(d => near(d) < 1) && before.v < .6 || own, 'the rails take somebody who has not asked for it'); }
+    /* on the straight track for a moment, standing there or running along it: so close to a third of a second is that at ten frames a second too */
+    bed = net.edges.some(e => e.ring === null && closest(e.pts, before.p.x, before.p.y).d < .72 * Math.max(net.s, .75 * net.foot)) ? bed + dt : 0;
+    if (held && !before.on && !was) { const near = q => Math.hypot(q.x - before.p.x, q.y - before.p.y); ok(near(from) < 1.4 || near(last) < 1.6 || net.discs.some(d => near(d) < 1) && before.v < .6 || own || bed > .28, 'the rails take somebody who has not asked for it'); }
     own = ready && (own || (held || before.on) && !!(x || z || speed() > .05)); was = held;
     /* the end never keeps silent to whoever the rails have brought there */
     const off = Math.hypot(p.x - last.x, p.y - last.y); came = held && !over && (came || off > 1.3); mute = came && ready && off < .04 ? mute + 1 : 0; ok(mute < 3, 'he has come to the end, and nothing answers');

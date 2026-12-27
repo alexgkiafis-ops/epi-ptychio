@@ -10,6 +10,7 @@
    The four lines lie two by two, so that each has its train right behind it and nothing of another one before it. While he is on any of the five nobody walks beside him there: apart(), posts(). guide() lets the rails take his feet (land/along.js). Whoever only stops on them is free.
    A train that comes to the end is answered by itself, every time (land/rails.js). Then somebody may say something to it, once: grandma what the sign does (tells() of wire-text.js), and at the fifth line Lena
    what the station says to such a train (sees()). It is said to that train: if he goes back with it, or it rolls off, before she has begun, it is not said, and a remark goes when the next one is there. */
+import { Vector3 } from 'three';
 import { parse } from '../../../theory/regex.js';
 import { createRails, guide } from '../land/rails.js';
 import { picture } from '../land/track.js';
@@ -18,8 +19,8 @@ import { GOAL, keepText, lets } from './play.js';
 import { free } from '../../../people/steer.js';
 import { SHORT, SIGNS, half, hint, may, next, reply, sees, tells, tidy } from './wire-text.js';
 
-/** x, z: where its > lies. tilt: how steeply its lens looks down, if not as usual. The crane of the station turns right behind whoever reads the first one: its lens stands over the line and not in the crane. */
-export const YARD = [{ sign: 'ba', x: 24, z: -4.2, tilt: 1.2 }, { sign: 'a ∪ b', x: 36.4, z: -3 }, { sign: 'a*', x: 24, z: -13.6 }, { sign: '(ba)*', x: 35.6, z: -13.6 }], FIFTH = { x: 23.4, z: -24.4, fit: 17.4, tall: 6.4, least: 0 };
+/** x, z: where its > lies. tilt: how steeply its lens looks down, if not as usual. deep: so many metres more before it are in its picture, and there he keeps it: between the first two and the platform there is no room for a lens behind him. The crane of the station turns right behind whoever reads the first one: its lens stands over the line and not in the crane. */
+export const YARD = [{ sign: 'ba', x: 24, z: -4.2, tilt: 1.2, deep: 1.9 }, { sign: 'a ∪ b', x: 36.4, z: -3, deep: 1.9 }, { sign: 'a*', x: 24, z: -13.6 }, { sign: '(ba)*', x: 35.6, z: -13.6 }], FIFTH = { x: 23.4, z: -24.4, fit: 17.4, tall: 6.4, least: 0 };
 const STAR = 2, star = sign => sign.includes('*'), spaced = text => text.replace(/∪/g, ' ∪ ');   /* STAR: which of them is a* */
 const lies = (w, h) => w > h && h < 480;   /* a phone on its side */
 /* What one is shown while somebody speaks of it: the arms that say whether a train may come and leave, and the four lines with their boards, from so high up that the crane is before none of them. */
@@ -44,14 +45,14 @@ export function createWire(ctx) {
      stand. She never comes over the rails he runs on: from the south along the lower edge of the line, from the north round its nearer end, and there behind the train with its board. She runs, and sets off while he is
      still on his way to the >: she has to be there before he is. */
   const post = (r, w, aside = 0) => {
-    const { x, z } = r.where({ end: true }), p = { x: x + 1 - aside * .2, y: 1, z: z + 1.7 + aside, yaw: 0, run: true, watch: d => near(h, p, 11 + d), get way() {
+    const { x, z } = r.where({ end: true }), p = { x: x + 1.2 - aside * .2, y: 1, z: z + 2.4 + aside, yaw: 0, run: true, watch: d => near(h, p, 11 + d), get way() {
       const { x0, z0, z1 } = r.box, open = (x, z) => free(room.world, x, z, w.r, 1, w.tall), up = z0 - (r === five ? 3 : 3.6), low = [1.5, 1, .6].map(d => z1 + d).find(z => open(x0 - .9, z) && open(p.x, z)) ?? z1 + .6, past = [2.2, 3, 3.6, 4.2, 4.8].map(d => x + d).find(x => [up, (up + z) / 2, z - .7, z, z + .7, p.z].every(z => open(x, z)));   /* round the buffer, and whatever stands beside it */
       const far = way => [...way, [p.x, p.z]].reduce(([l, ax, az], [x, z]) => [l + Math.hypot(x - ax, z - az), x, z], [0, w.x, w.z])[0];
       const ways = w.z < z - .6 ? [[[x0 - .9, Math.min(w.z, z)], [x0 - .9, low], [p.x, low]], ...past ? [[[Math.min(Math.max(w.x, x0), past), up], [past, up], [past, p.z]]] : []] : [w.x < p.x - 1.5 ? [[Math.max(w.x, x0), low], [p.x, low]] : []];
       return (ways.filter(w => w.every(q => open(...q))).sort((a, b) => far(a) - far(b))[0] ?? ways.at(-1)).map(([x, z]) => ({ x, z }));
     } };
     return p;
-  }, hers = { r: null, at: null }, awaits = r => { if (hers.r !== r) Object.assign(hers, { r, at: post(r, WHO.granny, r === five ? 1.9 : 0) }); return hers.at; };
+  }, hers = { r: null, at: null }, awaits = r => { if (hers.r !== r) Object.assign(hers, { r, at: post(r, WHO.granny, r === five ? 1.5 : 0) }); return hers.at; };
   const ahead = () => { const r = tries() ? toTry() : null; return r && near(h, r.where({ start: true }), hers.r === r ? 12 : 9) ? r : null; };
   const gran = () => {
     if (line !== null) return awaits(yard[line]);
@@ -61,7 +62,7 @@ export function createWire(ctx) {
     const r = ahead(); if (r) return awaits(r);
     hers.r = null; return 'beside';
   };
-  const views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt));
+  const views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt, YARD[i].deep));
   /* trains: how many have come to an end so far, on any line. about: the one that somebody speaks to, or is about to, or 0. remark: what is on the screen now goes when the next one comes */
   let trains = 0, about = 0, remark = false;
   /** She says it to the train that has just come to the end of r, as soon as it has been read and she is there: list as from tells(). far: from further away nobody says anything. */
@@ -125,7 +126,7 @@ export function createWire(ctx) {
   /** A train that he has made of it with his own feet. Lena stands by, and says what the station says to such a train. Whether his expression is right she never says: that is the answer of the Mountain. */
   function made({ word, news }) {
     if (!asked() || mem.sent || !news) return;
-    const text = sees(word, seen); seen[lets(word) ? 'let' : 'not'].add(word); remarks(five, 'lena', text ? [{ text }] : [], { far: 9, shows: [view5] });
+    const text = sees(word, seen); seen[lets(word) ? 'let' : 'not'].add(word); remarks(five, 'lena', text ? [{ text }] : [], { far: 9 });
   }
   const before = room.scene.onBeforeRender, lines = [...yard, five];
   guide(room.world, lines);
@@ -200,14 +201,18 @@ export function createWire(ctx) {
   const beside = (w, h) => { const { x0, x1, z0, z1 } = room.floors.signalIn, x = (x0 + x1) / 2, z = (z0 + z1) / 2, tall = w <= h, off = tall ? 0 : lies(w, h) ? 13 : 9; return { from: { x: x + off, y: 17.6, z: z - (tall ? 24 : 12.6) }, at: { x: x + off, y: 1, z: z - (tall ? 10 : -.6) }, across: tall ? 16 : 32 }; };
 
   /* One rule for all five lines, before, during and after what is asked of him (the user, 27/12/2026: «does it only do the thing during the quest? not when I just play it after or before?»): on a line one sees it
-     from above, off it from behind him. It goes up the moment the rails take him, also when he does not stop, and nothing else brings it up. It comes down when he has walked away: 1.7 m from the line, and
-     not before he has been off it for a second, or it would swing on the way from one line to the one beside it. index.js asks for it whichever station has its turn. */
-  const AWAY = 1.7, SOON = 1, above = { r: null, off: 0 };
+     from above, off it from behind him. It goes up the moment the rails take him, also when he does not stop, or when he has stood on any part of it, or run along it, for a moment (along.js, above). Whoever
+     only runs across it never gets it. It comes down when he has walked away: 1.7 m from the line and a second off it, or earlier, as soon as he runs out of the picture. Whoever runs out of it along the same
+     row, to the line beside it, gets that one's: it does not go down and up again. index.js asks for it whichever station has its turn, and makes it a picture that the arrow keys turn. */
+  /* FAR: between the first two and the platform, on a screen that has room for that, and as long as the roofs of the train do not hide him. */
+  const AWAY = 1.7, FAR = 3.6, SOON = 1, above = { r: null, off: 0, up: 0 }, spot_ = new Vector3();
+  const deep = () => !!YARD[yard.indexOf(above.r)]?.deep && h.z > above.r.net.z && h.z < 1 && innerHeight >= 480 && innerWidth > innerHeight, slips = () => { const { x, y } = spot_.set(h.x, h.y + .8, h.z).project(game.view.camera); return Math.abs(x) > .85 || y < (deep() ? -.84 : -.72) || y > .9; };
   function looks(dt) {
-    const r = lines.find(r => r.takes); if (r) return void Object.assign(above, { r, off: 0 });
+    const r = lines.find(r => r.takes); if (r) return void Object.assign(above, { up: above.r === r ? above.up + dt : 0, r, off: 0 });
     if (!above.r) return;
-    above.off = above.r.inside(h.x, h.z) ? 0 : above.off + dt;
-    if (writing || sending && !mem.sent || above.off >= SOON && !above.r.inside(h.x, h.z, AWAY)) above.r = null;
+    above.up += dt; above.off = above.r.inside(h.x, h.z) ? 0 : above.off + dt;
+    if (writing || sending && !mem.sent || above.off >= SOON && !above.r.inside(h.x, h.z, deep() ? FAR : AWAY)) above.r = null;
+    else if (above.off && above.up > 1 && slips()) above.r = yard.find(r => r !== above.r && r.inside(h.x, h.z, 3) && Math.abs(r.net.page(h.x, h.z).y) < 1.7) ?? null;
   }
   const over = () => above.r && (above.r === five ? view5 : views[yard.indexOf(above.r)]);
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
@@ -215,10 +220,10 @@ export function createWire(ctx) {
     goal(now) {
       if ((!called || stays) && !back) return null;   /* first she says it, and then he is sent there. Whoever comes back has been sent already */
       const r = line === null ? null : yard[line], R = r?.reading, on = R?.ready && !R.over, begin = to => to.where({ start: true });
-      const due = r && owes(line), full = on && !!R.word, what = !r ? null : due === 'straight' || due === 'round' && !full && !r.led ? due : on ? 'walk' : signs().includes(YARD[line].sign) ? null : 'begin';   /* one that counts already is done with: the arrow is over another, and the words say so too */
+      const due = r && owes(line), full = on && !!R.word, done = !!r && signs().includes(YARD[line].sign), what = !r || done ? null : due === 'straight' || due === 'round' && !full && !r.led ? due : on ? 'walk' : above.r === r ? 'begin' : null;   /* one that counts already is done with, also while he plays on it: the arrow is over another, and the words say so too. «On the left» is the start only where one sees the line from above. Whoever does not yet is told what he is told in the yard, and may step onto it wherever he likes */
       return GOAL.wire(mem, { ...now, platform: onPlatform(), writes: writing && !lostStar(), lost: lostStar(), line: writing ? null : what,
         /* straight past: as long as there is a wagon on it the train has to go back to the > */
-        mark: writing || !r ? begin(toTry()) : what === 'round' ? r.where({ disc: r.net.discs[0].path }) : on && !(what === 'straight' && full) ? r.next() : begin(signs().includes(YARD[line].sign) ? toTry() : r) });
+        mark: writing || !r || done ? begin(toTry()) : what === 'round' ? r.where({ disc: r.net.discs[0].path }) : on && !(what === 'straight' && full) ? r.next() : begin(r) });
     },
     talk: {
       lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, shows: (([side, along]) => { const x = h.x - WHO.lena.x, z = h.z - WHO.lena.z, v = z > Math.abs(x) ? along : x < 0 ? side : null; return v && L.LENA_SHEET.give.map(() => v); })(PAPER), award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call[1]); return; } tell('lena', SAY.again); },

@@ -11,7 +11,7 @@
         { i, key, from, to, letter | null, path, part, ring, pts, length, plate: { x, y } | null, at }     at: metres to its plate. ring: the path of the star on whose
         round it lies, or null. part 'none': a piece that is still missing (null in the tree), nobody gets over it. A piece that something is written behind stays where it is, and keeps its key
         discs [{ n, x, y, path }] where a round begins and ends      gaps [{ x, y }] where a part is still empty (∅)
-        ahead(edge) → { nodes, edges }: all that can still come once the letter of this edge is read, two Sets. What it has no more is behind him for good, unless he goes back: rails.js makes that dark
+        ahead(edge) → { nodes, edges }: all that can still come once the letter of this edge is read, two Sets. What it has no more is behind him for good, unless he goes back
      room(tree) → { long, up, down }       spell(tree) → [{ text, path }] the expression in pieces, each with the part it belongs to       within(path, whole)
      pieces(text, tree) → the same as spell(), of a text as somebody has written it, with the brackets it could do without        shaded(net, pieces, dark) → how dark each of these pieces is, 0 to 1. dark(edge): the same of a piece of track.
         A letter is as dark as its plate, a star or a bracket as the brightest letter in it, and ∪ is bright as long as there are two branches to choose from
@@ -23,6 +23,8 @@
         enter(edge, metres)  meet(node)  go(edge, dir)  on(edge, metres)  begin()  end()  open()  drop()      fits(edge, metres)  may(node)  back(node) → the edges he may go back on from there
         gone(x, z)  next(x, z)  ahead(n)  trail  news  reading → { word, ready, over, path }     ready: there is a train. Where a letter is missing between the > and him there is none. over: it is finished, until he goes back along it
         It tells ready() · step({ letter, i, word, path }) · back({ i, word }) · end({ word, news }), news: he has been away from the end since he came in or opened it · open() · gone()
+     walk.shut(edge, n)   is this piece closed, once the first n letters are read? It can no longer come, and it is not simply what he has come by: a letter that hangs on his train is not lost, so it stays as it was.
+        The round of a star is closed even if he has been on it: there he could go again and again, and now he cannot
      picture(net, points, { w, h, y, tilt, free }) → { from, at, across }    from where all of these points, [x, y, metres over the ground]…, are seen on a screen of w × h, clear of what lies
         on it. tilt: how steeply one looks down. free: { x, low, high } the part of the screen that is free, from −1 to 1, if it is not the usual one */
 export const TRACK = { wide: .86, bed: 1.42, plate: .86, disc: .8, sym: 2.2, top: 1.55, eps: 1.5, lead: 1.4, gap: 1.95, fork: 1.75, deep: 3.2, neck: 1.4, reach: 2.7, turn: 1.25 };
@@ -139,6 +141,7 @@ export function createNet(tree, { x = 0, z = 0, face = Math.PI, fit = 40, tall =
     const pts = e.pts.filter((p, j) => !j || Math.hypot(p[0] - e.pts[j - 1][0], p[1] - e.pts[j - 1][1]) > 1e-6).map(p => [p[0] * s, p[1] * s]), plate = e.plate && big(e.plate);
     return { ...e, i, pts, plate, length: measureOf(pts), at: plate ? closest(pts, plate.x, plate.y).s : null, key: [e.letter ?? e.part, ...[pts[0], pts[pts.length >> 1], pts.at(-1)].flat().map(f)].join(' ') };
   });
+  for (const e of edges) e.star = rounds.some(d => within(e.path, d.path));   /* it belongs to a star */
   const left = new Map(), rounded = new Set(rounds.map(d => d.n));
   return {
     x, z, face, s, foot: Math.min(1, s * 2), page, world, edges, start, end, nodes: nodes.map(big), gaps: gaps.map(g => ({ ...big(g), path: g.path })), discs: rounds.map(({ n, path }) => ({ n, path, ...big(nodes[n]) })),
@@ -308,6 +311,7 @@ export function createWalk(net, { on = {} } = {}) {
     },
     /** All that can still come after the first n letters of his word (net.ahead). null: nothing is read yet, and all of it can. */
     ahead: n => n > 0 && read.length ? net.ahead(read[Math.min(n, read.length) - 1]) : null,
+    shut(e, n) { const all = walk.ahead(n); return !!all && !all.edges.has(e) && (e.star || !trail.includes(e)); },
     get reading() { return { word: word(), ready: !!trail, over, path: read.at(-1)?.path ?? null }; }
   };
   return walk;

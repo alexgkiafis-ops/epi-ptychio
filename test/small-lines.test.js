@@ -65,8 +65,8 @@ test('on a*b* the a goes dark as the first b couples, in a third of a second and
     await plays(g, r, '1'); assert.equal(of('junction').length, 1, 'only once'); await g.push(-1, 0, .2); assert.equal(r.reading.word, 'aa'); await g.run(.4); assert.deepEqual([dark(), r.shades], [[0, 0, 0, 0], [0, 0, 0, 0]]);
     await plays(g, r, 'on'); await plays(g, r, '1'); await g.run(.6); assert.equal(dark()[0], 1); g.stand(30, -18, 0); await g.run(1.4); assert.deepEqual(dark(), [0, 0, 0, 0], 'he has left: no train, no difference');
     /* on the others */
-    const p = line(3); await plays(g, p, '>', '0', '0', 'on'); assert.deepEqual([p.reading.word, p.shades.some(Boolean)], ['baba', false], 'on (ba)* nothing ever goes dark'); heard.length = 0; const f = line(1); await plays(g, f, '>', 'on', 'u'); await g.run(.6); assert.deepEqual([f.dark({ path: '1' }), f.shades], [1, [3, 3, 3]]); assert.equal(of('junction').length, 1);
-    heard.length = 0; const s = line(0); await plays(g, s, '>', 'on'); await g.run(.6); assert.deepEqual([s.shades, of('junction').length], [[3, 3], 0], 'what is only used up makes no noise');
+    const p = line(3); await plays(g, p, '>', '0', '0', 'on'); assert.deepEqual([p.reading.word, p.shades.some(Boolean)], ['baba', false], 'on (ba)* nothing ever goes dark'); heard.length = 0; const f = line(1); await plays(g, f, '>', 'on', 'u'); await g.run(.6); assert.deepEqual([f.dark({ path: '1' }), f.shades], [1, [0, 3, 3]], 'the one he has taken is not the one that is lost'); assert.equal(f.dark({ path: '0' }), 0); assert.equal(of('junction').length, 1);
+    heard.length = 0; const s = line(0); await plays(g, s, '>', 'on'); await g.run(.6); assert.deepEqual([s.shades, of('junction').length], [[0, 0], 0], 'what hangs on the train is not lost');
   } finally { g.game.sound = was; }
 });
 

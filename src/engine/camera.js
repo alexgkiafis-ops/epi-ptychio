@@ -15,19 +15,22 @@ export const SIDE = Math.tan(LENS.fov * Math.PI / 360) * 16 / 9;
 export const fit = (reach, across, wide) => Math.max(1, across / 2 * wide / SIDE / reach);
 
 /** wide: how much further away a frame has to be on this screen, see wide() in shot.js. */
-export const follow = (yaw = 0) => ({ yaw, pitch: PITCH.start, reach: FAR, tilt: PITCH.start, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, spinX: 0, spinY: 0, idle: 9, settled: false, frame: null, wide: 1 });
+export const follow = (yaw = 0) => ({ yaw, pitch: PITCH.start, reach: FAR, tilt: PITCH.start, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, spinX: 0, spinY: 0, idle: 9, settled: false, frame: null, rest: null, wide: 1 });
 
 /** Follow from another distance and height: { reach, pitch, yaw, up, across, about }, whichever matter. The player still turns the camera,
     but it no longer drifts behind him: whoever asks for a frame wants what lies on the ground to keep still. null: as before.
     across: metres from side to side round the player that every screen has to show. Without it, as many as it stands away: on a phone
     held upright it is then as near him as anywhere else, and he is not a dot.
+    then: afterwards it looks down on him at least so steeply, until he has walked on for a while: whoever comes down from above still has the ground before him, and sees himself over a low wall.
+    through: put there by hand, so that nothing that stands between holds it back, neither here nor on its way (shot.js).
     about: { x, z, k } looks at a point between the player (k 0) and this one (1), so that what he walks on stays in the picture.
     It is there at the next track(). Getting there smoothly is the lens's work (shot.js). */
 export function reframe(c, f) {
-  const was = c.frame ? c.frame.was : c.pitch;
-  c.frame = f ? { reach: f.reach ?? FAR, across: f.across ?? f.reach ?? FAR, up: f.up ?? EYE, about: f.about ?? null, top: Math.min(STEEP, Math.max(PITCH.max, (f.pitch ?? 0) + .2)), was } : null;
-  c.pitch = f?.pitch ?? was;
+  const was = c.frame ? c.frame.was : c.rest ?? c.pitch, then = c.frame?.then ?? 0;
+  c.frame = f ? { reach: f.reach ?? FAR, across: f.across ?? f.reach ?? FAR, up: f.up ?? EYE, about: f.about ?? null, through: !!f.through, then: f.then ?? 0, top: Math.min(STEEP, Math.max(PITCH.max, (f.pitch ?? 0) + .2)), was } : null;
+  c.pitch = f?.pitch ?? Math.max(was, then); c.rest = !f && then > was ? was : null;
   if (f?.yaw !== undefined) c.yaw = f.yaw;
+  if (!f) c.idle = 0;   /* his own picture again: it stays as it looks for a moment, before it drifts behind him */
   c.settled = false;
 }
 
@@ -39,6 +42,7 @@ export const stretch = c => c.frame ? fit(c.frame.reach, c.frame.across, c.wide)
 function reach(world, c, pitch, ground, lid) {
   const up = Math.sin(pitch), out = Math.cos(pitch);
   let max = c.frame ? c.frame.reach * stretch(c) : FAR - 2 * Math.max(0, pitch - .6);
+  if (c.frame?.through) return max;
   if (up < 0) max = Math.min(max, Math.max(.4, (c.ty - ground - LOW) / -up));
   return cast(world, c.tx, c.ty, c.tz, -Math.sin(c.yaw) * out, up, -Math.cos(c.yaw) * out, max, MARGIN, lid);
 }
@@ -57,7 +61,7 @@ function steep(room) {
 }
 
 export function look(c, dx, dy) {
-  c.yaw -= dx;
+  c.yaw -= dx; if (dy) c.rest = null;
   c.pitch = Math.max(PITCH.min, Math.min(c.frame ? c.frame.top : PITCH.max, c.pitch + dy));
   c.idle = 0;
 }
@@ -90,6 +94,8 @@ export function track(c, world, who, dt, snap = false) {
     const d = Math.atan2(Math.sin(who.yaw - c.yaw), Math.cos(who.yaw - c.yaw));
     if (Math.abs(d) < 2.5) c.yaw += Math.sin(d) * 1.5 * dt;
   }
+
+  if (c.rest != null && !c.frame && who.moving && c.idle > 2.5) { c.pitch += (c.rest - c.pitch) * (1 - Math.exp(-dt * .8)); if (c.pitch - c.rest < .01) c.rest = null; }
 
   const narrow = !c.frame && world.narrow?.(who.x, who.z) || 0, tight = narrow === true, lid = tight ? who.y + BREAST : Infinity, room = tight ? cast(world, who.x, who.y + EYE, who.z, -Math.sin(c.yaw), 0, -Math.cos(c.yaw), FAR, MARGIN, lid) : FAR;
   const least = room < TIGHT ? steep(room) + Math.min(0, c.pitch - LEVEL) : -Infinity;
