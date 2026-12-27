@@ -6,7 +6,7 @@
        move(edge, t)       the light on its way from one circle to the next
        flash()             the ab and ba on the seams light up in turn
        update(dt)          every frame
-     PLACES                where things are: south and north, the two squares, and levels, the four slabs */
+     PLACES                where things are: south and north, the two squares, and levels, the six slabs */
 import * as THREE from 'three';
 import { batch, fades, flat } from '../../engine/batch.js';
 import { block } from '../../engine/shapes.js';
@@ -14,7 +14,7 @@ import { room } from './rules.js';
 import { createCircles } from './circles.js';
 import { BOARD, MIDDLE } from './words.js';
 
-export const PLACES = { south: { x: 0, z: 2.7, yaw: Math.PI }, north: { x: 0, z: -3.27, yaw: 0 }, levels: [-2.25, -.75, .75, 2.25].map(x => ({ x, z: 4.7 })) };
+export const PLACES = { south: { x: 0, z: 2.7, yaw: Math.PI }, north: { x: 0, z: -3.27, yaw: 0 }, levels: [-2.25, -.75, .75, 2.25, 3.75, 5.25].map(x => ({ x, z: 4.7 })) };
 /** The way round the row when they change squares, from the south to the north. d: −1 round its western end. */
 export const round = d => [{ x: d * .9, z: 1.75 }, { x: d * 5.85, z: 1.75 }, { x: d * 5.85, z: -2.58 }, { x: d * .9, z: -2.58 }];
 const LEFT = -4.2, STEP = .7, WIDE = 8.4, LETTER = .5, UP = .12;
@@ -59,9 +59,22 @@ export async function createFloor({ game, group, rest }) {
 
   /* ---------- What is written ---------- */
   const feet = pen => { pen.box(.03, .03, 1.34, 1.34, { line: .05, ink: '#efe6d0' }); for (const x of [.47, .93]) { for (const [a, l] of [[-.55, .24], [0, .3], [.55, .24]]) pen.line([[x, .84], [x + Math.sin(a) * l, .84 - Math.cos(a) * l]], { line: .055, ink: '#efe6d0' }); pen.line([[x, .84], [x, .98]], { line: .055, ink: '#efe6d0' }); } };
-  lies(PLACES.south.x, PLACES.south.z, 1.4, 1.4, { draw: feet, same: 'duel feet' }); const square = lies(PLACES.north.x, PLACES.north.z, 1.4, 1.4, { draw: feet, same: 'duel feet', look: 0 });
+  const home = lies(PLACES.south.x, PLACES.south.z, 1.4, 1.4, { draw: feet, same: 'duel feet' }); const square = lies(PLACES.north.x, PLACES.north.z, 1.4, 1.4, { draw: feet, same: 'duel feet', look: 0 });
   lies(-1.3, 2.7, .6, .6, { ground: A, ink: INK.a, text: 'a' }); lies(1.3, 2.7, .6, .6, { ground: B, ink: INK.b, text: 'b' }); const power = lies(0, 1.75, .6, .6, { ground: '#cdb98f', ink: '#1c1208', text: 'ⁿ' }); await rest();
   const digits = PLACES.levels.map((p, k) => lies(p.x, p.z, 1, 1, { ground: '#4a546e', text: `${k + 1}` }));
+  /* These two arrive together, at the maker's invitation. The sign still has four boxes. */
+  let extra = false, fall = 0, red = 0, lit = null;
+  function drop() {
+    for (const w of digits.slice(4)) {
+      w.show(extra);
+      if (w.mesh) { w.mesh.matrix.elements[13] = .055 + .68 * fall ** 2; w.mesh.matrixWorldNeedsUpdate = true; }
+    }
+  }
+  function prompt(side, time) {
+    const next = side && (side === 'south' ? home : square);
+    if (lit !== next) { lit?.tint('#ffffff'); lit = next; }
+    if (lit) lit.tint(time % 1 < .5 ? '#ffdb24' : '#ffffff');
+  }
   const chalk = { south: lies(0, 3.75, 2.6, .5, { draw: () => {} }), north: lies(1.25, -3.27, .9, .9, { draw: () => {} }) };
   const signs = Object.fromEntries(['in', 'out'].map(k => [k, lies(4.99, 0, .86, 1, { ground: FRAME[k], text: k === 'in' ? '✓' : '✗', ink: '#171a22' })]));
   const board = write({ at: { x: 0, y: 3.1, z: -4.9 }, w: 6.4, h: 1.6, ground: '#1e3a34', draw: () => {} }), sheet = k => pen => { const [a, c] = BOARD[k]; const split = [null, ' Όσα', ' Τα a', ' κι από', ' τόσες', ' Ζυγό', ' Όσα'][k], i = a.lastIndexOf(split);
@@ -80,7 +93,7 @@ export async function createFloor({ game, group, rest }) {
 
   let portrait = globalThis.innerWidth < globalThis.innerHeight, blink = 0, target;
   let now = null, marks = [], lights = Infinity;
-  const at = { rule: 0, from: 0, to: 0, high: 0 }, want = { rule: null, from: 0, to: 0, high: 0 };
+  const at = { rule: null, start: 0, end: 0, from: 0, to: 0, high: 0 }, want = { rule: null, start: 0, end: 0, from: 0, to: 0, high: 0 };
   const step = s => { const n = room(s.cells.map(c => c.pow ? 'A' : 'a').join('')); return n > 12 ? WIDE / n : STEP; };
   /* What costs a picture is painted only when it says something else. */
   const last = {}, changed = (key, v) => { const t = JSON.stringify(v); if (last[key] === t) return false; last[key] = t; return true; };
@@ -97,6 +110,8 @@ export async function createFloor({ game, group, rest }) {
         x += width;
       }
     }
+    if (snap && (!s.won.includes(4) || s.level !== 4)) { extra = s.won.includes(4); fall = 0; drop(); }
+    const beforeRun = now?.middle;
     now = s; const one = step(s);
     ground.material.color.set(GROUND[s.level]); for (const h of halves) h.visible = s.level === 1 || s.level === 3;
     if (changed('board', s.level)) board.draw(sheet(s.level));
@@ -104,16 +119,17 @@ export async function createFloor({ game, group, rest }) {
     digits.forEach((w, k) => { w.set(s.won.includes(k + 1) ? `${k + 1} ✓` : `${k + 1}`).tint(s.level === k + 1 ? '#ffffff' : '#a8a8b4'); });
     const strokes = (k, a, b, far, x0, y0) => pen => { for (let i = 0; i < Math.min(k, 15); i++) { const five = Math.floor(i / 5), n = i % 5, x = x0 + n * a + (far ? five * 5.6 * a : 0), y = y0 + (far ? 0 : five * (b + .06)); pen.line(n === 4 ? [[x - 3.7 * a, y + b * .9], [x - .3 * a, y + b * .1]] : [[x, y], [x + .02, y + b]], { line: .045, ink: '#fff' }); } };
     if (changed('south', [s.side, s.marks])) { const you = s.side === 'south'; chalk.south.draw(strokes(you ? s.marks.you : s.marks.him, .15, .36, true, .1, .07)); chalk.north.draw(strokes(you ? s.marks.him : s.marks.you, .16, .22, false, .1, .05)); }
-    white.color.set(FRAME[s.frame]); for (const k of ['in', 'out']) signs[k].show(s.frame === k);
+    red = 0; signs.out.tint('#ffffff'); white.color.set(FRAME[s.frame]); for (const k of ['in', 'out']) signs[k].show(s.frame === k);
     power.show(s.power); dashes.visible = s.both;
     want.rule = s.line === null ? null : LEFT + STEP * s.line;
-    if (want.rule !== null && want.rule !== at.rule) { at.rule = want.rule; ruler.scale.z = snap ? 1 : .01; }
-    if (!s.line) at.rule = null;
+    if (snap || want.rule === null || at.rule === null) {
+      at.rule = want.rule; ruler.scale.z = snap || !s.locked ? 1 : .01;
+    }
     if (s.bar) {
       want.from = LEFT + one * s.bar.from; want.to = LEFT + one * s.bar.to;
       if (!want.high) { at.from = want.from; at.to = want.to; }
       want.high = 1;
-    } else want.high = 0;
+    } else at.high = want.high = 0;
     if (snap) Object.assign(at, { from: want.from, to: want.to, high: want.high });
 
     /* The tiles. The same tile stays the same, and goes to where it is now. */
@@ -127,12 +143,13 @@ export async function createFloor({ game, group, rest }) {
       if (!c.empty) { if (s.level === 4 && before && before !== c.c) marks.push({ x, text: before + c.c }); before = c.c; }
       x += w;
     });
-    if (s.level === 3 && s.locked) {
-      const row = s.cells.filter(c => !c.empty).map(c => tiles.get(c.id).x);
-      marks.push({ x: (row[Math.floor((row.length - 1) / 2)] + row[Math.floor(row.length / 2)]) / 2, text: MIDDLE });
+    if (s.middle) {
+      want.start = LEFT + one * s.middle.from; want.end = LEFT + one * s.middle.to;
+      if (snap || !beforeRun) { at.start = want.start; at.end = want.end; }
+      marks.push({ text: MIDDLE });
     }
     for (const [id, t] of tiles) if (!here.has(id)) { t.mesh.visible = false; tiles.delete(id); spare.push(t); }
-    if (snap) update(0);
+    update(0);
   }
   function update(dt) {
     if (!now) return;
@@ -145,6 +162,14 @@ export async function createFloor({ game, group, rest }) {
       const k = t.k < 1 ? .2 + .8 * t.k + .22 * Math.sin(t.k * Math.PI) : 1;
       t.mesh.scale.x += (t.w * k - t.mesh.scale.x) * (t.k < 1 ? 1 : e); t.mesh.scale.z = .6 * k;
     }
+    if (red > 0) {
+      red = Math.max(0, red - dt);
+      const flash = red % .42 > .21;
+      white.color.set(flash ? '#ffab92' : FRAME.out); signs.out.tint(flash ? '#ff673b' : '#ffffff');
+    }
+    if (fall > 0) { fall = Math.max(0, fall - dt * 3); drop(); }
+    at.start += (want.start - at.start) * e; at.end += (want.end - at.end) * e;
+    if (at.rule !== null) at.rule += (want.rule - at.rule) * e;
     circles.update(dt);
     ruler.visible = at.rule !== null; if (ruler.visible) { ruler.position.x = at.rule; ruler.scale.z += (1 - ruler.scale.z) * f; }
     const { from, to, high } = want; at.from += (from - at.from) * f; at.to += (to - at.to) * f; at.high += (high - at.high) * ease(high > at.high ? 24 : 16);
@@ -171,12 +196,20 @@ export async function createFloor({ game, group, rest }) {
   function labels() {
     if (!game.view.camera?.isCamera) return [];
     for (const [i, mark] of marks.entries()) {
+      if (mark.text === MIDDLE) {
+        const a = group.localToWorld(pin.set(at.start + .11, .26, -.4)).project(game.view.camera).x;
+        const b = group.localToWorld(pin.set(at.end - .04, .26, -.4)).project(game.view.camera);
+        mark.u = (a + b.x) / 2; mark.v = b.y; mark.width = b.x - a; continue;
+      }
       const v = group.localToWorld(pin.set(mark.x, .43, -.32)).project(game.view.camera);
       mark.u = v.x; mark.v = v.y; mark.hot = lights < 12 && Math.floor(lights) % marks.length === i;
     }
     return marks;
   }
   return {
+    prompt, get extra() { return extra; },
+    unlock() { if (extra) return false; extra = true; fall = 1; drop(); return true; },
+    reject() { red = .84; },
     show, update, project, labels, get now() { return now; }, get radius() { return circles.depth; },
     move: circles.move, mine: circles.mine,
     flash(what) {
