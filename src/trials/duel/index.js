@@ -41,6 +41,28 @@ export async function createTrial({ game, group, at, maker, rest }) {
     call(text);
     if (text === CALL.paper) floor.flash('sheet');
   }
+  /* The green answer stays where it was. Run the new word over it, pausing at the seam
+     if the loop is missing and after each return if there are two copies. */
+  function trace({ show, trace: { word, run, start, length, k } }) {
+    const steps = [];
+    for (let j = 0; j <= word.length; j++) {
+      if (j === start || k && j > start && j <= start + k * length && (j - start) % length === 0)
+        steps.push({ index: j, pause: true });
+      if (j < word.length) steps.push({ index: j + 1, from: run[j], to: run[j + 1], c: word[j] });
+    }
+    let last;
+    return { during(seconds) {
+      const progress = seconds / .42, step = steps[Math.floor(progress)];
+      if (!step) { if (shown !== show) display(show); return; }
+      if (step !== last) {
+        last = step;
+        display({ ...show, read: step.index, machine: { ...show.machine, at: run[step.index], tracing: true } });
+        if (step.pause) { floor.flash('loop'); screen.pulse(!k); }
+        else note(step.c, 0, 1, .6);
+      }
+      if (!step.pause) move(step, progress % 1);
+    } };
+  }
   const PLAY = {
     call(b) {
       announce(b.text);
@@ -55,6 +77,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
       /* Count speech only when we reach it. Standing up and returning resumes these same words. */
       b.spoken = said(b.text);
       if (b.spoken) game.say({ who: maker, text: b.spoken });
+      if (b.trace) return trace(b);
       let blink = b.text === LINE.unmask[0];
       return { during: elapsed => {
         if (blink && (elapsed >= 1.6 || !game.ui.typing)) { blink = false; floor.flash('feet'); }
@@ -416,7 +439,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
       const at = seated ? null : { x: p.x, y: 1.4, z: p.z };
       if (opening && paused && (!opening.started || shown.intro)) return { text: STARTING.watch };
       if (opening) return { ...opening.goal(), at, ...(rose && there(hero, p, 1.3) && { text: root.dataset.hands === 'touch' ? TASK.resumeTouch : TASK.resume }) };
-      return { ...card(shown.stage, shown.done, skipped), text: !seated ? rose && there(hero, p, 1.3) ? root.dataset.hands === 'touch' ? TASK.resumeTouch : TASK.resume : there(hero, p, 1.3) ? TASK.settle : g.text
+      return { ...card(shown.stage, shown.done, skipped), ...(shown.level === 1 && shown.bar && !shown.compare && { why: TASK.reason }), text: !seated ? rose && there(hero, p, 1.3) ? root.dataset.hands === 'touch' ? TASK.resumeTouch : TASK.resume : there(hero, p, 1.3) ? TASK.settle : g.text
         : line() ? TASK.hear : cur?.do === 'walk' ? TASK.walks
         : shown.stage === 3 && ['lock', 'tune', 'step', 'spring', 'back', 'lamp', 'banner', 'judge'].includes(cur?.do) ? TASK.paint
         : watching() ? shown.demo || cur.do !== 'step' ? TASK.wait : TASK.look

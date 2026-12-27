@@ -52,6 +52,7 @@ export function createMatch(visit = 0, wins = 3) {
   let r = '', w = '', c = null, k = 1, longer = false, gift = false, choice = false, real = false, finished = false, misses = 0;
   let minus = false, plus = false, intro = false, rounds = 0, original;
   let record, wonRounds = [], nextSize, firstGrowth = true, firstPower = true, firstBracket = true, firstWipe = true;
+  const traced = new Set();
   let goal, baseGoal, again = 0, good = 0;
   let firstWalk = true, wrongSeen = false, needRight = false, changed = false, offered = false, shownPaper = false, seen = new Set(), beats = [];
   const sheets = new Map(), show = { level, side, n: null, machine: graph(null), frame: 'idle', cells: [], ...blank, tally: '', marks: { you: 0, him: 0 }, won: [], power: false, both: false, locked: false };
@@ -120,8 +121,11 @@ export function createMatch(visit = 0, wins = 3) {
     for (let j = 1; j < run.length; j++) {
       const from = run[j - 1], to = run[j], letter = word[j - 1], fresh = !arrow(m.arrows, from, letter);
       if (fresh && level === 1 && j === loop?.q) put('spring', { from });
+      if (level === 1 && !refusal && fresh && j === loop?.q) {
+        show.line = j;
+        if (firstBracket) line(LINE.limit);
+      }
       if (fresh) m.arrows.push({ from, to, c: letter });
-      if (level === 1 && !refusal && fresh && j === loop?.q) show.line = j;
       m.at = to;
       put('step', { k: j, from, to, fresh, pace, c: letter }, { read: j });
       if (!replay && j === loop?.q) {
@@ -143,10 +147,11 @@ export function createMatch(visit = 0, wins = 3) {
   }
   function bracketReady() {
     phase = 'times';
-    goal = baseGoal = wonRounds.length ? STARTING.turn(show.n, true) : firstBracket ? TASK.dare : TASK.times;
-    put('set', {}, { cue: 'both' });
+    const fits = counts(w, c).includes(2);
+    goal = baseGoal = level !== 1 ? TASK.times : !fits ? TASK.remove : stands ? TASK.dare : TASK.growLoop;
+    put('set', {}, { cue: fits ? 'both' : 'left' });
     original = structuredClone(show);
-    if (firstBracket) { firstBracket = false; call(CALL.dare); }
+    if (firstBracket) { firstBracket = false; line(CALL.dare, fits ? LINE.keys : LINE.tight); }
   }
   /* Keep a letter's identity as another comes out beside it. In particular the b tiles slide right together. */
   function expand(n) {
@@ -208,7 +213,7 @@ export function createMatch(visit = 0, wins = 3) {
     if (level === 4) { if (w) call(CALL.single); offer(); }
     else if (stands) { longer = true; call(CALL.short(w, n)); }
     else {
-      if (!gift) { line(LINE.gift[0]); gift = true; ready(); put('power', {}, { cue: firstPower ? 'up' : '' }); }
+      if (!gift) { line(LINE.gift); gift = true; ready(); put('power', {}, { cue: firstPower ? 'up' : '' }); }
       else { ready(); line(CALL.use); hint(); }
     }
   }
@@ -233,7 +238,13 @@ export function createMatch(visit = 0, wins = 3) {
     k += d;
     if (k === 1) goal = baseGoal;
     else if (has(level, times(w, c, k))) goal = good++ ? TASK.still : TASK.good;
-    preview('count', w, c, k, d);
+    const path = preview('count', w, c, k, d);
+    /* A first removal and a first doubling each get a walk on the actual arrows. Keep the
+       previous answer lit so the player can see where this walk has to end. */
+    if (level === 1 && (k === 0 || k === 2) && !traced.has(k)) {
+      traced.add(k);
+      put('line', { text: k ? LINE.twice : LINE.skip, trace: { ...path, start: c.p - 1, length: c.q - c.p + 1, k } });
+    }
   }
   function preview(beat, word, loop, i, d) {
     const m = show.machine, v = times(word, loop, i), path = reads(model(m), v);
@@ -244,6 +255,7 @@ export function createMatch(visit = 0, wins = 3) {
     put(beat, { d, k: i, y: parts(word, loop).y }, { ...laid(level, word, loop, i, true), read: 0, frame: frame(valid),
       line: i === 1 && !real && level !== 5 ? loop.q : null, caption: bare() && i !== 1 ? STARTING.caption(path.yes) : '',
       cue: beat === 'press' || i === 1 ? '' : valid ? i ? 'left' : 'right' : 'big' });
+    return { word: v, run: path.run };
   }
   /* A player can preview the winning count, then change back before submitting. */
   const canBreak = () => c.wins?.length;
@@ -259,7 +271,10 @@ export function createMatch(visit = 0, wins = 3) {
     if (level === 4) { line(k ? CALL.double(w[1]) : count(v, 'ab') < count(w, 'ab') ? CALL.gone : CALL.same); return offer(); }
     if (lost) {
       if (stands) {
-        show.done = 4; line(LINE.late, LINE.wipe); stands = null; ready();
+        show.done = 4;
+        put('line', { text: LINE.late[0] }, { compare: [w, v] });
+        show.compare = null;
+        line(LINE.late[1], LINE.wipe); stands = null; ready();
         show.stage = 5; goal = firstWipe ? TASK.wiped : TASK.write; firstWipe = false;
         put('erase'); call(CALL.write);
       } else if (level === 1) another();
@@ -292,9 +307,9 @@ export function createMatch(visit = 0, wins = 3) {
     } else if (wonRounds.length === 1) call(CALL.none);
     nextSize = next?.n;
     put('fold', {}, { ...blank, cells: plain(r, true), machine: graph(next ? n : null), n: next ? n : null,
-      line: next ? null : boundary(r, n), tally: verdict(1, r, judge(1, r)), frame: 'in' });
+      tally: verdict(1, r, judge(1, r)), frame: 'in' });
     if (!next) {
-      line(LINE.more(n + 1), LINE.hundred, LINE.admit);
+      line(LINE.more(n + 1), LINE.hundred, LINE.admit, LINE.terms);
       record.pages = pages(1, r, record.k, wonRounds);
       return win(record);
     }
@@ -416,12 +431,12 @@ export function createMatch(visit = 0, wins = 3) {
   function task(looking, touch) {
     if (!seated) return { text: phase === 'idle' && !begun ? STARTING.feet : phase !== 'over' ? TASK.back : level === 6 ? TASK.standAgain : TASK.standNext(level + 1) };
     if (looking) return { text: bare() && firstWalk ? TASK.paint : TASK.look };
-    if (bare() && (firstWalk || needRight)) return { text: firstWalk ? TASK.bare : TASK.accepted };
+    if (bare() && (firstWalk || needRight)) return { text: firstWalk ? TASK.bare : has(1,r) ? TASK.correct : TASK.accepted };
     if (phase === 'over' && !r) return { text: level === 6 ? touch ? TASK.restartTouch : TASK.restart : (touch ? TASK.nextTouch : TASK.next)(level + 1) };
     if (phase === 'times') {
       if (real) return { text: TASK.five };
       if (k === 1) return { text: goal };
-      if (show.frame === 'out') return { text: TASK.send };
+      if (show.frame === 'out') return { text: level === 1 && !stands ? TASK.submit(show.n) : TASK.send };
       return { text: minus && plus && !canBreak() ? TASK.both : goal };
     }
     if (level === 1 && !stands) return { text: gift ? TASK.grow : goal };

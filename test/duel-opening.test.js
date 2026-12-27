@@ -16,7 +16,7 @@ test('nothing on the table is used before he has said what it is', () => {
 
 test('the first words on the floor are the first words in the script', () => {
   const script = readFileSync(new URL('../docs/script-duel.md', import.meta.url), 'utf8');
-  const first = [S.invite, ...S.intro, S.luck, S.check[6], S.check[8], ...LINE.erase, LINE.after];
+  const first = [S.invite, ...S.intro, S.luck, S.chalk, S.check[6], S.check[8], ...LINE.erase, LINE.limit, LINE.after];
   assert.deepEqual(script.split('\n').filter(l => l.startsWith('> Δ: ')).slice(0, first.length).map(l => l.slice(6, -1)), first);
   const labels = [S.feet, S.watch, S.still, S.want, S.why, ...S.parts, ...S.hints, S.caption(false), S.caption(true)];
   for (const n of [4, 6, 8]) labels.push(plate(n), S.turn(n), S.hint(model(n)));
@@ -86,11 +86,11 @@ test('queued hops, erasure, repeated words, hints and three strokes', () => {
     }
     assert.equal(o.hint(), S.hint(model(n))); assert.notEqual(reads(FIXED[n], model(n)).yes, has(1, model(n)), 'what he is told in the end does beat it');
     o.press('clear');
-    for (const c of 'aaaabbbb') o.press(c === 'a' ? 'left' : 'right');
-    o.go(); for (let i = 0; i < 8; i++) o.update(.18); assert.equal(o.row.machine.banner.text, BANNER.missed);
+    for (const c of 'a'.repeat(n / 2 + 1) + 'b'.repeat(n / 2 + 1)) o.press(c === 'a' ? 'left' : 'right');
+    o.go(); for (let i = 0; i < n + 2; i++) o.update(.18); assert.equal(o.row.machine.banner.text, BANNER.missed);
     assert.equal(o.row.marks.you, n / 2 - 1); assert.ok(o.goal().parts.every(x => x.done));
     o.go();
-    if (n < 8) { o.go(); o.go(); assert.equal(o.row.machine.banner.text, BANNER.kept); o.go(); }
+    if (n < 8) { o.update(14); assert.equal(o.scene, 'turn'); }
   }
   assert.equal(o.scene, 'done');
 });
@@ -108,11 +108,14 @@ test('all thirteen first wins on six skip eight, including a correct word the ma
     };
     /* The word he lost with himself is not a win, however often one gives it. */
     give('aab'); assert.equal(calls.at(-1), S.mine); assert.equal(o.scene, 'turn'); assert.equal(o.row.marks.you, 0); o.press('clear');
-    give('a'); o.update(2); give('aab'); o.update(12);
+    const first = word === 'aaab' ? 'aaaaab' : 'aaab';
+    give(first); o.update(12); assert.equal(o.scene, 'gold'); o.go(); o.update(12);
     assert.equal(o.scene, 'turn'); assert.equal(o.row.n, 6);
+    give(first); assert.equal(calls.at(-1), S.used); assert.equal(o.row.marks.you, 1); o.press('clear');
+    assert.notEqual(model(6, new Set([first])), first);
     o.go(); o.press('left'); o.update(.18); o.press('down'); o.update(41);
     give(word); assert.equal(o.scene, 'gold'); assert.equal(o.row.marks.you, 2);
-    o.update(3); assert.equal(o.scene, 'done'); assert.ok(!calls.includes(S.check[8]));
+    o.update(3); assert.equal(o.scene, 'gold'); o.go(); assert.equal(o.scene, 'done'); assert.ok(!calls.includes(S.check[8]));
   }
   assert.equal(total, 13);
 });
@@ -146,6 +149,18 @@ test('a fresh drawing for the first wrong word, and no new arrows for − or +',
     } else {
       m.press('right'); assert.equal(m.show.machine.at, 1);
       assert.ok(m.show.machine.circles.every(c => !c.says)); assert.equal(m.show.machine.arrows.length, 0);
+    }
+  }
+});
+
+test('a hint never sends the player back with an earlier winning word', () => {
+  for (const n of [4, 6, 8]) {
+    const used = new Set();
+    for (let i = 0; i < n / 2 - 1; i++) {
+      const w = model(n, used);
+      assert.ok(w.length <= 12 && !used.has(w));
+      assert.notEqual(reads(FIXED[n], w).yes, has(1, w));
+      used.add(w);
     }
   }
 });

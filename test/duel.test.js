@@ -212,7 +212,7 @@ test('the worked game, every circle, banner, tally, call and line, including the
   const hear = speaker();
   assert.deepEqual(lines.map(t => hear(t)).filter(Boolean), script.split('## 1 ·')[1].split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1)));
   for (const level of m.won) {
-    const list = m.sheet(level).pages; assert.equal(list.length, level === 4 || level === 5 ? 3 : level === 1 ? 5 : 4);
+    const list = m.sheet(level).pages; assert.equal(list.length, level === 4 || level === 5 ? 3 : level === 1 ? 8 : 4);
     for (const { line, notes } of list) for (const text of [line, ...notes]) assert.ok(script.includes(text), text);
   }
   m.go(); assert.equal(m.level, 1); assert.equal(m.number, 4);
@@ -225,7 +225,7 @@ test('refusals, repetition, overflow and alternate sheets', () => {
   assert.deepEqual(said(press(m, '+')), [NO.over]); press(m, '-'); assert.deepEqual(said(press(m, '-')), [NO.under]);
   const saved = structuredClone(m.show); m.rise(); assert.ok(m.offers(1)); m.stand(); assert.deepEqual(m.show, saved);
   m.go(); press(m, 'ab'); m.go(); assert.deepEqual(said(press(m, '^')), [NO.alone]);
-  for (const text of ['AB', 'aABb']) for (const k of [0, 2, 3, 4]) assert.ok(pages(1, text, k)[4].whole.includes(proof(1, text, k).out));
+  for (const text of ['AB', 'aABb']) for (const k of [0, 2, 3, 4]) assert.ok(pages(1, text, k).at(-1).whole.includes(proof(1, text, k).out));
   assert.ok(pages(3, 'bAbAb', 2)[1].notes[0].includes('δική σου'));
   for (const l of [LINE, CALL, NO]) for (const s of Object.values(l).flat().filter(t => typeof t === 'string')) {
     assert.ok(script.includes(s), s);
