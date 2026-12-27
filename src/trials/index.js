@@ -16,6 +16,7 @@
        leave()                he is off it: a metre outside, on another square, or gone from the place. In the middle of a scene and of a level too. Clocks end here. Afterwards the place itself takes back the
                               keys, the panel, the frame and the word on the jump button, stops the maker talking and sends him home at a run (he is one of the ways out), so nothing of a test hangs on whoever has walked away
        begun() → { name, sub }, true or null               is there anything that the menu could begin again? The words of its row, or true for the usual ones
+       papers()               optional rows in the pause menu, each with a name, sub and open()
        restart()              it forgets what was done on it. Comes by the row of the menu, after leave(): then he stands on the front edge of the square, inside, and enter()
                               follows. That spot stays free of solids
        won() → [true, false…]  which of its levels he has won, asked every frame while he is near. The place remembers it for this visit, whatever restart() forgets: the little squares on the sign
@@ -146,6 +147,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
       front = last = asking = null; told = false; stand.close(false); next(game.hero);
     },
     stop() { last = on; off(true); },
+    papers: () => all.flatMap(t => t.trial?.papers?.() ?? []),
     begun() { const words = on?.trial.restart && on.trial.begun?.(); return !words ? null : words === true ? AGAIN : words; },
     restart() { if (!last) return; last.trial.restart?.(); front = last.line; },
     update(dt, time, who) {

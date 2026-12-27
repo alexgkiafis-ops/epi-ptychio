@@ -67,7 +67,7 @@ export function ways(name, place, places = PLACES, courses = COURSES, first = 'y
   if (name === first || !place) return { restart: false, leave: null };
   const course = places[name]?.course, home = course && courses[course]?.first !== name ? courses[course]?.first : null;
   const to = place.leave?.to ? { to: place.leave.to, with: place.leave.with, ...place.leave.sub && { sub: place.leave.sub } } : place.exit ? { to: place.exit.to ?? first } : { to: home ?? first };
-  return { restart: typeof place.restart === 'function' && (place.begun ? place.begun() ?? false : true), leave: to };
+  return { ...place.papers && { papers: place.papers() }, restart: typeof place.restart === 'function' && (place.begun ? place.begun() ?? false : true), leave: to };
 }
 
 /* Folders of a course with an index.js that is no place of its own: the classroom is the place «k25» itself. */

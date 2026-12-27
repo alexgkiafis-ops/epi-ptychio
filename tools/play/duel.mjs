@@ -1,51 +1,160 @@
-/* The duel on the test floor, from the maker in the yard to the end of the fourth level and back: each level lost once and won once, with a picture of every kind of moment. With fingers too: --phone, --phone --size=390x844
-   It checks what only a picture shows: that on a phone his words lie on none of the four slabs and the strip on none of his bubbles, and that a slab of the player says what the player has said.
-   And that in his place one gets on with the number 1 too, and the task line speaks of the cut for as long as he tries it.
-     tools/turn.sh node tools/play.mjs tools/play/duel.mjs /tmp/duel */
-const X = 7, Z = -12.5;   /* the middle of the first frame, lay(0) in src/trials/look.js */
-const kit = p => {
-  const d = () => p.run(() => { const t = game.place.probe.all[0].trial.probe, m = t.match; return { phase: m.phase, beat: t.beat, busy: t.busy, seated: t.seated, level: m.level, side: m.side, word: m.word, plain: m.plain, cut: m.cut, n: m.number, bubble: t.bubble, big: document.querySelector('.duel-key.big span')?.textContent, box: document.querySelector('.goal .now p')?.textContent, marks: m.show.marks, turned: t.floor.now.turned, slab: t.floor.now.slabs[3], times: t.floor.now.times, had: t.floor.now.had }; });
-  /** Which of the four slabs lie under his words now, as the lens shows them. */
-  const under = () => p.run((X, Z) => {
-    const talk = document.querySelector('.talk.on'); if (!talk) return null;
-    const { matrixWorldInverse: { elements: v }, projectionMatrix: { elements: q } } = game.view.camera, on = (m, [x, y, z, w]) => [0, 1, 2, 3].map(i => m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12] * w), boxes = [talk, talk.querySelector('.who')].map(e => e.getBoundingClientRect());
-    return [['n', -3.3, -2.7], ['w', -3.3, 2.7], ['y', 3.3, -2.7], ['i', 3.3, 2.7]].filter(([, x, z]) => {
-      const all = [[-1.5, -.6], [1.5, -.6], [-1.5, .6], [1.5, .6]].map(([a, b]) => { const [cx, cy, , w] = on(q, on(v, [X + x + a, .05, Z + z + b, 1])); return [(cx / w + 1) / 2 * innerWidth, (1 - cy / w) / 2 * innerHeight]; }), xs = all.map(a => a[0]), ys = all.map(a => a[1]);
-      return boxes.some(b => b.width && b.left < Math.max(...xs) - 2 && b.right > Math.min(...xs) + 2 && b.top < Math.max(...ys) - 2 && b.bottom > Math.min(...ys) + 2);
-    }).map(([name]) => name).join();
-  }, X, Z);
-  const press = p.phone ? { a: 'left', b: 'right', up: 'up', down: 'down', left: 'left', right: 'right' } : { a: 'KeyA', b: 'KeyD', up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' };
-  const hit = async k => p.phone ? p.click(`.duel-cross .${press[k]}`) : p.key(press[k]);
-  const go = async () => p.phone ? p.click('.duel-key.big') : p.key('KeyE');
-  const talk = async (max = 90) => { for (let i = 0; i < max; i++) { const s = await d(); if (!s.busy && s.seated && s.big !== 'Πιο γρήγορα') break; if (s.beat === 'turn') await go(); else if (s.beat === 'line') { await go(); await p.wait(.1); if ((await d()).beat === 'line') await go(); } await p.wait(.15); } await p.wait(.45); return d(); };
-  const write = async w => { const s = await d(); for (let i = 0; i < s.word.length; i++) await hit('down'); for (const c of w) await hit(c === '^' ? 'up' : c); };
-  const say = async i => { for (let k = 1; k !== i; k += Math.sign(i - 1)) await hit(i > 1 ? 'right' : 'left'); await go(); };
-  const swap = async () => p.phone ? p.click('.duel-key.swap') : p.key('KeyC');
-  const sit = async () => { await p.go(X, Z + 3.7, { near: .35 }); await p.run('game.hero.yaw = Math.PI, 0'); await p.wait(.2); await p.act(); await p.wait(.3); }, over = async () => { await p.use('maker'); for (let i = 0; i < 12; i++) { const l = await p.read(); if (l.ask) { await p.choose(1); break; } } await p.until("game.name === 'trials' && game.mode === 'play'", 30); await p.wait(.5); };
-  const up = async () => p.phone ? p.click('.duel-key.rise') : p.key('KeyQ');
-  /** Does the strip lie on what hangs over his head? null: nothing hangs there (on the lowest phones a long word finds no place beside a long proof). */
-  const hidden = () => p.run(() => { const s = document.querySelector('.label.speech:not(.off)>span')?.getBoundingClientRect(), d = document.querySelector('.duel')?.getBoundingClientRect(); return s?.width && d?.width ? s.left < d.right - 2 && s.right > d.left + 2 && s.top < d.bottom - 2 && s.bottom > d.top + 2 : null; });
-  return { d, under, hidden, hit, go, talk, write, say, swap, sit, over, up };
-};
+/* The complete worked game of docs/script-duel.md. Keys or fingers only, including a refusal and a loss on each board.
+   The probe lets the clock stop on a particular step. It never gives a move. --pages photographs every page as well.
+     tools/turn.sh node tools/play.mjs tools/play/duel.mjs /tmp/duel --phone --size=390x844 */
+import { readFileSync } from 'node:fs';
+import { BANNER, BIG, NO, PAPERS, TASK } from '../../src/trials/duel/words.js';
 
+const lines = readFileSync(new URL('../../docs/script-duel.md', import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1));
+const keys = { a: 'left', b: 'right', w: 'up', s: 'down', c: 'swap', e: 'big', q: 'rise' };
 export default async p => {
-  const k = kit(p); let n = 0; const shot = x => p.shot(`${String(++n).padStart(2, '0')}-${x}`), talk = async () => { const s = await k.talk(); if (p.phone && s.bubble) p.ok(`the strip does not lie on «${s.bubble}»`, !await k.hidden()); return s; };
-  /** Until he speaks: then it has been judged. And until the slab with this number has turned over. what: his words there cover no slab. */
-  const said = async what => { for (let i = 0; i < 200 && (await k.d()).beat !== 'line'; i++) await p.wait(.1); await p.wait(.8); if (p.phone) p.ok(`no slab lies under his words: ${what}`, await k.under() === '', `${await k.under()}`); },
-    /** Until he shows what would have been with this number. The slab of the player says something else then: what he has said. */
-    shows = async (i, mine) => { for (let j = 0; j < 200; j++) { const s = await k.d(); if (s.beat === 'again' && s.had && s.times === i) { p.ok(`he shows ${i}, and the slab still says ${mine}`, s.slab.startsWith(`i = ${mine}`), s.slab); await p.wait(.6); return; } await p.wait(.05); } p.ok(`he shows ${i}`, false); }, turn = async i => { for (let j = 0; j < 200; j++) { const s = await k.d(); if (s.beat === 'turn' && s.turned === i + 1) return; if (s.beat === 'line') await k.go(); await p.wait(.1); } };
-  await p.begin(); await k.over(); await p.read(); await k.sit(); await said('how it goes'); await shot('l1-how'); await talk(); await shot('l1-mymove');
-  await k.write('aabb'); await k.go(); await said('the cut'); await shot('l1-cut'); await talk(); await shot('l1-times'); await k.say(0); await said('lost'); await shot('l1-lost'); await talk(); await k.go(); await talk(); await k.say(2); await said('won'); await shot('l1-won'); await talk(); await shot('l1-first-you');
-  await k.write('aabb'); await k.go(); await talk(); await shot('l1-power'); await k.write('a^b^'); await k.go(); await talk(); await k.say(2); await talk(); await shot('l1-over'); p.ok('level 1', (await k.d()).phase === 'over'); await k.go();
-  await said('what regular means'); await shot('l2-begins'); await talk(); await k.write('abab'); await k.go(); await talk(); await shot('l2-cut'); await k.say(2); await shows(0, 2); await shot('l2-shows0'); await shows(3, 2); await shot('l2-shows3'); await said('why it was lost'); { const s = await k.d(); p.ok('and it ends on what he said', s.times === 2 && !s.had, JSON.stringify(s)); } await shot('l2-lost'); await talk(); await shot('l2-again');
-  await k.write('aaaabbbb'); await k.go(); await talk(); await k.say(0); await said('the second level, a round'); await shot('l2-won'); await talk(); await k.write('aaaabbbb'); await k.go(); await talk(); await k.say(0); await talk(); await k.write('b^a^'); await k.go(); await talk(); await k.say(0);
-  for (let i = 0; i < 4; i++) { await turn(i); await p.wait(.6); await shot(`l2-proof${i + 1}`); await k.go(); } await talk(); p.ok('level 2', (await k.d()).phase === 'over'); await k.go();
-  await talk(); await shot('l3-begins'); await k.write('aa^a^b^'); await k.go(); await talk(); await k.say(2); await said('more did not help'); await shot('l3-lost'); await talk(); await k.write('aa^b^'); await shot('l3-word'); await k.go(); await talk(); await k.say(0); await said('the third level'); await shot('l3-won'); await talk(); await shot('l3-record'); p.ok('level 3', (await k.d()).phase === 'over'); await k.go();
-  await talk(); await shot('l4-begins'); await k.write('abba'); await k.go(); await talk(); await k.say(0); await talk(); await shot('l4-lost'); await k.write('aabaa'); await k.go(); await talk(); await k.say(2); await talk(); await shot('l4-lost2');
-  await k.swap(); await p.wait(2.4); await shot('l4-walk'); await talk(); await shot('l4-number');
-  await k.hit('left'); await k.hit('left'); await k.go(); await p.wait(.5); await talk(); { const s = await k.d(); p.ok('with n = 1 the only piece is chosen already', s.n === 1 && s.phase === 'cut' && s.big === 'Κόβω εδώ', JSON.stringify([s.n, s.phase, s.big])); } await shot('l4-one'); await k.go(); await said('n = 1 is no use'); await shot('l4-one-why'); await talk(); p.ok('and one says another number', (await k.d()).phase === 'number'); await k.hit('right'); await k.hit('right');
-  await k.go(); await p.wait(.5); await talk(); await shot('l4-cut'); await k.hit('up'); await k.go(); await said('the cut broke'); await shot('l4-broke'); await talk(); await k.go(); await talk(); await k.hit('right'); await shot('l4-cut2'); await k.go(); { const box = new Set(); for (let i = 0; i < 200; i++) { const s = await k.d(); if (s.beat === 'line') break; if (s.beat === 'again') box.add(s.box); if (i === 12) await shot('l4-tries'); await p.wait(.1); } p.ok('while he tries it the box speaks of that', [...box].join() === 'Κοίτα αν αντέχει το κομμάτι σου', [...box].join(' | ')); } await said('it held'); await shot('l4-holds'); await k.go(); await p.wait(.9); await shot('l4-seams'); await talk(); await shot('l4-won'); p.ok('level 4', (await k.d()).phase === 'over');
-  /* Up, down again on his own square, and once more from the beginning. */
-  await k.up(); await p.wait(1.5); await shot('up'); p.ok('the row is empty', await p.run("game.place.probe.all[0].trial.probe.floor.now.cells.length === 0")); await p.go(X + 5.8, Z - 1.8); await p.go(X + 5.8, Z + 3); await k.sit(); await p.wait(3); await shot('down-again'); await k.go(); await talk(); await shot('from-the-beginning'); p.ok('level 1 again', (await k.d()).level === 1 && (await k.d()).phase === 'word');
-  await k.up(); await p.wait(.5); await p.go(8.6, -2.5); await p.aim(9.9, -5, .8); await p.wait(.6); await shot('sign-full'); await p.go(6.8, 1.7); await p.go(5, -.65, { near: .25 }); await p.aim(4.5, -1.3, 1.2); await p.wait(.3); await p.act(); await p.until("game.name === 'yard' && game.mode === 'play'", 30); await p.wait(.5); await shot('yard-again'); await p.read(); console.log(JSON.stringify((await p.state()).goal));
+  const key = c => p.phone ? p.click('.duel-key.' + keys[c]) : p.key('Key' + (c === 'b' ? 'D' : c.toUpperCase()));
+  const go = () => key('e'), run = code => p.page.run(code);
+  const until = async (test, t = 9) => {
+    const ok = await run(`(async()=>{const ready=()=>${test};if(!ready())await play.pass(${t},ready);return ready()})()`);
+    if (!ok) throw Error(test + ' at ' + JSON.stringify(await run('[du.beat,du.match.level,du.match.phase,du.match.word,du.bubble]')));
+  };
+  const beat = name => until("du.beat==='" + name + "'"), ready = async () => { await until('!du.busy', 16); await p.wait(.26); };
+  let i = 0;
+  async function shot(name, expected) {
+    const label = String(++i).padStart(3, '0') + '-' + name;
+    const s = await run(`(() => {
+      const strip = document.querySelector('.duel'), buttons = [...document.querySelectorAll('.duel-key')].filter(b => getComputedStyle(b).visibility !== 'hidden' && b.offsetWidth);
+      const box = b => b.getBoundingClientRect(), shown = du.floor.now;
+      const bubble = document.querySelector('.duel-bubble'), talk = document.querySelector('.talk.on');
+      const bad = buttons.filter(b => box(b).height < 55.9 || box(b).width < 55.9 || box(b).top < box(strip).bottom || box(b).left < 0 || box(b).right > innerWidth + 1);
+      const word = document.querySelector('.duel-cells'), v = document.querySelector('.duel-banner');
+      return { bad:bad.map(b => b.className), width:strip && (strip.scrollWidth - strip.clientWidth), cover:bubble && box(bubble).height && box(bubble).top < box(strip).bottom,
+        line:talk?.querySelector('.text')?.textContent, say:du.bubble, task:document.querySelector('.goal .now p')?.textContent, phase:du.match.phase,
+        level:shown.level,n:shown.n, at:shown.machine.at, tally:shown.tally, banner:v?.textContent, frame:shown.frame, times:shown.times, page:du.page,
+        word:shown.cells.filter(t=>!t.empty).map(t=>t.c).join(''), big:document.querySelector('.duel-key.big')?.getAttribute('aria-label') };
+    })()`);
+    if (p.phone) p.ok(label + ' fits', !s.bad.length && s.width < 2 && !s.cover, JSON.stringify(s.bad) + ' overflow=' + s.width);
+    for (const [k, v] of Object.entries(expected ?? {})) p.ok(label + ' ' + k, s[k] === v, String(s[k]));
+    if (!('quick' in p.options)) await p.shot(label + '.jpg');
+  }
+  async function line(i, name) {
+    await beat('line'); await p.wait(.14);
+    if (await run('game.ui.typing')) await go();
+    await p.wait(.22);
+    await shot(name);
+    p.ok('line ' + i, (await run('window.spoken.at(-1)')) === lines[i], lines[i]);
+    await go();
+  }
+  async function write(r) {
+    for (const c of r) { await key(c.toLowerCase()); if (/[AB]/.test(c)) await key('w'); }
+    await p.wait(.32);
+  }
+  async function answer(name, n, at, text, tally) {
+    await beat('judge'); await p.wait(.18);
+    await shot(name, { n, at, banner: BANNER[text], tally, frame: ['lost', 'no'].includes(text) ? 'out' : 'in' });
+  }
+  async function made(name, n, at, tally) {
+    await ready(); await shot(name, { n, at, times: 1, banner: BANNER.first, tally });
+  }
+  async function count(name, k, tally) {
+    await key(k ? 'b' : 'a'); await p.wait(.35);
+    await shot(name, { times: k, frame: 'idle', tally, big: BIG.say(k) }); await go();
+  }
+  async function power(name, r, tally, n) {
+    await write(r); await shot(name + '-word', { tally }); await go(); await beat('unfold'); await p.wait(.3); await shot(name + '-opens', { n });
+  }
+  async function paper(l) {
+    await key('c'); await p.wait(.2); await shot('paper-' + l + '-1', { page: 1 });
+    if ('pages' in p.options) for (let j = 2; j <= (l === 4 ? 3 : 9); j++) {
+      if (p.phone && j === 2) await p.click('.duel-paper section'); else await go();
+      await shot('paper-' + l + '-' + j, { page: j });
+      if (p.phone && await run('document.querySelector(".duel-paper").scrollHeight > document.querySelector(".duel-paper").clientHeight + 1')) {
+        await p.drag([195, 632], [195, 324]); await p.wait(.4);
+        const rest = await run('((b)=>b.scrollHeight - b.clientHeight - b.scrollTop)(document.querySelector(".duel-paper"))');
+        p.ok('the paper scrolls to the end', rest < 2, String(rest)); await shot('paper-' + l + '-' + j + '-end', { page: j });
+      }
+    }
+    await key('q');
+  }
+  async function others(l, values) {
+    await beat('call'); await shot('level-' + l + '-numbers', { say: lines[20] }); await beat('tries');
+    for (const [j, n] of [2, 4, 5].entries()) {
+      await until(`du.floor.now.n===${n} && du.floor.now.frame==='out'`); await p.wait(.1);
+      await shot('level-' + l + '-try-' + n, { n, times: 0, banner: BANNER.lost, tally: values[j] });
+    }
+    await ready(); await shot('won-' + l, { say: lines[21], big: BIG.level(l + 1) }); await paper(l); await go();
+  }
+
+  if (p.phone && 'pixel' in p.options) await p.page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, mobile: true, deviceScaleFactor: 1 });
+  await p.begin(); await p.travel('trials'); await p.read();
+  await p.go(7, -8.45, { near: .25 }); await p.wait(1);
+  await run(`(() => {
+    window.du = game.place.probe.all[0].trial.probe; window.spoken = [];
+    for (const k of ['say','wrote']) {const f=game.ui[k];game.ui[k]=function(o,...args){if(o.text)spoken.push(o.text);return f.call(this,o,...args)}}
+  })()`);
+  await shot('footprints', { task: TASK.stand });
+  await p.go(7, -9.65, { near: .22 }); await line(0, 'claim'); await line(1, 'rule'); await ready();
+  await go(); await shot('empty', { say: NO.empty }); await write('aab'); await go(); await shot('wrong', { frame: 'out' });
+  await write('b'); await shot('aabb', { tally: 'a: 2 · b: 2', big: BIG.give }); await go();
+  await beat('step'); await p.wait(.23); await shot('first-step'); await p.wait(.28); await shot('last-new');
+  await line(2, 'return'); await made('bracket', 3, 2, 'a: 2 · b: 2');
+  await go(); await shot('one', { say: NO.one });
+  await count('out-ab', 0, 'a: 1 · b: 1'); await answer('still-valid', 3, 2, 'kept', 'a: 1 · b: 1'); await ready();
+  await shot('same', { task: TASK.again, times: 1 });
+  await count('twice', 2, 'ένα a μετά από b'); await answer('first-lost', 3, 2, 'lost', 'ένα a μετά από b');
+  await line(4, 'remembers'); await line(5, 'more'); await ready(); await shot('unsaid', { n: null });
+  await write('aaabbb'); await go(); await beat('step'); await shot('seven', { n: 7 });
+  await answer('no-loop', 7, 7, 'kept', 'a: 3 · b: 3');
+  await line(9, 'one-more'); await line(10, 'gift'); await ready();
+  await key('w'); await shot('power-alone', { say: NO.alone });
+  await write('aaaaaabbbbbb'); await go(); await beat('step'); await p.wait(1.38); await shot('thirteen', { n: 13 }); await ready();
+  await power('level-1', 'AB', '✓ για κάθε n · a: n · b: n', 4); await made('four', 4, 3, 'a: 4 · b: 4');
+  await count('out-aa', 0, 'a: 2 · b: 4'); await answer('four-lost', 4, 3, 'lost', 'a: 2 · b: 4');
+  await beat('tries'); await p.wait(.63); await shot('five'); await line(13, 'any-number');
+  await beat('call'); await shot('won-1'); await ready(); await shot('sheet-hung', { say: lines[15] }); await paper(1); await go();
+
+  await ready(); await shot('level-2'); await write('AB'); await go(); await shot('equal', { tally: '✗ a: n · b: n' }); await key('s'); await key('s');
+  await power('level-2', 'AaB', '✓ για κάθε n · a: n + 1 · b: n', 3); await made('extra-a', 3, 3, 'a: 4 · b: 3');
+  await count('six', 2, 'a: 6 · b: 3'); await answer('too-many', 3, 3, 'kept', 'a: 6 · b: 3'); await ready(); await shot('retry', { task: TASK.again });
+  await count('two', 0, 'a: 2 · b: 3'); await answer('fewer', 3, 3, 'lost', 'a: 2 · b: 3'); await line(19, 'why-fewer');
+  await others(2, ['a: 1 · b: 2', 'a: 3 · b: 4', 'a: 4 · b: 5']);
+
+  await ready(); await shot('level-3'); await write('AB'); await go(); await shot('reverse', { tally: '✗ ανάποδα: bⁿaⁿ' }); await key('s'); await key('s');
+  await power('middle', 'aBa', '✓ για κάθε n · ανάποδα το ίδιο', 2); await made('middle-b', 2, 2, 'ανάποδα: abba');
+  await count('remove-b', 0, 'ανάποδα: aba'); await answer('still-mirror', 2, 2, 'kept', 'ανάποδα: aba');
+  await line(24, 'in-middle'); await line(25, 'yellow'); await ready(); await shot('another');
+  await power('before', 'AbA', '✓ για κάθε n · ανάποδα το ίδιο', 3); await made('before-b', 3, 3, 'ανάποδα: aaabaaa');
+  await count('short-left', 0, 'ανάποδα: aaaba'); await answer('uneven', 3, 3, 'lost', 'ανάποδα: aaaba'); await line(28, 'why-middle');
+  await others(3, ['ανάποδα: aab', 'ανάποδα: aaaabaa', 'ανάποδα: aaaaabaaa']);
+
+  await line(31, 'level-4'); await ready(); await write('ab'); await go(); await shot('wrong-side', { frame: 'out' });
+  await write('ba'); await shot('seams', { tally: 'ab: 1 · ba: 1' }); await go(); await made('two-circles', 2, 2, 'ab: 1 · ba: 1');
+  await count('more-b', 2, 'ab: 1 · ba: 1'); await answer('unchanged', 2, 2, 'kept', 'ab: 1 · ba: 1');
+  await line(33, 'prove'); await line(34, 'offer'); await ready(); await shot('choose'); await key('c'); await p.wait(2.1); await shot('walk'); await ready();
+  await shot('north', { task: TASK.wrong }); await write('ab'); await shot('wrong-allowed'); await go();
+  await answer('caught', 2, 2, 'lost', 'ab: 1 · ba: 0'); await line(35, 'unmask'); await line(36, 'south');
+  await beat('real'); await p.wait(.6); await shot('paint'); await ready(); await shot('five-circles', { n: 5 });
+  await write('ab'); await go(); await answer('no', 5, 1, 'no', 'ab: 1 · ba: 0'); await ready();
+  await write('abba'); await go(); await answer('yes', 5, 2, 'kept', 'ab: 1 · ba: 1'); await ready(); await shot('five-bracket');
+  await count('five-twice', 2, 'ab: 1 · ba: 1'); await answer('five-still', 5, 2, 'kept', 'ab: 1 · ba: 1');
+  await line(41, 'alternating'); await line(42, 'language');
+  for (const j of [43, 44, 45]) { await until('du.bubble===' + JSON.stringify(lines[j])); await p.wait(.25); await shot('end-' + j); }
+  await ready(); await paper(4); await shot('finished', { big: BIG.again });
+  const heard = await run('spoken'); let j = 0;
+  for (const text of lines) { const i = heard.indexOf(text, j); p.ok('heard ' + text, i >= 0); if (i >= 0) j = i + 1; }
+  await p.key('Escape'); await p.wait(.2);
+  const papers = await run(`[...document.querySelectorAll('.pause .paper-row .name')].map(e=>e.textContent)`);
+  p.ok('four papers in the menu', papers.length === 4 && papers.every(name => name === PAPERS));
+  if (!('quick' in p.options)) await p.shot('menu.jpg');
+  if (p.phone) await p.click('.pause .paper-row');
+  else {
+    for (let k = 0; k < 5 && !await run("document.activeElement.matches('.paper-row')"); k++) await p.key('ArrowDown');
+    await p.key('Enter');
+  }
+  await until('du.page===1'); await shot('from-menu', { page: 1 }); await key('q');
+  await shot('closed', { big: BIG.again }); await go(); await until('du.match.level===1 && du.beat==="line"', 14); await p.wait(.5); await shot('restart', { n: 4 });
+  for (let k = 0; k < 2; k++) { await beat('line'); if (await run('game.ui.typing')) await go(); await go(); } await ready();
+  await write('aabb'); await go(); await beat('step'); await go(); await beat('line'); await p.wait(2.4);
+  if (await run('game.ui.typing')) await go();
+  await go(); await ready(); await key('a'); await p.wait(.32);
+  const before = await run('JSON.stringify(du.floor.now)');
+  await key('q'); await p.wait(.55); await shot('standing', { task: TASK.back });
+  await p.go(7, -8.45, { near: .2 }); await p.go(7, -9.65, { near: .22 });
+  await until('du.seated'); await ready(); await shot('resumed', { times: 0 });
+  p.ok('the whole round came back', before === await run('JSON.stringify(du.floor.now)'));
 };
