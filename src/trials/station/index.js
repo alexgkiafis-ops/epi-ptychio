@@ -69,7 +69,7 @@ export async function createTrial(ctx) {
   const games = [grip(s),slit(s),await drawing(s)]; begin(0);
   /* He speaks first, always. Whoever walked straight to the little train pushed it all the way in and never heard what it is, because he only explained it to those who waited for him
      («in the minigame he doesnt explain anything just starts playing», the user about the duel, 27/12/2026). Until he has said it nothing on the table can be taken. */
-  let waited = 0;
+  let waited = 0, twice = false, greets = false;
   const shows = () => pointAt(at(-4.65,-4.5));
   const first = () => !part && !seen;
   const quietNow = () => first() || voice.speaking || cool > 0 || speeding || next || active.ending;
@@ -111,7 +111,7 @@ export async function createTrial(ctx) {
       return frame;
     },
     enter() {
-      on = begun = true; listen(true); voice.enter(); game.place.world.beforeDrive = drive; comes(); active.enter?.();
+      on = begun = true; twice = greets = false; listen(true); voice.enter(); game.place.world.beforeDrive = drive; comes(); active.enter?.();
     },
     leave() { if (!on) return; on = false; listen(false); voice.leave(); face = 0; active.leave(); hold(false); call(''); delete game.place.world.beforeDrive; hero.speed = 1; hero.jumps = true; },
     update(dt,time) {
@@ -121,13 +121,17 @@ export async function createTrial(ctx) {
       if (game.stage.holds) { heldScene = true; return; }
       if (heldScene && (held || active.step === 'pick')) hold(held,!held);
       heldScene = false; cool = Math.max(0,cool - dt);
-      /* The first view may still be moving. Once the table is in sight, give a
-         distant maker a second chance to start just outside the picture. */
-      if (first() && maker.walking && waited >= 0 && (waited += dt) >= .64) { comes(); waited = -1; }
-      if (first() && !maker.walking) {
-        seen = true;
-        tell(CALL.hello,() => { top.bright(true); shows(); },pos().x < 0 ? 'right' : 'left');
+      if (first()) {
+        waited += dt;
+        /* The first view may still be moving. Once the table is in sight, a distant maker gets a second chance to start just outside the picture. */
+        if (maker.walking && !twice && waited >= .64) { const so = waited; twice = true; comes(); waited = so; }
+        /* He begins while he is still running up, and points when he has arrived: nobody stands before a toy that he may not touch and waits. */
+        if (!maker.walking || waited > 1.6) {
+          seen = true; greets = maker.walking;
+          tell(CALL.hello,() => { top.bright(true); if (!greets) shows(); },pos().x < 0 ? 'right' : 'left');
+        }
       }
+      if (greets && !maker.walking) { greets = false; if (voice.speaking) shows(); }
       if (voice.update(dt)) { active.during?.(dt,time); return; }
       if (next && (next -= dt) <= 0) { next = 0; begin(part + 1,part === 0); }
       active.update(dt,time);
@@ -140,7 +144,7 @@ export async function createTrial(ctx) {
       const aside = s.run.waits && !voice.speaking && { text:TASK.aside,at:null };
       return { ...task,...aside,want:TASK.want[part],parts:PARTS.map((text,i) => ({ text,done:won[i] })) };
     },
-    won:() => won, begun:() => begun && MENU, restart() { voice.clear(); begin(0); games[2].clear(); seen = false; waited = 0; },
+    won:() => won, begun:() => begun && MENU, restart() { voice.clear(); begin(0); games[2].clear(); seen = twice = greets = false; waited = 0; },
     probe:{ yard,label:voice.label,get speaking() { return voice.speaking; },get locked() { return voice.speaking || cool > 0 || speeding; },get signal() { return top.lit; },get part() { return part + 1; },get play() { return active; },get bubble() { return voice.bubble; },pos }
   };
 }
