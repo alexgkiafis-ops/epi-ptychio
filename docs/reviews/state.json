@@ -759,49 +759,5 @@
   "55": {
    "changed": "Στο duel/match.js ο δεύτερος πίνακας αφήνει ελεύθερη τη λέξη και δίνει αναλυτική βοήθεια μετά από τρεις αποτυχημένες δοκιμές με αλλαγή γραμμάτων."
   }
- },
- "maker-first": {
-  "4": {
-   "closed": "well the ponytail not being visible from the front is not a flaw its normal",
-   "by": "user",
-   "at": "27/12/2026, 23:38"
-  },
-  "43": {
-   "closed": "well the ponytail not being visible from the front is not a flaw its normal",
-   "by": "user",
-   "at": "27/12/2026, 23:38"
-  },
-  "46": {
-   "closed": "well the ponytail not being visible from the front is not a flaw its normal",
-   "by": "user",
-   "at": "27/12/2026, 23:38"
-  },
-  "88": {
-   "closed": "well the ponytail not being visible from the front is not a flaw its normal",
-   "by": "user",
-   "at": "27/12/2026, 23:38"
-  }
- },
- "maker-last": {
-  "6": {
-   "closed": "well the ponytail not being visible from the front is not a flaw its normal",
-   "by": "user",
-   "at": "27/12/2026, 23:38"
-  },
-  "7": {
-   "closed": "well the ponytail not being visible from the front is not a flaw its normal",
-   "by": "user",
-   "at": "27/12/2026, 23:38"
-  },
-  "29": {
-   "closed": "well the ponytail not being visible from the front is not a flaw its normal",
-   "by": "user",
-   "at": "27/12/2026, 23:38"
-  },
-  "30": {
-   "closed": "well the ponytail not being visible from the front is not a flaw its normal",
-   "by": "user",
-   "at": "27/12/2026, 23:38"
-  }
  }
 }
