@@ -473,7 +473,7 @@ async function start() {
     if (!line || stage.asking || stage.rushing) return;
     if (typeof line === 'string') line = { text: line };
     const { who = o.who, sound, ...rest } = line;
-    if (sound) audio.play(sound, from);
+    if (sound) audio.play(sound, { ...from, place: true });
     game.about = about;
     ui.say(speak({ ...o, ...named(who), ...rest }, known(who)));
   }
@@ -948,7 +948,7 @@ async function start() {
     scene: (id, script, o) => stage.play(own(id), script, o),
     label: o => here.game.label(o), actor: o => here.game.actor(o), writing: o => here.game.writing(o),
     panel: element => ui.panel(element), jumpLabel: text => ui.jumps(text),
-    sound(name, o) { if (!stage.rushing) audio.play(name, o); },
+    sound(name, o) { if (!stage.rushing) audio.play(name, { ...o, place: true }); },
     shake(k) { if (!calm.matches && !stage.rushing) lens.shake(k); },
     flash(colour = '#fff') { if (calm.matches || stage.rushing) return; glow.style.background = colour; glow.animate([{ opacity: .6 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' }); },
     keep: () => progress.kept(),

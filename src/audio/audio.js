@@ -1,7 +1,7 @@
 /* The sound of the game. Everything is made in code (docs/sound.md): no files, no downloads.
    Nothing is heard before the player's first click or key, because browsers do not allow it.
 
-     play(name, { x, z, far, gain, rate, delay })   an effect: of the place if it has one with that name, or of everybody (effects.js).
+     play(name, { x, z, far, gain, rate, delay, place })   an effect of everybody (effects.js), or of the place if only it has that name. place: true, a place asks: its own first (game.sound).
                                              x, z: where it comes from. far: metres at which it is half as loud. delay: seconds until it
                                              sounds, to the thousandth, for a row of notes that is asked for in one go
      place(sounds | null) → Promise          the player is somewhere else. sounds: its sounds.js. The promise is kept when all of it is made
@@ -18,6 +18,9 @@ import { createMixer } from './mixer.js';
 import { createMusic } from './music.js';
 import { mumbler, voice as known } from './voice.js';
 
+/** A place may call a sound of its own by a name that the game has too: the town has a little door «flap», and so has every wing. Whoever asks gets his own: the place what it has made,
+    the pigeon and the menu what they always sound like (the user, 27/12/2026: his wings were the door of a cuckoo clock wherever that clock hung). */
+export const which = (name, common, own, place) => (place ? own?.[name] ?? common?.[name] : common?.[name] ?? own?.[name]);
 /** The file of a place as the workshop knows it: from src on. The build writes it like that by itself (vite.config.js). */
 const fileOf = sounds => sounds ? decodeURIComponent(String(sounds)).replace(/^.*?((?:courses|trials)\/)/, '$1').replace(/[?#].*$/, '') : null;
 
@@ -126,7 +129,7 @@ export function createAudio() {
         mixer = createMixer(ctx);
         near = mixer.channel('effects', 1, .16); far = mixer.channel('effects', 1, .5);
         music = createMusic(ctx, mixer, shelves.band);
-        air = createAmbience(ctx, mixer, shelves.loops, play);
+        air = createAmbience(ctx, mixer, shelves.loops, (name, o) => play(name, { ...o, place: true }));
         if (levels) { mixer.levels(levels, .001); music.off = levels.mute || !levels.music; }
         settle();
         setInterval(() => { if (!asleep && ctx.state === 'running') { music.tick(); air.tick(ear); } }, 90);
@@ -162,7 +165,7 @@ export function createAudio() {
   }
   function play(name, o = {}) {
     if (!wakeUp()) return;
-    const own = shelves[here.file], find = n => own?.[n] ?? shelves.effects[n];
+    const own = shelves[here.file], find = n => which(n, shelves.effects, own, o.place);
     let list = name === 'step' ? find(name = 'step-' + (o.surface ?? 'stone')) ?? find(name = 'step-stone') : find(name);
     if (!list) {
       /* The two big ones are made on the way into a place with sounds of its own. Here nobody has: the next one will be heard. */
