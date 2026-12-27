@@ -10,7 +10,7 @@
    and for all of them
      state.json     { "<name>": { "<n>": { changed: 'what is there now' } | { still: 'where one sees that it is still so' } | { note: 'why it is no fault of the game' } | { closed: 'the words', by: 'user' | 'beginner', at } } }
                     the first three by somebody who did not build it, and all three leave the point open
-   A point is open until somebody closes it, and «changed» does not close it: only the user can, or a beginner, somebody who does not know the theory and explains it before he plays. Never an agent, a test or the main chat. */
+   A point is open until somebody closes it, and «changed» does not close it: only the user can, or a beginner, somebody who does not know the theory and explains it before they play. Never an agent, a test or the main chat. */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';

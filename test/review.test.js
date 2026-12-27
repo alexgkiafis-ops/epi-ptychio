@@ -18,7 +18,7 @@ test('a line that is left out of the numbering, a quote that nobody wrote and a 
   assert.match(missing(text, { points: [a, { ...b, quote: 'Τα κατάλαβα όλα.' }], rest: [b.quote, '- Θα συνέχιζα.'] })[0], /never written/); assert.match(missing(text, { points: [{ ...a, n: 2 }, b], rest: ['- Θα συνέχιζα.'] })[0], /number 2/);
 });
 
-test('a point is open until the user or a beginner closes it in his own words. What we changed, and what an agent says, leaves it open, and then nothing is released', () => {
+test('a point is open until the user or a beginner closes it in their own words. What we changed, and what an agent says, leaves it open, and then nothing is released', () => {
   const folder = mkdtempSync(join(tmpdir(), 'review-')), put = (f, o) => writeFileSync(join(folder, f), typeof o === 'string' ? o : JSON.stringify(o));
   put('duel.md', 'Πουθενά.\n'); put('duel.json', { points: [{ n: 1, quote: 'Πουθενά.', says: 'δεν λέει τι βλέπω' }], rest: [] });
   for (const [state, open, faults] of [[{}, 1, 0], [{ 1: { changed: 'το λέει πρώτα' } }, 1, 0], [{ 1: { closed: 'εντάξει', by: 'agent' } }, 1, 1], [{ 1: { closed: '', by: 'user' } }, 1, 1], [{ 1: { closed: 'βλέπω μια μηχανή και κερδίζω αν κάνει λάθος', by: 'beginner' } }, 0, 0], [{ 2: { changed: 'x' } }, 1, 1]]) {

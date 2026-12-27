@@ -15,7 +15,7 @@ const SITE = 'https://epi-ptychio.vercel.app', DAYS = 5, MOST = 80, args = proce
 const SHELF = resolve(import.meta.dirname, '../node_modules/.cache/epi-ptychio-versions');
 const dist = resolve(args.find(a => !a.startsWith('--')) ?? 'dist'), dry = args.includes('--dry'), more = args.filter(a => a.startsWith('--with=')).map(a => resolve(a.slice(7)));
 const fail = why => { console.error(`NOT PUBLISHED: ${why}`); process.exit(1); };
-/* What players have found and nobody has closed stops it here (page 42 of the user's notebook). Only the user goes past it, and in his own words: --the-user-said="publish it" */
+/* What players have found and nobody has closed stops it here (page 42 of the user's notebook). Only the user goes past it, and in their own words: --the-user-said="publish it" */
 const why = blocks(), word = args.find(a => a.startsWith('--the-user-said='))?.slice(16).trim();
 if (why && !word && !dry) fail(why); if (why) console.log(`${why}${word ? `\nThe user said: «${word}»` : ''}`);
 const get = path => fetch(`${SITE}/${path}?${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
