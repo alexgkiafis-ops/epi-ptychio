@@ -10,7 +10,7 @@
      game.progress(course) { saved, seats, bar }, the same object until something in it changes
      game.again()          the room the player is in forgets what was done in it and begins as on arrival: restart() of the place
      game.leave()          out of it: to `leave` of the place, else through its exit, else to the classroom of its course or the yard
-     game.read({ pages, show })   he takes his book out: the story waits, the view stays alive, and where he can he sits down with it where he can (src/book/lap.js, src/book/ingame.js)
+     game.read({ pages, show })   he takes his book out: the story waits, the world goes on, and where he can he sits down with it (src/book/lap.js, src/book/ingame.js)
      game.audio, game.ui   as they are
      game.free(places)     nearest unoccupied seat, or null. A stationary way may say reads: true or reads() while he can take his book out
      game.board(way | null)   somebody carries the player: way.tick(dt) → { x, y, z, yaw, ground } says every frame where he sits, or null when it is over,
@@ -38,7 +38,7 @@ import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
 import { attach, openAt } from './book/ingame.js';
-import { createLap, level, outlook, readingPitch, readingPace, settles } from './book/lap.js';
+import { createLap, level, settles } from './book/lap.js';
 import { createHero } from './game/hero.js';
 import { soft } from './engine/samples.js';
 import { createBeside, createStove, createWork, gap, shift } from './game/next.js';
@@ -679,7 +679,6 @@ async function start() {
     const world = trip?.reading?.() ?? here.place.world, seated = !stage.holds && ['seat', 'sat'].includes(hero.doing) && !!(trip ? val(trip.reads) : here.place.reads?.());
     const may = !stage.holds && (!trip || seated), by = may && !seated && settles(world, m) || 0;
     m.yaw += by;
-    const aside = may ? outlook(world, m, lens.eye.yaw, seated) : 0;   /* which way he looks behind the pages */
     /* «why is the opening book animation gone?» (26/12/2026). His wings must be free even if there is no floor beside the seat. */
     const { x, z } = m.body;
     /* 27/12/2026. The 7:12 board rests on the pavement against the end of the bench.
@@ -692,25 +691,20 @@ async function start() {
       return { x: bench.x + side * u, y: bench.y, z: bench.z - side * v, yaw: bench.yaw + Math.sign(side) * Math.PI / 2, lean: true };
     }
     const at = may && pigeon.load && (seated || level(world, m)) && (bench ? lean() : !seated && atHisSide(world) || { back: true });
-    const laid = at && pigeon.lay(at), own = pigeon.root.children.length, sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, seated, aside, lean: bench && at, neighbours: online.all, ...o });
+    const laid = at && pigeon.lay(at), own = pigeon.root.children.length, sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, seated, lean: bench && at, ...o });
     if (laid && !sits) pigeon.lift();
     if (laid && sits && bench) trip.plate = true;
     feel(); who.wx = who.wz = 0; who.moving = false;
     const live = !!here.place.alive && (!trip || seated || !!carry) && (!stage.holds || ['seat', 'sat'].includes(hero.doing) || !!carry);
-    const watch = live && !sits ? { ...lens.eye, get pitch() { return readingPitch(view.camera); }, turn: { yaw: 0, pitch: 0 } } : null;
-    if (!live && !sits) {
-      const e = lens.eye;
-      view.aim(e.x, e.y, e.z, e.yaw, readingPitch(view.camera)); dirty = true;
-    }
-    reading = { live, watch, carry, yaw: m.yaw, pace: readingPace(soft.on), elapsed: 0, opened: null, aside: o.asideBook, leave: trip?.company ? trip.company() : sits || carry ? companyAside(m.yaw + aside) : null };
+    reading = { live, carry, yaw: m.yaw, elapsed: 0, leave: trip?.company ? trip.company() : sits || carry ? companyAside(m.yaw) : null };
     if (sits) pigeon.model.reads(pigeon.root.children[own]);   /* what lap.js has just hung on him, the book first: the whistle makes room for it */
-    return { sits, looks: live, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
+    return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
   }
   function resume() {
     if (state !== 'menu' && state !== 'read') return;
     /* Where nothing is kept and nothing can be carried over either, the old places are better than an empty progress. */
     if (stale) return void ui.curtain(true).then(() => { if (!save.trouble || carry()) return location.reload(); stale = false; ui.curtain(false); resume(); });
-    if (reading) { release(); reading.leave?.(); reading = null; picture.style.cursor = ''; }
+    if (reading) { reading.leave?.(); reading = null; }
     state = 'play'; direct = false;
     ui.play(); audio.resume(); input.lock(); fill(); picture.focus({ preventScroll: true });
     warn();
@@ -883,7 +877,7 @@ async function start() {
     }
   }, () => state === 'play' && (stage.holds ? 'watch' : 'play'));
   input.speed = settings.mouse; ui.hands(input.hands);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); pause(); audio.sleep(); } else { last = performance.now(); audio.wake(); } online.away(document.hidden); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.sleep(); } else { last = performance.now(); audio.wake(); } online.away(document.hidden); });
 
   /* ---------- Speed ---------- */
   const one = new Uint8Array(4);
@@ -1035,8 +1029,8 @@ async function start() {
   /** What they hear of him. While the game stands still he stands. */
   function tells() { if (state !== 'title') online.tell(m, { reads: lap.on ? lap.reads : !!reading && state === 'read', free: free && state === 'play', still: state !== 'play' && !lap.on && !reading?.carry }); }
 
-  /* ---------- The world behind the pages ---------- */
-  let reading = null, hand = null;
+  /* ---------- While he reads ---------- */
+  let reading = null;
   /* Whoever was following him walks to the hidden side while he reaches for the book. Give her back to her usual walk afterwards.
      On the coach she has a seat of her own. Somebody at work in a place must stay there. */
   function companyAside(yaw) {
@@ -1078,38 +1072,6 @@ async function start() {
     return () => { left = true; if (sat) { a.seat(null); a.pose('idle'); a.place(front.x, front.z, chair.yaw, front.y); } a.look(null); walks?.beside(a); };
   }
 
-  /* «you are looking at the floor» (27/12/2026). Look up from the paper by dragging the world. Six pixels let a click stay a click. */
-  addEventListener('pointerdown', e => {
-    if (state !== 'read' || !lap.shown && !reading.watch || reading.closing || e.button || hand) return;
-    /* On a phone the closed field lies across most of the view. A tap still opens it. A drag belongs to the lens. */
-    const field = e.pointerType === 'touch' && e.target.closest?.('.chat.rest .write');
-    if (!field && e.target !== picture) return;
-    if (field) e.preventDefault();
-    hand = { x: e.clientX, y: e.clientY, ...(reading.watch?.turn ?? lap.turn), id: e.pointerId, moved: false, field };
-    picture.setPointerCapture(e.pointerId);
-  }, true);
-  picture.addEventListener('pointermove', e => {
-    if (!hand || e.pointerId !== hand.id) return;
-    const dx = e.clientX - hand.x, dy = e.clientY - hand.y;
-    if (!hand.moved) {
-      if (Math.hypot(dx, dy) < 6) return;
-      hand.moved = true; reading.aside(true); lap.raise(true);
-    }
-    const yaw = hand.yaw - dx * .0045, pitch = hand.pitch + dy * .003;
-    if (reading.watch) reading.watch.turn = { yaw, pitch: Math.max(-.7, Math.min(.5, pitch)) };
-    else lap.look(yaw, pitch);
-  });
-  function release(e) {
-    if (!hand || e?.pointerId != null && e.pointerId !== hand.id) return;
-    if (hand.moved) { reading.aside(false); lap.raise(false); }
-    else if (hand.field && e?.type === 'pointerup') chats();
-    hand = null;
-  }
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) picture.addEventListener(type, release);
-  addEventListener('blur', release);
-  game.centre = () => { reading.closing = true; release(); return lap.centre(); };
-  game.rests = ms => reading?.pace.rest(performance.now(), ms);
-
   /* People go on with their day. The story, the motor, the seat and the offers on the ground wait. A walker misses corners in a quarter-second step. */
   function lives(dt) {
     for (let left = dt; left > 1e-8; left -= .1) {
@@ -1120,23 +1082,14 @@ async function start() {
         const p = reading.carry(), b = m.body, yaw = p.yaw ?? reading.yaw + (p.by ?? 0);
         const a = yaw - m.yaw, u = Math.cos(a), v = Math.sin(a);
         lap.carry({ ...p, yaw });
-        for (const eye of [lens.eye, reading.watch]) if (eye) {
-          const x = eye.x - b.x, z = eye.z - b.z;
-          eye.x = p.x + u * x + v * z; eye.z = p.z + u * z - v * x; eye.y += p.y - b.y; eye.yaw += a;
-        }
+        const eye = lens.eye, x = eye.x - b.x, z = eye.z - b.z;
+        eye.x = p.x + u * x + v * z; eye.z = p.z + u * z - v * x; eye.y += p.y - b.y; eye.yaw += a;
         m.yaw = yaw; cam.yaw += a;
         Object.assign(b, { x: p.x, y: p.y, ground: p.y, z: p.z, floor: p.floor, under: p.under });
         feel();
       }
       for (let i = here.actors.length; i--;) here.actors[i]?.update(d, game.time, who);
       beside.step(d, game.time, who, view.camera);
-    }
-    /* On horseback, in the rolling coach and during a lecture there is no orbit.
-       Keep the game lens, including the turn made by the hand on the world. */
-    const e = reading.watch;
-    if (e) {
-      if (reading.carry) pigeon.show(m, dt);
-      view.aim(e.x, e.y, e.z, e.yaw + e.turn.yaw, e.pitch + e.turn.pitch);
     }
     others(dt, false);
     audio.listen(who.x, who.z, view.camera.rotation.y - Math.PI);
@@ -1161,14 +1114,14 @@ async function start() {
   function drawReading() {
     if (!lap.on) return lap.draw(here.place.scene);
     const eye = view.camera.position, hide = o => { if (o.visible) { hidden.push(o); o.visible = false; } };
-    /* 27/12/2026. Only a lens inside a body loses sight of it. lap.js steers around the others. */
+    /* 27/12/2026. Only a lens inside a body loses sight of it. */
     const blocks = (p, tall, r) => Math.hypot(p.x - eye.x, Math.max(0, p.y - eye.y, eye.y - p.y - tall), p.z - eye.z) < r;
     for (const a of here.actors) {
       if (!a.model.root.visible) continue;
       if (blocks(a, a.tall, a.r)) { hiddenActors.push(a); a.visible(false); }
       else whole(a);
     }
-    for (const v of online.all.values()) if (v.on && v.a && lap.going && blocks(v.s, 1.55, .42)) { hide(v.a.root); hide(v.a.shadow); }
+    for (const v of online.all.values()) if (v.on && v.a && blocks(v.s, 1.55, .42)) { hide(v.a.root); hide(v.a.shadow); }
     try { lap.draw(here.place.scene); } finally {
       for (const o of hidden) o.visible = true;
       for (const [o, m] of changed) o.material = m;
@@ -1177,27 +1130,17 @@ async function start() {
     }
   }
 
+  /* The film goes in every frame. Behind the open pages the picture stands still, as it always did («restore the old way we view the book, even if its looking at the floor», the user, 28/12/2026), and the world goes on
+     without it, ten times a second: the others come and go, and what they write is in the chat. */
   function reads(dt) {
-    const r = reading, going = lap.going, lays = pigeon.settle(dt), fresh = r.carry && r.live ? false : lap.step(dt);
+    const r = reading, lays = pigeon.settle(dt);
     if (pigeon.laid) pigeon.laid.visible = !!trip?.plate || !lap.clean;
-    if ((lap.shown || r.watch) && r.opened === null) { r.opened = performance.now(); picture.style.cursor = 'all-scroll'; }
-    if (!r.live) return fresh || lays;
-    r.elapsed += dt;
-    if (!going && !fresh && !lays && !hand?.moved && !r.pace.due(performance.now(), r.elapsed, document.hasFocus())) return false;
-    lives(r.elapsed); if (r.carry) lap.step(dt); r.elapsed = 0; return true;
+    if (r.live && ((r.elapsed += dt) >= .1 || lap.going)) { lives(r.elapsed); r.elapsed = 0; }
+    return lap.step(dt) || lays;
   }
   function readFrame(dt) {
-    const from = performance.now();
     if (!reads(dt) && !dirty) return;
     dirty = false; drawReading();
-    if (!lap.shown && !reading.watch || !reading.live || hand?.moved) return;
-    const ms = from - reading.opened, rate = reading.pace;
-    if (soft.on) {
-      if (!rate.probe(ms)) return;
-      const gl = view.renderer.getContext();
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
-    }
-    rate.sample(ms, performance.now() - from);
   }
 
   /* ---------- What a place gets ---------- */
@@ -1206,7 +1149,6 @@ async function start() {
   picture.after(glow);
   const spot = o => o?.spot ? { ...o, spot: own(o.spot) } : o;
   Object.defineProperties(game, {
-    readCost: { get: () => reading?.pace.cost },   /* ms per picture, tools/fps.mjs --reads */
     mode: { get: () => state === 'play' && stage.holds ? 'scene' : state },
     writings: { get: () => here.writings },   /* what is written on things here (src/engine/writing.js) */
     place: { get: () => here.place }, name: { get: () => here.name }, spots: { get: () => here.place.spots },

@@ -4,8 +4,8 @@
      hasTheBook()            has he got it?
      openAt(game, station)   he takes it out, open at the page of that station (stations.js). Without one: the very first time at its title, then at the chapter for what he has before
                              him, the first time he opens it there, and after that at the very page where he was reading. The story waits. Where he can he
-                             sits down with it, and the lens goes round behind him and over the pages (lap.js). On a moving ride he can still drag the view behind the pages.
-                             Out of the menu and the notebook it is the same: they go, and he takes it out where he stands, open where he was reading (the user, 25/12/2026:
+                             sits down with it, and the lens goes round behind him and over the pages (lap.js). Where he cannot, he reads as he is, and they come over the last
+                             picture. Out of the menu and the notebook it is the same: they go, and he takes it out where he stands, open where he was reading (the user, 25/12/2026:
                              «the animation should play when I select the book from the menu too»). Esc, B, «Κλείσε» or the back button of a phone puts it away: he gets up, and
                              the game goes on.
                              On the way there and back Esc, Enter, Space, B, a press anywhere and «Παράλειψη ›» go to the end at once.
@@ -95,17 +95,17 @@ function swallow() {
   addEventListener('click', none, true); addEventListener('pointerdown', done, true);
 }
 
-/** Out of the bag, over whatever is there. sit(o) → { sits, looks, skip(), up(canvas) → Promise, paint?(canvas) } of game.read(): where he walks about. It is called at once, before anything is
+/** Out of the bag, over whatever is there. sit(o) → { sits, skip(), up(canvas) → Promise, paint?(canvas) } of game.read(): where he walks about. It is called at once, before anything is
     waited for, so no menu can come in between, and one that is there goes.
     The pages are laid out while he sits down, and appear (show) when the paper of the book in his wings lies exactly where theirs is (held.js, paper()). canvas: a picture of the pages for
     that paper, so that the one goes over into the other. */
 let lies = null;   /* the time he holds it now, { phase: 'comes' | 'open' | 'goes', book }, or null */
-function lay(at, { sound, shut, sit, lost, chat, busy, centre, left = '', start = '' }) {
+function lay(at, { sound, shut, sit, lost, chat, left = '', start = '' }) {
   if (lies) { if (lies.phase === 'open') lies.book.go(at); return; }
   const me = { phase: 'comes', book: null }; let off = null, painted = null, hurry = false, skipped = 0;
   const show = () => {
     if (lies !== me || me.phase !== 'comes' || !me.book) return;
-    me.phase = 'open'; off(); ui().dataset.lap = 'open'; ui().removeAttribute('data-tome-comes'); me.book.show(sat.sits || sat.looks); sound('page');
+    me.phase = 'open'; off(); ui().dataset.lap = 'open'; ui().removeAttribute('data-tome-comes'); me.book.show(); sound('page');
     place(); addEventListener('resize', place);
   };
   /* The chat has the column to the left of the book, before its arrow. Where that is too narrow to read in, it lies below the pages, to the left of the bar (data-lap-low). Beside one page of a phone on its side: to the right of it. */
@@ -127,19 +127,18 @@ function lay(at, { sound, shut, sit, lost, chat, busy, centre, left = '', start 
     /* 27/12/2026. Two quick Esc presses mean skip both ways, even when
        the pages finished loading between the two key events. */
     me.phase = 'goes'; hurry = hurry && (!seen || performance.now() - skipped < 500); ui().removeAttribute('data-tome-comes');
-    if (seen) await centre?.();   /* his head comes back to the middle first, with the pages still there */
     off = guard(() => { hurry = true; sat.skip(); }, sat.sits); ui().dataset.lap = 'goes';
     const last = seen && sat.sits ? await Promise.race([me.book.picture(), sleep(LAST)]) ?? painted : null;
     /* 27/12/2026. A second page over the moving paper doubled every letter. Hand it back in the same frame. */
     const up = sat.up(last); me.book?.hide(); if (hurry) sat.skip();
     await up; end();
   }
-  const sat = sit({ asideBook: on => me.book?.aside(on), pages: () => me.book?.paper() ?? null, show }); lies = me;
+  const sat = sit({ pages: () => me.book?.paper() ?? null, show }); lies = me;
   /* A chapter that never comes, over a bad line, must not hold him: a second Esc calls it off, and where there is nothing to skip the first. */
   off = guard(e => { if (sat.sits && !hurry) { hurry = true; skipped = e.code === 'Escape' ? performance.now() : -Infinity; sat.skip(); } else if (e.code === 'Escape') back(); }, sat.sits);
   ui().setAttribute('data-tome-comes', ''); ui().dataset.lap = 'comes';   /* the little red book is lit meanwhile (bookcard.css) */
   offer?.();
-  open({ at, start, left, sound, shut: back, chat, busy }).then(async book => {
+  open({ at, start, left, sound, shut: back, chat }).then(async book => {
     if (lies !== me || me.phase !== 'comes') return book.hide();
     me.book = book; await book.ready;
     if (!sat.sits) return show();
@@ -158,7 +157,7 @@ export function openAt(game, station = '', ready = false) {
   /* The very first time it opens at its title, and «Άρχισε το διάβασμα» leads to the chapter for what he has before him. */
   const here = station || around(game.name, game.place?.probe?.area), was = keep.at(), at = station || was && !menu && here !== keep.from() ? page(here) : '';
   if (here && !menu) keep.come(here);
-  lay(at, { sound: n => game.sound(n), chat: () => game.chats(), busy: ms => game.rests?.(ms), centre: () => game.centre?.(), start: page(here), sit: o => game.read(o), shut: () => game.resume(), lost: () => game.say({ text: SAYS.lost }), left: at && was.split('#')[0] !== at.split('#')[0] ? was : '' });
+  lay(at, { sound: n => game.sound(n), chat: () => game.chats(), start: page(here), sit: o => game.read(o), shut: () => game.resume(), lost: () => game.say({ text: SAYS.lost }), left: at && was.split('#')[0] !== at.split('#')[0] ? was : '' });
   return true;
 }
 

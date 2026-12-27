@@ -96,17 +96,16 @@ test('its letters are 17 pixels, its zero is the zero of the game, and a leaf go
 });
 
 test('only the open pages share the screen with the others, and only the count and chat are in front', () => {
-  const css = read('src/ui/bookcard.css'), mates = read('src/ui/mates.css');
-  for (const selector of ['#ui[data-lap]>:not(.held,.lap-skip,.hud)', '.hud>:not(.online,.chat,.labels,.mates)', '#ui[data-lap]:not([data-lap=open]) .hud']) {
+  const css = read('src/ui/bookcard.css');
+  for (const selector of ['#ui[data-lap]>:not(.held,.lap-skip,.hud)', '.hud>:not(.online,.chat)', '#ui[data-lap]:not([data-lap=open]) .hud']) {
     const rule = css.split(selector)[1]?.split('}')[0];
     assert.match(rule, /visibility:hidden/); assert.match(rule, /pointer-events:none/);
   }
   assert.match(css, /\[data-lap=open\] :is\(\.online,\.chat\)\{z-index:9\}/);
-  assert.doesNotMatch(mates, /\[data-lap\] \.mate:not\(\.tag\)\{display:none\}/);
   assert.match(css, /\[data-lap=open\]\[data-hands=keys\] \.chat\{left:var\(--world,[^}]*width:min\(24rem,var\(--room,24rem\)\)/);
   assert.match(css, /\[data-lap=open\]\[data-hands=touch\] \.hud \.online\{top:var\(--t\);right:var\(--e\);pointer-events:auto/);
   assert.match(css, /\[data-lap=open\]\[data-hands=touch\] \.chat\{top:calc\(var\(--t\) \+ 50px\);left:var\(--world,var\(--l\)\)/);
-  for (const text of ['μπήκε στο παιχνίδι', 'έφυγε', 'Σύρε για να κοιτάξεις γύρω', 'Αναζήτηση (F)', 'Η αναζήτηση είναι στο F']) assert.ok(read('docs/script.md').includes(text), text);
+  for (const text of ['μπήκε στο παιχνίδι', 'έφυγε', 'Αναζήτηση (F)', 'Η αναζήτηση είναι στο F']) assert.ok(read('docs/script.md').includes(text), text);
 });
 
 test('where he was is written down with the block the page begins with, and whoever only wants the chapter and the section still finds them', () => {

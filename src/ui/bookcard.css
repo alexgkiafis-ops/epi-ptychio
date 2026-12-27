@@ -85,8 +85,8 @@
 }
 
 /* ---------- The user, 27/12/2026: «should be able to see if players are on, should be able to see chat». Only while the pages are open.
-   Hiding a button also keeps its children from catching the finger that turns the view. The bubbles and names stay behind the pages (layer 8). ---------- */
-#ui[data-lap]>:not(.held,.lap-skip,.hud),#ui[data-lap] .hud>:not(.online,.chat,.labels,.mates),
+   What stands over the heads in the world is hidden: behind the pages lies the ground, and their words are in the chat. ---------- */
+#ui[data-lap]>:not(.held,.lap-skip,.hud),#ui[data-lap] .hud>:not(.online,.chat),
 #ui[data-lap]:not([data-lap=open]) .hud{opacity:0!important;visibility:hidden;pointer-events:none!important;transition:opacity .12s}
 #ui[data-lap=open] :is(.online,.chat){z-index:9}
 #ui[data-lap=open][data-hands=keys] .online{right:max(.6rem,env(safe-area-inset-right));pointer-events:auto}
@@ -99,14 +99,13 @@
 #ui[data-lap=open][data-hands=keys][data-lap-low] .chat:not(.open) .lines{max-height:3rem}
 #ui[data-lap=open][data-hands=touch] .hud .online{top:var(--t);right:var(--e);pointer-events:auto}
 #ui[data-lap=open][data-hands=touch] .chat{top:calc(var(--t) + 50px);left:var(--world,var(--l));right:auto;width:min(19rem,100% - var(--world,var(--l)) - var(--e))}
-#ui[data-lap=open][data-hands=touch] .hud .chat.rest .write{--fits:1px;display:flex;touch-action:none}
+#ui[data-lap=open][data-hands=touch] .hud .chat.rest .write{--fits:1px;display:flex}
 #ui[data-lap=open][data-hands=touch] .chat .lines{max-height:min(5.6rem,var(--space,100vh))}
 #ui[data-lap=open][data-hands=touch] .chat.open .lines{max-height:min(5.6rem,var(--space,100vh),var(--keyboard,100vh))}
 
-/* 27/12/2026. On a phone on its side the bubble opens the field. The view and its drag hint stay clear. */
+/* 27/12/2026. On a phone on its side the bubble opens the field. */
 @media(max-height:549px) and (orientation:landscape){
-  /* 27/12/2026. A key must not put a half-width field back on the drag hint.
-     Give the counter one visible verb with either input method. */
+  /* 27/12/2026. Give the counter one visible verb with either input method. */
   #ui[data-lap=open][data-hands] .hud .chat.rest .write{display:none}
   #ui[data-lap=open][data-hands] .hud .online{height:44px}
   #ui[data-lap=open] .online kbd{display:none}

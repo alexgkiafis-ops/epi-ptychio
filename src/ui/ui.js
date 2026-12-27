@@ -243,10 +243,7 @@ export function createUI(root, on) {
      carries data-with, and makes room for their count beside the other signs (chat.css). */
   const flock = $('.online'), told = $('.chat');
   const reads = () => root.dataset.lap === 'open', lowBook = matchMedia('(max-height: 549px) and (orientation: landscape)');
-  /* 27/12/2026. Leave the tabs and the binding clear as well as the paper. Measure once on opening or resizing. */
-  let paper = [], band = null, bookUp = false;
-  const behind = (x, y, w, h) => paper.some(r => x + w / 2 > r[0] && y > r[1] && x - w / 2 < r[2] && y - h < r[3]);
-  const mates = createMates($('.mates'), { behind, space: () => band, pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
+  const mates = createMates($('.mates'), { pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
   const chat = createChat({
     sign: flock, count: flock.querySelector('b'), box: told, list: told.querySelector('.lines'), write: told.querySelector('.write'), field: told.querySelector('input'), left: told.querySelector('output'), send: told.querySelector('.send'),
     label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes), ask: () => on.chats ? on.chats() : chat.open(), knows: n => on.set?.('chat', n), rests: () => { moved = true; } }, knows: on.settings?.chat, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
@@ -587,35 +584,8 @@ export function createUI(root, on) {
      and once a second in case a sheet or panel came in the meantime. */
   const closed = told.querySelector('.write');
   let looked = 0;
-  const fields = () => {
-    const keep = [];
-    const book = reads() && root.querySelector('.held.on')?.shadowRoot;
-    paper = []; band = null;
-    if (book) {
-      const r = book.querySelector('#binding'), controls = book.querySelector('#controls').getBoundingClientRect();
-      /* Offsets stay put while he drags the view. The book returns there as soon as he lets go. */
-      const side = r.offsetWidth > 1000 ? 99 : 9;
-      /* 27/12/2026. A second edge for the arrows, where the binding and tabs begin. */
-      const left = r.offsetLeft + r.offsetWidth + side;
-      band = innerWidth - left >= 165 && r.offsetTop < innerHeight * .26
-        ? { left, right: 0, top: 0, bottom: 0 }
-        : { left: 0, right: 0, top: 0, bottom: innerHeight - r.offsetTop + 57 };
-      if (bookUp) band = { left: 60, right: 0, top: 0, bottom: 0 };
-      else paper.push([r.offsetLeft - side, r.offsetTop - 57, r.offsetLeft + r.offsetWidth + side, r.offsetTop + r.offsetHeight + 14],
-        [controls.left - 6, controls.top - 6, controls.right + 6, controls.bottom + 6]);
-      /* The name can cross an edge before the spring that keeps the bubble inside catches up.
-         Leave the words in the chat until the whole bubble fits, clear of the conversation itself. */
-      paper.push([-Infinity, -Infinity, 3, Infinity], [innerWidth - 3, -Infinity, Infinity, Infinity],
-        [0, -Infinity, innerWidth, 14], [0, innerHeight - 3, innerWidth, Infinity]);
-    }
-    for (const el of [flock.hidden ? null : flock, book ? told : told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed : null]) {
-      const r = el?.getBoundingClientRect();
-      if (r?.width && r.height > 8) keep.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]);
-    }
-    if (book) paper.push(...keep);
-    return book ? paper : keep;
-  };
-  new ResizeObserver(() => { if (reads()) moved = true; }).observe(told);
+  const fields = () => [flock.hidden ? null : flock, told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed : null]
+    .map(el => el?.getBoundingClientRect()).filter(r => r?.width && r.height > 8).map(r => [r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]);
   addEventListener('resize', () => { stale = moved = true; low_ = null; hang(); });
   /* The talk box of a phone stands under the panel, and the slips under both, so each has to know how tall the one above it is.
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
@@ -779,8 +749,6 @@ export function createUI(root, on) {
     label: options => labels.add(options),
     place(camera, width = innerWidth, height = innerHeight, wide = 1, world = null, me = null) {
       if (stale && !held) labels.keep(zones());
-      const up = reads() && !!root.querySelector('.held.on.up');
-      if (up !== bookUp) { bookUp = up; moved = true; }
       if (moved || performance.now() - looked > 1000) { moved = false; looked = performance.now(); labels.clear(fields()); }
       labels.place(camera, width, height, wide, world, me);
       mates.place(camera, width, height, world);

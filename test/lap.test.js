@@ -1,6 +1,6 @@
-/* He takes the book out, sits down and reads, and gets up again (src/book/lap.js). It is the film that the user approved (26/12/2026) and asked back twice on the day after («it was better how it moved before», «lets keep the
-   original movement we had»), so its own numbers stand here: THERE and BACK were taken from the scene of Codex, frame by frame. Then what only the game needs: that the paper lies on the pages to the pixel, on a computer
-   and on a phone, that it can be cut short, that it waits for the pages, that behind the pages one sees a view and not the floor, and that afterwards everything is as it was. What the others see of a reader:
+/* He takes the book out, sits down and reads, and gets up again (src/book/lap.js). It is the film that the user approved (26/12/2026) and asked back three times («it was better how it moved before», «lets keep the
+   original movement we had», «restore the old way we view the book, even if its looking at the floor»), so its own numbers stand here: THERE and BACK
+   were taken from the scene of Codex, frame by frame. Then what only the game needs: that the paper lies on the pages to the pixel, on a computer and on a phone, that it can be cut short, that it waits for the pages, that behind the pages lies the ground and nothing moves there, and that afterwards everything is as it was. What the others see of a reader:
    test/reader.test.js. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ const heard = {}, dispatch = type => { for (const f of heard[type] ?? []) f(); }
 await import('../src/game/save.js');   /* before there is a document: what he has is kept nowhere here */
 globalThis.document ??= { createElement: blank };
 globalThis.addEventListener = (type, f) => { (heard[type] ??= []).push(f); }; globalThis.removeEventListener = (type, f) => { heard[type] = (heard[type] ?? []).filter(g => g !== f); };
-const { createLap, level, settles, stands, outlook, TIMES, SKY, readingPitch, readingPace } = await import('../src/book/lap.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { box } = await import('../src/engine/physics.js');
+const { createLap, level, settles, stands, TIMES } = await import('../src/book/lap.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { box } = await import('../src/engine/physics.js');
 
 /* [frame (a twenty-fourth of a second of the film), the lens, which way it looks, how wide (degrees), the book: where, how it is turned, how large, how far each half is turned in, then of the
    pigeon: how high his hips are, and how his left wing, his right knee and his neck are turned]. Lengths in his own measure, he looks along +Z. */
@@ -78,7 +78,7 @@ const turned = (got, want) => got.reduce((n, v, i) => n + v * want[i], 0) < 0 ? 
 const same = (s, [frame, ...his], loose) => s.now().forEach((v, i) => { const want = [his[i]].flat(); near(v.length === 4 ? turned(v, want) : v, want, i in loose ? loose[i] : .0006, `${NAMES[i]}, frame ${frame}`); });
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), scene = new THREE.Scene();
-/** Until the view is there behind the pages. */
+/** Until the pages have covered the paper, and he and the book are gone from behind them. */
 const settle = s => { for (let i = 0; i < 40 && !s.lap.clean; i++) { s.lap.step(1 / 60); s.lap.draw(scene); } assert.ok(s.lap.clean); };
 
 test('it is the film that the user approved, number for number, there and back', () => {
@@ -102,21 +102,14 @@ test('it takes as long as the film, and then it stands still; any time later the
   assert.equal(s.begin({ cut: true }), true); const pictures = s.drawn.length; assert.ok(s.until() <= 1 / 60 + 1e-9); assert.equal(s.drawn.length, pictures + 1); s.lap.up(); s.lap.step(1 / 60); assert.equal(s.lap.on, false);
 });
 
-test('behind the pages is the view he had, and not the floor: once they cover the paper the lens is where his eyes are, level, on every screen. Shut, and the last picture of the film is there in the same moment', () => {
-  for (const [w, h, lay, left, top, width, height, horizon] of [[1280,720,'two',134,70,1012,572,259], [1853,924,'two',375.5,70,1102,776,333], [2560,1440,'two',729,321,1102,790,518], [844,390,'low',105,50,508,312,187], [390,844,'band',24.7,211,340.6,558,131]]) {
+test('behind the pages lies the ground, as it always did: the lens stays where the film ended, he and the book go, and after that nothing is drawn. Shut, and the last picture of the film is there in the same moment', () => {
+  for (const [w, h, lay, left, top, width, height] of [[1280,720,'two',134,70,1012,572], [1853,924,'two',375.5,70,1102,776], [2560,1440,'two',729,321,1102,790], [844,390,'low',105,50,508,312], [390,844,'band',24.7,211,340.6,558]]) {
     const s = stage(w, h, { left, top, width, height, span: lay === 'two' ? 2 : 1, side: 0, lay }), c = s.camera, name = `${w} × ${h}`, sides = width > height ? [0, 1] : [1];   /* one page that is wider than high lies across the whole book */
-    for (const aside of [0, 1.1, Math.PI]) {
-      s.begin({ aside }); s.until(); near(s.paper(...sides), [left, top, left + width, top + height], .05, name); assert.ok(-c.rotation.x > 1, 'the film ends over the pages'); const end = c.position.clone();
-      settle(s); assert.ok(Math.abs(wrap(c.rotation.y - Math.PI - s.m.yaw - aside)) < 1e-6 && !s.book().visible && s.rig.body.layers.mask === 0, name); near([h * (1 + Math.tan(c.rotation.x) / Math.tan(c.fov * Math.PI / 360)) / 2], [horizon], 3, `${name}: the horizon`); assert.ok(c.position.y > .8 && c.position.y < 1.6, `${name}: his eyes at ${c.position.y.toFixed(2)}`);
-      s.lap.up(); near(s.paper(...sides), [left, top, left + width, top + height], .05, `${name}, as he shuts it`); assert.ok(c.position.distanceTo(end) < 1e-6 && s.book().visible); while (s.lap.on) s.lap.step(1 / 30);
-    }
+    s.begin(); s.until(); near(s.paper(...sides), [left, top, left + width, top + height], .05, name); assert.ok(-c.rotation.x > 1, 'the film ends over the pages'); const end = [...c.position.toArray(), ...c.quaternion.toArray(), c.fov];
+    settle(s); assert.ok(!s.book().visible && s.rig.body.layers.mask === 0, name); near([...c.position.toArray(), ...c.quaternion.toArray(), c.fov], end, 1e-9, `${name}: it looks where it looked`);
+    let n = 0; s.view.draw = () => { n++; }; for (let i = 0; i < 300; i++) if (s.lap.step(1 / 60)) n++; assert.equal(n, 0, 'nothing is drawn while he reads');
+    s.lap.up(); assert.equal(n, 1, 'and one picture at the moment he shuts it'); near(s.paper(...sides), [left, top, left + width, top + height], .05, `${name}, as he shuts it`); near([...c.position.toArray(), c.fov], [...end.slice(0, 3), end.at(-1)], 1e-6, name); assert.ok(s.book().visible); while (s.lap.on) s.lap.step(1 / 30);
   }
-});
-
-test('which way he looks: where the lens of the game looked, but not at a wall right before him, and on a seat no further round than one does with a book in one\'s hands', () => {
-  const m = motor(0, 0, 0), open = { solids: [], floor: 0 }, wall = { solids: [box(-30, 30, 1, 1.4, 0, 5)], floor: 0 }; m.body.grounded = true;
-  for (const yaw of [0, 1, -2.5, 3]) assert.ok(Math.abs(wrap(outlook(open, m, yaw, false) - yaw)) < 1e-9); assert.deepEqual([.4, 1.9, -1.9, 3].map(y => outlook(open, m, y, true)), [.4, 1.6, -1.6, 0]);
-  assert.ok(Math.abs(outlook(wall, m, 0, false)) > 1.5, 'away from the wall'); assert.ok(Math.abs(outlook(wall, m, 0, true)) > 1.4 && Math.abs(outlook(wall, m, 0, true)) <= 1.6, 'along it');
 });
 
 test('the paper lies on the pages to the pixel: two on a computer, one on a phone held upright, and one that is wider than high across the whole book', () => {
@@ -135,10 +128,10 @@ test('the picture of the pages lies on the halves as in a book: the left page on
   phone.begin(); phone.lap.paint(canvas); phone.until(); assert.deepEqual(one().map(t => [t.image === canvas, t.offset.x, t.repeat.x]), [[true, 0, 1], [false, 0, .5]]);
 });
 
-test('he goes away in little squares before the lens is over the pages, is not there while one reads, and comes back; and the world is drawn once', () => {
-  const s = stage(1280, 720, PC), layer = () => s.rig.body.layers.mask, { uClose } = s.rig.line.material.uniforms; let drawn = 0, most = 0; s.view.draw = () => { drawn++; if (layer()) most = Math.max(most, uClose.value); };
-  s.begin(); let n = 0; while (!s.shown) { s.lap.step(1 / 60); s.lap.draw(scene); n++; } assert.equal(drawn, n, 'once for every picture'); assert.equal(layer(), 0); assert.ok(most > 4, `as far as ${most.toFixed(1)}`); assert.ok(uClose.value < .01, 'and nothing of that is left');
-  settle(s); assert.equal(layer(), 0); s.lap.up(); for (let i = 0; i < 60; i++) { s.lap.step(1 / 30); s.lap.draw(scene); } assert.equal(layer(), 1);
+test('he fades before the lens is over the pages, is not there while one reads, and comes back', () => {
+  const s = stage(1280, 720, PC), layer = () => s.rig.body.layers.mask + s.rig.line.layers.mask; let mixed = 0; s.begin();
+  while (!s.shown) { s.lap.step(1 / 30); s.lap.draw(scene); mixed = s.cleared.length; } assert.equal(layer(), 0); assert.ok(mixed > 16, 'for some pictures there are two of them, one with him and one without');
+  settle(s); assert.equal(layer(), 0); s.lap.up(); for (let i = 0; i < 60; i++) { s.lap.step(1 / 30); s.lap.draw(scene); } assert.equal(layer(), 2);
   /* By his layer: before each picture the coast says of everybody whether he is near enough to be seen, and used to bring him back. */
   assert.match(read('src/courses/k25/coast/index.js'), /b\.visible = d < 76 \* z/); assert.doesNotMatch(read('src/book/lap.js'), /(body|line)\.visible/);
 });
@@ -194,66 +187,32 @@ test('the story waits without its menu and nobody can shove a reader', () => {
   for (const [file, what] of [['src/courses/k25/coast/index.js', /alive\(dt, time, who\) \{ room\.update\(dt, time, who\); hers\.alive\(dt, who\); \}/], ['src/world/spots.js', /alive\(dt, time, who\) \{ yard\.update\(dt, time, who\); \}/], ['src/courses/k25/class/index.js', /alive\(dt, time, who\) \{ sits\(time, who\); \}/]]) assert.match(read(file), what, file);
 });
 
-test('he stays on the seat, looks round from there and gives the game its lens back', async () => {
+test('he stays on the seat for the whole film and gives the game its lens back', () => {
   for (const name of ['seat', 'sat']) {
     const s = stage(1280, 720, LAP), { rig, bird, m, lap, camera } = s;
     const doing = m.doing = { name, part: name === 'seat' ? 1 : 0, pose: 0 };
     for (let i = 0; i < 2; i++) { m.fresh = true; bird.show(m, .1); }   /* past the half pose between acts */
     const kids = rig.root.children.length;
-    assert.ok(s.begin({ seated: true, aside: 1.6 }));
+    assert.ok(s.begin({ seated: true }));
     const frame = () => {
       lap.step(1 / 60);
       near([rig.joints.hips.position.y], [.24], .08, 'hips'); assert.ok(rig.root.children.slice(kids + 1).every(o => !o.visible), 'no dust, no dark');
     };
     for (let i = 0; i < 260 && !lap.shown; i++) frame();
     near(s.paper(1), [41, 68, 535, 645], .05, 'the film ends on the pages');
-    settle(s); near([camera.rotation.y - Math.PI], [m.yaw + 1.6], 1e-8, 'towards the view'); assert.equal(camera.near, .1); assert.ok(!bird.shadow.visible);
-    lap.raise(true); lap.step(.22);
-    near([(1 + Math.tan(camera.rotation.x) / Math.tan(camera.fov * Math.PI / 360)) / 2], [.45], 1e-6, 'raised');
-    lap.look(9, -9); near([lap.turn.yaw, lap.turn.pitch], [.15, -.5], 1e-8, 'left');
-    lap.look(-9, 9); near([lap.turn.yaw, lap.turn.pitch], [-3.35, .35], 1e-8, 'right');
-    lap.raise(false); const centred = lap.centre(); lap.step(.25); await centred; near([camera.rotation.y - Math.PI], [m.yaw + 1.6], 1e-8, 'back');
+    const end = camera.position.toArray(); settle(s); near(camera.position.toArray(), end, 1e-9, 'and stays there');
     lap.up(); while (lap.on) frame();
     assert.equal(m.doing, doing); assert.ok(bird.shadow.visible);
     near(camera.position.toArray(), [s.eye.x, s.eye.y, s.eye.z], 1e-9, 'the game');
   }
 });
 
-test('looking aside fits the next seated reader, including his feet, on a desktop and a phone', () => {
-  for (const [w, h, page] of [[1280, 720, LAP], [390, 844, { left: 25, top: 287, width: 341, height: 482, span: 1, lay: 'band' }]]) {
-    const s = stage(w, h, page), { m, camera, lap } = s;
-    m.doing = { name: 'seat', part: 1, pose: 0 };
-    const x = Math.cos(m.yaw), z = -Math.sin(m.yaw), other = { x, y: 0, z, doing: 'seat' };
-    s.begin({ seated: true, neighbours: new Map([[1, { s: other }]]) }); s.until(); settle(s);
-    lap.raise(true); lap.look(Math.PI / 2, 0); lap.step(.25); camera.updateMatrixWorld(true);
-    for (const [y, d] of [[1.28, 0], [-.36, .35], [.44, .75], [.52, -.24]]) {
-      const p = new THREE.Vector3(x - z * d, y, z + x * d).project(camera);
-      assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y)) < 1, [w, y, d, p.x, p.y].join(' '));
-    }
-    s.back();
-  }
-});
-
-test('the view beside a right page is not from inside the station wall', () => {
+test('a right page alone lies where it should, also on a bench against a wall', () => {
   const s = stage(1280, 720, { ...LAP, side: 1 });
   s.m.doing = { name: 'seat', part: 1, pose: 0 }; s.m.yaw = s.rig.root.rotation.y = 0;
   s.world.solids.push(box(-1, -.35, -6, 6, -1, 4));
   assert.ok(s.begin({ seated: true, eye: { ...s.eye, x: 0, z: -3, yaw: 0 } })); s.until(); near(s.paper(0), [41, 68, 535, 645], .05, 'right page at the wall');
-  settle(s); assert.ok(s.camera.position.x > -.35); s.back();
-});
-
-test('the world leaves slow pictures out during a turn and uses the best of three pixel readings', () => {
-  for (const [soft, ms, hz] of [[false, 5, Infinity], [false, 12, 30], [false, 20, 8], [true, 40, 8], [true, 70, 4]]) {
-    const p = readingPace(soft);
-    assert.ok(!p.probe(1499)); assert.equal(p.probe(1500), soft);
-    p.sample(1500, ms); assert.equal(p.rate(true), hz); assert.equal(p.rate(false), 4);
-    p.rest(1600, 400); p.rest(1700, 150);
-    assert.equal(p.due(1999, .4, true), hz === Infinity); assert.ok(p.due(2000, .4, true));
-    assert.equal(p.due(2100, .01, true), hz === Infinity);
-    if (!soft) continue;
-    p.sample(3000, 274); p.sample(4500, 100); assert.equal(p.rate(true), hz);
-    assert.ok(!p.probe(34499) && p.probe(34500)); p.sample(34500, 70); assert.equal(p.rate(true), 4);
-  }
+  settle(s); s.back();
 });
 
 test('the book, the style sheet and the player agree on one page or two, and a leaf that fits stays without a bar', () => {
@@ -261,8 +220,8 @@ test('the book, the style sheet and the player agree on one page or two, and a l
   for (const s of [held, read('src/book/held.css'), read('tools/play/book.mjs')]) assert.ok(s.includes(rule));
   const lay = Function('return ' + held.match(/const lay = (.*);/)[1])();
   for (const [w, h, how] of [[1280,720,'two'], [1366,650,'two'], [1853,924,'two'], [2560,1440,'two'], [980,550,'two'], [979,800,'band'], [844,390,'low'], [390,844,'band']]) assert.equal(lay(w, h), how);
-  /* the part of an upright phone that the world keeps */
-  for (const file of ['src/book/held.css', 'src/ui/bookcard.css']) assert.ok(read(file).includes(`calc(${Math.round(SKY * 100)}vh `), file);
+  /* the strip of an upright phone that is left for who is there and what they write */
+  const strip = read('src/book/held.css').match(/\[data-lay=band\]\{padding-top:calc\((\d+)vh /)[1]; assert.ok(read('src/ui/bookcard.css').includes(`calc(${strip}vh - `));
   const copied = Function('XMLSerializer', 'return ' + read('src/book/picture.js').match(/function copied[\s\S]*?\n}/)[0])(class { serializeToString(c) { return c; } });
   const pages = [300, 290].map(clientWidth => ({ matches: q => q === '.scroll', clientWidth, offsetWidth: 300 })), copy = pages.map(() => ({ style: {} }));
   copied({ querySelector: () => ({ querySelectorAll: () => pages, cloneNode: () => ({ querySelectorAll: () => copy, querySelector() {} }) }) });
@@ -282,24 +241,6 @@ test('a picture left waiting for idle time cannot start while he turns the next 
   } finally { if (before) globalThis.window = before; else delete globalThis.window; }
 });
 
-test('only the processor skips the picture under the paper, and only while it stays there', async () => {
-  const { soft } = await import('../src/engine/samples.js'), was = soft.on;
-  const s = stage(1280, 720, LAP), scene = new THREE.Scene();
-  let cover;
-  s.view.draw = () => { cover = scene.children[0]; };
-  try {
-    soft.on = true; s.begin(); s.until(); s.lap.draw(scene); assert.ok(!cover);
-    settle(s); s.lap.draw(scene);
-    assert.ok(cover.material.depthWrite && !cover.material.colorWrite);
-    assert.equal(scene.children.length, 0);
-    near([(1 + cover.position.x - cover.scale.x) * 640, (1 - cover.position.y - cover.scale.y) * 360], [LAP.left + 8, LAP.top + 8], .01, 'inside the page');
-    soft.on = false; s.lap.draw(scene); assert.ok(!cover);
-    soft.on = true; s.lap.raise(true); s.lap.step(.22); s.lap.draw(scene); assert.ok(!cover);
-    s.lap.raise(false); s.lap.step(.05); s.lap.draw(scene); assert.ok(!cover);
-    s.back();
-  } finally { soft.on = was; }
-});
-
 /* Only the part of main that holds the film. Nothing here needs a WebGL renderer, the keyboard, the story or the network. */
 function reading(s, trip) {
   const ticks = [], reports = [], noop = () => {}, fail = () => assert.fail('the story ran');
@@ -307,14 +248,14 @@ function reading(s, trip) {
   const env = {
     here, trip, state: 'play', hero: { doing: 'seat' }, m: s.m, pigeon: s.bird, lap: s.lap, who: {}, lens: { eye: s.eye },
     progress: { kept: noop }, input: { clear: noop, unlock: noop }, audio: { reads: noop, listen: noop },
-    stage: {}, soft: { on: true }, calm: {}, val: v => typeof v === 'function' ? v() : v, PIGEON_SCALE: .72,
-    feel: noop, companyAside: noop, level, outlook, settles, readingPitch, readingPace, document: { hasFocus: () => true },
+    stage: {}, calm: {}, val: v => typeof v === 'function' ? v() : v, PIGEON_SCALE: .72,
+    feel: noop, companyAside: noop, level, settles,
     picture: { style: {} }, game: { time: 0 }, view: s.view, dirty: false, ui: { place: noop }, beside: { step: noop },
     online: { tell: (m, data) => reports.push([m.doing.name, data]) }, others: noop, fault: fail, free: true
   };
   const main = read('src/main.js'), part = name => main.match(new RegExp('  function ' + name + '\\([^]*?\\n  }'))[0];
   const code = ['read', 'lives', 'reads'].map(part).join('\n') + main.match(/function tells\(\).*}/)[0];
-  return { ticks, reports, ...Function(...Object.keys(env), 'let reading, hand; ' + code + '\nreturn { read, reads, tells };')(...Object.values(env)) };
+  return { ticks, reports, ...Function(...Object.keys(env), 'let reading; ' + code + '\nreturn { read, reads, tells };')(...Object.values(env)) };
 }
 
 test('with no floor beside the seat he hangs his plate behind him and the story waits, even while the world goes on', async () => {
@@ -352,15 +293,6 @@ test('two on the bench choose the nearest free places and the offer disappears w
   const spot = orchard(game, {}).find(s => s.id === 'bench');
   for (const by of [1, 0, -1]) { assert.ok(spot.when()); spot.do(); assert.equal(occupied.at(-1).z, BENCH.z + by); }
   assert.ok(!spot.when()); spot.do(); assert.equal(occupied.length, 3, 'taken between seeing the offer and pressing the key');
-});
-
-test('the horizon leaves land above or beside the page even without a film', () => {
-  for (const [w, h] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]]) {
-    globalThis.innerWidth = w; globalThis.innerHeight = h;
-    const c = { aspect: w / h, fov: w < h ? 90 : 55 };
-    const f = (1 - Math.tan(readingPitch(c)) / Math.tan(c.fov * Math.PI / 360)) / 2;
-    assert.ok(f > .06 && f < (w === 390 ? .24 : .5), [w, f]);
-  }
 });
 
 test('the plate leans across the end of the bench, outside his legs', () => {

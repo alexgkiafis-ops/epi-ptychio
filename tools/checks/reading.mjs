@@ -32,14 +32,17 @@ await inspect(async ({ run, until, press, down, up, size }, ok) => {
     await run('game.lap.skip()');
     await until('game.lap.shown');
     ok(seat ? 'on the bench' : 'on the ground', await run("game.hero.doing === 'seat'") === seat);
+    /* 28/12/2026, «restore the old way we view the book, even if its looking at the floor»: the picture behind the pages stands still, with nothing over it but the count and the chat. */
+    await until('game.lap.clean');
+    ok('nothing is drawn behind the pages and the world goes on', await run(async () => {
+      const n = game.view.renderer.info.render.frame, t = game.time; await new Promise(r => setTimeout(r, 900));
+      return game.view.renderer.info.render.frame === n && game.time > t + .5;
+    }));
+    ok('no name and no arrow over the floor', await run(() => ['.labels', '.mates'].every(q => getComputedStyle(document.querySelector(q)).visibility === 'hidden') && !!document.querySelector('.held.on').shadowRoot.querySelector('.yard')));
+    /* 28/12/2026. The tab in the background and back again, with the book open: nothing used to go there, and an error in it only came out as the browser was closed. */
+    for (const away of [true, false]) await run(away => { Object.defineProperty(document, 'hidden', { value: away, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, away);
+    ok('another tab and back: the book is still open', await run("game.mode === 'read' && game.lap.clean && document.getElementById('ui').dataset.lap === 'open'"));
     if (seat) {
-      await size(1920, 1080);
-      ok('large names on the spread', await run(() => {
-        const tag = document.createElement('div'), name = tag.appendChild(document.createElement('b'));
-        tag.className = 'mate tag'; document.querySelector('.mates').appendChild(tag);
-        const size = parseFloat(getComputedStyle(name).fontSize); tag.remove();
-        return size >= 22;
-      }));
       await size(844, 390);
       await run('game.ui.chat.with(1)');
       await until("document.querySelector('.online').classList.contains('company')");

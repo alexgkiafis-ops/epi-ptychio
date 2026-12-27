@@ -230,7 +230,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       if (!reads() && b.li?.classList.contains('told')) { const i = fresh.indexOf(b.li); if (i >= 0) fresh.splice(i, 1); b.li.classList.remove('told', 'fresh'); rests(); }
       b.l.show(false); setTimeout(() => b.l.remove(), 200);   /* it fades first (play.css, «Labels») */
     },
-    speaks: id => reads() ? !!heads.get(id)?.l.on : heads.has(id),
+    speaks: id => heads.has(id),
     scene(yes) { scene = !!yes; if (scene) api.close(false, true); else busy = Date.now(); check(); },
     /* A phone lays its keyboard over the lower part of the page and tells how much is left: the lines end above it. */
     fit() {

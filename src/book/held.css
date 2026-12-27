@@ -9,6 +9,7 @@
 :host(.on){opacity:1}
 :host(.on) :is(#binding,#controls,#drawer){pointer-events:auto}
 #reader{outline:0}
+.yard{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse,#3216151f 45%,#2d160cb8)}
 button,input{font:inherit;color:inherit}
 button{border:0;background:transparent;cursor:pointer;padding:0}
 button:disabled{opacity:.42;cursor:default}
@@ -186,14 +187,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
 .vivlio.text .game .when{display:inline;margin:0 0 0 .7em;font:650 16px/1 Commissioner,sans-serif;letter-spacing:0;color:var(--muted)}
 
 
-/* 27/12/2026, «dont like how the book became smaller, can take more space up». On a computer it is as large as Codex made it, and the view is what is left round it. Only on a phone the world keeps a part for itself:
-   above the tabs of an upright one (SKY in lap.js, and bookcard.css), and to the right of one on its side. The layout travels with #reader into the copy that makes the picture on the paper. */
+/* 27/12/2026, «dont like how the book became smaller, can take more space up». On a computer it is as large as Codex made it. Only on a phone a part is left for who is there and what they write (bookcard.css): a strip
+   above the tabs of an upright one, and the right side of one on its side. The layout travels with #reader into the copy that makes the picture on the paper. */
 #reader[data-lay=low]{grid-template-columns:min(64vw,600px);justify-content:start;padding-left:calc(max(8px,env(safe-area-inset-left)) + 84px)}
 [data-lay=low] #binding{width:100%}
 #reader[data-lay=band]{padding-top:calc(17vh + 58px)}
-#binding,#controls{transition:transform .22s cubic-bezier(.2,.7,.2,1),opacity .22s}
-:host(.up) :is(#binding,#controls){transform:translate(var(--ux,0px),var(--uy,0px))}
-:host(.up) [data-lay=low] #controls{transform:translateY(50%);opacity:.35}
 #hint{position:absolute;bottom:3%;right:3%;margin:0;padding:.46em .92em;border:1px solid #ffdc93;border-radius:6px;background:#261912d9;color:#fff4da;pointer-events:none;animation:hint .4s backwards}
 [data-lay=band] #hint,[data-lay=low] #hint{font-size:15px}
 [data-lay=band] #hint{bottom:83vh;right:12px}

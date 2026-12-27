@@ -2,7 +2,7 @@
      tools/turn.sh --alone node tools/fps.mjs                 every place of tools/fps.list.mjs (npm run fps)
      … node tools/fps.mjs yard k25/plain                      only these. Any folder of a course is a place, on the list of the game or not
      … node tools/fps.mjs k25/coast --at=83,2,270,6,17        one point: x, z, yaw and pitch in degrees, y of the ground (0 if missing). Several: --at=…/…
-     … node tools/fps.mjs --reads                             twenty seconds reading on a bench and at his desk, then twelve turns with the world moving and twelve with it still. Give k25/town or k25 for just one
+     … node tools/fps.mjs --reads                             five seconds reading on a bench and at his desk (nothing may be drawn), then twelve turns with the world moving and twelve with it still. Give k25/town or k25 for just one
      … node tools/fps.mjs --look k25/plain                    walks over the whole place, looks in twelve directions, and prints the heaviest standpoints
      … node tools/fps.mjs --parts k25/plain --at=…            what each thing in that picture costs: it is taken away and the picture measured again
      … node tools/fps.mjs --move k25/coast                    real time: the first seconds there, looking once all the way round, the next places being made ready, the step or the ride into them. A frame is felt if it is over 50 ms
@@ -168,8 +168,7 @@ async function table(yard, page, place, views) {
   return rows;
 }
 
-/* Read the view the player has, with the game's own limit on the cost. The first pictures carry the pages and heat the caches.
-   Use the same three pixel readings as the game, since forcing a read after every draw would change the rate we are trying to measure. */
+/* Behind the open pages the picture stands still and the world goes on without it (main.js, reads()). So reading costs no picture, and its steps may not hold up a leaf. */
 async function reads(place) {
   const town = place === 'k25/town', saved = { game: 'epi-ptychio', version: 2, when: Date.now(), courses: {
     campus: { places: { yard: { pack: true } } }, k25: { book: { card: 1, at: 'exam#time' }, places: { k25: { back: true }, 'k25/coast': { bridge: true } } }
@@ -186,15 +185,13 @@ async function reads(place) {
     await page.until(town ? "game.hero.doing === 'seat'" : "game.hero.doing === 'sat'", 30000);
     await sleep(600); await page.press('KeyB'); await page.run('game.lap.skip()');
     await page.until('game.lap.shown && game.lap.clean', 30000);
-    const { fps, cost, share, lines } = await page.run(async () => {
-      const draw = game.lap.draw;
+    const { drawn, went, lines } = await page.run(async () => {
+      const { draw } = game.lap, time = game.time;
       let n = 0;
       game.lap.draw = scene => { n++; draw(scene); };
-      const start = performance.now(); await new Promise(ok => setTimeout(ok, 20000));
-      const fps = n * 1000 / (performance.now() - start), cost = game.readCost, share = fps * cost / 10;
+      await new Promise(ok => setTimeout(ok, 5000));
       game.lap.draw = draw;
-      if (!n || !cost) throw Error('no pictures or no measurement');
-      return { fps, cost, share, lines: game.view.height };
+      return { drawn: n, went: game.time - time, lines: game.view.height };
     });
     /* Each turn is tried twice on the same pair of leaves. Alternate which comes first. Press and release the actual arrow:
        .click() misses the press, which can already save a slow picture. Start the clock in the page, on the click itself. */
@@ -226,8 +223,8 @@ async function reads(place) {
       runs[live].push(...turn);
     }
     const frames = runs.map(a => a.length), slow = runs.map(a => a.filter(ms => ms > 50).length);
-    console.log(`${place}  ${lines} lines  ${fps.toFixed(2)} fps  ${cost.toFixed(1)} ms/picture  ${share.toFixed(1)}% of one core  over 50 ms during turns (still, live)  ${slow[0]}/${frames[0]}, ${slow[1]}/${frames[1]}`);
-    if (share > 40 || slow[1] > slow[0]) throw Error('reading exceeded its budget');
+    console.log(`${place}  ${lines} lines  ${drawn} pictures in five seconds  the world went on ${went.toFixed(1)} s  over 50 ms during turns (still, live)  ${slow[0]}/${frames[0]}, ${slow[1]}/${frames[1]}`);
+    if (drawn || went < 4 || slow[1] > slow[0]) throw Error('reading exceeded its budget');
   } finally { await close(page); }
 }
 
