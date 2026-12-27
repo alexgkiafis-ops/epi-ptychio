@@ -38,7 +38,7 @@ import { createLap, level } from './book/lap.js';
 import { createHero } from './game/hero.js';
 import { soft } from './engine/samples.js';
 import { createBeside, createStove, createWork, gap, shift } from './game/next.js';
-import { COURSES, PLACES, entrance, keeper, resumeAt, unlisted, wakes, ways } from './game/places.js';
+import { COURSES, PLACES, entrance, keeper, recalled, resumeAt, unlisted, wakes, ways } from './game/places.js';
 import { CAMPUS, createProgress, slip } from './game/progress.js';
 import { save } from './game/save.js';
 import { createStage } from './game/stage.js';
@@ -275,7 +275,7 @@ async function start() {
     const mine = document.querySelector('script[type=module][src]')?.getAttribute('src');
     try { const r = await fetch(location.pathname, { cache: 'no-store' }); return !!mine && r.ok && !(await r.text()).includes(mine); } catch { return false; }
   };
-  /** how: { at, from, with, again, seamless }, all optional. seamless: no curtain, see go(). It happens at once if the place is ready
+  /** how: { at, from, with, again, seamless, lost }, all optional. lost: the line, as say() takes it, if the place does not come. seamless: no curtain, see go(). It happens at once if the place is ready
       (game.near), and else as soon as it is. again: the place is told to restart() first (the menu's «Ξεκίνα πάλι»).
       The rest: at: { x, y, z, yaw, look } there, else where its spawn(from, with) says. from: the name
       of the place to come from, else the one the player is in. with: whatever start(from, with) of the place needs to know.
@@ -323,7 +323,7 @@ async function start() {
       there.started = true; mood(); safe(there.place, 'start', from, o.with); warn();
       prepare(name);   /* what he has not seen yet, a sign behind a house, the floor of a machine, is painted and sent to the card now, a little in each frame, and not at the moment he sees it */
     }
-    else say({ text: await outdated() ? 'Βγήκε καινούργια έκδοση του παιχνιδιού. Ανανέωσε τη σελίδα: η πρόοδός σου είναι κρατημένη.' : 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
+    else say(await outdated() ? { text: 'Βγήκε καινούργια έκδοση του παιχνιδιού. Ανανέωσε τη σελίδα: η πρόοδός σου είναι κρατημένη.' } : o.lost ?? { text: 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
     /* The first real picture uploads what is in sight, even a sign added by start().
        Do that before uncovering the canvas. Otherwise the old picture can be exposed
        and the player already running before he has a single frame of where he is. */
@@ -345,7 +345,7 @@ async function start() {
       It is gone when the player leaves the place. */
   function goal(text, { at = null, want = null, why = null, parts = null, tag = null } = {}) { asked = { text: text ?? null, at, want, why, parts, tag }; if (ui.goal(asked.text, at, asked) && asked.text && !PASSES.test(asked.text) && !ui.exam) does(asked.text); }
   /* What he is about to do is remembered for the start screen (onward). What passes by itself is not that, and neither is a question on a sheet: he gets the sheet again. */
-  const PASSES = /^(Άκου|Δες|Περίμενε|Σήκω:)/, does = text => progress.does(PLACES[here.name].course ?? CAMPUS, here.name, text);
+  const PASSES = /^(Άκου|Δες|Περίμενε|Σήκω:)/, does = text => { if (recalled(here.name)) progress.does(PLACES[here.name].course ?? CAMPUS, here.name, text); };
   /** Where «Συνέχισε» leads: { name, from, called, text }. The last place of a course he was in, as he left it: into the classroom of a country he comes by waking up. Before there is
       any, the yard, if he has done something there. text: what is new there since then, else what he was about to do. null: nobody has played here yet. */
   function onward() {
@@ -371,8 +371,9 @@ async function start() {
     /* He wakes up in his chair: his eyelids close here, and the classroom opens them again (src/courses/k25/class/eyes.js). */
     const lids = wake && await COURSES[here.course].asleep().catch(() => null);
     if (lids) { await lids.shut(.55); if (state !== 'play') return lids.clear(); }
-    const there = await travel(to.to, { with: to.with });
+    const off = here.place.leave?.over?.(), there = await travel(to.to, { with: to.with });   /* over: something of its own lies over the doors on this way (src/trials/page.js) */
     if (!there) lids?.clear();
+    off?.(there);
     return there;
   }
 
@@ -723,9 +724,19 @@ async function start() {
     for (const s of open) { const a = s.who ?? s, d = Math.hypot(a.x - px, a.z - pz); if (d < min) { min = d; best = s; } }
     return best && { x: (best.who ?? best).x, z: (best.who ?? best).z, spots: [best] };
   }
+  /** A finger on somebody who stands further off than E reaches: he goes up to him and talks to him. Only to those who ask for it, with `tap` in their spot, the metres from which on it counts: whoever stands free and turned away
+      is tapped on from where one happens to be, and nothing happened (the maker in the yard, 27/12/2026). */
+  function called(x, y) {
+    if (state !== 'play' || machine || fixed || ui.saying || ui.asking || ui.exam || stage.holds || trip) return null;
+    const e = view.camera.position, b = m.body; ray.set(x / width * 2 - 1, 1 - y / height * 2, .5).unproject(view.camera).sub(e).normalize();
+    /** From head to foot, and a little wider than he is: a thumb is no needle. */
+    const covers = a => { for (let h = .2; h <= a.tall; h += .25) { const dx = a.x - e.x, dy = a.y + h - e.y, dz = a.z - e.z, k = dx * ray.x + dy * ray.y + dz * ray.z; if (k > 0 && Math.hypot(dx - ray.x * k, dy - ray.y * k, dz - ray.z * k) < .45) return true; } return false; };
+    const s = here.place.spots.find(s => s.tap && s.who && s !== game.spot && Math.hypot(s.who.x - b.x, s.who.z - b.z) < s.tap && (!s.when || s.when()) && covers(s.who));
+    return s ? { x: s.who.x, z: s.who.z, spots: [s] } : null;
+  }
   /** He goes there, round whatever stands in the way, and does what E does there, as a finger on a sheet does. Where a tap meets nothing, no arrow is laid either: it is E only at his own feet. */
   function point(x, y) {
-    const to = meant(x, y) ?? bare(x, y), b = m.body;
+    const to = meant(x, y) ?? bare(x, y) ?? called(x, y), b = m.body;
     if (!to) { if (!machine || ui.saying || !game.spot?.floor) act(); return; }
     if (to.points === null) return;   /* the sea, or behind a wall */
     amble = { points: to.points ?? route(here.place.world, { x: b.x, y: b.y, z: b.z }, to, b.r, { h: b.h }).points, i: 0, spots: to.spots, along: to.along, secs: 12, late: 0 };
@@ -805,12 +816,15 @@ async function start() {
     }
     return best;
   }
-  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(LINES[step]), cost }), {
+  /** Every pixel of the screen for everybody who has a graphics card. In a small window it was always drawn like that, and full screen looked coarser («why the game looks better when I have the browser at window mode so
+      screen smaller compared to when I have it full screen?», the user, 27/12/2026). For an hour it was measured first whether the computer can: ours were all at work, his failed, and he got the coarse picture without a word. */
+  const linesOf = step => step !== 'low' && !soft.on && !window.studyLines ? LINES.every : LINES[step];
+  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(linesOf(step)), cost }), {
     fps: 0, count: 0, span: 0,
     /** The number at the top left (F3). */
     beat(dt) {
       this.count++; this.span += dt;
-      if (this.span >= 1) { this.fps = Math.round(this.count / this.span); this.count = this.span = 0; if (settings.fps) ui.fps(this.fps); }
+      if (this.span >= 1) { this.fps = Math.round(this.count / this.span); this.count = this.span = 0; if (settings.fps) ui.fps(this.fps, `${view.width}×${view.height}`); }
     }
   });
 
@@ -974,6 +988,7 @@ async function start() {
   const first = await rooms(FIRST);
   enter(first, spawn(first.place, null));
   pace.reset(settings.lines);
+  view.setLines(linesOf(pace.step));   /* the pace only speaks when the step changes, and at the beginning it does not: full screen stayed as coarse as it was, and the user saw it before we did */
   const on = onward();
   if (on && on.name !== FIRST) {
     if (PLACES[on.name].inner) rooms.fetch(on.name);

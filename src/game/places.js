@@ -32,7 +32,8 @@ export const PLACES = {
   'k25/plain': { name: 'Κάμπος', mood: 'plain', course: 'k25', load: () => import('../courses/k25/plain/index.js') },
   'k25/town': { name: 'Ρολογάδες', mood: 'silence', course: 'k25', load: () => import('../courses/k25/town/index.js') },
   'k25/wheel': { name: 'Τροχός', mood: 'plain', course: 'k25', load: () => import('../courses/k25/wheel/index.js') },
-  'k25/hall': { name: 'Αμφιθέατρο', mood: 'silence', course: 'k25', inner: true, load: () => import('../courses/k25/hall/index.js') }
+  'k25/hall': { name: 'Αμφιθέατρο', mood: 'silence', course: 'k25', inner: true, load: () => import('../courses/k25/hall/index.js') },
+  trials: { name: 'Δοκιμές', mood: 'inside', load: () => import('../trials/index.js') }
 };
 /** The places that are open to the players: the names above, and not what unlisted() adds while we work on it. A region asks here whether the next one is there. */
 export const OPEN = Object.keys(PLACES);
@@ -54,14 +55,18 @@ export const entrance = (course, at, places = PLACES, courses = COURSES) => cour
 /** Does whoever goes from one place to the other wake up in his chair? */
 export const wakes = (name, to, places = PLACES, courses = COURSES) => { const c = courses[places[name]?.course]; return !!c?.asleep && name !== c.first && to === c.first; };
 
+/** Does the start screen remember what he was about to do there? In a course, and in the yard, where everybody begins. A place that belongs to nothing is only visited: whoever closes the game in it
+    is in the yard the next time, and reads there what he had to do in the yard. */
+export const recalled = (name, places = PLACES, first = 'yard') => name === first || !!places[name]?.course;
+
 /** What the menu offers whoever is stuck in a place: { restart, leave }. restart: the place has a restart(), which forgets what was done
     in that room only. Out in a country that is no room: there begun() of the place says what would begin again, { name, sub } for the row of the menu, or null
-    while nothing is begun, and then the row is not there. leave: { to, with } for game.travel: what the place says (`leave`), else where its own exit leads, else the
+    while nothing is begun, and then the row is not there. leave: { to, with } for game.travel: what the place says (`leave`, and sub: its own words under the row), else where its own exit leads, else the
     classroom of its course, else the yard. The yard itself has neither: there is nothing to undo there and nowhere to go back to. */
 export function ways(name, place, places = PLACES, courses = COURSES, first = 'yard') {
   if (name === first || !place) return { restart: false, leave: null };
   const course = places[name]?.course, home = course && courses[course]?.first !== name ? courses[course]?.first : null;
-  const to = place.leave?.to ? { to: place.leave.to, with: place.leave.with } : place.exit ? { to: place.exit.to ?? first } : { to: home ?? first };
+  const to = place.leave?.to ? { to: place.leave.to, with: place.leave.with, ...place.leave.sub && { sub: place.leave.sub } } : place.exit ? { to: place.exit.to ?? first } : { to: home ?? first };
   return { restart: typeof place.restart === 'function' && (place.begun ? place.begun() ?? false : true), leave: to };
 }
 

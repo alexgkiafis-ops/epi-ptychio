@@ -303,9 +303,8 @@ function sound(name, m) {
   assert.ok(bytes < MOST * 2 ** 20, `${name} weighs ${(bytes / 2 ** 20).toFixed(1)} MB. At most ${MOST}, for the phones: fewer takes, or shorter ones`);
   if (m.SCORE) { assert.ok(m.SCORE.length * m.SCORE.beat >= 8, `${name}: the music is over before it starts`); for (const t of [...strays(m.SCORE), ...clashes(m.SCORE)]) console.log(`# ${name}: ${t}`); }
 }
-const courses = join(ROOT, 'src/courses');
-for (const file of existsSync(courses) ? readdirSync(courses, { recursive: true }).filter(f => /(^|[\\/])sounds\.js$/.test(f)) : [])
-  test(`the sounds of ${file}`, async () => sound(file, await import(pathToFileURL(join(courses, file)))));
+for (const from of ['src/courses', 'src/trials'].map(f => join(ROOT, f)).filter(existsSync)) for (const file of readdirSync(from, { recursive: true }).filter(f => /(^|[\\/])sounds\.js$/.test(f)))
+  test(`the sounds of ${file}`, async () => sound(file, await import(pathToFileURL(join(from, file)))));
 
 test('the example of docs/sound.md works as it is written there', async () => {
   const code = readFileSync(join(ROOT, 'docs/sound.md'), 'utf8').match(/```js\n(\/\*[^\n]*sounds\.js[\s\S]*?)```/)[1];

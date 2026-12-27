@@ -7,5 +7,5 @@ export const WATERMAN = [
 export const LITTLE = ['Αν πηδήξεις τη στιγμή που γέρνει, μένεις μέσα!', 'Πάμε κούρσα ως την καμπάνα;'];
 export const COOK = ['Πέντε θερίζουν κι ένας μαγειρεύει. Εγώ διάλεξα πρώτος.', 'Για τον Τροχό; Από το μονοπάτι, πίσω από τις λεύκες.'];
 export const GRANNY = ['Ο Τροχός ανεβάζει το νερό στα πάνω περιβόλια. Ανεβάζει κι εσένα, αν θες.', 'Εγώ σε κουβά δεν μπαίνω. Θα σε βλέπω από εδώ κάτω.', 'Κάνε όσους γύρους θες. Ο πύργος δεν πάει πουθενά.'];
-/* Once, by herself, when he steps on the wheel and she stays below */
+/* By herself, each time he steps on the wheel and she stays below */
 export const HOLD = 'Κρατήσου καλά! Εγώ σε περιμένω κάτω.';

@@ -134,6 +134,11 @@ export const GRANNY = (() => {
   return { ...on(.95, .27), yaw: Math.atan2(-ez, ex) - .2, r: .42, h: 1.3, wool: on(.28, .3), bag: on(1.62, .24) };
 })();
 
+/** The maker of the game at his easel: on the strip of tiles along the south wall, before the barred window between Κ29 and the Γραμματεία. Behind everything somebody new does in the first
+    minute, and 8.9 m from where he starts. draws, looks: which way he stands while he draws, and while he looks at the wall of Κ25 that he is drawing.
+    easel: r and h of what is solid of it. litter: what he has thrown away, for src/world/easel.js. back: where one stands who comes back from the test floor, the yard before him and the maker behind his left shoulder. */
+export const MAKER = { x: -7.6, z: 10.29, draws: .52, looks: 2.62, easel: { x: -7.2, z: 10.95, yaw: 2.65, r: .55, h: 1.9, litter: [[-7.95, 10.4, .1, .3], [-7.3, 10, .085, .7], [-7.75, 9.85, .075, .1]] }, back: { x: -5.98, z: 8.65, yaw: 2.62 } };
+
 /* ---------- Where you start ---------- */
 
 /** From here you see the lit door of K25 on the left, the guard of the arcade ahead and Hymettus over the roofs.
@@ -181,6 +186,7 @@ export const solids = [
   ...SIGNS.map(s => circle(s.x, s.z, .07, 0, 2.6, { tag: 'sign', cam: false })),
   ...BINS.map(b => circle(b.x, b.z, .32, 0, .95, { tag: 'bin', cam: false })),
   circle(GRANNY.x, GRANNY.z, GRANNY.r, 0, GRANNY.h, { tag: 'granny', cam: false }),
+  circle(MAKER.easel.x, MAKER.easel.z, MAKER.easel.r, 0, MAKER.easel.h, { tag: 'easel', cam: false }),
   ...BOLLARDS.map(b => circle(b.x, b.z, .1, 0, 1, { tag: 'bollard', cam: false })),
   ...COOLERS.map(([a, b, y0, y1]) => box(EAST - .42, EAST, a, b, y0, y1, { tag: 'cooler', cam: false })),
   box(NOTICE_BOARDS.x0, NOTICE_BOARDS.x1, SOUTH - .12, SOUTH, NOTICE_BOARDS.y0, NOTICE_BOARDS.y1, { tag: 'board', cam: false }),

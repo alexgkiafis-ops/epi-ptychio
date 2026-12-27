@@ -121,6 +121,23 @@ export const GRANNY = {
   }
 };
 
+/** The one who makes the game (src/world/maker.js, and src/trials, where he is too). He alone says that it is one: that is his job, and he says it once, plainly (docs/script.md, «Ο Δημιουργός και οι Δοκιμές»).
+    first, ask: the first time one talks to him, and the question that ends it. again: every later time only that. lost: the floor did not come. page: on the sheet while it takes long.
+    back: whoever comes back, the first time and every other. floor: the same words over there. comes: as one arrives there. */
+export const MAKER = {
+  first: ['Γεια. Εγώ το φτιάχνω αυτό το παιχνίδι.', 'Πριν βάλω έναν γρίφο στο παιχνίδι, τον δοκιμάζω σε ένα άδειο χαρτί.', 'Εκεί τίποτα δεν είναι έτοιμο. Αύριο μπορεί να είναι αλλιώς, ή να λείπει.'],
+  ask: 'Θες να δοκιμάσεις κι εσύ; Στο μάθημα δεν μετράει, και φεύγεις όποτε θες.', again: 'Πάμε στο χαρτί; Στο μάθημα δεν μετράει, και φεύγεις όποτε θες.',
+  answers: ['Πάμε.', 'Όχι τώρα.'], no: 'Καλά. Εδώ θα είμαι, δεν τελειώνω σύντομα.', lost: 'Δεν μου βγαίνει η σελίδα. Μάλλον φταίει το δίκτυο.', page: 'Γυρίζω σελίδα…',
+  back: ['Πάλι στην αυλή. Εδώ τουλάχιστον έχει τοίχους.', 'Καλώς ήρθες πίσω.'],
+  /* The task line, for as long as one talks with him: what the yard asks would not fit then. */
+  goals: { hear: { text: 'Άκου τον Δημιουργό' }, answer: { text: 'Απάντησε στον Δημιουργό' } },
+  floor: {
+    comes: [['Αυτό είναι το χαρτί μου. Ό,τι βλέπεις εδώ είναι δοκιμή.', 'Πήγαινε στην πινακίδα και πάτα στο πάτωμα δίπλα της. Εκεί παίζουμε οι δυο μας.'], ['Πάλι εδώ; Τα ίδια έχω, εκτός αν άλλαξαν.']],
+    talks: ['Δίπλα σε κάθε πινακίδα είναι μια δοκιμή. Πάτα στο πάτωμά της, και αρχίζει.', 'Αν κάτι δεν βγάζει νόημα, φταίω εγώ. Γι’ αυτό το δοκιμάζω.'],
+    ask: 'Γυρνάμε στην αυλή;', answers: ['Πάμε πίσω.', 'Μένω λίγο.'], no: 'Με την ησυχία σου.'
+  }
+};
+
 /** Buttons and labels. */
 export const WORDS = {
   hall: 'Αμφιθέατρο', open: 'Άνοιξε', enter: 'Μπες', leave: 'Βγες', yard: 'Αυλή'

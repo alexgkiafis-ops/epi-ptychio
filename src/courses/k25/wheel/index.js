@@ -32,7 +32,7 @@ export async function createPlace(game) {
   const granny = createGranny(game, { name: 'k25/wheel', scene, world, lines: GRANNY, may, posts, talks: () => fish.speaking, decks: [{ to: 'k25/plain', x: -89.8, z: 20, w: 3.8, d: 2.6 }] });
   room.folk.granny = granny.who;
   const view = createView(), along = WHEEL.yaw + Math.PI / 2;   /* along: the way the channel goes at first */
-  let frame, manual, course = 0, beat = -1; const breath = createBreath(game, () => ['calm']);
+  let frame, manual, course = 0, beat = -1, warned = false; const breath = createBreath(game, () => ['calm']);
   return { scene, world, lightAt: room.lightAt, spots: [...fish.spots, granny.spot, ...orchard(game, room)], mood: 'silence', sounds: new URL('./sounds.js', import.meta.url),
     passages: [{ x: -91.5, z: 20, w: 1.6, d: 3.4, to: 'k25/plain', twice: room.twice, beside: true, open: () => OPEN.includes('k25/plain'), see: 26 }], leave: { to: 'k25' }, probe: { room, ride, fish, granny },
     spawn: () => ({ x, z, y: 1.15, yaw: Math.PI + WHEEL.yaw, pitch: .12 }),
@@ -55,9 +55,10 @@ export async function createPlace(game) {
       /* While he rides, the lens may stand anywhere round the wheel. Whoever is beside it has it on his side of the wood, from the moment on that it is there: it is not pulled through to him. */
       if (next === 'bucket' || next === 'pour') ride.clear(false); else if (!c || !through(c, b)) ride.clear(true);
       if (c && next === 'bucket') { if (seat && frame === next) view.step(c, b, seat.a, dt, ride.angle); } else view.rest();
+      /* Every time he goes up and she stays below, and once for all the rounds of it: it was said once and never again, and the user missed it («isnt there a dialuge the grandma says as I ride the wheel?», 27/12/2026) */
+      if (!granny.waits) warned = false; else if (next === 'bucket' && !warned && granny.near(25)) { warned = true; granny.say(HOLD); }
       if (frame !== next) {
         frame = next; manual = false; course = ride.bears;
-        if (next === 'bucket' && granny.waits && !game.mem.held && granny.near(25)) { game.mem.held = true; game.keep(); granny.say(HOLD); }
         /* He is tipped out sideways: the lens is behind him already when the water takes him, on the outer side of the wheel. */
         game.frame(next === 'bucket' ? { reach: 6.7, pitch: .25 } : next === 'slide' ? { reach: 5.8, yaw: -1.34, pitch: .36, up: 1.05 } : next === 'pour' ? { reach: 5.4, pitch: .3, yaw: along } : next === 'rush' ? { reach: 5.6, pitch: .3, up: 1.05 } : null, next === 'pour' ? .9 : .65);
       } else if (c && next === 'rush') {

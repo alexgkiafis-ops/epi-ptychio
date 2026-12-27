@@ -22,7 +22,7 @@ import { mumbler, voice as known } from './voice.js';
     the pigeon and the menu what they always sound like (the user, 27/12/2026: his wings were the door of a cuckoo clock wherever that clock hung). */
 export const which = (name, common, own, place) => (place ? own?.[name] ?? common?.[name] : common?.[name] ?? own?.[name]);
 /** The file of a place as the workshop knows it: from src on. The build writes it like that by itself (vite.config.js). */
-const fileOf = sounds => sounds ? decodeURIComponent(String(sounds)).replace(/^.*?(courses\/)/, '$1').replace(/[?#].*$/, '') : null;
+const fileOf = sounds => sounds ? decodeURIComponent(String(sounds)).replace(/^.*?((?:courses|trials)\/)/, '$1').replace(/[?#].*$/, '') : null;
 
 /** The sounds of the places may weigh this much together, in bytes. Beyond it, the place that was left the longest ago is let go, and made again
     when somebody comes back. The one the player is in and the one he came from stay in any case: he may turn round at the door. */

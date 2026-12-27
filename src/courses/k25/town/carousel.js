@@ -38,16 +38,16 @@ export function onRing(a, along = 0, out = 0) {
   const s = Math.sin(a), c = Math.cos(a), r = RING + out;
   return { x: FAIR[0] + s * r + c * along, z: FAIR[2] + c * r - s * along };
 }
-/** Where one sits on horse i: on its saddle, behind the pole, looking where it goes. */
+/** Where one sits on horse i: on the back half of its saddle, looking where it goes. His beak reaches .58 m before him, so the pole is further off than that: it went right through his face (the user, 27/12/2026). */
 export function seat(i, angle) {
   const h = HORSES[i], a = angle + h.at;
-  return { ...onRing(a, -.13), y: FAIR[1] + h.high + SADDLE + lift(i, angle), yaw: a + TAU / 4 };
+  return { ...onRing(a, -.3), y: FAIR[1] + h.high + SADDLE + lift(i, angle), yaw: a + TAU / 4 };
 }
 
 /* ---------- The keeper ---------- */
 const HORSE = 60 * DEG, AFTER = 26 * DEG, HAND = HORSE - AFTER, ARM = 3.2;   /* the horse he pushes when it stands, how far he is behind it, and how far out */
 const OIL = 9 * DEG, RIM = 3.72, SIDE = 64 * DEG, CLEAR = 4.85;              /* where he oils, and where he stands before his crate */
-export const POLE = .24;   /* so far before the middle of a horse */
+export const POLE = .39;   /* so far before the middle of a horse: where its neck begins */
 export const CRATE = { a: SIDE, r: 5.32, high: .34, wide: .64 };
 const REACH = .69;   /* from him to what he puts down before him (stoop, people/poses.js) */
 export const CAN = { x: FAIR[0] + Math.sin(OIL) * RIM - Math.cos(OIL) * REACH, y: FAIR[1] + DECK, z: FAIR[2] + Math.cos(OIL) * RIM + Math.sin(OIL) * REACH };
