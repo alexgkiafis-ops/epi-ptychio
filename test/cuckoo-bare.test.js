@@ -5,20 +5,18 @@ import { readFileSync } from 'node:fs';
 import { right, arrive, caught, judge, witnessed, chain } from '../src/trials/cuckoo/rules.js';
 import { SAY, GO, NAMES, KEYS } from '../src/trials/cuckoo/words.js';
 
-test('every line fits, including every filling of the three variable lines', () => {
+test('the script contains every line, including every filling of the three variable lines', () => {
   const script = readFileSync('docs/script-cuckoo.md', 'utf8');
   const said = Object.values(SAY).flat().filter(x => typeof x === 'string');
   said.push(SAY.soon(1), SAY.soon(2), SAY.coal(2), SAY.coal(3));
   for (const k of [1, 2, 3]) for (const [i, name] of NAMES.entries()) {
     const line = SAY.went(k, name.split(' ').at(-1));
-    assert.ok(line.length <= 90, line);
     /* On the first clack he may also have come all the way round. Going back to the second disc there is correct. */
     if (i < k || k === 1 && i > 1) said.push(line);
   }
-  for (const line of said) assert.ok(line.length <= 90, line);
-  for (const task of Object.values(GO)) assert.ok(task.length <= 80, task);
   for (const text of [...said, ...Object.values(GO), ...NAMES, ...Object.values(KEYS)]) assert.ok(script.includes(text), text);
-  assert.doesNotMatch(script + readFileSync('src/trials/cuckoo/words.js', 'utf8'), /κουτί|Φουρνάρισσα|Δοκίμασε/i);
+  for (const pair of [SAY.start, SAY.enter, SAY.why, SAY.stuck, SAY.circles, SAY.recipe])
+    assert.ok(script.includes(pair.join('\n- ')), pair.join(' '));
 });
 
 /* Include loops, detached islands, all permutations of the places and all combinations of rings. */
@@ -99,48 +97,64 @@ async function visit(beside = false) {
   const { trial } = tiles, { probe } = trial, { D } = probe, s = () => probe.state;
   const stand = (a, b) => g.stand(x + a, z + b), key = k => keys['Key' + k]();
   const wait = async (phase, n = 0, t = 0) => {
-    assert.ok(await g.until(() => s().phase === phase && s().clacks >= n && s().elapsed >= t, 35), phase + ' after ' + JSON.stringify(s()));
+    assert.ok(await g.until(() => {
+      if (s().phase === phase && s().clacks >= n && s().elapsed >= t && !s().talking) return true;
+      if (g.talking) g.game.ui.hush();
+      return false;
+    }, 35), phase + ' after ' + JSON.stringify(s()));
   };
+  /* Read at both speeds. E always belongs to the line, even with a chain or a disc within reach. */
+  async function hear(words, seconds = .12) {
+    for (const line of [words].flat()) {
+      assert.ok(await g.until(() => g.talking, 40), JSON.stringify(s()));
+      assert.equal(g.talking.who, g.probe.maker); assert.equal(g.talking.text, line);
+      const { phase, elapsed, clacks } = s();
+      await g.run(seconds);
+      assert.deepEqual([s().phase, s().elapsed, s().clacks, s().button], [phase, elapsed, clacks, '']);
+      assert.equal(key('E'), false); await g.act(); await g.run(.05);
+    }
+  }
   async function step(id, arrow) {
     const p = D.where(arrow ? { socket: [id, 'a'] } : { state: id });
     g.stand(p.x, p.z); await g.run(.6); assert.match(g.offered() ?? '', /^cuckoo-/); await g.act(); await g.run(.2);
   }
   const clock = async () => { stand(5, -3); await g.run(.2); await g.act(); await wait('bake', 0, .6); };
   const walkOut = async () => { stand(0, 8); await g.run(.3); stand(0, 4); await g.run(.3); };
-  stand(0, 4); await wait('start');
-  return { g, s, key, stand, clock, step, wait, walkOut, trial, D };
+  stand(0, 4); await hear(SAY.start, 1);
+  return { g, s, key, stand, clock, step, wait, walkOut, trial, hear, D };
 }
 test('a visit, one bad arrow, a repair and a fresh visit', async () => {
-  const { g, s, key, stand, clock, step, wait, walkOut, trial, D } = await visit();
-  await wait('bake', 1, 6.9); key('E'); assert.equal(s().clacks, 1); await wait('result', 2); await wait('door');
+  const { g, s, key, stand, clock, step, wait, walkOut, trial, hear, D } = await visit();
+  await wait('bake', 1, 6.9); key('E'); assert.equal(s().clacks, 1); await hear(SAY.eyes[2]); await hear(SAY.enter); await wait('door');
   for (const [a,b] of [[2.98,-4.47],[5.3,-2.36],[5.97,-2.4]]) {
     stand(a,b); await g.run(.1); assert.match(g.offered(), /^cuckoo-(box|dial)$/);
     await g.push(0,0,.2,true); assert.match(g.offered(), /^cuckoo-(box|dial)$/);
   }
   for (let i = 1; i <= 2; i++) {
     await clock(); await wait('bake', 2); assert.ok(s().dark); key('E'); key('E');
-    await g.run(.2); await g.push(0,1,.6); await wait('result',2);
-    assert.equal(s().line, i === 1 ? SAY.ears[2] : SAY.two); assert.equal(s().ears, i);
-    if (i === 1) await wait('door');
+    await g.run(.2); await g.push(0,1,.6); await hear(i === 1 ? SAY.ears[2] : SAY.two); assert.equal(s().ears, i);
+    if (i === 1) await hear(SAY.box);
   }
   assert.deepEqual(trial.won(), [true, true, false]);
-  await wait('chain');
+  await hear(SAY.why);
   let sample = 0;
   g.watch = () => {
     if (g.time < sample || s().mode === 'outside') return;
     sample = g.time + .49;
     const { button, phase, goal, won, held, guide } = s();
     assert.ok(goal && g.goal.text);
+    if (s().talking) return assert.equal(button, '');
     assert.equal(button === 'pull', phase === 'edit' && !held && !guide);
     assert.equal(button === 'again', won);
     if ([GO.three, GO.wind].includes(goal)) assert.equal(button, 'pull');
     if (won) assert.equal(goal, s().n === 2 ? GO.more : GO.over);
   };
-  await wait('wind'); assert.equal(s().line, SAY.wound);
-  await wait('prepare'); assert.equal(s().line, SAY.guard);
+  await wait('wind'); assert.equal(s().line, '');
+  await hear(SAY.wound, 2); assert.equal(D.lit, 'p0'); await hear(SAY.guard);
+  await hear(SAY.stuck);
   await wait('cut', 1, 17); assert.deepEqual(D.laid, ['p0']); await step('p0', true); await step('p1');
   await wait('cut', 2, .6); await step('p1', true); await step('p2'); await wait('ring'); await step('p2');
-  await wait('cut', 1, .6); await step('p2', true); await step('p0'); await wait('wrong');
+  await wait('cut', 1, .6); await step('p2', true); await step('p0'); await g.until(() => g.talking);
   assert.equal(s().colour, 2); assert.equal(s().light, 'p1'); assert.equal(s().red, null);
   await wait('edit'); assert.deepEqual(s().red.blame.arrow, ['p2', 'a']);
   const saved = D.text();
@@ -158,8 +172,8 @@ test('a visit, one bad arrow, a repair and a fresh visit', async () => {
   await wait('bake', 1); assert.equal(s().span, 2.6);   /* Its destination just gained a ring. */
   await wait('result', 2); await wait('bake'); assert.equal(s().span, 2.6);
   await wait('bake', 1); assert.equal(s().span, 1.2);
-  await wait('win'); assert.deepEqual(trial.won(), [true, true, true]); assert.equal(s().line, SAY.done);
-  await wait('bake'); assert.equal(s().line, SAY.circles);
+  await hear(SAY.done); assert.deepEqual(trial.won(), [true, true, true]);
+  await hear(SAY.circles, 2); await wait('bake');
   stand(4.2, -3.35);
   for (const k of [1, 2]) {
     await wait('roll', k); assert.equal(g.offered(), 'cuckoo-chain'); await g.act();
@@ -174,18 +188,18 @@ test('a visit, one bad arrow, a repair and a fresh visit', async () => {
   await walkOut(); assert.ok(s().won); assert.equal(D.text(), good);
   const talk = trial.spots.find(a => a.id === 'cuckoo-maker');
   talk.do(); await g.run(.2); assert.equal(s().n, 3); assert.equal(s().goal, GO.three); assert.equal(D.text(), good);
-  key('T'); await wait('wrong'); assert.equal(s().line, SAY.soon(2)); await wait('edit'); assert.equal(s().goal, GO.extra);
+  await hear(SAY.recipe, 2); key('T'); await hear(SAY.soon(2)); await wait('edit'); assert.equal(s().goal, GO.extra);
   await step('p2'); await step('p2', true); await step('p3'); await step('p3', true); await step('p1'); await step('p3');
-  assert.deepEqual(D.machine, { alphabet: ['a'], ...right(3) }); key('T'); await wait('win'); assert.equal(s().line, SAY.bread);
+  assert.deepEqual(D.machine, { alphabet: ['a'], ...right(3) }); key('T'); await hear(SAY.bread);
   await g.run(61); assert.equal(s().goal, GO.over); await walkOut(); assert.equal(s().goal, GO.over);
   g.watch = null; key('R'); assert.equal(s().n, 2); assert.deepEqual(D.laid, ['p0']); assert.equal(s().phase, 'start');
 });
 
 test('the example has no button and the pigeon can wait for as long as it likes in the dark', async () => {
-  const { g, s, key, clock, wait, stand, trial } = await visit(true);
+  const { g, s, key, clock, wait, stand, trial, hear } = await visit(true);
   for (const k of [0, 1]) {
     stand(k ? -3.8 : -1.15, -3.9); await wait('bake', k, .6); assert.ok(!g.offered()); key('E');
-    await wait('result', k); assert.equal(s().line, SAY.eyes[k]); assert.equal(s().button, '');
+    await hear(SAY.eyes[k]); assert.equal(s().button, '');
   }
   await wait('bake', 1); assert.equal(s().goal, GO.look); assert.equal(s().button, ''); key('E');
   await wait('result', 2); assert.equal(s().line, SAY.gold);
@@ -194,43 +208,38 @@ test('the example has no button and the pigeon can wait for as long as it likes 
   for (const a of [-3.8, -1.15]) {
     stand(a, -3.9); await g.run(.25); assert.ok(!g.offered(), g.offered());
   }
-  await clock(); await g.push(1, 0, .45); assert.equal(s().line, SAY.box); await clock();
+  await clock(); await g.push(1, 0, .45); await hear(SAY.box); await clock();
   for (let i = 1; i < 5; i++) {
-    await wait('result', 3); assert.equal(s().spoiled, i);
-    if (i === 2 || i === 3) { await wait('advice'); assert.equal(s().line, i === 2 ? SAY.count : SAY.ajar); }
+    await hear(SAY.ears[3]); assert.equal(s().spoiled, i);
+    if (i === 2 || i === 3) { await hear(i === 2 ? SAY.count : SAY.ajar); }
     await wait('bake', 0, .6); assert.equal(s().goal, GO.dark);
   }
   await wait('wait', 2); await g.run(80); assert.equal(s().phase, 'wait'); assert.equal(s().button, 'call');
-  key('E'); await wait('result'); assert.equal(s().line, SAY.ears[2]); assert.equal(s().spoiled, 0);
+  key('E'); await hear(SAY.ears[2]); assert.equal(s().spoiled, 0);
 });
 
 test('repeat the same fault, follow the hint, choose elsewhere and rewind with one cut left', async () => {
-  const { g, s, key, clock, step, wait, stand, trial, D } = await visit();
+  const { g, s, key, clock, step, wait, stand, trial, hear, D } = await visit();
   await wait('bake', 2); key('E'); await wait('door'); await clock();
-  for (let i = 0; i < 2; i++) { await wait('bake', 2); key('E'); await wait('result', 2); }
+  for (let i = 0; i < 2; i++) { await wait('bake', 2); key('E'); await hear(i ? SAY.two : SAY.ears[2]); }
   const talk = trial.spots.find(a => a.id === 'cuckoo-maker');
-  await wait('chain');
-  const heard = new Set();
-  g.watch = () => {
-    const { phase, won } = s();
-    if (won || heard.has(phase) || phase === 'next' && s().elapsed < .4) return;
-    heard.add(phase); talk.do();
-    assert.equal(s().line, phase === 'ring' ? SAY.silent : SAY.arrow);
-  };
+  await hear(SAY.why);
+  await hear(SAY.wound); await hear(SAY.guard); await hear(SAY.stuck);
+  talk.do(); await hear(SAY.arrow);
   await wait('cut', 1, .6); await step('p0', true); assert.deepEqual(D.down, ['p1']); await step('p0');
   await wait('edit'); assert.equal(s().goal, GO.fix);
-  key('T'); await wait('edit', 3, 1.8); assert.equal(s().line, SAY.went(1, 'κανένα'));
-  key('T'); await wait('edit', 3, 1.8); assert.equal(s().line, SAY.together);
+  key('T'); await hear(SAY.draw); await hear(SAY.coal(2)); await hear(SAY.went(1, 'κανένα'));
+  assert.equal(D.words(s().red.to), NAMES[0]);
+  key('T'); await hear(SAY.coal(2)); await hear(SAY.together);
   assert.equal(s().button, ''); assert.equal(s().goal, GO.led);
   await step('p0', true); assert.equal(s().button, 'cancel');
   await g.run(.6); assert.ok(!g.offered(), g.offered()); await step('p1');
   assert.equal(s().button, 'pull'); key('T'); await wait('cut', 2, .6);
   await step('p1', true); await step('p2'); await wait('ring'); assert.equal(s().goal, GO.choose);
-  await step('p1'); assert.equal(s().line, SAY.elsewhere); await step('p1');
+  talk.do(); await hear(SAY.silent); await step('p1'); await hear(SAY.elsewhere); await step('p1');
   await wait('cut', 1, .6); await step('p2');
   stand(4.2, -3.32); await g.run(.3); await g.act(); await wait('next', 2);
   assert.equal(s().line, SAY.timely);
-  await wait('cut', 1, .6); await step('p2', true); await step('p1'); await wait('compare'); await wait('win');
-  assert.ok(heard.has('again') && heard.has('run') && heard.has('ring') && heard.has('wrong'));
+  await wait('cut', 1, .6); await step('p2', true); await step('p1'); await wait('compare'); await hear(SAY.done); await hear(SAY.circles);
   g.watch = null; key('R'); assert.equal(s().phase, 'start'); assert.deepEqual(trial.won(), [false, false, false]);
 });

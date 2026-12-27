@@ -4,8 +4,6 @@
 .cuckoo-shade .door{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(65vw,44vh);aspect-ratio:1.04;border:2px solid #ffe6ad;border-width:2px 1px 3px 2px;box-shadow:0 0 14px #ffa72b44,inset 0 0 16px #ffae4040}
 .cuckoo-shade .door.smoke{box-shadow:0 -24px 28px -10px #92857888,0 -48px 45px -20px #82746c66,inset 0 16px 30px #a28b7344}
 #ui .hud:has(.cuckoo) .halt{z-index:3}
-.cuckoo .reply{position:absolute;left:50%;transform:translateX(-50%);bottom:17%;width:max-content;max-width:min(36rem,92%);color:var(--ink);background:var(--cream);border:3px solid var(--ink);box-shadow:0 4px var(--ink);padding:.55rem .95rem .65rem;text-align:center;text-wrap:balance;font:650 clamp(18px,1.3rem,26px)/1.22 Commissioner,system-ui,sans-serif}
-.cuckoo .reply:empty{display:none}
 #ui .cuckoo .do{position:absolute;z-index:2;bottom:max(4vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:56px;display:flex;align-items:center;justify-content:center;gap:.7rem;pointer-events:auto;background:var(--yellow);border:3px solid var(--ink);box-shadow:0 5px var(--ink);padding:.4rem 1.6rem;color:var(--ink);font:750 22px/1.1 Commissioner,system-ui,sans-serif;touch-action:none}
 #ui .cuckoo .do[hidden]{display:none}
 #ui .cuckoo kbd{background:var(--ink);color:var(--cream);padding:.25rem .4rem;font:bold 20px/1 Commissioner,system-ui,sans-serif}
@@ -19,16 +17,49 @@
   #ui .cuckoo[data-key=call] .do{width:90%;min-height:62px}
   #ui .cuckoo:not([data-key=call]) .do{left:auto;right:9%;bottom:max(9px,env(safe-area-inset-bottom));min-height:50px;width:max-content}
   #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .jump{bottom:max(72px,var(--b))}
-  .cuckoo .reply{bottom:22%;font-size:18px}
-  .cuckoo[data-part=door] .reply{bottom:26%}
-  .cuckoo[data-key=call] .reply{bottom:28%}
-  .cuckoo[data-part=draw] .reply{bottom:auto;top:max(13%,var(--goal))}
-}
-@media (orientation:landscape){
-  .cuckoo[data-part=door] .reply{bottom:26%}
-  .cuckoo[data-part=draw] .reply{top:43%;bottom:auto;left:auto;right:1.6%;transform:none;max-width:22vw;font-size:clamp(16px,1.52vw,24px)}
-}
-@media (orientation:portrait){
   #ui[data-hands=touch] .hud:has(.cuckoo) .dock{bottom:calc(var(--b) + var(--base) - 10px)}
   #ui[data-hands=touch] .hud:has(.cuckoo) .prompt .what{display:none}
+}
+
+/* Leave the drawing on the left of the conversation on a wide screen. On a tall one the box fits below it. */
+#ui:has(.cuckoo) .talk{transition:none}
+#ui:has(.cuckoo)[data-talk] :is(.jump,.stick,.dock,.cuckoo .reply){visibility:hidden}
+/* When the maker himself is the destination the speech tail already points at his head. */
+#ui:has(.cuckoo[data-key=again] .reply:not(:empty)) .aim{visibility:hidden}
+@media (orientation:landscape){
+#ui[data-framed]:has(.cuckoo[data-part=draw]) .talk{left:auto;right:1.5%;bottom:6%;width:30%;top:auto;max-width:none}
+}
+@media (orientation:portrait){
+  #ui[data-hands=touch][data-framed]:has(.cuckoo) .talk{left:0;right:0;bottom:max(15px,env(safe-area-inset-bottom));top:auto;width:calc(100% - 28px);padding:1rem 1rem 42px}
+  #ui:has(.cuckoo) .talk :is(.text,.old){font-size:18px;line-height:1.3}
+  #ui:has(.cuckoo) .goal .now>p{font-size:16px;padding:.3rem .4rem .42rem}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #ui[data-hands=touch][data-framed]:has(.cuckoo[data-part=draw]) .talk{width:33%;padding:.75rem .85rem 38px}
+  #ui:has(.cuckoo) .talk :is(.text,.old){font-size:16px;line-height:1.23}
+  #ui:has(.cuckoo) .goal .now>p{font-size:15px}
+  #ui .cuckoo:not([data-key=call]) .do{bottom:8px;right:2%;padding:.4rem .7rem;min-height:44px;font-size:17px}
+  #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .jump{bottom:68px}
+}
+
+.cuckoo .reply{position:absolute;width:max-content;max-width:min(23rem,90%);color:var(--ink);background:var(--cream);border:3px solid var(--ink);box-shadow:0 3px var(--ink);padding:.5rem .85rem;text-align:center;text-wrap:balance;font:650 clamp(16px,1.35vw,22px)/1.2 Commissioner,system-ui,sans-serif}
+.cuckoo .reply:empty{display:none}
+.cuckoo .reply::after{content:'';position:absolute;border:10px solid transparent}
+.cuckoo .reply[data-side=above]::after{left:var(--tail);top:100%;margin-left:-12px;border-top:var(--lift) solid var(--ink)}
+.cuckoo .reply[data-side=left]::after{top:var(--tail);left:100%;margin-top:-12px;border-left:14px solid var(--ink)}
+.cuckoo .reply[data-side=right]::after{top:var(--tail);right:100%;margin-top:-12px;border-right:14px solid var(--ink)}
+@media (orientation:landscape) and (max-height:500px){
+  .cuckoo .reply{max-width:29vw;padding:.35rem .5rem}
+}
+/* The oven is just below the top of the picture. Leave the strip over it clear even for the longest task. */
+@media (orientation:landscape){
+  #ui:has(.cuckoo[data-part=draw]) .goal{max-width:24vw}
+  #ui:has(.cuckoo[data-part=draw]):is([data-talk],:has(.reply:not(:empty))) .goal{left:auto;right:6%;max-width:24vw}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .dock{bottom:calc(86px + 1.1 * var(--cap))}
+  #ui[data-hands=touch] .hud:has(.cuckoo) .prompt .what{display:none}
+  #ui[data-hands=touch] .hud:has(.cuckoo) .stick:not(.held){bottom:12px}
+  #ui:has(.cuckoo[data-part=draw]) .goal{left:10px;max-width:24vw}
+  #ui:has(.cuckoo[data-part=draw]):is([data-talk],:has(.reply:not(:empty))) .goal{left:auto;right:65px;max-width:25vw}
 }
