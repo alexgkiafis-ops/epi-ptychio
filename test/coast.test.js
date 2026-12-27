@@ -90,7 +90,7 @@ test('there is always a goal, with what is wanted and why where one is at work, 
   const rails = { 'locked a': 1, 'locked b': 1, 'open a': 1, 'open b': 1 }, floor = o => ({ ...R, ...o }), wants = new Map();
   const say = (mem, now, text, name) => {
     const g = goal(mem, { ...NOW, ...now }); assert.ok(g?.text); assert.match(g.text, text);
-    if (now.lying || mem.hill === 'new') return assert.ok(!g.want && !g.why, 'somebody to talk to: the sentence says it all');
+    if (mem.hill === 'new') return assert.ok(!g.want && !g.why, 'somebody to talk to: the sentence says it all');
     assert.ok(g.want && (g.why || now.ended), g.text); assert.ok((g.want.match(/[.;!](\s|$)/g) ?? []).length <= 2, g.want); assert.ok(!/ράγα/.test(g.text));
     if (name) { if (!wants.has(name)) wants.set(name, g.want); assert.equal(g.want, wants.get(name), name); }
     return g;

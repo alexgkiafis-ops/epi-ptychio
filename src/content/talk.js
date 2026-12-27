@@ -83,6 +83,7 @@ export const GRANNY = {
   /* What goes with a goal, for game.goal(text, { at, want, why }). bag: until he has it. door: the first time. again: he has been in the other country. Where that is by now, what
      is new there, and what comes when he has done all there is to do for now, src/courses/k25/sofar.js knows. */
   wants: {
+    talk: { want: 'Ήρθε ως τη σχολή για να σε βρει πριν μπεις στο μάθημα.', why: 'Μάλλον κάτι σου έφερε.' },
     bag: { want: 'Την ξέχασες στο σπίτι και η γιαγιά σού την έφερε ως εδώ.', why: 'Έχει μέσα το βιβλίο για το μάθημα και λίγα κέρματα.' },
     door: { want: 'Το μάθημα έχει ήδη αρχίσει.', why: 'Δεν έχεις περάσει ακόμα την Κ25 και η εξέταση είναι σήμερα.' },
     again: { want: 'Αν ξανακοιμηθείς στο θρανίο σου, θα γυρίσεις στο χωριό.', why: 'Θα συνεχίσεις από εκεί που είχες μείνει.' },
@@ -133,7 +134,7 @@ export const MAKER = {
   /* The task line, for as long as one talks with him: what the yard asks would not fit then. */
   goals: { hear: { text: 'Άκου τον Δημιουργό' }, answer: { text: 'Απάντησε στον Δημιουργό' } },
   floor: {
-    comes: [['Βλέπεις αυτά τα πατώματα; Το καθένα έχει άλλον γρίφο, πάτα πάνω σε όποιο θες.']],
+    comes: [['Το καθένα από αυτά τα πατώματα έχει άλλον γρίφο. Πάτα πάνω σε όποιο θες.']],
     ask: 'Θες να γυρίσουμε στην αυλή;', answers: ['Ναι, πάμε πίσω.', 'Θα μείνω λίγο ακόμα.'], no: 'Ωραία, πες μου όταν θες να φύγουμε.'
   }
 };
