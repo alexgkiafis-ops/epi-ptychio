@@ -32,7 +32,7 @@ const { CLOCK } = await import('../src/courses/k25/land/far/north.js');
 const cast = new THREE.Group(), actors = [], hero = { x: 64, y: 1, z: 93, yaw: Math.PI, act() {}, freeze() {}, place(x, z, yaw, y) { Object.assign(this, { x, y, z, yaw }); }, push(...v) { this.thrown = v; } };
 const said = [], heard = [], game = {
   writing({ on = cast, ...o }) { const w = createWriting(o); on.add(w.mesh); return w; }, hero, mem: {}, shared: {}, keep() {}, frame() {}, sound(k) { heard.push(k); }, board(way) { this.trip = way; },
-  scene(id, fn) { return fn({ wait() {}, say(a, line) { said.push([a?.id, line]); } }); },
+  scene(id, fn) { return fn({ picture() {}, wait() {}, say(a, line) { said.push([a?.id, line]); } }); },
   actor(o) { const a = createActor({ ...o, scene: cast, world: { solids: [], floor: 1 } }); actors.push(a); return a; }
 };
 const place = await createPlace(game), { world, scene, spots, roofAt } = place;

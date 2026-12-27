@@ -1,4 +1,4 @@
-/* Τροχός. The arrow points back across the bridge. He keeps the station plate across the bridge. Leave the lens in the player's hands. */
+/* Τροχός. The arrow points back across the bridge. He keeps the station plate across the bridge. Leave the lens in the player's hands. The call from below belongs to this ride. */
 import { slices } from '../../../game/next.js';
 import { costume } from '../../../engine/paint.js';
 import { OPEN } from '../../../game/places.js';
@@ -22,6 +22,7 @@ function may(h, who, waits) {
   return !(h.y > LEVEL - .5 && h.x > a && h.x < b && h.z > c && h.z < d) && !(waits && h.y > who.y + 5);
 }
 /* Beside the foot of the steps, clear of them, with the wheel before her. */
+const CALL = 25;   /* She calls from the steps, over the noise of the wheel. */
 const POSTS = [[-2.9, 20.4], [-3.4, 21.6], [-10.2, 20.6]].map(([u, v]) => { const [x, z] = here(u, v); return { x, z }; }), posts = (h, who) => (onSteps(h) || h.y > 3) && Math.hypot(who.x - POSTS[0].x, who.z - POSTS[0].z) < 25 ? POSTS : [];
 
 export async function createPlace(game) {
@@ -33,7 +34,7 @@ export async function createPlace(game) {
   room.folk.granny = granny.who;
   const view = createView(), along = WHEEL.yaw + Math.PI / 2;   /* along: the way the channel goes at first */
   let frame, manual, course = 0, beat = -1, warned = false; const breath = createBreath(game, () => ['calm']);
-  return { scene, world, lightAt: room.lightAt, spots: [...fish.spots, granny.spot, ...orchard(game, room)], mood: 'silence', sounds: new URL('./sounds.js', import.meta.url),
+  return { task: () => granny.waits ? 'wheel' : 'path', scene, world, lightAt: room.lightAt, spots: [...fish.spots, granny.spot, ...orchard(game, room)], mood: 'silence', sounds: new URL('./sounds.js', import.meta.url),
     passages: [{ x: -91.5, z: 20, w: 1.6, d: 3.4, to: 'k25/plain', twice: room.twice, beside: true, open: () => OPEN.includes('k25/plain'), see: 26 }], leave: { to: 'k25' }, probe: { room, ride, fish, granny },
     spawn: () => ({ x, z, y: 1.15, yaw: Math.PI + WHEEL.yaw, pitch: .12 }),
     start(from, how) {
@@ -56,7 +57,7 @@ export async function createPlace(game) {
       if (next === 'bucket' || next === 'pour') ride.clear(false); else if (!c || !through(c, b)) ride.clear(true);
       if (c && next === 'bucket') { if (seat && frame === next) view.step(c, b, seat.a, dt, ride.angle); } else view.rest();
       /* Every time he goes up and she stays below, and once for all the rounds of it: it was said once and never again, and the user missed it («isnt there a dialuge the grandma says as I ride the wheel?», 27/12/2026) */
-      if (!granny.waits) warned = false; else if (next === 'bucket' && !warned && granny.near(25)) { warned = true; granny.say(HOLD); }
+      if (!granny.waits) warned = false; else if (next === 'bucket' && !warned && granny.near(CALL)) { warned = true; granny.say(HOLD, CALL); }
       if (frame !== next) {
         frame = next; manual = false; course = ride.bears;
         /* He is tipped out sideways: the lens is behind him already when the water takes him, on the outer side of the wheel. */

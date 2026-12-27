@@ -1,5 +1,4 @@
-/* Between Lena's paper and the throw of her whistle (whistle.js). Her train still stands at the platform. The time changes as the thrown board lands. Lena sends him to town with the last line: whoever leaves before
-   it sees the clock and the hill with the remaining words. The throw counts on landing. */
+/* Between Lena's paper and the throw of her whistle (whistle.js). Her train still stands at the platform. The time changes as the thrown board lands. The errand starts as soon as Lena asks. */
 import { GOAL } from './play.js';
 import { HELD } from '../town/plate.js';
 
@@ -16,14 +15,11 @@ export function createHour(ctx) {
   const watch = yes => { hero.freeze(yes ? 'calm' : false); game.ui?.keys?.(yes); };
   ctx.lessons.add(null, { hour: T.first });
   ctx.lessons.add('driver', { ready: T.ready });
-  /* Halfway along the platform, in earshot of both Lena and the driver. */
-  ctx.lessons.moment('hour ready', { place: () => ({ x: room.train.STANDS.platform + 1, y: 1.2, z: 8.2, yaw: Math.PI }) });
   ctx.lessons.moment('hour', {
-    when: () => !(shared.plate > 1), views: { ready: engine, sign: clock, clock, errand: hill }, before() { watch(true); },
-    between(key) { if (key === 'errand' && !shared.plate) { shared.plate = 1; keep(); } }, finish() { watch(false); }
+    views: { ready: engine, sign: clock, clock, errand: hill }, before() { watch(true); }, finish() { watch(false); }
   });
   ctx.lessons.moment('ready', { view: engine });
-  function first() { if (!busy() && !talking()) return ctx.lessons.say('hour'); }
+  function first() { if (!busy() && !talking() && !shared.plate) { shared.plate = 1; keep(); return ctx.lessons.say('hour'); } }
   const driver = () => !shared.plate ? first() : tell('driver', T.driver[shared.plate - 1], { shows: [engine], holds: true });
   const put = () => shared.plate === 2;
   /* P.board is the post. He can also stand directly under the time at the far end of the board. */
@@ -38,10 +34,10 @@ export function createHour(ctx) {
       /* A menu return may already have put that same board back in his wings. */
       if (hero.carrying !== o) o?.removeFromParent();
       if (!hanging) return;
-      room.plate(true); shared.plate = 3; mem.hung = true; ctx.lessons.owe('ready'); game.sound('mark');
+      room.plate(true); shared.plate = 3; mem.hung = true; keep(); game.sound('mark');
       await s.wait(.48);
     }, { from: { x: 55.73, y: 2.84, z: 12.92 }, at: { x: 51.98, y: 3.08, z: 9.94 }, across: 3.64, cut: true });
-    await ctx.lessons.read('ready');
+    await ctx.lessons.say('ready');
     await ctx.whistle(); hanging = false; watch(false);
   }
   return {

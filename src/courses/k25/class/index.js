@@ -18,9 +18,8 @@
    What is on the blackboard is really written on it (board.js), and written again when the sheet of June is done.
    The end of the story is here too (docs/world.md, «Το τέλος»): when the sun has set in the other country, all twelve are awake. Whoever wakes up then
    sees them all sit up, and is asked to the board: there he draws the third lamp himself (answer.js). game.mem: end (he was sent here awake),
-   twelve (he has seen them all awake), text (his strokes), answered (as soon as the answer is on the board, the yard and the hall open the exam). The professor still owes the unread part of his answer.
+   twelve (he has seen them all awake), text (his strokes), answered (as soon as the answer is on the board, the yard and the hall open the exam). Only E can continue a greeting. At a wall the lens looks from the side.
    Until the road goes on over there, it ends here, plainly, as soon as he has spoken with everybody who woke up (../sofar.js): met, { id: true }. */
-import { createLessons } from '../story.js';
 import * as THREE from 'three';
 import { PIGEON_SCALE } from '../../../config.js';
 import { hasBag, wear as shoulder } from '../../../content/bag.js';
@@ -349,7 +348,8 @@ export function createPlace(game = {}) {
     box(MINE.desk.x - BLOCK.desk.x, MINE.desk.x + BLOCK.desk.x, MINE.desk.z + BLOCK.desk.z0, MINE.desk.z + BLOCK.desk.z1, 0, BLOCK.desk.h, { tag: 'desk', cam: false })
   ];
   /* With a wall at his back the lens comes close and looks into the room over his head (camera.js): from above he would see the floor and nothing else. */
-  const world = { solids, narrow: () => .12, surface: (floor, x, z) => z > 2.6 && Math.abs(x) < TILE.x ? 'wet' : 'tile' };
+  const SIDES = { z: Infinity };   /* try the sides at a wall, without the offset over the train */
+  const world = { solids, narrow: () => SIDES, surface: (floor, x, z) => z > 2.6 && Math.abs(x) < TILE.x ? 'wet' : 'tile' };
 
   /* ---------- Who is awake ---------- */
 
@@ -434,12 +434,10 @@ export function createPlace(game = {}) {
     const h = game.hero, x = h.x, z = h.z, tall = innerWidth < innerHeight;
     game.scene('seat', async s => {
       const { look, yaw, reach } = heed(x - one.x, z - one.z, one.side);
-      let over = false;
       try {
         one.heeds = true; one.extra.look = look;
         s.look(one, { yaw, dist: tall ? Math.min(reach, PORTRAIT.tall) : reach, height: one.face + (innerHeight < 480 ? PORTRAIT.low : 0), side: PORTRAIT.side, pitch: PORTRAIT.pitch, secs: PORTRAIT.secs });
-        s.say(one, COURSES[COURSE].saved[seat.id].line).then(() => { greets(seat.id); over = true; }, () => {});
-        while (!over && Math.hypot(h.x - x, h.z - z) < PORTRAIT.leave) await s.wait(.05);
+        await s.say(one, COURSES[COURSE].saved[seat.id].line); greets(seat.id);
       } finally { one.heeds = false; one.extra.look = one.gaze; }
     }, { free: true });
   }
@@ -487,7 +485,7 @@ export function createPlace(game = {}) {
         /* nobody stands on a classmate, nobody reads the board through one, and the camera does not sit inside one */
         box(c.x - .2, c.x + .2, z + k.z0, z + k.z1, k.h, 1.8, { tag: 'classmate', cam: false, hides: true }),
         box(c.x - .2, c.x + .2, c.z - .25, c.z + .2, .5, 1.3, { tag: 'classmate', veil: true }));
-      if (game.say) spots.push({ ...title, x: c.x, z: c.z, w: .4, d: .4, get reach() { return awake(1.45); }, when: rested, do: () => { if (one && game.scene) return talk(seat, one); greets(seat.id); game.say(COURSES[COURSE].saved[seat.id].line, { who: one ?? { who: seat.name, voice: seat.voice ?? 'office' } }); } });
+      if (game.say) spots.push({ ...title, speaker: one, x: c.x, z: c.z, w: .4, d: .4, get reach() { return awake(1.45); }, when: rested, do: () => { if (one && game.scene) return talk(seat, one); greets(seat.id); game.say(COURSES[COURSE].saved[seat.id].line, { who: one ?? { who: seat.name, voice: seat.voice ?? 'office' } }); } });
     }
     for (const a of awards) award(put, at, a.kind, SHOW[a.at](a.n));
     solids.push(...block);
@@ -527,8 +525,9 @@ export function createPlace(game = {}) {
 
   /* ---------- The professor ---------- */
   const prof = game.actor?.({ ...role('professor'), ...PROF.left, give: .15, y: 0 }) ?? null;
-  let says = [];   /* what he has still to say to whoever is on his feet, line by line (update). Whoever sits down has the lecture instead */
-  spots.push(own[own.length] = { id: 'professor', get x() { return prof?.x ?? 0; }, get z() { return prof?.z ?? 0; }, w: .7, d: .7, get reach() { return awake(1.5); }, when: rested, verb: 'Μίλα', title: TEXT.professor, do: () => { says = [mem.answered ? END.exam : asked() ? END.come : !mem.slept ? TEXT.hello[1] : [count > 3 ? TEXT.waking : TEXT.rules[0], ...through() ? [] : [TEXT.rules[1]]]].flat(); } });   /* the first of his rules only as long as it is true, and the second as long as there is something to sleep for */
+  /* A greeting on foot ends like any other answer, even halfway through it. */
+  const greet = lines => game.scene('professor', async s => { for (const line of lines) await s.say(prof, line); }, { free: true });
+  spots.push(own[own.length] = { id: 'professor', get x() { return prof?.x ?? 0; }, get z() { return prof?.z ?? 0; }, w: .7, d: .7, get reach() { return awake(1.5); }, when: rested, verb: 'Μίλα', title: TEXT.professor, do: () => { greet([mem.answered ? END.exam : asked() ? END.come : !mem.slept ? TEXT.hello[1] : [count > 3 ? TEXT.waking : TEXT.rules[0], ...through() ? [] : [TEXT.rules[1]]]].flat()); } });   /* the first of his rules only as long as it is true, and the second as long as there is something to sleep for */
   /* What he does while he speaks: he walks along the board, and each thing appears where his hand is. at: where he stands for it, secs: how long it takes.
      The first is the line, and it grows as he walks. */
   const TALE = [{ at: 3.75, z: -3.42, secs: 5 }, { at: -1.7, z: -3.3, secs: 2.4 }, { at: -1.7, z: -3.3, secs: 1.6 }, { at: 3.75, z: -3.42, secs: 1.8 }, { at: PROF.left.x, z: PROF.left.z, secs: 3 }];
@@ -572,7 +571,6 @@ export function createPlace(game = {}) {
   function sit() {
     if (dozing || lecturing) return;
     const h = game.hero;
-    says = [];
     if (!onChair()) { h.place(MINE.x, MINE.z, Math.PI, MINE.seat); h.act('seat'); game.sound?.('chair', MINE); game.frame(seatedView(!!mem.slept), .9); seated0 = true; }
     h.freeze('calm');
     if (mem.slept) return void nap();
@@ -715,7 +713,8 @@ export function createPlace(game = {}) {
     }
   }
   /** The board stays answered even if his explanation is interrupted. */
-  const lessons = createLessons(game, (_, lines, { keys, after }) =>
+  function closing() {
+    staging = true; game.panel?.(null); goal(null); mem.answered = true; game.keep();
     game.scene('answer', async s => {
       const h = game.hero;
       try {
@@ -725,21 +724,16 @@ export function createPlace(game = {}) {
         s.walk(h, 3, -3.35).then(() => h.face(-1, -3.2), () => {});
         prof?.place(PROF.left.x, PROF.left.z, PROF.left.yaw); prof?.pose('show');
         s.look(SHOTS.board(), { secs: 1.1 }); await s.wait(.5);
-        for (const [i, line] of lines.entries()) {
-          if (keys[i] === 'unknown') {
+        for (const [key, line] of Object.entries(END.done.parts)) {
+          if (key === 'unknown') {
             heads(h); h.face(h.x - 1.4, h.z + 2); prof?.pose('teach'); prof?.look('hero');
             await s.look(SHOTS.faces(), { secs: .1 });
           }
-          if (keys[i] === 'exam') s.look(null, { secs: .9 });
-          await s.say(prof, line); after(i);
+          if (key === 'exam') s.look(null, { secs: .9 });
+          await s.say(prof, line);
         }
       } finally { heads(null); h.freeze(false); prof?.pose('idle'); prof?.look(null); staging = false; }
-    }, { always: true }));
-  lessons.add(null, { answer: END.done });
-  lessons.moment('answer', { directions: ['exam'] });
-  function closing() {
-    staging = true; game.panel?.(null); goal(null);
-    mem.answered = true; lessons.say('answer');
+    }, { always: true });
   }
   /** He opens his eyes on the board as it was when they closed. The professor is still in the same sentence, and the whole class is awake:
       they look round at the one who slept longest. */
@@ -775,6 +769,7 @@ export function createPlace(game = {}) {
   function helped() { const m = save.course(COURSE).places['k25/coast']; if (m?.lamp) game.rescue?.('argyris'); if (m?.sheet) game.rescue?.('arrow'); }
 
   return {
+    task: () => mem.answered ? 'exam' : asked() ? 'board' : mem.slept ? 'wake' : lecturing ? 'lecture' : 'chair',
     scene, world, mood: 'inside', fill, probe: { get asks() { return asks; }, get hangs() { return hangs; } },
     spots,
     get count() { return count; },
@@ -783,7 +778,7 @@ export function createPlace(game = {}) {
     exit: EXIT, sounds: new URL('./sounds.js', import.meta.url),
     lightAt: (x, z) => inPatch(x, z) ? 1 : .12 + .5 * warm,
     start(from, how) {
-      lessons.clear(); gaze = null; staging = rush = dozing = lecturing = lifting = false; says = []; if (dreamt(from)) helped(); refresh(); game.ahead?.(next(), COURSE, { asleep: true });
+      gaze = null; staging = rush = dozing = lecturing = lifting = false; if (dreamt(from)) helped(); refresh(); game.ahead?.(next(), COURSE, { asleep: true });
       if (!mem.slept) { drawn = want = 0; sent = -1; chalkUp(); }
       prof?.place(PROF.left.x, PROF.left.z, PROF.left.yaw);
       game.audio?.bed('room', 1, .5);
@@ -821,11 +816,10 @@ export function createPlace(game = {}) {
       draws(dt);
       if (gaze && prof) { const x = prof.x, to = x > 2.2 ? (x - 2.2) * 1.15 : x < -2.6 ? (x + 2.6) * .8 : 0; gaze.at.x += (to - gaze.at.x) * Math.min(1, dt * 3); }
       answer.update(dt); marks();
-      if (mem.text && !staging && !dozing) { if (mem.answered) lessons.update(); else closing(); }
+      if (mem.text && !mem.answered && !staging && !dozing) closing();
       /* As he comes in and walks to his chair. */
-      if (!greeted && !mem.slept && !lecturing && prof) { greeted = true; prof.look('hero'); says = [...TEXT.hello]; }
-      if (!greeted && asked() && !staging && prof) { greeted = true; prof.look('hero'); says = [END.come]; }
-      if (says.length && !game.ui?.saying) game.say(says.shift(), { who: prof });
+      if (!greeted && !mem.slept && !lecturing && prof) { greeted = true; prof.look('hero'); greet(TEXT.hello); }
+      if (!greeted && asked() && !staging && prof) { greeted = true; prof.look('hero'); greet([END.come]); }
       if (came && (seated0 || answer.on || staging || Math.hypot(who.x - came.x, who.z - came.z) > .5)) { came = null; if (!seated0 && !answer.on && !staging) game.frame(null, .7); }
       if (seated0 && !lecturing && !dozing && !lifting && !onChair()) { seated0 = false; getOff(); }
       sits(time, who);

@@ -32,7 +32,7 @@ const train = (g, i) => use(g, 'train', g.probe.room.train.door().x, 7.7, 1.2, [
 test('the first talk, two refusals and only then the clock and the whistle', async () => {
   const shared = {}, g = await home(shared);
   assert.equal(g.probe.P.bridge.z, 57.6); assert.equal(g.probe.P.townBridge.z, -61.9);
-  assert.equal(shared.plate, undefined); assert.equal(g.probe.station, 'hour');
+  assert.equal(shared.plate, 1); assert.equal(g.probe.station, 'hour');
   for (const [, line] of HOUR.first.slice(0, -1)) { assert.equal(g.talking.text, line); await g.act(); }
   assert.equal(g.talking.text, HOUR.first.at(-1)[1]); assert.equal(shared.plate, 1);
   await g.read(); await g.run(2);
@@ -158,10 +158,10 @@ test('the last line of the errand cannot take a fetched plate back', async () =>
   await g.run(2); assert.equal(shared.plate, 2); assert.ok(g.hero.carrying); assert.equal(g.goal.text, GOALS.hour.hang.text); g.leave();
 });
 
-test('whoever leaves halfway through the talk about the errand hears it again, and the permission to take a plate survives', async () => {
+test('the errand survives an interrupted explanation, the words do not', async () => {
   const shared = {}, g = await home(shared);
   await g.act(); await g.run(.3); assert.ok(g.probe.talking); g.leave();
-  assert.ok(!shared.plate); await g.back(); assert.equal(g.talking.text, HOUR.first.parts.sign[1]); await g.read(); assert.equal(shared.plate, 1); assert.equal(g.goal.text, GOALS.hour.go.text); g.leave();
+  assert.equal(shared.plate, 1); await g.back(); assert.equal(g.talking, null); await g.read(); assert.equal(shared.plate, 1); assert.equal(g.goal.text, GOALS.hour.go.text); g.leave();
   const t = await visit(shared, false);
   t.stand(11.04, -11.35, Math.PI, 14); await t.run(.1); await t.act();
   assert.equal(t.talking.text, PLATE.first[0][1]); await t.run(.1); assert.ok(t.goal?.text);
@@ -169,7 +169,7 @@ test('whoever leaves halfway through the talk about the errand hears it again, a
   pop.tick(.1, t.hero, fox.p); assert.ok(!fox.greeted);
   t.leave(); await t.back();
   assert.equal(t.talking, null); t.stand(11.04, -11.35, Math.PI, 14); await t.run(.2);
-  assert.ok(t.mem.master); assert.equal(t.talking.text, PLATE.first.parts.clock[1]); await t.read(); await t.run(1); assert.equal(t.goal.text, TOWN.take.text); await pile(t, []); assert.equal(shared.plate, 2);
+  assert.ok(t.mem.master); assert.equal(t.talking, null); await t.read(); await t.run(1); assert.equal(t.goal.text, TOWN.take.text); await pile(t, []); assert.equal(shared.plate, 2);
   t.leave();
 });
 
@@ -309,8 +309,8 @@ test('beside walls, in corners, on stairs and past people he makes room for the 
 
 test('grandma does not tell him on the square that the painter is on the square, and no wheat is said to be where he sees the town', async () => {
   const t = await visit({ plate: 1 }), she = t.probe.granny.spot;
-  t.stand(0, 22, Math.PI, 3); await t.run(.2); she.do(); await t.run(.2); assert.equal(t.talking.text, PLATE.granny[0]); await t.read();
-  t.stand(8, -9, Math.PI, 14); await t.run(.2); she.do(); await t.run(.2); assert.ok(LINES.granny.includes(t.talking.text)); await t.read(); t.leave();
+  t.stand(0, 22, Math.PI, 3); t.probe.granny.who.place(1, 22, 0, 3); await t.run(.2); she.do(); await t.run(.2); assert.equal(t.talking.text, PLATE.granny[0]); await t.read();
+  t.stand(8, -9, Math.PI, 14); t.probe.granny.who.place(9, -9, 0, 14); await t.run(.2); she.do(); await t.run(.2); assert.ok(LINES.granny.includes(t.talking.text)); await t.read(); t.leave();
   const g = await home({ plate: 2 }), n = g.said.length;
   g.stand(54.5, -59, Math.PI, 1); await g.run(.2); g.place.on.insist({ barrier: 'ditch' }); await g.run(.2); assert.equal(g.said.length, n);
   g.stand(67, 10, Math.PI / 2, 1); await g.run(.2); g.place.on.insist({ barrier: 'ditch' }); await g.run(.2); assert.equal(g.talking.text, LOOKS.ditch); await g.read(); g.leave();

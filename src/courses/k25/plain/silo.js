@@ -6,7 +6,7 @@
 
    How it goes, and all of it follows from mem: the train has come and the machine loads it by itself, wrongly · Tasos says so (atStop, tasos 1) · any word he likes, ended by himself, until it is
    fooled (fooled 1) · a circle more (upto) · fooled again (fooled 2) · Tasos asks for the letter (tasos 2) · the lantern goes round as often as he sends it (round: round.js), and he writes it (letter) ·
-   each pebble (mem.pebbles), and the last (loaded, shared.lit.mills): Tasos goes to open the mills, and the train may leave. The verdict and the unread lesson are kept separately. In the empty box lies a paper for whoever wants it (sheets.tasos) */
+   each pebble (mem.pebbles), and the last (loaded, shared.lit.mills): Tasos goes to open the mills, and the train may leave. In the empty box lies a paper for whoever wants it (sheets.tasos) */
 import { createCounter, count as result } from '../land/counter.js';
 import { COUNTER, placed } from '../land/floor-plain.js';
 import { LETTER, SEP19_1B } from './papers.js';
@@ -83,7 +83,6 @@ export function createSilo(ctx) {
      means two numbers while grandma does. */
   const twice = {}, under = () => { const id = C.twice ?? '2', { x } = C.where({ state: id }); return innerWidth < innerHeight ? twice[id] ??= { from: { x, y: 9, z: 27 }, at: { x, y: 1, z: 17.4 }, across: 9.4 } : null; }, tells = async (yes, n) => {
     if (mem.loaded) return fools({ yes, real: n }) ? tell(null, SAY.end[verdict({ yes, real: n })]) : undefined;
-    for (let t = 0; t < 4 && walks.on(WHO.tasos); t += .1) await ctx.pause(.1);   /* he comes along the edge with him, and says it when he is there, not from behind the post */
     const key = verdict({ yes, real: n }), opts = { shows: [small() ? RAMP : null] };
     return fools({ yes, real: n }) ? lessons.say('verdict:' + key) : tell('tasos', SAY.end[key], opts);
   };
@@ -92,12 +91,11 @@ export function createSilo(ctx) {
     const w = mem.lastWord?.text, r = w && result(w, C.upto);
     if (!r) return;
     if (C.reading?.word && !C.reading.over) return;
-    if (WHO.tasos && !near(WHO.tasos, h, 9)) { walks.halt(WHO.tasos); WHO.tasos.place(tasos.x, tasos.z, tasos.yaw, tasos.y); }
-    ctx.beside(); ramp.put(r.real); C.lamp(r.shows === null ? 'lost' : String(r.shows)); C.light(r.yes ? 'yes' : 'no');
+    ramp.put(r.real); C.lamp(r.shows === null ? 'lost' : String(r.shows)); C.light(r.yes ? 'yes' : 'no');
     chip.set(w, null); chip.look(r.yes ? 'good' : 'bad'); pile.put(r.real); pile.look('hot'); hang();
     if (marks) chalk(true, w);
   };
-  lessons.moment('floor verdict fooled never three four', { place: () => ({ x: -84, y: 1, z: 15, yaw: Math.PI }), view: C });
+  lessons.moment('floor verdict fooled never three four', { view: C });
   lessons.moment('verdict', { before: () => showWord(false), picture: () => small() ? RAMP : C });
   lessons.moment('fooled never', {
     before: () => showWord(true), view: (w, h) => under() ?? C.frame,
@@ -106,7 +104,7 @@ export function createSilo(ctx) {
   function ended({ word: w, yes, real }) {
     const wrong = fools({ yes, real }), first = !fooled(), why = first ? 'fooled:' + (C.counts?.[1] ?? 3) : 'never';
     if (wrong && !mem.loaded) {
-      mem.fooled = first ? 1 : 2; lessons.owe('verdict:' + verdict({ yes, real }), why);
+      mem.fooled = first ? 1 : 2; keep();
       if (!first) game.won(['finite-memory-enough'], { spot: 'silo', hard: 2 });
     }
     keepText(mem, 'walk', ''); save('lastWord', w);
@@ -116,7 +114,7 @@ export function createSilo(ctx) {
       await tells(yes, real); if (mem.loaded) return;
       if (!wrong) { const [key, i] = hint(++rights, C.upto, !fooled()) ?? []; if (key) await tell('granny', SAY[key][i]); return; }
       rights = 0; await s.wait(.5);
-      await lessons.read(why);
+      await lessons.say(why);
     }).then(() => { telling = false; if (mem.loaded) return; if (!open()) { C.rest(); blank(); C.hint(null); panel(null); clears(); } else if (asked()) { C.rest(); panel(null); clears(); } else fresh(); });
   }
   /** The lantern walks the word that he ended last, on the machine as it is now: nobody has to do it twice to see what one circle more changes. */
@@ -132,33 +130,32 @@ export function createSilo(ctx) {
   /* ---------- A circle more ---------- */
   /** The third is asked for, and until it is there no word begins. The fourth he may add as well. It lies on the empty place beside the last circle. */
   const asked = () => fooled() === 1 && C.upto < 3, more = () => fooled() === 1 && C.upto < 4 && !telling && !C.reading?.word, place = () => C.where({ state: `${Math.min(4, C.upto + 1)}` }) ?? { x: 0, z: 0 };
-  function grows() { act(null, async s => { C.hint(null); blank(); await C.grow(); await s.wait(0); mem.upto = C.upto; const id = C.upto === 3 ? 'three' : 'four'; lessons.owe(id); await s.wait(.6); for (let i = 0; i < 12 && !near(WHO.granny, h, 8); i++) await s.wait(.2); await lessons.read(id); }).then(() => fresh()); }
+  function grows() { act(null, async s => { C.hint(null); blank(); await C.grow(); await s.wait(0); mem.upto = C.upto; const id = C.upto === 3 ? 'three' : 'four'; keep(); await s.wait(.6); await lessons.say(id); }).then(() => fresh()); }
 
   /* ================ Tasos ================ */
   /** The train has come. The machine loads it by itself, with the word that fools it, and says ΝΑΙ. */
   function loads() { works = true; ramp.wagon(0); C.run(fooling(2), { each: sack }).then(() => moves).then(() => { works = 'done'; }); }
   /** What he does with the sack that is next at the ramp. null: nothing */
   const does = pose => { WHO.tasos?.pose(pose ?? 'idle'); WHO.tasos?.look(pose ? NEXT : null); };
-  /** He shows what has happened, there where it happened. Whoever goes away in the middle hears the rest when he comes back. */
+  /** He shows what has happened, there where it happened. */
   lessons.add(null, { floor: SAY.floor });
   lessons.add('tasos', { putStone: L.PEBBLES_SAID.in, takeStone: L.PEBBLES_SAID.out });
   lessons.moment('floor putStone takeStone', { once: true });
-  lessons.moment('putStone takeStone mills sheet-tasos sheet-letter', { place: () => P.pebbles, picture: () => innerWidth < innerHeight ? HAND : null });
+  lessons.moment('putStone takeStone mills', { picture: () => innerWidth < innerHeight ? HAND : null });
   lessons.moment('load', {
-    place: () => ({ x: -75.4, y: 1, z: 10, yaw: Math.PI }), near: () => near(WHO.tasos, h, HEARS), still: key => key === 'wait' || works === 'done',
+    still: key => key === 'wait' || works === 'done',
     views: { verdict: SAYS, sack: HAND, help: HAND },
     between(key) { does(key === 'sack' ? 'point' : null); if (key === 'help') sack('b'); },
-    finish() { does(null); ctx.did('tasos', 1); blank(); }
+    finish() { does(null); blank(); }
   });
   async function hello() {
-    greets = true; mem.atStop = true; keep();
+    greets = true; mem.atStop = true; ctx.did('tasos', 1);
     await lessons.say('load');
     greets = false; does(null);
   }
   async function letter() {
     if (!mem.round) {
-      if (mem.tasos !== 2) await tell('tasos', L.LETTER.give);
-      mem.tasos = 2; keep();
+      if (mem.tasos !== 2) { mem.tasos = 2; keep(); if (!await tell('tasos', L.LETTER.give)) return; }
       if (!near(h, WHO.tasos, 5) || !await round()) return;
     }
     chalk(true, fooling(C.upto));
@@ -194,8 +191,8 @@ export function createSilo(ctx) {
     const f = five, down = f.way === 'put'; f.done++; room.pebbles(down ? f.done : FIVE - f.done);
     mem.pebbles = (down ? 0 : FIVE) + f.done;
     if (mem.pebbles < 2 * FIVE) return keep();
-    f.goes = false; mem.loaded = true; shared.lit = { ...shared.lit, mills: true }; lessons.owe('mills');
-    lessons.read('mills').then(() => { game.rescue(ctx.seat('tasos')); goes(); });
+    f.goes = false; mem.loaded = true; shared.lit = { ...shared.lit, mills: true }; keep();
+    lessons.say('mills'); game.rescue(ctx.seat('tasos')); goes();
   }
 
   /* ================ Who stands where ================ */

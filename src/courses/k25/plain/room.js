@@ -5,7 +5,7 @@
    the line at z 4. What is far (the village behind, the bay, the Mountain, the Tower before the sun) stands at its true place: land/country.js.
 
      const room = await createRoom(game)
-       room.scene  room.world { solids, surface, floor }  room.lightAt(x, z)  room.update(dt, time, who)
+       room.scene  room.world { solids, surface, floor, narrow }  room.lightAt(x, z)  room.update(dt, time, who)
        room.spawn  { x, y, z, yaw, look, pitch }   on the bridge, just past its middle: the train and its red light in the middle, the Tower before the sun on the left
        room.exit   { x, z, w, d }                  the bridge from its middle to its southern end: the village's. All of it, for whoever is there before the village is
        room.twice  [Object3D…]                     what is the village's and stands here all the same, for as long as the village itself is not drawn beside the plain (game/next.js, «beside»): the bridge with its chains,
@@ -553,7 +553,10 @@ export async function createRoom(game) {
     b.add(T.ends(x0, x1, z0 - .2, z1, y + 2.7, y + 3.45), mat.plank, { tint: '#dfe6d2' });
     bench((x0 + x1) / 2, y, 9.45, N, 2); wall(x0, x1, z1 - .12, z1, y + 2.7); for (const x of [x0, x1 - .12]) wall(x, x + .12, z0 + .5, z1 - .12, y + 2.7); solids.push(box(x0 - .35, x1 + .35, z0 - .55, z1 + .35, y + 2.6, y + 3.5, veil)); post(x0 + .08, z0, 3.6); post(x1 - .08, z0, 3.6); casts.push({ box: [x0, x1, z0, z1], h: 2.7, top: 3.4, ridge: 'x' });
     b.add(B.frame('W', x0, x1, z0, z1, y).quad(.55, 1.05, 1.2, 1.9, .02, at.paper), mat.sheet, {}); for (const [x, z] of [[-88.6, 7], [-89.1, 7.3]]) churn(x, G, z); }
-  put(T.board(2.4, 2.4, 2.95), -73.4, STOP.y, 9.6, N); post(-74.7, 9.6); post(-72.1, 9.6); for (const f of [0, N]) game.writing({ at: { x: -73.4, y: G + 2.875, z: 9.6 + (f ? -.07 : .1) }, face: f, w: 2.3, h: .45, ground: C.slate, ink: '#fff2cf', fine: 90, text: 'ΣΤΑΣΗ ΣΙΛΟ' });
+  /* The stop sign can hide both Tasos and the pigeon. The lens goes round its posts at eye level. */
+  put(T.board(2.4, 2.4, 2.95), -73.4, STOP.y, 9.6, N);
+  for (const x of [-74.7, -72.1]) solids.push(circle(x, 9.6, .16, G, 3));
+  for (const f of [0, N]) game.writing({ at: { x: -73.4, y: G + 2.875, z: 9.6 + (f ? -.07 : .1) }, face: f, w: 2.3, h: .45, ground: C.slate, ink: '#fff2cf', fine: 90, text: 'ΣΤΑΣΗ ΣΙΛΟ' });
   /* How the sacks come: down the long chute from the silo, over the rails, onto the table. There they lie in a row, and one after the other goes over the flap into the wagon. */
   put(T.chute(CHUTE.way, CHUTE.w, CHUTE.feet, (x, y, z, u, v) => {
     const add = parts(CHUTE.x, G, z), n = Math.ceil((v - y) / .32);
@@ -600,8 +603,14 @@ export async function createRoom(game) {
 
   /* ---------- What moves ---------- */
   const shore = await createShore({ rest, scene, b, mat, at, T, house, band, lay, solids, casts, west: W1, beyond: W0, far: FAR });
-  const BESIDE = { ramp: { z: RAMP.z0 - .1 }, train: { z: 2.15 } };   /* z: the eaves of the train hang over its side, and on the ramp lie stones, with the crane over them */
-  const world = { solids, floor: 0, ground, slide: tiles, narrow: (x, z) => z < -3.7 || z > 2.6 || x < 27.4 || x > 53.2 ? true : x < 37.3 ? z < RAMP.z0 ? BESIDE.ramp : true : train.at === 'platform' && !train.moving ? BESIDE.train : true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof. Between the small lines and the train there is no room for it behind him: there it turns aside */
+  const BESIDE = { sign: { z: Infinity }, ramp: { z: RAMP.z0 - .1 }, train: { z: 2.15 } };   /* z: the eaves of the train hang over its side, and on the ramp lie stones, with the crane over them */
+  function narrow(x, z) {
+    if (x > -79 && x < -68 && z > 6 && z < 14) return BESIDE.sign;
+    if (z < -3.7 || z > 2.6 || x < 27.4 || x > 53.2) return true;
+    if (x < 37.3) return z < RAMP.z0 ? BESIDE.ramp : true;
+    return train.at === 'platform' && !train.moving ? BESIDE.train : true;
+  }
+  const world = { solids, floor: 0, ground, slide: tiles, narrow, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof. Between the small lines and the train there is no room for it behind him: there it turns aside */
   await rest();
   const train = await createTrain({ rest, game, scene, look, solids, world, heard, hides });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */

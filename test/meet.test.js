@@ -249,7 +249,7 @@ test('the pier remembers the word and lets him walk another after the lesson', a
   end.click(); assert.ok(T.reading.over); wipe.click(); assert.ok(!T.reading.over);
   g.stand(4, 0); await g.run(.2); assert.ok(!T.reading); g.leave();
   await g.back({ mem: { ...M.four, rails: {}, ...at('turnstile') } });
-  g.place.spots.find(s => s.id === 'slot').do(); assert.ok(g.mem.rails['locked b']); g.leave();
+  g.place.spots.find(s => s.id === 'slot').do(); assert.ok(!g.mem.rails['locked b']); await g.run(1.5); assert.ok(g.mem.rails['locked b']); g.leave();
 });
 
 test('the lighthouse keeps a lifted end and a repair, and the telescope sees the lamp now', async () => {
@@ -291,14 +291,14 @@ test('standing on > as the last explanation ends starts a free word', async () =
   assert.equal(T.reading?.word, 'b'); assert.ok(g.panel); g.leave();
 });
 
-test('the last siren bars a second duck and leaves the bridge film to be seen', async () => {
+test('the last siren bars a second duck and the bridge stays down without replaying the film', async () => {
   const g = await enter(coast, { mem: { ...M.down, bridge: false, tried: { pass: true } } });
   g.stand(5.9, -41.4, Math.PI); await settle(g); await g.act(); await g.run(.95); g.face(g.probe.P.tollBar);
   assert.ok(g.probe.tolls.rings); assert.notEqual(g.offered(), 'under');
   await g.run(.75); assert.ok(g.probe.tolls.rings); assert.doesNotMatch(g.goal?.text ?? '', /γέφυρα κατεβαίνει/);
-  g.leave(); await g.back(); await g.read(); assert.ok(await g.until(() => g.probe.film === 'bridge'));
   g.leave(); await g.back(); await g.run(12); await g.read();
-  for (const l of [TOLL.works, ...TOLL.after]) assert.equal(g.said.filter(s => s[1] === l).length, 1);
+  assert.ok(g.mem.bridge); assert.notEqual(g.probe.film, 'bridge');
+  for (const l of [TOLL.works, ...TOLL.after]) assert.ok(!g.said.some(s => s[1] === l));
   g.leave();
 });
 

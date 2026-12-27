@@ -1,4 +1,4 @@
-/* The yard as a place of the game (docs/engine.md): what you can use there, who answers, and the door of Κ25, which opens by itself
+/* The yard as a place of the game (docs/engine.md): what you can use there, who answers for the current task, and the door of Κ25, which opens by itself
    when you come near and takes you in. What the yard looks like is in yard.js, and what is said there in src/content/talk.js.
    nearest() and within() serve every place: which spot is the player at, and has he walked out? */
 import { UPPER, back } from '../courses/k25/hall/ways.js';
@@ -59,8 +59,12 @@ function grannyOf(game, granny, needles = null, other = () => null) {
   let stitch = 1, busy = false, spoken = -9, asks = { want: null, why: null };   /* spoken: when the last line was still on the screen */
   /** The goal line, and what it asks and why: the tools read that back (probe.asks). */
   const goal = (text, o) => { asks = { want: o?.want ?? null, why: o?.why ?? null }; const now = other(); if (now) game.goal(now.text, now); else game.goal(text, o); };
-  /** Her lines, each when the one before has been read. done: as soon as line number `last` has been, the last of all if not told. */
-  const tell = (id, lines, done, last = lines.length - 1) => game.scene(id, async s => { for (const [i, line] of lines.entries()) { if (!near()) return; await (line.me ? s.say(null, line.me) : s.say(granny, line)); if (i === last) done?.(); } }, { free: true });
+  /** The offer is there from the moment he asks. The lines may be cut short. */
+  const tell = (id, lines, begin) => game.scene(id, async s => {
+    if (!near()) return;
+    begin?.();
+    for (const line of lines) await (line.me ? s.say(null, line.me) : s.say(granny, line));
+  }, { free: true });
   /** He is at the door without it. The first time the picture shows him where she sits and what she holds out to him: from then on one E takes it. */
   let calling = false;
   function call() {
@@ -70,7 +74,7 @@ function grannyOf(game, granny, needles = null, other = () => null) {
     game.scene('call', async s => { try { if (first) s.look({ from: before(3.9, .3, 1.7), at: before(.4, .3, 1.25) }, { secs: .6 }); await s.say(granny, GRANNY.calls); } finally { calling = false; } }, { free: !first });
   }
   /** sent: he has heard that she will be on the hill (the coast asks for it). Whoever has been there already is not told. */
-  function take() { granny.give(game.hero, () => { takeBag(game); tell('door', GRANNY.then, () => { mem.sent = true; game.keep(); }, 2); }); }
+  function take() { granny.give(game.hero, () => { takeBag(game); tell('door', GRANNY.then, () => { mem.sent = true; game.keep(); }); }); }
   function put() {
     const on = () => { mem.scarf = true; game.keep(); game.sound('bag'); game.hero.act?.('cheer'); };
     if (needles) needles.give(game.hero, on); else on();
@@ -135,7 +139,7 @@ function grannyOf(game, granny, needles = null, other = () => null) {
       /* Two needles, never quite in time. They stop while she talks, and while she holds the bag out. */
       if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!game.ui.saying && !granny.busy) game.sound('needles', { x: at.x, z: at.z, far: 5 }); }
     },
-    spot: { id: 'granny', x: granny.seat?.x ?? at.x, z: granny.seat?.z ?? at.z, reach: 2, verb: () => holds() ? E.scarf.verb : offers() ? GRANNY.bag.verb : GRANNY.verb, title: () => holds() ? E.scarf.title : offers() ? GRANNY.bag.title : GRANNY.title, when: () => !granny.giving && !needles?.giving && !(game.time - spoken < PAUSE), do: talk }
+    spot: { id: 'granny', speaker: granny, x: granny.seat?.x ?? at.x, z: granny.seat?.z ?? at.z, reach: 2, verb: () => holds() ? E.scarf.verb : offers() ? GRANNY.bag.verb : GRANNY.verb, title: () => holds() ? E.scarf.title : offers() ? GRANNY.bag.title : GRANNY.title, when: () => !granny.giving && !needles?.giving && !(game.time - spoken < PAUSE), do: talk }
   };
 }
 
@@ -170,6 +174,7 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
 
   let open = false, ajar = 0, shown = null, called = false, last = -99;   /* called: she has, since he came to the door. Before he touches it, so that it is never just a locked door. last: when. Whoever goes on pushing does not hear it at once again */
   return {
+    task: () => [game.mem.told, game.mem.pack, game.mem.scarfTold, game.mem.scarf, game.mem.examTold].join('/'),
     ...yard, spots, sounds: new URL('../courses/k25/yard/sounds.js', import.meta.url), probe: { get asks() { return granny.asks; }, get maker() { return maker?.him ?? null; } },
     joins(m) { maker = m; spots.push(m.spot); },
     /** Whoever comes back from a course steps out of its own door. */

@@ -3,7 +3,7 @@
    and each station is a file of its own: signal.js (createEntry, createExit), wire.js (createWire), hour.js (createHour, up to town and back), switch.js (createSwitch), silo.js (createSilo).
 
    How it hangs together, as in coast/index.js
-     mem          what is remembered (play.js). Results are kept when seen. lessons offers unread explanations in a quiet moment
+     mem          what is remembered (play.js). Results are kept when seen. the stage keeps unfinished replies only for this task
      update()     looks whose turn it is (turn() of play.js), and everything else follows from that and from mem: where everybody stands, where the train is, what the goal line says.
                   So a reload, a way out in the middle and somebody who runs ahead need no case of their own
      tell()       as in ../story.js, shared with the town: one talk after the other, every line waits for E, and the player walks on meanwhile
@@ -31,7 +31,7 @@
      WHO                                             { granny, lena, marina, tasos, driver, carter, reaper, ewe, uncle, elder, lad, captain, wife, man, lady }: the characters, null for somebody who is not here (yet, or
                                                      any more). The five from reaper to lad work in the fields: farm.js makes them. shore.js makes the captain and his wife
      keep()   did(key, value = true)                 writes the memory down · mem[key] = value, and writes it down
-     tell(who, lines, { between, shows, still, first, hideGoal })   → a promise, kept when it has been read. who: a name of WHO, or null for what the pigeon thinks. lines: a text, a list, or [[who, text]…].
+     tell(who, lines, { between, shows, still, first, hideGoal })   → a promise of whether he stayed to read it. who: a name of WHO, or null for what the pigeon thinks. lines: a text, a list, or [[who, text]…].
                                                      between(i): before each line. shows: [null, picture]: what the camera shows while line i is there. still(): false, and what is left is not said.
                                                      first: before everything else that waits to be said. hideGoal: the task is done, the new one waits for the last word
      ask(who, text, options)                         → a promise of 0 for the first answer
@@ -148,9 +148,7 @@ export async function createPlace(game) {
   function leaves(id, way) { const who = WHO[id]; if (!who || gone.has(id)) return; const [last, ...rest] = [...way].reverse(); gone.add(id); if (id === 'marina') room.suitcase?.(null); walks.send(who, last, { way: rest.reverse(), run: false, gone: true, then: () => { who.remove(); WHO[id] = null; } }); }
   const gone = new Set(), INTO = [[36, 8.6], [40, 9.6], [40, 13], [40, 24], [40, 46]].map(([x, z]) => ({ x, z }));   /* INTO: from the platform through the station and away */
 
-  /* E and a quiet frame use the same test. A word already in progress has the floor. */
-  const quiet = () => !S[id]?.thinks && !room.train.moving && !S.wire.desk() && !laid.some(t => t.held || t.reading?.ready && !t.reading.over && (t.on || t.reading.word && t.inside?.(h.x, h.z)));
-  const story = createStory(game, WHO, { camera, quiet, point, beside: besideLesson, createAnswer, createExam, occupied: () => !!bench.on || ride.on, later(id) { if (!PAPERS[id]) return; if (id === 'lena') did('unloaded'); return L.LATER; } });
+  const story = createStory(game, WHO, { camera, point, createAnswer, createExam, occupied: () => !!bench.on || ride.on, later(id) { if (!PAPERS[id]) return; if (id === 'lena') did('unloaded'); return L.LATER; } });
   const { lessons, tell, ask, pause, act, film, exam, busy, panel, picture } = story;
   let spoken = -9;   /* when the last line was still on the screen */
   const wrong = id => { const n = (counts.get(id) ?? 0) + 1; counts.set(id, n); mem.fails = { ...mem.fails, [id]: Math.max(n, mem.fails?.[id] ?? 0) }; keep(); return n; }, counts = new Map();
@@ -266,26 +264,13 @@ export async function createPlace(game) {
   }
 
   /* ---------- The stations ---------- */
-  /* A callback can come from the far end of a little line. Bring her to its side before cutting to the drawing. */
-  function besideLesson(scene) {
-    if (bench.on || near(granny, h, 9)) return;
-    post = null; walks.catchUp(granny); walks.send(granny, beside(), { run: true });
-    /* She can be behind a long train. Let her round it while he is here. */
-    const from = { x: h.x, z: h.z };
-    async function approach() { for (let t = 0; t < 4 && !near(granny, h, 9) && near(h, from, 2); t += .1) await scene.wait(.1); }
-    if (scene && !near(granny, h, 9)) return approach();
-  }
-  const ctx = { lessons, beside: besideLesson, game, mem, shared, room, P, WHO, hero: h, lines: L, views, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => story.talking, sit, blow, ride: go, rise, bench, sides, hurries, sits: () => bench.on, whistle: () => S.exit.whistle(), walks, leaves, pause, seat: id => SEATS[id] };
+  const ctx = { lessons, game, mem, shared, room, P, WHO, hero: h, lines: L, views, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => story.talking, sit, blow, ride: go, rise, bench, sides, hurries, sits: () => bench.on, whistle: () => S.exit.whistle(), walks, leaves, pause, seat: id => SEATS[id] };
   if (WHO.lena) { await rest(); ctx.gift = await costume(rest, () => createWhistle(ctx, story)); dissolves(WHO.lena); }
   /** He has got to the station: near the platform, near the train that waits outside it, or near its signal. From the road, from the shore or through the fields: what stands there has nobody told him. */
   const arrives = () => { const x = room.train.STANDS.wait, out = (x0, x1, z0, z1) => Math.hypot(Math.max(0, x0 - h.x, h.x - x1), Math.max(0, z0 - h.z, h.z - z1)); return out(26, 54, 5.9, 10.2) < 6 || out(x - 12, x + 12, 2.76, 5.24) < 9 || near(h, P.signal, 12); };
   const onPlatform = () => h.x > 25.5 && h.x < 54.5 && h.z > 5.6 && h.z < 10.6;
-  for (const [name, by, sheet] of [['lena', 'lena', L.LENA_SHEET], ['marina', 'marina', L.MARINA_SHEET], ['letter', 'tasos', L.LETTER], ['tasos', 'granny', L.BOX_SHEET]])
-    lessons.add(by, { ['sheet-' + name]: sheet.after });
   lessons.add('lena', { lena: L.ROAD.lena }); lessons.add(null, { arrival: L.ROAD.seen });
   lessons.add('granny', { crossing: L.ROAD.bridge });
-  lessons.moment('sheet-lena lena', { place: () => WHO.lena ?? P.lena.platform });
-  lessons.moment('sheet-marina offer', { place: () => ({ ...P.marina.signalOut, z: P.marina.signalOut.z + 1.8 }) });
   lessons.moment('lena', { views: { signal: VIEWS.light, where: room.views.signalIn } });
   lessons.moment('arrival', { views: { train: room.views.stands }, between(key) { h.freeze(key === 'train' ? 'calm' : false); }, finish() { h.freeze(false); } });
   lessons.moment('crossing', { view: room.views.far });
@@ -303,7 +288,7 @@ export async function createPlace(game) {
       }
       if (mem.met || road.on || h.z > 57.5) return;
       if (h.z < 30) return void did('met');   /* he has run past her. The goal says the same */
-      if (!near(granny, h, 5)) return;
+      if (who.moving || !near(granny, h, 5)) return;
       road.on = true; did('met'); lessons.say('crossing').then(() => { road.on = false; });
     }, load() { road.on = road.sees = false; }
   };
@@ -399,7 +384,6 @@ export async function createPlace(game) {
   /** The station whose paper he still has. */
   const paperOf = who => { const p = PAPERS[who]; return p && mem[p.after] && !mem.sheets?.[who] ? S[p.station].talk?.[who] : null; };
   function speak(who) {
-    if (lessons.update(who)) return;
     if (fishers.who[who]) return fishers.speak(who, tell);
     walks.asked(WHO[who]); farm.asked(who);
     if (who === 'granny') { const b = BOOKS.find(b => hasBook(game, b) && !mem.shown?.[b]); if (b) { mem.shown = { ...mem.shown, [b]: true }; keep(); return void tell('granny', L.IDLE.book); } }
@@ -415,7 +399,7 @@ export async function createPlace(game) {
   spots.push(...fishers.spots(tell).map(rested));
   for (const who of Object.keys(WHO)) if (WHO[who] && who !== 'driver') spots.push(rested(WHO[who].spot({ id: who, do: () => speak(who), when: () => !!WHO[who] && WHO[who].model.root.visible && !gone.has(who) && !S.wire.rides() && (!RIDERS.includes(who) || !!mem.entered) })));   /* on the small lines E is for the round, and for nobody he runs past */
   /* Whoever looks out of the train is spoken to from below. */
-  spots.push(rested({ id: 'window', get x() { return P.window.x; }, get z() { return P.window.z; }, w: .6, d: .6, reach: 1.5, verb: 'Μίλα', title: WHO.man?.name, when: () => !mem.entered && room.train.at === 'wait' && !room.train.moving, do: () => speak('man') }));
+  spots.push(rested({ id: 'window', speaker: WHO.man, get x() { return P.window.x; }, get z() { return P.window.z; }, w: .6, d: .6, reach: 1.5, verb: 'Μίλα', title: WHO.man?.name, when: () => !mem.entered && room.train.at === 'wait' && !room.train.moving, do: () => speak('man') }));
   if (WHO.driver) spots.push(rested({ id: 'driver', get x() { return P.driver.x; }, get z() { return P.driver.z; }, w: .6, d: .6, reach: 1.7, verb: 'Μίλα', title: WHO.driver.name, when: () => room.train.at !== 'away' && !room.train.moving, do: () => speak('driver') }));   /* he is up in his cabin, and one talks to him from below */
   function middleOf(floor) { const { x0, x1, z0, z1 } = room.floors[floor]; return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }; }
   const look = (what, p, verb, title, text, o = {}) => p && spots.push(rested({ id: what, x: p.x, z: p.z, w: .5, d: .5, reach: 1.6, verb, title, do: () => tell(null, typeof text === 'function' ? text() : text), ...o }));
@@ -443,24 +427,13 @@ export async function createPlace(game) {
       behind him looking the same way, so that he still knows where he is, and the ground with the lines before him. Where the train is at his back it turns to the open side (narrow of room.js). */
   let level = null, lined = false;
   const turns = ({ from, at }) => { const x = at.x - from.x, y = from.y - at.y, z = at.z - from.z, flat = Math.hypot(x, z); return level = { reach: Math.hypot(flat, y), across: .1, pitch: Math.atan2(y, flat), yaw: Math.atan2(x, z), up: 0, about: { x: at.x, z: at.z, k: 1 }, through: true, then: .5 }; };
-  /* A close-up belongs to where he stopped. Walking away gives him his
-     lens back, even through the following lines of the same demonstration. */
-  let watching = null;
   function camera(dt) {
     stood = Math.hypot(h.x - wasX, h.z - wasZ) > 1.5 * dt || Math.hypot(game.input?.ahead ?? 0, game.input?.right ?? 0) > .1 ? 0 : stood + dt; wasX = h.x; wasZ = h.z;
     /* The picture of a drawing on the ground comes when he stops there, and not for whoever only runs past. It looks from the south: whoever came from the north with his finger on «ahead» was suddenly running back the way he
        had come, out of it, had his own picture again, and ran in once more («the forward I Was pressing now takes the character back leaving … annoying to walk past», the user, 26/12/2026). Once it is there it stays while he
        walks about on it. Whoever has run into something and still wants on has not stopped. What a scene or somebody who talks has to show comes at once, and so does what he cannot do without (S[…].needs). The five small lines have one rule of their own, whichever station has its turn, and nothing waits there: over() of wire.js. */
     const own = bench.on || away, line = own ? null : S.wire.over(), here = own ? null : S.wire.desk() ?? S.switch.practice() ?? (mem.loaded && things.counter.reading && on(things.counter) ? things.counter : S[id].view?.() ?? null); looks = !!here && (looks || stood > .25 || !!S[id].needs?.());
-    if (own || story.paper || story.doing?.film || !story.talking && !story.doing) watching = null;
-    else {
-      /* If the line starts on the way in, show it at his first stop. Once
-         he has stopped there, walking on gives him back the view for good. */
-      watching ??= { x: h.x, z: h.z };
-      if (game.motor.speed > .2 && Math.hypot(h.x - watching.x, h.z - watching.z) > (watching.stopped ? .4 : 3.5)) watching.left = true;
-      if (!watching.stopped && stood > .15) { watching.stopped = true; watching.x = h.x; watching.z = h.z; }
-    }
-    const show = watching?.left || watching && !watching.stopped && !stood ? null : story.shown ?? story.doing?.view;
+    const show = story.shown ?? story.doing?.view;
     const v = story.doing?.film ? framed : story.paper ? story.paper.view : show ?? line ?? (looks ? here : null), wide = innerWidth / innerHeight;
     if (v !== framed || typeof v === 'function' && shape !== wide) {
       const to = v && v === line ? turns(picture(v)) : picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 45;   /* from one end of the plain to the other nobody flies, nor from the first drawing to the platform, through the engine: there the picture changes at once */
@@ -525,13 +498,14 @@ export async function createPlace(game) {
   /** Where he goes on, station by station. */
   const AT = () => { const at = standing(mem), train = { x: room.train.STANDS[at] - 5.2, y: at === 'platform' || at === 'stop' ? 1.2 : 1, z: 8.2, yaw: Math.PI }; return { road: mem.seen || mem.stuck ? { x: 31, y: 1.2, z: 8.4, yaw: -E } : mem.met ? { x: 40, y: 1, z: 25, yaw: Math.PI } : null,   /* who has not been at the station yet finds it before him */
     entry: { x: 16.8, y: 1, z: -9, yaw: -E }, wire: mem.sent ? train : (mem.lena ?? 0) > 1 ? { ...P.telegraph, z: P.telegraph.z + 2.4 } : { x: 16.8, y: 1, z: -9.4, yaw: 0 },
-    hour: lessons.place('hour'), exit: mem.red ? { x: 22.4, y: 1, z: 18.6, yaw: -E } : train, switch: mem.atSwitch ? { x: -51, y: 1, z: 20.4, yaw: -E } : train, silo: mem.atStop ? { x: -75.4, y: 1, z: 13, yaw: -E } : { x: -60, y: 1, z: 8.4, yaw: -E }, leave: train }[id]; };
+    hour: { ...train, x: room.train.STANDS.platform + 1 }, exit: mem.red ? { x: 22.4, y: 1, z: 18.6, yaw: -E } : train, switch: mem.atSwitch ? { x: -51, y: 1, z: 20.4, yaw: -E } : train, silo: mem.atStop ? { x: -75.4, y: 1, z: 13, yaw: -E } : { x: -60, y: 1, z: 8.4, yaw: -E }, leave: train }[id]; };
   return {
+    task: () => [turn(mem), mem.lena, mem.judged, mem.entry?.n, mem.star, mem.signs?.length, mem.tries, mem.sent, shared.plate, mem.red, mem.copied, mem.exit?.n, mem.atSwitch, mem.mountain?.n, mem.atStop, mem.tasos, mem.fooled, mem.upto, mem.round, mem.letter, mem.pebbles].join('/'),
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [...(room.town ? [room.town] : []), { ...room.exit, to: 'k25/coast', beside: true, twice: room.twice },
       { x: 71.95, z: 36, w: 1.5, d: 3.4, to: 'k25/wheel', beside: true, open: () => OPEN.includes('k25/wheel'), see: 26 }] : [],   /* twice: what is the village's and stands here too, until the village itself is drawn beside the plain (docs/engine.md, «Περάσματα») */
     spawn(from) { const p = from === 'k25/coast' ? null : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
     start(from, how) {
-      seamless = !!how?.seamless; if (!seamless || !hers.here) { walks.clear(); stands(); } watching = null; story.clear(); spoken = -9; calls++; road.sees = road.on = false; bench.may = bench.haste = false; away = looks = cut = false; framed = null; stood = 0; bench.on = bench.blows = null; bench.leaves = bench.breath = false; left = UNLOAD;
+      seamless = !!how?.seamless; if (!seamless || !hers.here) { walks.clear(); stands(); } story.clear(); spoken = -9; calls++; road.sees = road.on = false; bench.may = bench.haste = false; away = looks = cut = false; framed = null; stood = 0; bench.on = bench.blows = null; bench.leaves = bench.breath = false; left = UNLOAD;
       departed(); counts.clear(); for (const k in posts) delete posts[k];
       id = turn(mem); load(); for (const t of tracks) t.board(false);
       for (const b of BOOKS) room.book(b, !hasBook(game, b));
@@ -557,7 +531,6 @@ export async function createPlace(game) {
     },
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time; breath.tick(dt);
-      lessons.update();
       crowd(who); room.update(dt, time, who); carried(dt); farm.update(dt, h);
       for (const t of laid) {
         t.update(dt, time, (tracks.includes(t) || t === things.five) && room.train.moving ? null : who);

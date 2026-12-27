@@ -1,7 +1,7 @@
 /* Γιαγιά beside him where the story has nothing for her to do: in the valley of the wheel and in the town. She comes along from the plain (game/company.js), walks beside him, says a word when she is spoken
    to, and waits where he goes and she does not («wont follow me», the user, 26/12/2026). In the plain and the village she has her own places: their index.js.
 
-     createGranny(game, { name, scene, world, lines, decks, may, posts, talks, wanted, verb, title }) → { who, here, waits, spot, start(from, how), update(dt), alive(dt, who), say(text), near(r) }
+     createGranny(game, { name, scene, world, lines, decks, may, posts, talks, wanted, verb, title }) → { who, here, waits, spot, start(from, how), update(dt), alive(dt, who), say(text, range), near(r) }
        lines   one after the other, or a function giving those of the moment. verb, title   for a paper in her hands. may, posts, talks, wanted   as in game/walks.js        decks   as in game/company.js
        start   on foot out of the plain, if she was beside him there. Any other way: if the bridge of the village is down, for from then on she goes with him */
 import { LINED } from '../../engine/rig.js';
@@ -19,7 +19,7 @@ export function createGranny(game, { name, scene, world, lines, decks, may, post
   let speaks = false, next = 0;
   const walks = createWalks(game, { world, may, posts, wanted, talks: () => speaks ? who : talks() }), side = createCompany(name, { game, scene, who, walks, decks });
   fades(who.model.root, 1.6, 2.4); side.away();
-  const say = text => game.scene('granny', async s => { speaks = true; try { await s.say(who, text); } finally { speaks = false; } }, { free: true });
+  const say = (text, range) => game.scene('granny', async s => { speaks = true; try { await s.say(who, text, { range }); } finally { speaks = false; } }, { free: true });
   /** Beside him, where there is room, and where she may be. */
   function beside() {
     for (const far of [1.5, 1.1, 2.2]) for (const a of [1.57, -1.57, 2.2, -2.2, Math.PI]) { const p = { x: h.x + Math.sin(h.yaw + a) * far, z: h.z + Math.cos(h.yaw + a) * far }, y = glide(world, h.x, h.z, p.x, p.z, .32, h.y, who.tall * .9); if (y === y) return { ...p, y }; }

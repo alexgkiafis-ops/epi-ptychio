@@ -134,8 +134,9 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
 
   /* ---------- Talking, filming and walking, as src/main.js does it for the stage ---------- */
   const hush = () => { observer?.view.hush(); words.saying = false; talker?.talk?.(false); talker = null; }, crew = {
+    get feet() { return m?.body; }, task: () => built?.task?.() ?? name,
     seen: () => false, saw() {}, get line() { return line; }, get saying() { return words.saying; }, typing: false, finish() {}, hush, hold(yes) { if (!yes && errand) { errand.done(); errand = null; } },
-    say(by, text) { hush(); observer?.view.say(by, text, line + 1); words.saying = true; words.text = text; since = game.time; said.push([by?.name ?? by?.who ?? (by ? String(by) : null), text]); talker = by ?? null; talker?.talk?.(true); return ++line; },
+    say(by, text, more, task) { hush(); observer?.view.say(by, text, line + 1, task); words.saying = true; words.text = text; since = game.time; said.push([by?.name ?? by?.who ?? (by ? String(by) : null), text]); talker = by ?? null; talker?.talk?.(true); return ++line; },
     ask(by, text, options) { crew.say(by, text); return new Promise(done => { asks = { text, options, done: i => { asks = null; hush(); done(i); } }; if (answers.length) asks.done(answers.shift()); }); },
     look(target, { secs = .7, ...o }) { shot = !target ? null : target.from ? p => still(p, target, cam.wide) : p => portrait(world, target === hero ? feel() : target, feel(), o, lens.eye.yaw, cam.wide); lens.go(secs); return secs; },
     limit: (by, x, z, o) => 2 + 2 * Math.hypot(x - by.x, z - by.z) / (by === hero ? 4 : by.model?.gait?.speed[o?.run ? 'run' : 'walk'] ?? 1.2),
@@ -150,7 +151,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     get camera() { return cam; }, board(way) { trip = way; }, input: { get right() { return want.x; }, get ahead() { return -want.z; } },
     keep: () => save.keep(), won: nothing, lost() { observer?.view.wrong(); }, stuck: nothing, award: id => { all.awards[id] ??= 1; }, rescue: id => { all.saved[id] ??= 1; }, progress: () => ({ saved: Object.keys(all.saved).length, seats: 12, bar: 0 }),
     goal(text, o = {}) { game.hasGoals = true; game.asked = text ? { text, ...o } : null; }, asked: null, travel: async to => { calls.push(to); return true; },
-    say(l, o = {}) { const one = Array.isArray(l) ? l[0] : l; crew.say(o.who ?? one.who ?? null, one.text ?? one); },
+    say(l, o = {}) { const one = Array.isArray(l) ? l[0] : l; crew.say(o.who ?? one.who ?? null, one.text ?? one, null, crew.task()); stage.single(); },
     frame(f, secs = .8) { fixed = f?.from ? f : null; reframe(cam, fixed ? null : f); lens.go(secs); }, scene: (id, script, o) => stage.play(`${name}/${id}`, script, o),
     actor(o) { const a = createActor({ scene, world, lightAt: () => 1, ...o }), { remove } = a; a.remove = () => { actors.splice(actors.indexOf(a), 1); remove.call(a); }; watchLegs(a); actors.push(a); return a; }
   };
@@ -174,12 +175,11 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     if (errand) { const dx = errand.x - m.body.x, dz = errand.z - m.body.z, d = Math.hypot(dx, dz); if (d > Math.max(.05, m.speed ** 2 / 90)) { w.x = dx / d; w.z = dz / d; } else { const { done } = errand; errand = null; w.x = w.z = 0; done(); } } else if (stage.holds || asks) w.x = w.z = 0;
     const on = trip?.tick(DT); if (on) { const b = m.body; w.x = w.z = 0; b.x = on.x; b.y = b.ground = seat.floor = on.y; b.z = on.z; b.vx = b.vy = b.vz = 0; b.grounded = true; if (on.yaw !== undefined) { m.yaw = on.yaw; m.facing = null; } }
     drive(m, on ? seat : built.world, w, DT); for (const e of m.events.splice(0)) built.on?.[e.type]?.(e);
-    /* A line waits for its reader, but not for one who has walked off: main.js. */
-    if (words.saying && !stage.holds && !asks && !trip && talker && game.time - since > 3 + words.text.length * .09 && Math.hypot(m.body.x - (talker.x ?? m.body.x), m.body.z - (talker.z ?? m.body.z)) > 9) hush();
     spot = g.here();
-    stage.update(DT);
+    stage.update(DT, !trip && !errand && !m.flight && !m.frozen && m.body, w.jump);
     feel(); track(cam, built.world, who, DT);
     if (game.mode === 'read') built.alive?.(DT, game.time, who); else built.update?.(DT, game.time, who);
+    stage.expire();
     for (let i = actors.length; i--;) actors[i]?.update(DT, game.time, who);
     frames++; g.check(); bird?.show(m, DT); aim(DT);
     observer.frame(DT, want, !on && !errand, shot || fixed || cam.frame?.about);
@@ -206,7 +206,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
       }); want = { x: 0, z: 0 }; await g.run(.15); return ok;
     },
     here: () => stage.holds || asks ? null : trip ? trip.spot ?? null : nearest(built.spots, m.body.x, m.body.z, m.yaw, spot, m.body.y), offered: () => g.here()?.id ?? null,
-    async act(wait = .05) { if (next()) return void await g.run(wait); const s = g.here(); if (!s) return void hush(); observer.act(s.id); if (s.peck) { hero.face((s.who ?? s).x, (s.who ?? s).z); await Promise.race([hero.act('peck'), g.run(.6)]); } s.do(); await g.run(wait); },
+    async act(wait = .05) { if (next()) return void await g.run(wait); const s = g.here(); if (!s) return void hush(); observer.act(s.id); if (s.peck) { hero.face((s.who ?? s).x, (s.who ?? s).z); await Promise.race([hero.act('peck'), g.run(.6)]); } stage.again(s.speaker ?? s.who ?? s.id, () => { if (s.when?.() !== false) s.do(); }) || s.do(); await g.run(wait); },
     async read(secs = 40) { let quiet = 0; await g.run(secs, () => { if (asks) return true; if (words.saying && game.time - since > .12) { next() || hush(); quiet = 0; } else quiet += DT; return quiet > .5; }); },
     answer(i) { if (asks) asks.done(i); else answers.push(i); },
     takes(old, d, from) {

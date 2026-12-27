@@ -12,7 +12,7 @@ test('one E per line frees the copier and the switch, also coming from the east'
   for (const [id, lines] of [['backwards', EXIT.hello], ['junction', SWITCH.hello]]) {
     if (id === 'junction') {
       await g.back({ mem: { ...before('switch'), atSwitch: true, owed: ['red#red'] } });
-      assert.deepEqual(g.mem.owed, []);
+      assert.ok(!g.talking);   /* obsolete save data cannot start a talk */
       await g.go(-52, 12.5, { near: 1 });
     } else g.stand(18, 18);
     for (const line of lines) {
@@ -34,6 +34,17 @@ test('walking away from the lantern round puts the keys and ramp away, and he ca
     for (let j = 0; j < 3; j++) { await g.read(); await g.run(3); }
     assert.ok(g.probe.doing && g.panel);
     await g.push(1, .05, 2.5); assert.ok(!g.panel && !g.probe.doing && !g.mem.round);
+  }
+  g.leave();
+});
+
+test('at the silo the lens goes round the legs of the sign', async () => {
+  const g = await start({ ...before('silo'), atStop: true, tasos: 1 });
+  for (const x of [-74.7, -72.1]) {
+    g.stand(x, 9, Math.PI); await g.run(.7);
+    const eye = g.game.view.camera.position, dx = eye.x - g.hero.x, dz = eye.z - g.hero.z;
+    const k = Math.max(0, Math.min(1, ((x - g.hero.x) * dx + (9.6 - g.hero.z) * dz) / (dx * dx + dz * dz)));
+    assert.ok(Math.hypot(x - g.hero.x - k * dx, 9.6 - g.hero.z - k * dz) > .16);
   }
   g.leave();
 });

@@ -14,12 +14,12 @@ export function createSwitch(ctx) {
   lessons.add('granny', { mountain: q => T.yes[q], more: T.more, complement: T.done, closure: T.walk });
   lessons.add('driver', { stops: T.stops });
   lessons.add('granny', { junction: T.hello });
-  lessons.moment('stops', { place: () => ({ x: room.train.STANDS.switch + 3, z: 8.2, y: 1, yaw: Math.PI }), views: { junction: views.driver, goods: views.driver, light: LIGHTS } });
+  lessons.moment('stops', { views: { junction: views.driver, goods: views.driver, light: LIGHTS } });
   const silo = lay(createFloor(game, placed(SILO, room.floors.toSilo), { y: 1 }), 'toSilo');
   const M = lay(createFloor(game, placed(MOUNTAIN, room.floors.toMountain), { y: 1, yours: { finals: true }, says: SENTENCES, also: [silo], on: { final: ringed } }), 'mountain'), right = RIGHT.mountain.finals;
   const between = { x: -62.6, y: 1, z: 17.6, yaw: -Math.PI / 2, watch: d => M.inside(h.x, h.z, d) || silo.inside(h.x, h.z, d) };
-  lessons.moment('junction mountain more complement closure', { view: M, place: () => between });
-  lessons.moment('junction', { near: () => here(), once: true, finish: () => may() });
+  lessons.moment('junction mountain more complement closure', { view: M });
+  lessons.moment('junction', { once: true, finish: () => may() });
   lessons.moment('complement', {
     directions: ['stop'], views: { stop: views.driver },
     before() { room.lamp('mountain', true); }
@@ -33,10 +33,9 @@ export function createSwitch(ctx) {
     const put = () => { mine = true; M.put('final', id); mine = false; }, good = right.includes(id);
     if (good) {
       help = null; keepText(mem, 'mountain', M.text()); const left = right.some(q => !M.finals.includes(q));
-      lessons.owe('mountain:' + id, ...left ? ['more'] : ['complement', 'closure']);
-      if (!left) lit();
+      if (!left) { lit(); room.lamp('mountain', true); }
       thinks = true; may();
-      return void lessons.read('mountain:' + id).then(() => lessons.read('more')).then(() => { thinks = false; may(); if (!left) lights(); });
+      return void lessons.say('mountain:' + id).then(() => left && lessons.say('more')).then(() => { thinks = false; may(); if (!left) lights(); });
     }
     const n = wrong('switch final'); game.lost(['dfa-complement'], { spot: 'switch' });
     thinks = true; may(); M.blame({ final: id });
@@ -52,7 +51,7 @@ export function createSwitch(ctx) {
     lights.on = true; may();
     act(null, async s => { await s.wait(.3); room.lamp('mountain', true); game.sound('junction', { x: -46, z: 4 }); await s.wait(1.6); }, LIGHTS).then(async () => {
       game.audio.layer('switch', 1, 4);
-      lights.on = false; room.train.go('stop'); await lessons.read('complement'); await lessons.read('closure');
+      lights.on = false; room.train.go('stop'); await lessons.say('complement'); await lessons.say('closure');
     });
   }
   /** On the bench, from the signal to here. */
@@ -96,7 +95,7 @@ export function createSwitch(ctx) {
       silo.wake(here() || null); M.alone(!mem.lamp && on(M) && !thinks && !lights.on);   /* the two are read side by side. Held upright a phone comes nearer to the one he works on, as long as nobody speaks of both */
       walk();
       if (!turn || busy() || !mem.atSwitch || mem.lamp || lights.on) return;
-      if (!heard() && !talking() && here() && (near(WHO.granny, h, 9) || near(WHO.granny, between, 2))) lessons.say('junction');
+      if (!heard() && !talking() && !who.moving && here() && (near(WHO.granny, h, 9) || near(WHO.granny, between, 2))) lessons.say('junction');
       if (heard() && !thinks && !talking() && right.every(q => M.finals.includes(q))) lights();   /* he went away in the middle of it */
     },
     load() {

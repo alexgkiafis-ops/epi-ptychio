@@ -87,15 +87,13 @@ test('Lena names the train and never says «σωστά»: the first, the second,
   assert.deepEqual(all(['bba', 'b', 'bb']), [first('bba'), also('b'), null]); assert.deepEqual(all(['ab', 'bb', 'bba']), [bad, first('bb'), also('bba')]);
   for (const w of ['', 'b', 'bba']) for (const f of [first, second, also]) { assert.ok(!/σωστ|βγαίν/i.test(f(w))); assert.ok(f(w).split(/\s+/).length <= 13); }
 });
-test('in the yard: what she says to a train goes with it, and what explains a sign waits to be read', async () => {
+test('in the yard even the first explanation belongs to the train that just arrived', async () => {
   await comes({ signs: ['a*'] }); const r = line(0), n = answers(r); await begins(r); await plays(g, r, 'on'); assert.ok(await g.until(() => !!g.talking, 4)); assert.ok(!r.reads, 'first the train is read'); const text = g.talking.text; assert.equal(text, W.signs.ba()[0]); assert.deepEqual(g.mem.signs, ['a*', 'ba'], 'what he has done counted before');
-  /* he goes on without closing it: the explanation stays, and to the second train she speaks when he has read it */
-  await plays(g, r, 'back'); assert.equal(g.talking.text, text);
-  await plays(g, r, 'on'); assert.equal(n(), 2); await g.run(1.2); assert.equal(g.talking.text, text); await g.act(); await g.run(.3); assert.equal(g.talking.text, W.twice); await plays(g, r, 'back'); await plays(g, r, 'on'); await g.run(.1); assert.equal(g.talking, null, 'a remark goes when the next one is there'); await quiet(); assert.equal(g.talking, null); assert.equal(n(), 3);
-  /* off the line altogether: the explanation is still first when he returns */
+  await plays(g, r, 'back'); await plays(g, r, 'on'); assert.equal(n(), 2);
+  await g.run(1.2); assert.equal(g.talking?.text, W.twice); await g.read();
   await comes({ signs: ['a*'] }); await begins(r); await plays(g, r, 'on'); assert.ok(await g.until(() => g.talking, 4));
   g.stand(30, -20, 0); await g.run(1); assert.equal(g.talking, null);
-  await begins(r); await plays(g, r, 'on'); assert.ok(await g.until(() => g.talking, 4)); assert.equal(g.talking.text, text); await g.read(); assert.deepEqual(g.mem.owed, []);
+  await begins(r); await plays(g, r, 'on'); assert.ok(await g.until(() => g.talking, 4)); assert.equal(g.talking.text, W.twice); await g.read();
   /* off with it before she has begun: nothing is said, and the next time it is */
   await comes({ signs: ['a*'] }); const f = line(1); await begins(f); await plays(g, f, 'on', 'u'); await plays(g, f, 'back'); await quiet(); assert.deepEqual(said(), []); await plays(g, f, 'on', 'd'); await quiet(); assert.deepEqual(said(), W.signs['a ∪ b']());
 });

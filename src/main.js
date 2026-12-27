@@ -487,7 +487,7 @@ async function start() {
     const { who = o.who, sound, ...rest } = line;
     if (sound) audio.play(sound, { ...from, place: true });
     game.about = about;
-    ui.say(speak({ ...o, ...named(who), ...rest }, known(who)));
+    ui.say(speak({ ...o, ...named(who), ...rest }, known(who))); stage.single();
   }
 
   /* ---------- Scenes ---------- */
@@ -495,6 +495,7 @@ async function start() {
   const forget = () => { if (errand) { errand.done(); errand = null; } };
   const own = id => id.includes('/') ? id : `${here.name}/${id}`;   /* two places may both have an «intro» */
   const stage = createStage({
+    get feet() { return m?.body; }, task: () => here?.place?.task?.() ?? here?.name,
     seen: id => progress.seen(here.course, id), saw(id) { if (id.includes('/')) progress.saw(here.course, id); },   /* own(): without a place in its name it is ours, see warn() */
     get line() { return lines; }, get saying() { return ui.saying; }, get typing() { return ui.typing; },
     finish: () => ui.finish(), hush: () => ui.hush(),
@@ -561,7 +562,7 @@ async function start() {
         hero.face(at.x, at.z);
         if (!await hero.act('peck') || here !== room) return;
       }
-      await spot.do();
+      if (!stage.again(spot.speaker ?? spot.who ?? spot.id, () => { if (here === room && spot.when?.() !== false) spot.do(); })) await spot.do();
     } catch (e) { fault(e); }
   }
   /** from: 'talk' when it was a finger on the talk box itself, which only ever sends the line on. */
@@ -602,7 +603,7 @@ async function start() {
   }
   function pause() {
     if (state !== 'play') return;
-    state = 'menu'; progress.kept();   /* also what he was about to do: a browser that is put away may never come back */
+    stage.interrupt(); state = 'menu'; progress.kept();   /* also what he was about to do: a browser that is put away may never come back */
     input.clear(); input.unlock(); ui.room(out()); ui.menu(settings); audio.pause(); tells();
   }
   /** Where he lays down what he carries while he reads: at his side, or behind him, where it is level and nothing stands. */
@@ -888,13 +889,12 @@ async function start() {
     }
     /* A line waits for its reader. Whoever walks off has done with it. */
     const gone = since ? Math.hypot(m.body.x - since.x, m.body.z - since.z) : 0;
-    if (ui.waiting && !watching && !trip && since && game.time > since.until && gone > 6) ui.hush();
     /* While it is read, E is the line's alone. Once there has been time to read it, and he has walked on to something or waited
        longer still, E is again what the thing in front of him offers: the line stays, and goes when he does that (act). Otherwise
        somebody who is told «put it on the circle» stands on the circle with nothing to press. */
     const reads = ui.waiting && !(since && !ui.typing && !ui.back && (gone > 1.5 ? game.time > since.until : game.time > since.until + 3));
     offer(watching || ui.asking || reads ? null : trip ? trip.spot ?? null : nearest(here.place.spots, m.body.x, m.body.z, m.yaw, game.spot, m.body.y));
-    stage.update(dt);
+    stage.update(dt, !trip && !errand && !m.flight && !m.frozen && m.body, want.jump);
     const way = here.place.exit;
     if (!trip && way && within(way, m.body.x, m.body.z)) travel(way.to ?? FIRST); else if (!trip && !watching && !ui.asking) cross();
     sweep();
@@ -913,6 +913,7 @@ async function start() {
     feel();
     track(cam, around, who, dt);
     try { place.update?.(dt, game.time, who); } catch (e) { fault(e); }
+    stage.expire();
     if (talker?.company && talker !== talker.company.current?.who) mouth(talker.company.current?.who);
     for (let i = actors.length; i--;) actors[i]?.update(dt, game.time, who);
     m.whistle = !!(here.course !== CAMPUS && !PLACES[here.name].inner && here.game.shared.whistle);

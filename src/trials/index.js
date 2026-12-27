@@ -1,6 +1,6 @@
 /* The test floor, «Δοκιμές»: an empty place where an idea for a puzzle is played before anything is built round it. One sheet of the maker's squared paper (look.js), he with his easel in the home corner,
    and the tests of list.js, each in a frame of its own of 13 × 13 m with its sign beside the opening. It belongs to no course: nothing here counts, and whoever closes the game here is in the yard the
-   next time. The floor points to a test if there is one. On its square the test can leave the goal blank. Why there is such a place and what the user said about each test: docs/trials.md.
+   next time. The floor points to a test if there is one. Stepping onto a square ends the greeting. On its square the test can leave the goal blank. Why there is such a place and what the user said about each test: docs/trials.md.
    Three ways lead back to the yard, always all three: the maker, the drawing on his easel, and the menu. None of them asks anything of the test he is on, and nothing is lost by it: what a test keeps of a broken-off game is its own affair.
 
    A TEST is one line in list.js and one folder with index.js:
@@ -140,6 +140,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
 
   return {
     scene, world, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), lightAt: () => 1, leave: { to: 'yard', sub: LEAVE, over: () => cover(game, false) },
+    task: () => on?.line.id ?? 'easel',
     get goalOptional() { return !asking && (!!on || !all.length); },
     probe: { maker, home, all, bounds: bounds(all.length), get on() { return on?.line.id ?? null; } },
     spawn: () => front ? { x: front.x, z: front.z + SIZE / 2 - .8, yaw: Math.PI } : START,

@@ -9,7 +9,9 @@
                   what follows `await game.scene(…)` never happens after the player has left. null: it was for once, and has been seen.
                   once: one time for ever. free: the player keeps walking, without bars. always: what one does as often as one likes, as looking through
                   the telescope: it is as new every time, so E sends on the line and never the whole scene. A scene that is already on does not start again.
-     update(dt)   next()   what E does: the rest of the words, then the next line. true if there was something to do
+     update(dt, feet, jump)   a jump or three metres on foot end a free talk and its picture. again(who) on E alone continues it, for this task in this visit.
+     expire()   after the place has acted, before drawing the frame: drop any words about a task it just finished.
+     next()   what E does: the rest of the words, then the next line. true if there was something to do
      skip()       a scene that has been seen before: every `await s.…` is over at once, so the world ends up as if it had been watched.
                   A question stops the hurry, because nobody answers in place of the player. true if there was something to skip
      cut()        the player leaves. Each script stops at the `await` where it is, and its `finally` still runs. A walk cut short cannot put its actor back afterwards.
@@ -69,18 +71,58 @@ export function createStage(crew) {
     for (const w of c.waits.filter(w => w.end)) { w.end(); over(c.waits, w); }
   }
 
-  /** What a script gets. who: a character, { who, voice }, or null for the pigeon's own thought. */
+  /* A speaker can finish one interrupted answer on request. The task is a
+     name supplied by the place, independent of its wording and of the goal card. */
+  let single = null;   /* one-line game.say outside a scene */
+  const rest = new Map(), id = who => who?.id ?? who?.who ?? who;
+  function leave(c) {
+    if (c.left || !c.free || !c.at) return;
+    c.left = true;
+    if (c.shot) { c.shot = null; settle(0); }
+    if (crew.saying && c.line === crew.line && !asker) crew.hush();
+    c.release?.();
+  }
+  const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  function mark(c) {
+    const p = crew.feet;
+    if (c.free && !c.at) c.at = p ? { x: p.x, z: p.z } : {};
+  }
+  function save(c, who, text, more) {
+    if (!who || c.dead || c.task !== crew.task?.()) return;
+    const by = id(who);
+    if (!c.saved) { c.saved = { task: c.task, lines: [] }; rest.set(by, c.saved); }
+    c.saved.lines.push([who, text, more]);
+  }
+
+  /** What a script gets. who: a character, { who, voice }, or null for the pigeon's own thought. A call may carry further than ordinary speech (range). */
   const tools = c => ({
-    /** Over when it has been read, or with E. */
+    get left() { return !!c.left; },
+    get dead() { return c.dead; },
+    picture(release, task) {
+      if (task != null && (!c.left || c.task !== task)) {
+        c.task = task; c.saved = c.at = null; c.left = false;
+      }
+      mark(c); c.release = release;
+      if (task != null && task !== crew.task?.()) leave(c);
+    },
+    /** Never put displaced words back over a new talk. */
     say(who, text, more) {
       if (!c.free && (c.words += count(text)) > WORDS) { crew.long?.(c.id, c.words); c.words = -Infinity; }
-      const w = { line: 0, whole: false,
-        begin() { if (may(c)) w.line = c.line = crew.say(who, text, more); },
+      mark(c);
+      if (!c.free || c.task == null) c.task = crew.task?.();
+      if (!c.left && c.free && who?.model && crew.feet && !c.shot && !more?.framed && far(who, crew.feet) > (more?.range ?? 18)) return Promise.resolve(false);
+      if (c.left) { save(c, who, text, more); return Promise.resolve(false); }
+      const w = { line: 0,
+        begin() {
+          if (c.free && c.task !== crew.task?.()) leave(c);
+          if (!c.left && may(c)) w.line = c.line = crew.say(who, text, more, c.task);
+        },
         tick() {
+          if (asker) return false;
+          if (c.free && (w.line && crew.line !== w.line || c.task !== crew.task?.())) leave(c);
+          if (c.left) { save(c, who, text, more); w.value = false; return true; }
           if (!w.line) w.begin();
-          else if (crew.line !== w.line) { if (w.whole) return true; w.line = 0; }   /* pushed away: said again later, unless it had been read */
-          else if (!crew.saying) return true;
-          else w.whole = !crew.typing;
+          else if (crew.line !== w.line || !crew.saying) return true;
           return false;
         },
         end() { if (w.line && crew.line === w.line) crew.hush(); }
@@ -104,6 +146,8 @@ export function createStage(crew) {
     },
     /** target: a character, a point { x, y, z } or a camera of your own { from, at }. null: back behind the player. */
     look(target, o = {}) {
+      if (c.left) return Promise.resolve();
+      if (target) mark(c);
       let left = 0;
       return until(c, {
         begin() { c.shot = target ? { target, o } : null; left = settle(target ? undefined : o.secs); },
@@ -111,15 +155,16 @@ export function createStage(crew) {
         end() { c.shot = target ? { target, o } : null; settle(.4); }
       });
     },
-    /** Whoever cannot get there is put there in the end, so nobody waits for ever behind a chair. */
+    /** A blocked walk ends in place when the destination is optional and the actor still in sight. */
     walk(who, x, z, o) {
       let left = 0, there = false;
+      const finish = () => o?.optional ? who.walk(who.x, who.z) : crew.put(who, x, z, o);
       return until(c, {
         begin() { left = crew.limit(who, x, z, o); crew.walk(who, x, z, o).then(arrived => {
-          if (!c.dead && arrived === false && !who.walking) crew.put(who, x, z, o);
+          if (!c.dead && arrived === false && !who.walking && !o?.optional) finish();
           there = true;
         }); },
-        tick: dt => there || (left -= dt) < 0 && (crew.put(who, x, z, o), true),
+        tick: dt => there || (left -= dt) < 0 && (finish(), true),
         end: () => crew.put(who, x, z, o)
       });
     },
@@ -145,7 +190,18 @@ export function createStage(crew) {
     if (whole) { crew.saw(c.id); c.done(value); }
   }
 
-  return {
+  const stage = {
+    single() { single = { free: true, line: crew.line, task: crew.task?.() }; mark(single); },
+    again(who, answer) {
+      const by = id(who), t = rest.get(by);
+      if (!t || t.task !== crew.task?.() || crew.saying) return false;
+      rest.delete(by);
+      return stage.play('continue-' + by, async s => {
+        for (const args of t.lines) await s.say(...args);
+        if (!s.left && t.task === crew.task?.()) answer?.();
+      }, { free: true });
+    },
+    interrupt() { if (!asker) { if (single) leave(single); for (const c of on) leave(c); } },
     play(id, script, { once = false, free = false, always = false } = {}) {
       if (on.some(c => c.id === id)) return never();
       const old = !always && !!crew.seen(id);
@@ -154,7 +210,17 @@ export function createStage(crew) {
       if (!c.rush) for (const o of on) o.rush = false;   /* something new inside a skipped scene is worth watching */
       return new Promise(done => { c.done = done; run(c); });
     },
-    update(dt) {
+    expire() {
+      if (rest.size) for (const [by, t] of rest) if (t.task !== crew.task?.()) rest.delete(by);
+      if (single && (!crew.saying || single.line !== crew.line)) single = null;
+      if (single && single.task !== crew.task?.()) leave(single);
+      if (crew.saying) for (const c of on) if (c.free && c.line === crew.line && c.task !== crew.task?.()) leave(c);
+    },
+    update(dt, feet, jump) {
+      if (feet && !asker && !holder) {
+        if (single?.at && (jump || far(feet, single.at) >= 3)) leave(single);
+        for (const c of on) if (c.at && (jump || far(feet, c.at) >= 3)) leave(c);
+      }
       for (let i = 0; i < on.length; i++) tick(on[i].waits, dt);
       for (let i = after.length; i--;) { tick(after[i].waits, dt); if (!after[i]?.waits.length) after.splice(i, 1); }
     },
@@ -169,6 +235,7 @@ export function createStage(crew) {
       return true;
     },
     cut() {
+      single = null; rest.clear();
       /* A scene that has the player can only end this way if it sent him off itself. */
       for (const c of [...on]) { if (!c.free) crew.saw(c.id); drop(c); }
       for (const c of after.splice(0)) drop(c);
@@ -179,4 +246,5 @@ export function createStage(crew) {
     get asking() { return !!asker; },
     get rushing() { return on.some(c => c.rush); }
   };
+  return stage;
 }

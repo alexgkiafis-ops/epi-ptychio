@@ -1,140 +1,92 @@
-/* createLessons keeps the unread names, shares one reading per lesson and offers the first nearby talk. Only speech reads that list. The plain and Ρολογάδες share a queue of lines, the pictures that go with them, an action or a paper at a time, a panel and a goal.
+/* Lessons name the lines and their pictures. Only first introductions are remembered. createTalk runs one conversation with its pictures. The plain and Ρολογάδες also share actions, papers, panels and goals.
    tell, ask, act, film, exam, panel: as in plain/index.js. WHO is the cast by name. camera(0) puts the picture up with the very first letter.
    goal(dt, next, ride) asks next() for the goal when nothing else has the screen. point(at) finds its arrow. tag labels an optional goal, including the paper. exam can name its reader (by) separately from its save (id). tell with hideGoal puts it away until the last word. With linger, a gap keeps the last line.
    tell with holds: he stands still for as long as the picture is somewhere else. With the key held down he ran on blindly, and saw himself again at the other end of the square.
    clear() on entering: a scene cut short by leaving has no more lines to say and cannot clear the new scene on return. */
 import { steady } from './coast/play.js';
 
-/* A saved name identifies an example and a passage, never its position in the text. A
-   fresh success can read it in its own time. update() also offers it on a quiet frame or
-   on E at its speaker. when gates the start of an offer, near also decides when he
-   walks away. A walk away leaves the open line unread and read() returns false. */
-export function createLessons(game, tell, idle = () => true, cast = {}) {
-  const { mem, hero } = game, book = new Map(), films = new Map(), stage = new Map();
-  const owed = () => Array.isArray(mem.owed) ? mem.owed : [];
-  const name = key => key.split(/[:#]/)[0], part = key => key.split('#')[1];
-  function moment(names, how) { for (const id of Array.isArray(names) ? names : names.split(' ')) stage.set(id, { ...stage.get(id), ...how }); }
-  const place = id => stage.get(name(id))?.place?.();
-  const heard = id => !!mem.intros?.[id];
-  /* A call to come over expires as soon as he hears it. No unread explanation is attached to it. */
+/* A named passage is performed once, here and now. Stage keeps an interrupted
+   answer with the speaker until the task changes. No return can run its effects. */
+export function createLessons(game, tell) {
+  const { mem } = game, book = new Map(), heard = id => !!mem.intros?.[id];
   function once(id, f) {
     if (heard(id)) return;
     mem.intros = { ...mem.intros, [id]: true }; game.keep(); f?.();
   }
-  function forget(names) {
-    const ids = names.split(' ');
-    if (owed().length) mem.owed = owed().filter(k => !ids.includes(name(k)));
-    if (mem.intros) for (const id of ids) delete mem.intros[id];
-    game.keep();
-  }
-  const add = (by, talks) => { for (const [id, lines] of Object.entries(talks)) book.set(id, { by, lines }); };
-  function parts(id) {
-    const [name, arg] = id.split(':'), entry = book.get(name);
-    if (!entry) return [];
-    const lines = typeof entry.lines === 'function' ? entry.lines(arg) : entry.lines;
-    if (!lines) return [];
-    if (lines.parts) return Object.entries(lines.parts).map(([key, line]) => [id + '#' + key, line]);
-    return [lines].flat().map(line => [id, line]);
-  }
-  const keepPart = ([key]) => !stage.get(name(key))?.directions?.includes(part(key));
-  function owe(...ids) {
-    const keys = ids.filter(id => !owed().some(key => typeof key === 'string' && key.split('#')[0] === id)).flatMap(id => films.has(id) ? [id] : parts(id).filter(keepPart).map(([key]) => key));
-    mem.owed = [...new Set([...owed(), ...keys])]; game.keep();
-  }
-  const drop = key => { mem.owed = owed().filter(k => k !== key); game.keep(); };
-  let line;
-  function near(id, by) {
-    const how = stage.get(name(id)), p = how?.place?.() ?? cast[by] ?? by;
-    return how?.near ? how.near() : !p || p.x == null || !hero || Math.hypot(hero.x - p.x, hero.z - p.z) < (how?.radius ?? 9);
-  }
-  /* A machine and the quiet frame can offer the same passage before either
-     has finished. Both wait for the same reading, including a queued one. */
-  const reading = new Map();
-  function read(id, options, fresh = true) {
-    if (reading.has(id)) return reading.get(id);
-    const task = speak(id, options, fresh);
-    reading.set(id, task);
-    const done = () => { if (reading.get(id) === task) reading.delete(id); };
-    task.then(done, done);
-    return task;
-  }
-  async function speak(id, options, fresh) {
-    if (films.has(id)) { if (owed().includes(id)) { await films.get(id)(); drop(id); } return; }
-    const how = { ...stage.get(name(id)), ...options }, arg = id.split(':')[1];
-    const left = parts(id).filter(item => owed().includes(item[0]) || fresh && !keepPart(item));
-    if (!left.length) return;
-    const { by } = book.get(name(id));
-    let interrupted = false;
-    const stop = () => { interrupted = true; line = null; game.ui.hush(); };
-    const keys = left.map(([key]) => part(key));
-    await tell(by, left.map(([, line]) => line), {
-      ...how, lesson: id, keys, still: i => !interrupted && (!how.still || how.still(keys[i])),
-      shows: how.views || how.view || how.picture ? keys.map(k => how.views?.[k] ?? how.picture?.() ?? how.view) : how.shows,
-      between(i) { line = { id, by, stop, x: hero?.x, z: hero?.z }; if (!i) how.before?.(arg); how.between?.(keys[i], arg); },
-      after(i) {
-        line = null;
-        if (!interrupted && left[i][0] !== left[i + 1]?.[0]) drop(left[i][0]);
-      }
+  function forget(names) { if (mem.intros) for (const id of names.split(' ')) delete mem.intros[id]; game.keep(); }
+  function add(by, talks) { for (const [id, lines] of Object.entries(talks)) book.set(id, { by, lines }); }
+  function moment(names, how) { for (const id of names.split(' ')) book.set(id, { ...book.get(id), ...how }); }
+  async function say(name, options) {
+    const [id, arg] = name.split(':'), t = { ...book.get(id), ...options };
+    if (t.once && heard(id)) return;
+    if (t.once) once(id);
+    const lines = typeof t.lines === 'function' ? t.lines(arg) : t.lines;
+    if (!lines) return;
+    const keys = lines.parts ? Object.keys(lines.parts) : [], all = [lines].flat();
+    t.before?.(arg);
+    const done = await tell(t.by, all, {
+      holds: t.holds, first: t.first, still: t.still && (i => t.still(keys[i])),
+      shows: t.shows ?? all.map((_, i) => t.views?.[keys[i]] ?? t.picture?.() ?? t.view),
+      between: i => t.between?.(keys[i], arg)
     });
-    if (!interrupted && !left.some(([key]) => owed().includes(key))) { if (how.once) once(id); how.finish?.(arg); }
-    return !interrupted;
+    t.finish?.(arg);
+    return done;
   }
-  function say(id, options) {
-    if (stage.get(name(id))?.once && heard(id)) return Promise.resolve();
-    owe(id);
-    return read(id, options);
-  }
-  function update(speaker) {
-    if (line && !near(line.id, line.by) && Math.hypot(hero.x - line.x, hero.z - line.z) > 2) line.stop();
-    if (line || !owed().length || !idle() || game.stage?.playing || game.ui?.saying) return;
-    for (const key of owed()) {
-      const id = typeof key === 'string' && key.split('#')[0], by = book.get(name(id || ''))?.by;
-      if (!id) { drop(key); continue; }
-      if (speaker !== undefined && speaker !== by) continue;
-      const how = stage.get(name(id));
-      if ((speaker === undefined || how?.near) && !near(id, by)) continue;
-      if (how?.when && !how.when()) continue;
-      if (!films.has(id) && !parts(id).some(item => item[0] === key && keepPart(item))) { drop(key); continue; }
-      return read(id, null, false);
-    }
-  }
-  return { clear() { line = null; reading.clear(); }, update, place, moment, heard, once, forget, add, film: (id, f) => films.set(id, f), owe, read, say };
+  return { add, moment, heard, once, forget, say };
 }
 
-export function createStory(game, WHO, { camera, point, beside, quiet = () => true, createAnswer, createExam, occupied = () => false, later = () => null, linger = true, always = false }) {
+/* A cue is part of the current conversation. Stamp it when somebody wants to
+   speak, before a previous speaker can finish or the player do the next task. */
+export function createTalk(game, actor, speaking, { always, show, end, release, stopped } = {}) {
+  const cues = [];
+  let on = false;
+  function tell(by, lines, o = {}) {
+    if (stopped?.()) return Promise.resolve(false);
+    const all = [lines].flat().map(l => Array.isArray(l) ? l : [by, l]);
+    if (!all.length) return Promise.resolve();
+    const task = game.place?.task?.();
+    return new Promise(done => { cues[o.first ? 'unshift' : 'push']({ all, task, done, o }); talk(); });
+  }
+  function talk() {
+    if (on || !cues.length) return;
+    on = true; speaking(true, null);
+    game.scene('talk', async s => {
+      while (cues.length) {
+        const { all, task, done, o } = cues.shift();
+        s.picture(release, task);
+        for (const [i, [by, text]] of all.entries()) {
+          if (o.still && !o.still(i)) break;
+          const who = actor(by);
+          if (by && !who) continue;
+          speaking(true, by);
+          if (!s.left) { o.between?.(i); show?.(o, i); }
+          if (o.options) done(await s.ask(who, text, o.options));
+          else await s.say(who, text, o.shows?.[i] ? { framed: true } : undefined);
+        }
+        end?.(); if (!o.options) done(!s.left);
+        await 0; speaking(true, cues[0]?.all[0][0] ?? null);
+        await s.wait(.05);
+      }
+    }, { free: true, always }).then(() => { on = false; speaking(false, null); talk(); });
+  }
+  const ask = (by, text, options) => tell(by, text, { options });
+  return { tell, ask, clearTalk() { cues.length = 0; on = false; speaking(false, null); } };
+}
+
+export function createStory(game, WHO, { camera, point, createAnswer, createExam, occupied = () => false, later = () => null, linger = true, always = false }) {
   const { mem } = game, keep = () => game.keep();
   let hung = null;
   /* ---------- Talk: one after the other ---------- */
-  const line = [];
   let talking = false, speaker = null, hide = false, held = false;
   /** On a phone the stick goes with it: it would lie there and do nothing. */
   function hold(yes) { if (held === yes) return; held = yes; game.hero.freeze(yes ? 'calm' : false); game.ui?.keys?.(yes); }
-  const lessons = createLessons(game, tell, () => !busy() && !talking && quiet(), WHO);
-  function tell(by, lines, { lesson, after, between, shows, still, first = false, hideGoal = false, holds = false } = {}) {
-    const all = [lines].flat().map(l => Array.isArray(l) ? l : [by, l]);
-    if (!all.length) return Promise.resolve();
-    return new Promise(done => { line[first ? 'unshift' : 'push']({ all, lesson, after, between, shows, still, hideGoal, holds, done }); talk(); });
-  }
-  const ask = (by, text, options) => new Promise(done => { line.push({ all: [[by, text]], options, done }); talk(); });
-  function talk() {
-    if (talking || !line.length) return;
-    talking = true;
-    game.scene('talk', async s => {
-      while (line.length) {
-        const t = line.shift(); hide = t.hideGoal;
-        for (const [i, [by, text]] of t.all.entries()) {
-          if (t.still && !t.still(i)) break;
-          speaker = by;   /* Her post must not call her back while she walks up to speak. */
-          if (t.lesson && by === 'granny') { const walk = beside?.(s); if (walk) await walk; }
-          t.between?.(i); shown = t.shows?.[i] ?? null; hold(!!t.holds && !!shown); camera(0);
-          if (t.options) t.done(await s.ask(WHO[by] ?? null, text, t.options)); else { await s.say(WHO[by] ?? null, text); t.after?.(i); }
-        }
-        hold(false); shown = null; hide = false; if (!t.options) t.done();
-        await 0; speaker = line.length ? line[0].all[0][0] : null;   /* whoever waited for the end of it may have more to say */
-        await s.wait(.05);
-      }
-    }, { free: true, always }).then(() => { talking = false; speaker = null; talk(); });
-  }
+  const { tell, ask, clearTalk } = createTalk(game, by => WHO[by] ?? null, (on, by) => { talking = on; speaker = by; }, {
+    always, stopped: () => doing?.left,
+    show(o, i) { hide = o.hideGoal; shown = o.shows?.[i] ?? null; hold(!!o.holds && !!shown); camera(0); },
+    end() { hold(false); shown = null; hide = false; },
+    release() { shown = null; hide = false; if (!paper && !occupied()) panel(null); }
+  });
+  const lessons = createLessons(game, tell);
   const pause = secs => game.scene(`pause ${++pauses % 8}`, s => s.wait(secs), { free: true });
   let pauses = 0;
   /* ---------- Something happens, and he looks on ---------- */
@@ -143,7 +95,9 @@ export function createStory(game, WHO, { camera, point, beside, quiet = () => tr
   function act(goal, f, view = null) {
     if (doing) return Promise.resolve(null);
     const action = { goal, view }; doing = action; panel(null);
-    return game.scene('act', async s => { try { return await f(s); } finally { if (doing === action) doing = null; } }, { free: true });
+    return game.scene('act', async s => {
+      s.picture(() => { action.left = true; action.goal = action.view = null; panel(null); });
+      try { return await f(s); } finally { if (doing === action) doing = null; } }, { free: true });
   }
   async function film(s, shots) {
     let free = false, ready = false;   /* the E that closed the last line, or one too many, does not take the film away */
@@ -165,7 +119,7 @@ export function createStory(game, WHO, { camera, point, beside, quiet = () => tr
     if (exam.on || busy()) return false;
     exam.on = true;
     try {
-      if (!mem.drafts?.[name]) await tell(by, give, { shows });
+      if (!mem.drafts?.[name] && give.length && !await tell(by, give, { shows })) return false;
       /* The town can be built on its own, without paying for the exam pages on the walk in. */
       if (sheet.machine) createExam ??= (await import('../../ui/exam.js')).createExam;
       else createAnswer ??= (await import('../../ui/answer.js')).createAnswer;
@@ -173,7 +127,7 @@ export function createStory(game, WHO, { camera, point, beside, quiet = () => tr
         if (key ? mem[key] : mem.sheets?.[id]) return;
         if (kept) mem.drafts = { ...mem.drafts, [name]: { kept } };
         if (key) mem[key] = true; else mem.sheets = { ...mem.sheets, [id]: true };
-        if (after.length) lessons.owe('sheet-' + name); else keep();
+        keep();
         if (award) game.award(award); if (skills.length) game.won(skills, { spot: 'sheet-' + name, hard: 2 });
       };
       const got = await game.scene('sheet', async s => {
@@ -186,13 +140,13 @@ export function createStory(game, WHO, { camera, point, beside, quiet = () => tr
       mem.drafts = { ...mem.drafts, [name]: { kept: got.kept } };
       if (!got.done) { keep(); const word = later(id); if (word) await tell(id, word); return false; }
       written(got.kept); keep();
-      if (after.length) await lessons.read('sheet-' + name);
       if (seat) game.rescue(seat);
+      if (after.length) await tell(by, after);
       return true;
     } finally { exam.on = false; }
   }
 
-  function panel(id_, make) { if (hung === (id_ ?? null)) return; hung = id_ ?? null; game.panel(id_ ? make() : null); }
+  function panel(id_, make) { if (id_ && doing?.left) return; if (hung === (id_ ?? null)) return; hung = id_ ?? null; game.panel(id_ ? make() : null); }
   const picture = v => !v ? null : typeof v === 'function' ? v(document.documentElement.clientWidth, document.documentElement.clientHeight) : v.frame ?? v;
   let want = null, last = null;
   const aim = () => point(want), target = { at: aim, want: null, why: null }, card = steady();
@@ -206,6 +160,6 @@ export function createStory(game, WHO, { camera, point, beside, quiet = () => tr
   return { lessons, tell, ask, pause, act, film, exam, busy, panel, picture, goal,
     get talking() { return talking; }, get speaker() { return speaker; }, get doing() { return doing; }, get shown() { return shown; }, get paper() { return paper; }, get want() { return want; },
     get asks() { const at = point(want); return { want: target.want, why: target.why, at: at && { ...at } }; },
-    clear() { lessons.clear(); line.length = 0; hold(false); talking = hide = exam.on = false; doing = paper = speaker = shown = hung = last = want = null; card.clear(); }
+    clear() { clearTalk(); hold(false); talking = hide = exam.on = false; doing = paper = speaker = shown = hung = last = want = null; card.clear(); }
   };
 }

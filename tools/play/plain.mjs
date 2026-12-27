@@ -173,7 +173,7 @@ export default async p => {
         for (const id of way === 'strays' ? ['train', 'driver'] : ['train', 'lena', 'driver']) { await use(id); await quiet(); heard(L.HOUR[id === 'lena' ? id : 'driver'][n]); }
         ok('no boarding without a change of time', await get(`!${P}.bench.on && !game.mem.hung`));
       };
-      if (!await get('game.shared.plate')) {
+      if (!await get('game.shared.plate') || await get(`${P}.talking`)) {
         await hears(L.HOUR.first[0][1]);
         for (const [i, name] of ['driver', 'departure', 'clock', 'stuck', 'hill'].entries()) await showing(L.HOUR.first[i][1], name);
         await quiet();

@@ -1,6 +1,6 @@
 /* Ρολογάδες is open from the start. Nothing here asks for progress in the fields.
    Benches and saddles wait for the approach key to come up. The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
-   story.js queues talk, actions and papers. The painter resumes at his bench and the baker at her oven. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
+   story.js queues talk, actions and papers. The task names the work at the bench and oven. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
 import { GRAVITY } from '../../../player/motor.js';
 import { slices } from '../../../game/next.js';
 import { createEyepiece } from '../land/eyepiece.js';
@@ -58,7 +58,7 @@ export async function createPlace(game, more) {
   const room = await createRoom(game, more), spots = [], h = game.hero;
   const WHO = {}, marks = { bridge: { x: 64, y: 2.6, z: 96 }, pile: { ...PILE, y: 15.6 } };
   const point = id => { if (story.talking) return null; if (typeof id === 'object') return id; const a = WHO[id]; return a ? { x: a.x, y: a.y + (id === 'master' ? 3.36 : a.tall + .5), z: a.z } : marks[id] ?? null; };
-  const story = createStory(game, WHO, { camera, point, occupied: () => !!seat, quiet: () => !bird.blocked && !looks && !pop.speaking, linger: false, always: true });
+  const story = createStory(game, WHO, { camera, point, occupied: () => !!seat, linger: false, always: true });
   const pop = await residents(game, room, spots, story), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
   const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: () => bird.line() ?? (game.shared.plate === 1 && h.y > 13 ? LINES.granny : PLATE.granny[game.shared.plate - 1] ?? LINES.granny),   /* up on the square she does not tell him that the painter is on the square */
      may, posts, talks: () => pop.speaking, wanted: () => WHO[story.want] ?? null, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
@@ -132,8 +132,7 @@ export async function createPlace(game, more) {
   /* The E that closed the last line is often pressed once too often, as in the plain: for a second nobody begins anew. */
   let spoken = -9;
   for (const s of spots) {
-    const { when, do: use } = s;
-    if (WHO[s.id]) s.do = () => story.lessons.update(s.id) || use();
+    const { when } = s;
     s.when = () => !bird.blocked && !story.busy() && !story.talking && game.time - spoken > PAUSE && (!when || when()); }
   let framed = null, shape = 0, shopView = null;
   function camera() {
@@ -144,6 +143,7 @@ export async function createPlace(game, more) {
   }
   const alive = (dt, time, who, here) => { room.update(dt, time); bird.alive(dt, time, who, here); pop.tick(dt, who, here && granny.here ? granny.who : null); breeze(time, lad.time); };
   return {
+    task: () => [game.shared.plate, game.mem.baker, game.mem.called, game.mem.sings, game.mem.took].join('/'),
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
     start(from, how) {
       story.clear(); spoken = -9; looks = false; game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start();
@@ -155,11 +155,10 @@ export async function createPlace(game, more) {
     },
     dress() { pop.place(); bird.start(); }, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); },
     probe: { bird, room, pop, granny, WHO, story, get talking() { return story.talking; }, get speaker() { return story.speaker; }, get shown() { return story.shown; }, get asks() { return story.asks; } },
-    begun: () => granny.here && bird.design.begun() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null, restart() { story.lessons.forget('drawing'); bird.design.restart(); },
+    begun: () => granny.here && bird.design.begun() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null, restart() { bird.design.restart(); },
     stop() { game.goal?.(null); bird.stop(); if (seat || framed) game.frame(null); stand(); inside = framed = shopView = null; if (h.carrying === room.sign) h.carry(null); },
     update(dt, time, who) {
       alive(dt, time, who, true); granny.update(dt); breath.tick(dt);
-      story.lessons.update();
       if (story.talking) spoken = game.time;
       /* The open goal would hide his hands on a small screen while the camera is at the bench. */
       const taking = story.busy() && h.carrying === room.sign;

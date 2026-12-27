@@ -5,6 +5,7 @@
    How it hangs together is as in coast/index.js: mem only grows, update() looks where the player is and everything else follows from that and from
    mem, tell() says one thing after the other and every line waits for E, act() shows one thing at a time and the goal says what it is. Hoist (1), yard (2), double
    lift (4), great lift (6), sheets (7, 9), cable car (8), riding, lanterns, in this order below. tools/play/mountain.mjs plays it. */
+import { createTalk } from '../story.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { role } from '../../../people/cast.js';
@@ -52,30 +53,14 @@ export function createPlace(game) {
   const granny = game.actor({ ...role('granny'), ...G.station, give: .2 });
   const WHO = { granny, despo: who('despo', { voice: 'thought', model: person(LOOKS.despo) }, 'Δέσπω', P.despo), mitsos: who('mitsos', { voice: 'door', model: person(LOOKS.mitsos) }, 'Μήτσος', P.mitsos.lift), stavros: mem.out ? null : who('stavros', student('stack', { like: 'mouse', pitch: .95 }), 'Σταύρος', P.stavros), eleftheria: sheet('B') ? null : who('eleftheria', student('free', { like: 'crow', pitch: .95 }), 'Ελευθερία', P.eleftheria.lift) };
 
-  /* ---------- Talk: one after the other, as on the coast ---------- */
-  const line = [];
+  /* One answer belongs to this task for this visit only. */
   let talking = false;
-  function tell(by, lines, { between } = {}) {
-    const all = [lines].flat().map(l => Array.isArray(l) ? [WHO[l[0]] ?? l[0], l[1]] : [WHO[by] ?? by, l]);
-    if (!all.length) return Promise.resolve();
-    return new Promise(done => { line.push({ all, between, done }); talk(); });
-  }
-  function talk() {
-    if (talking || !line.length) return;
-    talking = true;
-    game.scene('talk', async s => {
-      while (line.length) {
-        const t = line.shift();
-        for (const [i, [by, text]] of t.all.entries()) { t.between?.(i); await s.say(by, text); }
-        t.done(); await s.wait(.05);
-      }
-    }, { free: true }).then(() => { talking = false; talk(); });
-  }
+  const { tell, clearTalk } = createTalk(game, by => WHO[by] ?? by, on => { talking = on; }, { release() { aim(null); game.panel(null); shown = null; } });
   let busy = null;
   function act(what, f, view) {
     if (busy) return Promise.resolve();
     busy = what; refresh(); if (view) aim(view);
-    return game.scene('act', async s => { try { await f(s); } finally { busy = null; refresh(); } }, { free: true });
+    return game.scene('act', async s => { s.picture(() => { aim(null); game.panel(null); shown = null; }); try { await f(s); } finally { busy = null; refresh(); } }, { free: true });
   }
   const aim = view => { frameOn = view; game.frame(view, .8); };
   /** Waits for something that the land moves. It never waits longer than it can take. */
@@ -127,7 +112,7 @@ export function createPlace(game) {
     game.scene('sweep', async s => {
       room.dust(0); F.hoist.show({ discs: true, names: true, rails: true, start: true, finals: true, plates: true, post: true });
       await s.wait(1.5, k => F.hoist.sand(1 - k));
-      tell('granny', L.HOIST.drawing, { between: i => { if (i === 1) room.sign('hoist', HOIST.sign); } }).then(() => { sweeping = false; did('drawn'); });
+      sweeping = false; did('drawn'); room.sign('hoist', HOIST.sign); tell('granny', L.HOIST.drawing);
     }, { free: true });
   }
   function dressHoist() {
@@ -153,12 +138,10 @@ export function createPlace(game) {
     if (!walkOn || w !== WALKS[walked()]?.word || yes !== WALKS[walked()].yes) return;
     const i = walked();
     if (yes) F.hoist.hang(w);
-    tell('granny', L.WALK[i].after).then(() => { mem.walked = Math.max(walked(), i + 1); keep(); endWalk(); F.hoist.light(null); if (walked() > 2) language(); });
-  }
-  function language() {
-    if (mem.lang || language.on) return;
-    language.on = true;
-    tell('granny', L.LANGUAGE, { between: i => { if (i === 1) room.sign('hoist', [...HOIST.sign, HOIST.language]); } }).then(() => { language.on = false; did('lang'); game.won(['run-stack-machine'], { spot: 'hoist' }); game.note('run-stack-machine'); });
+    mem.walked = i + 1; keep(); endWalk(); F.hoist.light(null);
+    if (walked() < 3) return tell('granny', L.WALK[i].after);
+    did('lang'); room.sign('hoist', [...HOIST.sign, HOIST.language]); game.won(['run-stack-machine'], { spot: 'hoist' }); game.note('run-stack-machine');
+    tell('granny', L.WALK[i].after); tell('granny', L.LANGUAGE);
   }
   function astray(e) {
     if (talking || !walkOn || e.kind === 'stack') return;
@@ -168,20 +151,19 @@ export function createPlace(game) {
 
   /* ================ 2: the yard ================ */
   const made = () => mem.made ?? 0;
-  let begun = false, wordy = false;
+  let begun = false;
   lift('yard', YARD, {
     rule({ form }) { const f = form.join(''); if (made() || !mem.despo) return; if (f === 'aSb') tell('granny', L.YARD.one); if (f === 'aaSbb') tell('granny', L.YARD.two); },
     over() { if (!talking) tell('granny', L.YARD.over(MADE[made()] ?? RIBBON)); },
-    async word(w) {
+    word(w) {
       const i = made(), want = MADE[i];
-      if (!want || !mem.despo || wordy) return;
+      if (!want || !mem.despo) return;
       if (w !== want) { game.lost(['derive-word'], { spot: 'yard' }); keep(); return void tell('granny', L.YARD.other(w, want)); }
-      wordy = true;
-      await tell('granny', [L.YARD.done, L.YARD.ab, L.YARD.equal][i]);
-      mem.made = i + 1; keep(); wordy = false; B.yard.want(MADE[i + 1] ?? null);
+      mem.made = i + 1; keep(); B.yard.want(MADE[i + 1] ?? null);
+      tell('granny', [L.YARD.done, L.YARD.ab, L.YARD.equal][i]);
       if (MADE[i + 1]) return void B.yard.clear();
       game.won(['derive-word', 'grammar-outside-in'], { spot: 'yard' }); game.note('derive-word');
-      game.sound('print', P.despo); tell(null, L.DESPO.or).then(takeRibbon);
+      game.sound('print', P.despo); takeRibbon(); tell(null, L.DESPO.or);
     }
   });
   let ribbon = null;
@@ -415,10 +397,10 @@ export function createPlace(game) {
   }
 
   const BOOKS = [['grammars', 'grammars', P.bookGrammars], ['stack', 'stack', P.bookStack], ['classes', 'which', P.bookWhich]];
-  const meet = () => tell('granny', L.STATION).then(() => did('met'));
+  const meet = () => { did('met'); return tell('granny', L.STATION); };
   function talkGranny() {
     if (!mem.met && area === 'station') return void meet();
-    if (area === 'hoist') { if (mem.rode > 1 && !mem.drawn) return sweep(); if (walked() > 2) return mem.lang ? void tell('granny', L.PAPER).then(() => did('paper')) : language(); if (!mem.rode) return void tell('granny', L.HOIST.begin); return void tell('granny', mem.drawn ? L.IDLE.hoist : L.HOIST.down.slice(1)); }
+    if (area === 'hoist') { if (mem.rode > 1 && !mem.drawn) return sweep(); if (walked() > 2) return void tell('granny', L.PAPER).then(() => did('paper')); if (!mem.rode) return void tell('granny', L.HOIST.begin); return void tell('granny', mem.drawn ? L.IDLE.hoist : L.HOIST.down.slice(1)); }
     if (area === 'yard' && made() < 3) return void tell('granny', made() || !mem.despo ? L.IDLE.yard : L.YARD.first);
     if (area === 'shafts' && !mem.out) return void tell('granny', mem.tried ? L.SHAFTS.dead.slice(1) : L.SHAFTS.bench);
     if (area === 'lift' && !mem.up) return void (mem.helped ? tell('granny', L.LIFT.hint) : begin());
@@ -429,7 +411,7 @@ export function createPlace(game) {
   }
   function talkDespo() {
     if (mem.despo) return void tell('despo', made() < 3 ? L.DESPO.again : mem.up ? L.DESPO.end : L.DESPO.work);
-    tell('despo', L.DESPO.hello).then(() => { did('despo'); B.yard.want(MADE[made()]); });
+    did('despo'); B.yard.want(MADE[made()]); tell('despo', L.DESPO.hello);
   }
   function talkMitsos() {
     if (area === 'deck') return void tell('mitsos', L.DECK.mitsos).then(() => did('deck'));
@@ -506,11 +488,12 @@ export function createPlace(game) {
     if (STATIONS[to] && mem.met && mem.at?.text !== to) { keepText(mem, 'at', to); keep(); }
   }
   return {
+    task: () => [mem.met, mem.rode, mem.drawn, mem.walked, mem.lang, mem.gave, mem.made, mem.out, mem.up, mem.pulled, mem.both].join('/'),
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url),
     leave: { to: 'k25' },
     spawn(from) { const key = restarted ?? (from === 'k25/plain' ? null : from === 'k25/plateau' ? 'west' : mem.at?.text); restarted = null; return STATIONS[key === 'deck' && (mem.trials ?? 0) < 3 ? 'lever' : key] ?? room.spawn; },
     start() {
-      line.length = 0; talking = turning = walkOn = stuck = sweeping = giving = begun = wordy = language.on = false; busy = area = shown = frameOn = help = null; depth = 0; ended_ = 0; for (const k in posts) delete posts[k]; for (const k in bad) delete bad[k];
+      clearTalk(); turning = walkOn = stuck = sweeping = giving = begun = false; busy = area = shown = frameOn = help = null; depth = 0; ended_ = 0; for (const k in posts) delete posts[k]; for (const k in bad) delete bad[k];
       dressHoist();
       B.yard.want(mem.despo ? MADE[made()] ?? null : null); B.yard.clear(); room.sign('yard', L.SIGNS.yard);
       for (const id of ['shafts', 'lift']) { B[id].lock(false).load(mem[id]?.text ?? ''); room.wire(id, !!B[id].missing && !(id === 'lift' ? mem.up : mem.out), { now: true }); }
@@ -522,6 +505,7 @@ export function createPlace(game) {
       cabinAt = +(h.x < -90); room.cabin(cabinAt, { now: true }); room.door('cabin', !!mem.both || !!cabinAt); if (h.y > 17 && h.y < 35) { room.car('big', 24, { now: true }).door('big', false).door('bigTop', true); }
       room.lanterns.forEach((_, i) => room.lantern(i, burns(i))); for (const [id, there] of BOOKS) room.book(there, !hasBook(game, id));
       for (const [l, on] of Object.entries(alive())) if (l !== 'calm') game.audio.layer(l, on ? 1 : 0, .05);
+      if (walked() > 2 && !mem.lang) did('lang');
       enter(place()); move(true); takeRibbon();
       if (!mem.seen && area === 'station') arrive();
     },
@@ -542,7 +526,6 @@ export function createPlace(game) {
       if (area === 'hoist' && !talking && !busy) {
         if (mem.rode > 1 && !mem.drawn && !onHoist()) sweep();
         if (mem.drawn && walked() < 3 && !walkOn && !depth && !onHoist()) beginWalk();
-        if (walked() > 2 && !mem.lang) language();
       }
       if (area === 'yard' && mem.despo && !made() && !begun_() && !talking) { mem.stone = true; keep(); tell('granny', L.YARD.first); }
       later(); move();

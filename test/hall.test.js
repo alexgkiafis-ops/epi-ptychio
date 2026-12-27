@@ -162,7 +162,7 @@ test('the seat stays the goal until every answer is in, and the desk waits for t
   const { enter } = await import('./kit/place.js'), hall = await import('../src/courses/k25/hall/index.js');
   const p = by['2024-09'], mem = { met: true };
   const g = await enter(hall, { name: 'k25/hall', mem }); g.place.spots.find(s => s.id === 'stack-1').do();
-  assert.equal(draftOf(mem).paper, p.id); assert.ok(!mem.rules); g.leave();
+  assert.equal(draftOf(mem).paper, p.id); assert.ok(mem.rules); g.leave();
   const draft = draftOf(mem);
   draft.kept = ours(p, 1); draft.kept['4-προτάσεις'] = { α: true }; hold(mem, draft);
   await g.back(); g.stand(0, -5, Math.PI); await g.run(1); await g.read(); assert.ok(mem.rules);

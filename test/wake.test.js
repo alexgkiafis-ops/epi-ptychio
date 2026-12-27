@@ -29,7 +29,7 @@ test('his bag is put on wherever he comes in, and not only in the yard', async (
   assert.match(door, /\bwear\(game\)/, 'every way into a place goes through enter() of main.js');
 });
 
-test('he sleeps only as his eyes close, and the answer outlives a cut', async () => {
+test('he sleeps only as his eyes close, and only the result outlives a cut', async () => {
   const g = await enter(room, { name: 'k25', from: 'yard' });
   await g.read(); g.place.spots.find(s => s.id === 'chair').do(); await g.run(1); await g.read();
   assert.ok(!g.mem.slept); g.leave(); await g.back({ from: 'yard' });
@@ -38,5 +38,8 @@ test('he sleeps only as his eyes close, and the answer outlives a cut', async ()
   await g.run(14); assert.ok(g.mem.slept); g.leave();
   await g.back({ from: 'yard', mem: { slept: true, end: true, twelve: true, text: '[]' } });
   assert.ok(g.mem.answered); g.leave(); g.said.length = 0; await g.back({ from: 'yard' }); await g.run(2); await g.read();
-  assert.deepEqual(g.said.map(l => l[1]), [END.done.parts.impossible, END.done.parts.unknown]); g.leave();
+  assert.ok(g.mem.answered); assert.deepEqual(g.said, []);
+  const prof = g.place.spots.find(s => s.id === 'professor');
+  g.stand(prof.x, prof.z + 1, Math.PI); await g.run(.3); await g.act(); await g.read();
+  assert.deepEqual(g.said.map(l => l[1]), [END.exam]); g.leave();
 });

@@ -1,4 +1,4 @@
-/* Scenes, played without a screen: their order, their clock, skipping them, and leaving in the middle. */
+/* Scenes, played without a screen: their order, their clock, the task they belong to, skipping them, and leaving in the middle. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStage } from '../src/game/stage.js';
@@ -29,7 +29,7 @@ function theatre({ seen = [], stuck = false } = {}) {
       for (let t = 0; t < secs; t += .05) {
         left -= .05;
         for (const w of [...going]) { w.who.x = Math.min(w.x, w.who.x + .1); if (w.who.x >= w.x) { going.splice(going.indexOf(w), 1); w.done(); } }
-        stage.update(.05); await turn();
+        stage.update(.05); stage.expire(); await turn();
       }
     }
   };
@@ -148,7 +148,7 @@ test('a script that breaks gives the player back', async () => {
   assert.match(t.log.find(l => /failed/.test(l)), /^failed a: /);
 });
 
-test('a parade goes on behind a talk, and waits for its turn to speak', async () => {
+test('a parade goes on behind a talk without repeating displaced words', async () => {
   const t = theatre();
   let marched = 0;
   t.stage.play('parade', async s => { await s.say('W', 'left'); for (let i = 0; i < 4; i++) { await s.wait(.5); marched++; } await s.say('W', 'right'); }, { free: true });
@@ -158,11 +158,12 @@ test('a parade goes on behind a talk, and waits for its turn to speak', async ()
   await t.run(.1);
   assert.equal(t.log.at(-1), 'P: one', 'who has the player speaks at once');
   await t.run(4);
-  assert.equal(marched, 0, 'the word that was pushed away comes first');
+  assert.equal(marched, 4);
   await t.run(1.2);
-  assert.deepEqual(t.log.filter(l => /^[WP]:/.test(l)), ['W: left', 'P: one', 'P: two', 'W: left']);
+  assert.deepEqual(t.log.filter(l => /^[WP]:/.test(l)), ['W: left', 'P: one', 'P: two']);
   await t.run(4);
-  assert.deepEqual([marched, t.log.at(-1)], [4, 'W: right']);
+  assert.deepEqual(t.log.filter(l => /^W:/.test(l)), ['W: left']);
+  assert.ok(t.stage.again('W')); await t.run(4); assert.equal(t.log.at(-1), 'W: right');
 });
 
 test('what somebody else says is heard out, not talked over', async () => {
@@ -222,4 +223,19 @@ test('after a cut a failed walk cannot put the speaker at the previous window', 
   crew.walk = () => new Promise(done => { fail = done; });
   stage.play('window', s => s.walk(granny, 6, 0)); await turn(); stage.cut();
   granny.x = 2; fail(false); await turn(); assert.equal(granny.x, 2);
+});
+
+test('one shot ends at three metres, and E cannot bring back a completed task', async () => {
+  const { crew, stage, run, log } = theatre();
+  let task = 'one', closed = 0;
+  crew.task = () => task; crew.feet = { x: 2, z: 0 };
+  stage.play('talk', async s => {
+    s.picture(() => closed++, task); await s.say('A', 'first'); await s.say('A', 'last');
+  }, { free: true });
+  const step = x => stage.update(.05, { x, z: 0 });
+  step(4.99); assert.equal(closed, 0); step(5); assert.equal(closed, 1);
+  await run(2); assert.deepEqual(log, ['A: first']);
+  assert.ok(stage.again('A')); await run(.2); assert.ok(crew.saying);
+  task = 'two'; await run(.1); assert.ok(!crew.saying);
+  task = 'one'; assert.ok(!stage.again('A')); assert.ok(!log.includes('A: last'));
 });

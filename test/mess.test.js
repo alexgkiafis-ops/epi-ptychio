@@ -433,7 +433,7 @@ test('pressing on, losing the way and pressing E in every place', async () => {
 
 test('one push too soon at the disc, crossing the engine, playing past unfinished explanations', async () => {
   const { enter } = await import('./kit/place.js'), { plays } = await import('./kit/small.js');
-  const { before } = await import('../src/courses/k25/plain/play.js'), { rail } = await import('../src/courses/k25/plain/wire.js');
+  const { before } = await import('../src/courses/k25/plain/play.js');
   const g = await enter(await PLACES['k25/plain'].load(), { name: 'k25/plain', mem: before('wire') });
   const p = g.probe, { yard, five } = p.S.wire.probe;
   const visit = (stage, extra) => g.back({ from: 'k25/town', how: { seamless: true }, at: { x: 50, z: -61, y: 1 }, mem: { ...before(stage), ...extra } });
@@ -448,16 +448,15 @@ test('one push too soon at the disc, crossing the engine, playing past unfinishe
     await g.push(1, 0, 1.3); assert.ok(Math.hypot(g.hero.x - x, g.hero.z - z) > 2, [t, x, z, g.hero.x, g.hero.z].join());
   }
   for (const [i, sign, w] of [[2, 'a*', 'a'], [3, '(ba)*', 'ba']]) {
-    const empty = rail(sign, '');
+    const empty = 'rail-' + sign + '-empty', { WIRE } = await import('../src/courses/k25/plain/lines.js');
     await visit('wire', { lena: 2, owed: [empty] });
     await plays(g, yard[i], '>', '0', 'on'); await g.run(1);
-    assert.equal(yard[i].wagons, w); assert.ok(!g.mem.owed.includes(empty)); await g.read();
+    assert.equal(yard[i].wagons, w); assert.ok(!WIRE.signs[sign]('').includes(g.talking?.text)); await g.read();
   }
-  await visit('entry', { lena: 1 }); p.lessons.owe('lena');
-  await visit('entry', { lena: 1, owed: g.mem.owed });
+  await visit('entry', { lena: 1, owed: ['lena'] });
   const q = p.things.entry.where({ state: 'p0' }); g.stand(q.x, q.z);
   assert.ok(await g.until(() => g.talking, 9)); assert.ok(g.goal?.text);
-  await visit('silo', { atStop: true }); p.lessons.owe('closure');
+  await visit('silo', { atStop: true, owed: ['closure'] });
   const t = p.WHO.tasos; g.stand(t.x + 1.2, t.z + .6); assert.ok(await g.until(() => g.talking));
   await g.push(1, 0, 5); await g.run(3); assert.ok(g.goal?.at && !g.talking);
   g.stand(t.x + 1.2, t.z + .6); g.face(t); await g.run(.4); await g.read();
@@ -465,5 +464,5 @@ test('one push too soon at the disc, crossing the engine, playing past unfinishe
   const c = await enter(await PLACES['k25/coast'].load(), { mem: { seen: true, hill: 'told', heard: true, met: true, pier: true, at: { n: 1, text: 'turnstile' } } });
   c.place.spots.find(s => s.id === 'slot').do(); await c.until(() => c.talking); await c.act();
   await c.push(1, 0, 6); await c.run(4); assert.ok(c.goal?.at && !c.talking);
-  assert.ok(c.mem.owed.length); c.leave();
+  assert.ok(!c.mem.owed); c.leave();
 });
