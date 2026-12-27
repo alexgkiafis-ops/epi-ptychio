@@ -750,7 +750,14 @@ export function createUI(root, on) {
     task: () => goal.toggle(),
     room(o) {
       const [again, out] = roomy.children;
-      again.hidden = !o?.restart; out.hidden = !o?.leave; roomy.hidden = again.hidden && out.hidden;
+      /* The room can offer a page without giving up the move that is waiting behind the menu. */
+      for (const row of roomy.querySelectorAll('.paper-row')) row.remove();
+      for (const paper of o?.papers ?? []) {
+        const row = out.cloneNode(true); row.className = 'row paper-row'; row.hidden = false; row.removeAttribute('data-room');
+        row.querySelector('.name').textContent = paper.name; row.querySelector('.sub').textContent = paper.sub;
+        row.onclick = () => { on.resume(); paper.open(); }; roomy.append(row);
+      }
+      again.hidden = !o?.restart; out.hidden = !o?.leave; roomy.hidden = again.hidden && out.hidden && !o?.papers?.length;
       again.querySelector('.name').textContent = o?.restart?.name ?? 'Ξεκίνα πάλι αυτό το δωμάτιο'; again.querySelector('.sub').textContent = o?.restart?.sub ?? 'ξεχνιέται μόνο ό,τι έκανες εδώ μέσα';
       out.querySelector('.name').textContent = o?.wake ? 'Ξύπνα' : 'Βγες από εδώ';
       out.querySelector('.sub').textContent = o?.wake ? 'ξυπνάς στην αίθουσα και συνεχίζεις από εδώ όποτε θέλεις' : o?.leave?.sub ?? 'ό,τι έκανες μένει όπως είναι';

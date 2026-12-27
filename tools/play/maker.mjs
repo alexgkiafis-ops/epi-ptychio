@@ -17,7 +17,7 @@ export default async p => {
   await p.choose(2); has(await p.read(), 'δεν τελειώνω σύντομα'); p.ok('the goal of the yard is what it was', await goal() === asked, await goal());
   await p.wait(1.5); await p.use('maker'); l = await p.read(); p.ok('the second time only the question', l.ask?.text.startsWith('Πάμε στο χαρτί') && l.length <= 1, JSON.stringify(l));
   await p.choose(1); await arrived('trials'); p.ok('on the floor', true); await p.wait(.6); await p.shot('floor');
-  l = await p.read(); has(l, 'Αυτό είναι το χαρτί μου'); has(l, 'πάτα στο πάτωμα δίπλα της'); p.ok('and a goal stands', /^Πάτα στο σκούρο πάτωμα/.test(await goal()));
+  l = await p.read(); has(l, 'Αυτό είναι το χαρτί μου'); has(l, 'πάτα στο πάτωμα δίπλα της'); p.ok('and a goal stands', /^Περπάτα ως το σκούρο πάτωμα/.test(await goal()));
   await p.go(8.2, -2.2); await p.aim(9.9, -5, .8); await p.wait(.7); await p.shot('sign');
   await p.go(7, -8); await p.wait(.5); await p.shot('in-the-frame');
   await p.go(20, -8); has(await p.read(), 'Εδώ δεν έχει μπει τίποτα'); await p.shot('faint');
