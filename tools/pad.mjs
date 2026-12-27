@@ -2,7 +2,10 @@
    For the role «Παίκτης» of docs/standards.md, «Ποιος λέει ΟΚ». It stays open between two commands, so whoever plays can look, think and go on.
 
      tools/turn.sh node tools/pad.mjs <folder for the pictures> [--port=4390] [--url=http://127.0.0.1:4182/tracks.html] [--minutes=25] [--phone] [--size=1280x720]
-         without --url: the source of this folder. [--storage=file.json]  what the browser remembers, { key: text }      [--at=k25/plain,21.5,-17.5,150]  where he stands, yaw in degrees
+         without --url: the source of this folder. [--storage=file.json]  what the browser remembers, { key: text }      [--at=k25/plain,21.5,-17.5,150]  where he stands, yaw in degrees, and a fifth number for the height,
+                         where one floor lies over another (the square of the town: 14)
+         [--slow]  the world stands still between two commands, for a game in which the moment counts: whoever plays needs longer to answer than a person does
+         [--ears]  says what is heard as well: HEARD below, by the names a player would give
      curl -s 'http://127.0.0.1:4390/' --data 'hold d 800; tap e; wait 500'
          → the path of a picture taken after it, and every word that stands on the screen
 
@@ -31,10 +34,20 @@ if (opt.storage) {
 }
 await p.until("document.querySelector('.title .go') && getComputedStyle(document.querySelector('.title .go')).visibility !== 'hidden'", 40000);
 if (opt.at) {
-  const [place, x, z, yaw = 0] = opt.at.split(',');
-  await sleep(700); await p.run("document.querySelector('.title .go').click()"); await p.until(`window.game?.name === '${place}' && game.mode === 'play'`, 60000);
-  await p.run((x, z, yaw) => game.warp(x, z, yaw * Math.PI / 180, .1), +x, +z, +yaw); await sleep(900);
+  const [place, x, z, yaw = 0, y] = opt.at.split(',');
+  await sleep(700); await p.run("document.querySelector('.title .go').click()"); await p.until("window.game?.mode === 'play'", 60000);
+  if (await p.run(place => game.name !== place, place)) await p.run(async place => { await game.travel(place); }, place);
+  await p.until(`game.name === '${place}' && ['play', 'scene'].includes(game.mode)`, 60000);
+  await p.run((x, z, yaw, y) => y === null ? game.warp(x, z, yaw * Math.PI / 180, .1) : game.warp(x, z, yaw * Math.PI / 180, .1, y), +x, +z, +yaw, y === undefined ? null : +y); await sleep(900);
 }
+
+/* What a sound is called by somebody who hears it. One without a name here is not told. */
+const HEARD = { clack: 'κλακ', tick: 'τικ', coo: 'το περιστέρι σου φωνάζει', cuckoo: 'κού-κου, από το ρολόι', knock: 'χτύπημα στο ξύλο', tray: 'ταψί που σέρνεται', wind: 'κρρρ, κουρδίζεται', stuck: 'τρίξιμο', flap: 'ένα πορτάκι', open: 'μια πόρτα', yes: 'δύο χαρούμενες νότες', no: 'μια χαμηλή νότα' };
+if (opt.ears) await p.run(names => { window.ears = []; const { play } = game.audio; game.audio.play = (name, o) => { play(name, o); if (names[name]) ears.push([names[name], game.time]); }; window.earFrom = game.time; }, HEARD);
+const slow = on => opt.slow ? p.run(on => { game.held = on; }, on) : null;
+/** The sounds since the last command, each with the seconds after its beginning. */
+const heard = () => opt.ears ? p.run(() => { const from = window.earFrom, all = ears.splice(0).map(([s, t]) => `${s} (${Math.max(0, t - from).toFixed(1)} s)`); window.earFrom = game.time; return `ακούγεται: ${all.join(', ') || 'τίποτα'}\n`; }) : '';
+await slow(true);
 
 let n = 0;
 const shot = async () => { const file = join(folder, `${String(++n).padStart(3, '0')}.png`); await p.shot(file); return file; };
@@ -50,7 +63,7 @@ const words = () => p.run(() => {
   return out.sort((a, b) => a.y - b.y || a.x - b.x).reduce((rows, o) => { const r = rows.at(-1); if (r && r.y === o.y) r.s += '  ' + o.s; else rows.push({ ...o }); return rows; }, []).map(r => r.s).join('\n');
 });
 async function play(text) {
-  const films = [];
+  const films = []; await slow(false);
   for (const line of text.split(/[;\n]/).map(s => s.trim()).filter(Boolean)) {
     const [what, ...a] = line.split(/\s+/), ms = v => Math.max(0, Math.min(8000, Number(v) || 0));
     if (what === 'tap') await p.press(code(a[0]), 90);
@@ -65,8 +78,8 @@ async function play(text) {
       await p.finger.put(1, x0, y0); for (let i = 1; i <= steps; i++) { const k = Math.min(1, i / Math.min(steps, 5)); await p.finger.move(1, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); await sleep(30); } await p.finger.lift(1);
     } else if (what !== 'look') throw new Error(`«${what}» is no command: tap hold down up wait film click drag look`);
   }
-  await sleep(120);
-  return `${[...films, await shot()].map(f => `picture ${f}`).join('\n')}\n\n${await words()}\n`;
+  await sleep(120); await slow(true);
+  return `${[...films, await shot()].map(f => `picture ${f}`).join('\n')}\n${await heard()}\n${await words()}\n`;
 }
 
 const end = async why => { console.log(why); await chrome.close().catch(() => {}); await site?.close?.(); process.exit(0); };

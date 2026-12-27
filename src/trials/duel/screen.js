@@ -1,8 +1,8 @@
 /* The strip repeats the floor at reading size. The same small drawings also illustrate the optional exam pages.
    All the buttons use the very same moves as the keys. A finger acts on the way down, so holding S can wipe the row. */
-import { RIGHT } from './rules.js';
+import { EVEN, RIGHT } from './rules.js';
 import { maths } from '../../ui/maths.js';
-import { BANNER, BOARD, DOTS, IN, KEYS, NOPE, OUT, UNSAID, YES, often, plate } from './words.js';
+import { BIG, BOARD, DOTS, IN, KEYS, NOPE, OUT, YES, LOOP, MIDDLE, ROUND, PARITY, START, often, plate, flag } from './words.js';
 import './duel.css';
 
 const el = (tag, look, on) => { const e = document.createElement(tag); e.className = look; on?.append(e); return e; };
@@ -10,16 +10,17 @@ const WAYS = { up: 'W', left: 'A', right: 'D', down: 'S' };
 /** No line ends inside a sum or a comparison, nor between a number and its letter: «n + 1 a» stays together. */
 export const tie = text => text.replace(/ ([≥≤=≠∈∉+−]) /g, '\u00a0$1\u00a0').replace(/(^|\s)(n|\d+n?) ([ab])(?![\p{L}^_])/gu, '$1$2\u00a0$3');
 
+const outcomes = () => PARITY.map((name, i) => `<div style="color:${i ? colors.no : colors.yes}">${name} · ${i ? NOPE : YES}</div>`).join('');
 const colors = { a: '#f08a2e', b: '#52a6fa', yes: '#60d98d', no: '#ff795f' };
 /* One SVG unit is one pixel at the intended size. Opposite directions take opposite sides of the line. */
 function dots(m, diagram = false) {
   const { n, real, arrows, at, loop } = m;
   if (!n) return '';
-  const r = n > 7 ? 7 : real ? 14 : 11, step = Math.min(real ? 52 : 56, 254 / n), width = step * n, x = i => (i - .5) * step;
+  const r = n > 7 ? 7 : real || n === 2 ? 17 : 12, step = Math.min(real ? 52 : 56, 254 / n), width = step * n, x = i => (i - .5) * step;
   let paths = '', nodes = '', light = '', names = '';
   for (const a of arrows) {
     const u = x(a.from), v = x(a.to), d = Math.sign(v - u), color = colors[a.c];
-    const below = (u === v || n === 2) ? a.c === 'b' : d < 0, f = below ? 1 : -1;
+    const below = (u === v || n === 2 && !arrows.some(b => b.to === a.from && b.from === a.to)) ? a.c === 'b' : d < 0, f = below ? 1 : -1;
     const h = Math.abs(v - u) > step + 1 ? 30 : 17;
     const end = v - d * (r + 1), z = 22 + f * 4;
     const path = d ? `M${u} ${z} Q${(u + end) / 2} ${z + f * h} ${end} ${z}` :
@@ -30,38 +31,39 @@ function dots(m, diagram = false) {
   }
   m.circles.forEach(({ lamp, says }, j) => {
     const u = x(j + 1), live = j + 1 === at, fill = lamp ? colors[says] : '#242939';
-    const text = lamp ? says === 'yes' ? YES : NOPE : real ? DOTS[j] : '';
+    const text = lamp && n < 8 ? says === 'yes' ? YES : NOPE : real ? DOTS[j] : !j && n === 2 ? START : '';
     if (loop?.circle === j + 1) nodes += `<circle cx="${u}" cy="22" r="${r + 3}" stroke="white" stroke-width="2"/>`;
     nodes += `<circle cx="${u}" cy="22" r="${r}" fill="${fill}" stroke="${says ? colors[says] : '#f4efe0'}" stroke-width="2"/>`;
     if (live && !lamp) light = `<circle class="traveller" cx="${u}" cy="22" r="${r - 1}" fill="#ffe14d"/>`;
     if (text) names += `<text x="${u}" y="22" fill="${live ? '#161923' : '#fff'}" font-size="${lamp ? Math.min(12, r * .93) : 13}" dy=".35em" text-anchor="middle">${text}</text>`;
   });
-  if (diagram) paths += `<path d="M${x(3)} -4v11m-4 -5 4 5 4 -5" stroke="white" stroke-width="2"/>`;
-  return `<svg width="${width}" height="44" viewBox="0 0 ${width} 44" fill="none">${paths}${nodes}${light}${names}</svg>`;
+  if (diagram) paths += `<path d="M${x(real ? 3 : 1)} -7v11m-4 -5 4 5 4 -5" stroke="white" stroke-width="2"/>`;
+  if (loop) names += `<text x="${Math.max(20, Math.min(width - 20, x(loop.circle)))}" y="-8" font-size="15" text-anchor="middle" fill="white">${LOOP}</text>`;
+  return `<svg style="margin-top:${loop ? 18 : 6}px" width="${width}" height="44" viewBox="0 0 ${width} 44" fill="none">${paths}${nodes}${light}${names}</svg>`;
 }
 const five = { n: 5, real: true, circles: DOTS.map((_, j) => ({ says: j > 0 && j < 4 ? 'yes' : 'no' })) };
+/* Removed tiles leave holes. Count only the letters when finding the middle. */
+export function centre(cells) {
+  const pos = cells.flatMap((t, i) => t.empty ? [] : [i + .5]);
+  return (pos[Math.floor((pos.length - 1) / 2)] + pos[Math.floor(pos.length / 2)]) / 2;
+}
 function row(s) {
   const word = s.cells.map((t, i) => {
     const read = s.read && !t.empty && s.cells.slice(0, i + 1).filter(t => !t.empty).length === s.read;
     return `<b class="${t.c}${t.pow ? ' pow' : ''}${t.ghost || t.empty ? ' ghost' : ''}${read ? ' read' : ''}${s.line === i + 1 ? ' limit' : ''}">${t.empty ? '' : maths(t.c + (t.pow ? '^n' : ''))}</b>`;
   }).join('');
   const n = s.cells.length, bar = s.bar, a = bar && bar.from * 100 / n, w = bar && (bar.to - bar.from) * 100 / n;
-  return `<div class="duel-word">${word}${bar ? `<i style="left:${a}%;width:${w}%"></i><strong style="left:clamp(30px,${a + w / 2}%,100% - 30px)">${often(s.times)}</strong>` : ''}</div>`;
+  const mid = s.level === 3 && s.locked, mark = mid ? `<span class="duel-centre" style="left:${centre(s.cells) * 100 / n}%">${MIDDLE}</span>` : '';
+  const tick = s.line ? `<span class="duel-limit" style="left:${s.line * 100 / n}%">${s.line}ο</span>` : '';
+  return `<div class="duel-word">${word}${tick}${mark}${bar ? `<i style="left:${a}%;width:${w}%"></i><strong style="left:clamp(30px,${a + w / 2}%,100% - 30px)">${often(s.times)}</strong>` : ''}</div>`;
 }
-function picture({ level, picture: p }, kind) {
-  switch (kind) {
-    case 'five': return dots({ ...five, arrows: RIGHT.arrows }, true) +
-      `<div><b style="color:${colors.a}">a</b>　<b style="color:${colors.b}">b</b>　<b style="color:${colors.yes}">${YES}</b>　<b style="color:${colors.no}">${NOPE}</b></div>`;
-    case 'board': return BOARD[level].join('<br>');
-    case 'plate': return plate(p.n);
-    case 'lamps': return [0, 1, 2].map(k => `<div>${often(k)}　<em>${YES}</em></div>`).join('');
-    case 'banner': return BANNER.lost.split(' · ')[0];
-    case 'rings': return dots({ ...p.original.machine, arrows: [], loop: null });
-    case 'word': return row({ ...p.original, bar: null });
-    case 'bracket': return row(p.original);
-    case 'return': return dots({ ...p.original.machine, at: p.first[p.n], arrows: p.original.machine.arrows.filter(a => a.edge || a.from < p.loop.p) }) + row(p.original);
-    case 'lost': return dots(p.final.machine) + row(p.final) + `<div class="bad">✗ ${OUT}</div>`;
+function picture({ picture: p }, kind) {
+  if (kind === 'five' || kind === 'even') {
+    const even = kind === 'even', m = even ? { ...EVEN, circles: [{ says: 'yes' }, { says: 'no' }] } : { ...five, arrows: RIGHT.arrows };
+    return dots(m, true) + `<div><b style="color:${colors.a}">a</b>　<b style="color:${colors.b}">b</b>　<b style="color:${colors.yes}">${YES}</b>　<b style="color:${colors.no}">${NOPE}</b></div>` + (even ? outcomes() : '');
   }
+  const lost = kind === 'lost', s = lost ? p.final : p.original;
+  return `<div>${ROUND(p.n)}</div>` + dots(s.machine) + row(s) + (lost ? `<div class="bad">✗ ${OUT}</div>` : `<em>✓ ${IN}</em>`);
 }
 
 export function createScreen(on) {
@@ -77,6 +79,8 @@ export function createScreen(on) {
   const root = document.getElementById('ui'), hud = root.querySelector('.hud') ?? root;
 
   const bubble = el('div', 'duel-bubble', hands);
+  const notice = el('div', 'duel-alert', strip), tag = el('div', 'duel-flag', hands);
+  const pins = [];
   const paper = el('article', 'duel-paper', hands);
   /* The HUD cancels touches to protect the buttons beneath it. Let the paper keep its own scrolling. */
   paper.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
@@ -91,8 +95,29 @@ export function createScreen(on) {
   let shown = '', written = '', told = '', n, spacing, light, tip;
   return {
     strip, hands, call(text) { bubble.innerHTML = maths(text); },
+    alert(text) {
+      if (!text && !notice.innerHTML) return;
+      notice.innerHTML = maths(text);
+      if (text) { notice.classList.remove('blink'); void notice.offsetWidth; notice.classList.add('blink'); }
+    },
+    place(floor) {
+      const point = floor.project(), marks = floor.labels();
+      for (let i = 0; i < Math.max(marks.length, pins.length); i++) {
+        const pin = pins[i] ??= el('span', 'duel-pin', hands), mark = marks[i];
+        if (!mark) { pin.hidden = true; continue; }
+        pin.hidden = false;
+        if (pin.textContent !== mark.text) pin.textContent = mark.text;
+        pin.classList.toggle('hot', mark.hot);
+        const above = mark.text === MIDDLE && point && (mark.u - point.x) * innerWidth / 2 < 27;
+        const pos = `translate(${Math.round((1 + mark.u) * innerWidth / 2)}px,${Math.round((1 - (above ? point.y : mark.v)) * innerHeight / 2)}px) translate(-50%,${above ? '-100%' : '-50%'})`;
+        if (pin.style.transform !== pos) pin.style.transform = pos;
+      }
+      if (!point) { if (tag.style?.display) tag.style.display = ''; return; }
+      const pos = `translate(${Math.floor((1 + point.x) * innerWidth / 2)}px,${Math.round((1 - point.y) * innerHeight / 2)}px) translate(-100%,${tag.dataset.seams === 'true' ? 'calc(-100% - 1px)' : '0%'})`;
+      if (tag.style.transform !== pos || !tag.style.display) { tag.style.transform = pos; tag.style.display = 'block'; }
+    },
     up(yes) { if (yes) hud.append(hands); else hands.remove(); },
-    blink(on = false) { const b = on ? big : rise; b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); },
+    blink(on = false) { const b = on && !big.classList.contains('none') ? big : strip; b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); },
     move(a, t) {
       if (!light) return;
       const d = (a.from - a.to) * spacing, u = t * t * (3 - 2 * t);
@@ -103,12 +128,20 @@ export function createScreen(on) {
       const side = !d || n === 2 ? a.c === 'b' ? 1 : -1 : Math.sign(d);
       light.setAttribute('transform', `translate(${d ? d * (1 - u) : -6 * Math.sin(u * 2 * Math.PI)} ${side * Math.sin(Math.PI * u) * (d ? 10 : 17)})`);
     },
-    show(s, move, { busy, line, book, page = 0 }) {
-      const c = book || busy && !line ? null : move.cross;
-      for (const way in ways) ways[way].say(c?.[way] ?? '', way === 'up' && c?.up === 'ⁿ');
-      cross.classList.toggle('none', !c); cross.classList.toggle('waits', line); middle.textContent = c ? move.middle : '';
-      big.say(book ? KEYS.next : line ? KEYS.go : busy ? KEYS.faster : move.big, !busy && !book && move.off);
-      big.classList.toggle('hurry', busy && !line && !book); swap.say(book || busy ? '' : move.swap); rise.say(book ? '✕ ' + KEYS.close : KEYS.up);
+    show(s, move, { busy, line, beat, walking, book, page = 0 }) {
+      const auto = beat?.do === 'press' || beat?.do === 'send', hurry = s.demo || walking;
+      const c = auto ? { left: KEYS.less, right: KEYS.more } : book || s.demo || busy && !line ? null : move.cross;
+      for (const way in ways) {
+        const key = ways[way], peak = way === 'up';
+        key.say(c?.[way] ?? '', !auto && (move.intro && !move.middle || peak && c?.up === KEYS.power('')));
+        key.classList.toggle('pulse', !!c && (peak ? s.gift === 2 : (way === 'left' || way === 'right') && !move.big));
+        key.classList.toggle('playing', auto && beat.do === 'press' && way === (beat.d > 0 ? 'right' : 'left'));
+      }
+      cross.classList.toggle('none', !c); cross.classList.toggle('waits', line && !s.gift); middle.textContent = auto ? often(beat.k) : c ? move.middle : '';
+      const last = book && page + 1 === book.pages.length;
+      big.say(book ? last ? KEYS.close : KEYS.next : auto ? BIG.say(beat.k) : hurry ? KEYS.faster : line ? KEYS.go : busy ? '' : move.big, !busy && !book && move.off);
+      big.classList.toggle('playing', beat?.do === 'send');
+      big.classList.toggle('hurry', !!hurry && !line && !book && !auto); swap.say(book || busy ? '' : move.swap); rise.say(book ? last ? '' : '✕ ' + KEYS.close : KEYS.up);
       hands.classList.toggle('reading', !!book);
       if (book) {
         const { picture: kind, line, notes, whole } = book.pages[page];
@@ -118,19 +151,21 @@ export function createScreen(on) {
       const m = s.machine, now = JSON.stringify(m);
       if (now !== shown) {
         shown = now;
-        graph.innerHTML = `<span>${s.n ? 'n = ' + s.n : UNSAID}</span>${dots(m)}`;
+        graph.innerHTML = `<span>${plate(s.n)}</span>${dots(m)}`;
         n = m.n; spacing = Math.min(m.real ? 52 : 56, 254 / n); light = graph.querySelector('.traveller'); tip = graph.querySelector('path:last-of-type');
-        const lit = m.circles[m.at - 1];
-        label.textContent = lit?.label ? lit.label + ' · ' + (lit.says === 'yes' ? YES : NOPE) : '';
-        banner.textContent = m.banner?.text ?? ''; banner.dataset.tone = m.banner?.tone ?? '';
+        const lit = m.circles[(m.at ?? (m.real ? 3 : 1)) - 1];
+        label.innerHTML = m.parity ? outcomes() : lit?.label ? lit.label + ' · ' + (lit.says === 'yes' ? YES : NOPE) : '';
+        banner.innerHTML = (m.banner?.text ?? '').replace(' · ', '<br>'); banner.dataset.tone = m.banner?.tone ?? '';
       }
-      const cells = JSON.stringify([s.level, s.cells, s.line, s.read, s.times]);
-      if (written !== cells) { written = cells; plain.textContent = BOARD[s.level][0]; word.innerHTML = s.cells.length ? row(s) : ''; }
+      strip.classList.toggle('locked', s.locked);
+      const cells = JSON.stringify([s.level, s.cells, s.line, s.read, s.times, s.locked, s.gift]);
+      if (written !== cells) { written = cells; plain.innerHTML = BOARD[s.level][0] + '<div>' + BOARD[s.level][1] + '</div>'; tag.dataset.seams = s.level === 4; tag.textContent = s.line ? flag(s.line) : '';
+        word.innerHTML = s.cells.length ? row(s) + (s.gift >= 4 ? `<div class="duel-ghost">${'a'.repeat(s.gift - 3)}</div>` : '') : ''; }
       const t = s.tally + s.frame;
       if (told !== t) {
         told = t; tally.dataset.frame = s.frame;
         const sign = s.frame === 'in' ? '✓ ' + IN : s.frame === 'out' ? '✗ ' + OUT : '';
-        tally.innerHTML = (sign ? '<small>' + sign + '</small> ' : '') + maths(s.tally);
+        tally.innerHTML = (sign ? '<small>' + sign + '</small> · ' : '') + maths(s.tally.replace(/^✓ |^✗ /, ''));
       }
     }
   };
