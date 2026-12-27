@@ -203,6 +203,7 @@ export async function createPlace(game) {
     h.act('seat', Infinity); h.freeze('calm');
     game.frame({ reach: 7.5, up: 1.7, pitch: .2, yaw: s.look ?? s.yaw }, 1); game.frame(null, 0);
     bench.way = {
+      reads: () => !room.train.moving && !story.talking,   /* the train and its story must wait for him */
       get spot() { return story.talking ? null : bench.blows && bench.hers ? whistle : bench.may ? off : room.train.moving && !bench.haste ? faster : null; },
       tick() { const p = room.train.seat(0), { input } = game, walks = !!input && !!(input.right || input.ahead); free ||= !walks; if (walks && free && (bench.may || bench.blows) && !story.talking) rise(); return bench.on ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, ground: 1.2 } : null; }, lost() { bench.on = null; }
     };

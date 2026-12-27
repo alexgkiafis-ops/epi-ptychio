@@ -1,9 +1,10 @@
 /* A picture of the open pages, for the paper of the book that the pigeon holds: what stands on it while he sits down, and when he shuts it, is what one has just read (held.js).
-     createPicture({ root, sheets, rect }) → { take(), stale(), stop() }
+     createPicture({ root, sheets, rect }) → { take(), stale(), defer(), stop() }
        root     the shadow root of the open book        sheets   its style sheets, as text        rect() → { left, top, width, height }, the part of the window that is wanted
        take() → Promise of a canvas with that part, or null where the browser cannot (Safari lets nobody have the pixels of such a picture). Never an error. If nothing has changed
                 since the last one it is that one, at once
        stale()  something has changed. When it has been quiet for a while a new one is made, so that there is one when he shuts the book
+       defer()  he is pressing a key or touching the page. Give him time to finish before painting again
    The browser draws it itself: the same HTML and the same rules inside an SVG that is as large as the window (else vh and the rules for small screens would mean something else),
    with everything it needs in it, as a data: address. From a blob: one WebGL would not take it. */
 const FAMILIES = ['Commissioner', 'Handjet', 'Zero', 'Hand'], QUIET = 700, MOST = 1.5, AREA = 1.1e6;   /* ms. Pixels of the canvas for one of CSS, at most, and all of them: more than that the game does not draw either */
@@ -39,6 +40,8 @@ function copied(root) {
   was.forEach((e, i) => {
     const c = now[i];
     if (e.matches('input')) { if (e.type === 'checkbox' || e.type === 'radio') c.toggleAttribute('checked', e.checked); else c.setAttribute('value', e.value); } else if (e.matches('textarea')) c.textContent = e.value;
+    /* a leaf that just fits got a bar in the picture and none on the page (the browser lays it out a second time), and the middle of the paper lay 5 px aside while the pages came: the copy has a bar where the page has one, and nowhere else */
+    if (e.matches('.scroll')) c.style.overflowY = e.offsetWidth === e.clientWidth ? 'hidden' : 'scroll';
     if (e.scrollTop || e.scrollLeft) {
       c.style.overflow = 'hidden'; const bar = e.offsetWidth - e.clientWidth; if (e.matches('.scroll') && bar) c.style.paddingRight = `${bar}px`;
       for (const x of c.children) { x.style.position = 'relative'; x.style.top = `${-e.scrollTop}px`; x.style.left = `${-e.scrollLeft}px`; }
@@ -68,11 +71,15 @@ export function createPicture({ root, sheets, rect }) {
       return canvas;
     } catch (e) { if (e.name === 'SecurityError') never = true; else console.warn('no picture of the pages', e); return null; }
   }
-  const later = () => { clearTimeout(clock); clock = setTimeout(() => { if (window.requestIdleCallback) idle = requestIdleCallback(take, { timeout: 2000 }); else take(); }, QUIET); };
+  /* 27/12/2026. A slow picture of the world can leave the idle callback of the last leaf waiting until the next one turns.
+     Cancel both waits. In the town the old callback took 150 ms right in the middle of the turn (tools/fps.mjs --reads). */
+  const stop = () => { clearTimeout(clock); window.cancelIdleCallback?.(idle); clock = idle = 0; };
+  const later = () => { stop(); clock = setTimeout(() => { if (window.requestIdleCallback) idle = window.requestIdleCallback(take, { timeout: 2000 }); else take(); }, QUIET); };
   function take() {
+    stop();
     if (never) return Promise.resolve(null);
-    if (last?.turn !== turn) { clearTimeout(clock); last = { turn, made: make() }; }
+    if (last?.turn !== turn) last = { turn, made: make() };
     return last.made;
   }
-  return { take, stale() { turn++; if (!never) later(); }, stop() { clearTimeout(clock); window.cancelIdleCallback?.(idle); } };
+  return { take, stale() { turn++; if (!never) later(); }, defer() { if (clock || idle) later(); }, stop };
 }

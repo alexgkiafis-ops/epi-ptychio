@@ -825,7 +825,8 @@ export function createPlace(game = {}) {
       if (seated0 && !lecturing && !dozing && !lifting && !onChair()) { seated0 = false; getOff(); }
       sits(time, who);
     },
-    alive(dt, time, who) { sits(time, who); }
+    alive(dt, time, who) { sits(time, who); },
+    reads: () => game.hero?.doing === 'sat' && !lecturing && !dozing && !lifting && !staging   /* 27/12/2026: at his desk he takes the book out as he sits */
   };
   /** Whoever sits there moves a little, and the lamp that is next in turn tries. */
   function sits(time, who) {

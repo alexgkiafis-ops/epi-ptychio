@@ -1,4 +1,5 @@
 /* The one who counts the buckets, and the one who has been round more times than his father can count.
+   orchard offers the bell and the three places on the bench above the cistern.
    A rider on the outside seat, the child never stops somebody stepping in. */
 import { detail } from '../../../engine/pace.js';
 import { ink } from '../../../engine/ink.js';
@@ -76,14 +77,16 @@ export function family(game, room) {
 
 export function orchard(game, room) {
   const title = 'Στη στέρνα', h = game.hero, when = () => h.y >= LEVEL - .25;
+  const places = [0, -.85, .85].map(by => ({ ...BENCH, y: LEVEL + .48, z: BENCH.z + by })), open = () => game.free ? game.free(places) : places[0];
   return [{ ...BELL, id: 'bell', title: 'Καμπάνα', verb: 'Χτύπα', reach: 2.35, when, do() { room.ring(); game.sound('race', BELL); } },
-    { ...BENCH, id: 'bench', title, verb: 'Κάθισε', reach: 1.8, when, do() {
-      const walking = () => game.input?.ahead || game.input?.right, edge = { ...BENCH, y: LEVEL + .48 };
+    { ...BENCH, id: 'bench', title, verb: 'Κάθισε', reach: 1.8, when: () => when() && !!open(), do() {
+      const edge = open(); if (!edge) return;
+      const walking = () => game.input?.ahead || game.input?.right;
       let ready = !walking();
       function lost() { h.freeze(false); h.act(null); game.frame(null); }
       function rise() { game.board(null); lost(); h.place(edge.x - .86, edge.z, edge.yaw, LEVEL); }
       h.act('seat', Infinity); h.freeze('calm'); game.frame({ yaw: edge.yaw, pitch: .18, reach: 3.8 });
-      game.board({ spot: { id: 'up', ...edge, title, verb: 'Σήκω', do: rise }, lost,
+      game.board({ spot: { id: 'up', ...edge, title, verb: 'Σήκω', do: rise }, lost, reads: true, bench: { ...BENCH, length: 2.6 },
         tick() { if (!walking()) ready = true; else if (ready) { rise(); return null; } return edge; } });
     } }];
 }

@@ -19,7 +19,7 @@ export default async p => {
   /** A page by its number, as one types it. */
   const go = async n => { await press('#position'); await real(100); await book(r => r.querySelector('#panel input').select()); await p.type(String(n)); await press('#panel .begin'); await real(700); };
   const snap = async name => { await real(500); await p.shot(name); };
-  const two = !(await p.run(`matchMedia('(max-width: 979px), (max-height: 549px)').matches`)), at = n => two ? `${n - (n - 1) % 2}-${n - (n - 1) % 2 + 1}` : `${n}`;
+  const two = !(await p.run(`matchMedia('(max-width: 1749px), (max-height: 549px)').matches`)), at = n => two ? `${n - (n - 1) % 2}-${n - (n - 1) % 2 + 1}` : `${n}`;
 
   await p.begin(); await p.run(`import('/src/content/bag.js').then(m => { m.takeBag(game); return 0; })`); await p.wait(1);
 
@@ -28,8 +28,8 @@ export default async p => {
   /* ---------- The same steps as in the prototype ---------- */
   await p.run(() => { window.menus = 0; new MutationObserver(() => { if (document.getElementById('ui').dataset.screen === 'menu') window.menus++; }).observe(document.getElementById('ui'), { attributes: true }); });
   await open(); ok('the first time it opens at its title', await nums() === at(1), await nums()); ok('and no menu came on the way', await p.run('menus') === 0);
-  const r = await book(r => { const s = r.querySelector('#spread').getBoundingClientRect(), hidden = [...document.getElementById('ui').children].filter(e => e !== r.host && getComputedStyle(e).opacity !== '0' && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none').map(e => e.className || e.id); return { rect: [s.left, s.top, s.width, s.height].map(v => +v.toFixed(2)), hidden, mode: game.mode }; });
-  console.log(JSON.stringify(r)); ok('nothing else of the game lies on the picture, and it stands still', !r.hidden.length && r.mode === 'read', `${r.hidden} ${r.mode}`);
+  const r = await book(r => { const s = r.querySelector('#spread').getBoundingClientRect(), hidden = [...document.getElementById('ui').children].filter(e => e !== r.host && !e.matches('.hud') && getComputedStyle(e).opacity !== '0' && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none').map(e => e.className || e.id); return { rect: [s.left, s.top, s.width, s.height].map(v => +v.toFixed(2)), hidden, mode: game.mode }; });
+  console.log(JSON.stringify(r)); ok('only the book and the heads-up display are in front of the world', !r.hidden.length && r.mode === 'read', `${r.hidden} ${r.mode}`);
   await snap('01-title');
   await press('#tabs button', 2); await snap('02-thema-1'); ok('«Θέμα 1» is page 373', (await nums()).startsWith('373'), await nums());
   await go(377); await press('#spread button', 0, 'a'); await press('#spread button', 0, 'Ένα βήμα'); await real(900);
@@ -38,7 +38,7 @@ export default async p => {
   ok('a hint and a solution open', await book(r => r.querySelectorAll('.hint[open], .solution[open]').length >= 2));
   await press('#mark'); await snap('05-marked'); ok('the ribbon is on', (await state()).mark);
   await press('#index'); await snap('06-index'); ok('and it stands on top of the chapters', await book(r => /^Σελιδοδείκτες/.test(r.querySelector('#panel').textContent.trim()))); await press('.bar button');
-  await press('#search'); await p.type('άντληση'); await snap('07-search'); ok('it finds a word', await book(r => r.querySelectorAll('.matches .entry').length >= 3)); await press('.bar button');
+  if (phone) await press('#search'); else await p.key('KeyF'); await p.type('άντληση'); await snap('07-search'); ok('it finds a word', await book(r => r.querySelectorAll('.matches .entry').length >= 3)); await press('.bar button');
   await press('#tabs button', -1); await snap('08-exams'); ok('«Διαγωνίσματα» is page 2289', (await nums()).startsWith('2289'), await nums());
   await go(1201); await snap('09-any'); await go(2421); await snap('10-lexicon'); ok('the glossary is page 2421', (await nums()).startsWith('2421'), await nums()); await go(1563); await snap('11-thema-3');
   await go(377); await real(500); await press('#next');
