@@ -62,6 +62,17 @@ async function visit(also = []) {
   return { g,p,t,stand,push,q:() => keys?.KeyQ(),keys:() => keys };
 }
 
+test('whoever walks straight to the little train hears him first, and until then nothing can be taken', async () => {
+  const g = await enter({ createPlace:game => createPlace(game,{ trials:[trial] }) },{ course:'campus',name:'trials',from:'yard' });
+  assert.ok(await g.until(() => g.probe.all[0].trial,8)); await g.read(); const p = g.probe.all[0].trial.probe, stood = p.yard.all.map(v => v.x);
+  /* As fast as one can, and beside the last wagon before he has come. */
+  g.stand(X + 5.14,Z - 3.6,-Math.PI / 2); await g.run(.1); let secs = 0;
+  while (!p.speaking && secs < 9) { assert.equal(g.goal.text,TASK.first); assert.notEqual(g.offered(),'station-grip'); await g.push(-1,0,.1); secs += .1; if (!p.speaking) await g.act(); }
+  assert.ok(secs < 7,`he speaks after ${secs.toFixed(1)} s`); assert.deepEqual(p.yard.all.map(v => v.x),stood); assert.ok(!p.play.hand);
+  assert.equal(g.talking.text,CALL.hello[0]); await g.act(); await g.run(.1); assert.equal(g.talking.text,CALL.hello[1]); await g.read(); await g.run(.3);
+  assert.equal(g.goal.text,TASK.push);
+});
+
 test('the first knock, a sideways walk, and the empty flatbed coupled behind both coaches', async () => {
   const { g,p,t,push } = await visit(), cars = p.yard.all;
   await push(1,0,.43); await push(0,-1,2);

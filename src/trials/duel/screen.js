@@ -61,7 +61,7 @@ function dots(m, diagram = false) {
   m.circles.forEach(({ lamp, says }, j) => {
     const u = x(j + 1), live = j + 1 === at, fill = lamp ? colors[says] : '#242939';
     const text = lamp && n < 8 ? says === 'yes' ? YES : NOPE : real ? DOTS[j] : !j && n === 2 ? START : '';
-    if (loop?.circle === j + 1) nodes += `<circle cx="${u}" cy="22" r="${r + 3}" stroke="white" stroke-width="2"/>`;
+    if (loop?.circle === j + 1) nodes += `<circle class="return" cx="${u}" cy="22" r="${r + 3}" stroke="white" stroke-width="2"/>`;
     nodes += `<circle cx="${u}" cy="22" r="${r}" fill="${fill}" stroke="${says ? colors[says] : '#f4efe0'}" stroke-width="2"/>`;
     if (live && !lamp) light = `<circle class="traveller" cx="${u}" cy="22" r="${r - 1}" fill="#ffe14d"/>`;
     if (text) names += `<text x="${u}" y="22" fill="${live ? '#161923' : '#fff'}" font-size="${lamp ? Math.min(12, r * .93) : 13}" dy=".35em" text-anchor="middle">${text}</text>`;
@@ -77,12 +77,15 @@ function row(s) {
     if (t.pow && s.line > n && s.line < n + 2) inside = true;
     n += t.pow ? 2 : 1;
     const read = s.read && !t.empty && s.cells.slice(0, i + 1).filter(t => !t.empty).length === s.read;
-    return `<b class="${t.c}${t.at === 'y' ? ' rim' : ''}${t.pow ? ' pow' : ''}${t.ghost || t.empty ? ' ghost' : ''}${read ? ' read' : ''}">${t.empty ? '' : maths(t.c + (t.pow ? '^n' : ''))}</b>`;
+    return `<b class="${t.c}${t.at === 'y' ? ' rim' : ''}${t.pow ? ' pow' : ''}${t.ghost || t.empty ? ' ghost' : ''}${read ? ' read' : ''}">${t.empty ? '' : maths(t.c + (t.pow ? '^n…' : ''))}</b>`;
   }).join('');
   const bar = s.bar, a = bar && bar.from * 100 / n, w = bar && (bar.to - bar.from) * 100 / n;
   const mid = s.middle, mark = mid ? `<span class="duel-centre" style="left:${mid.from * 100 / n}%;width:${(mid.to - mid.from) * 100 / n}%">${MIDDLE}</span>` : '';
-  const tick = s.line ? `<span class="duel-limit${inside ? ' inside' : ''}" style="left:${s.line * 100 / n}%"></span><span class="duel-caption" style="--at:${s.line * 100 / n}%">${flag()}</span>` : '';
-  return `<div class="duel-word">${word}${tick}${mark}${bar ? `<i style="left:${a}%;width:${w}%"></i><strong style="left:clamp(30px,${a + w / 2}%,100% - 30px)">${often(s.times)}</strong>` : ''}</div>`;
+  const tick = s.line ? `<span class="duel-limit${inside ? ' inside' : ''}" style="left:${s.line * 100 / n}%"></span><span class="duel-caption" style="--at:${s.line * 100 / n}%">${flag(s)}</span>` : '';
+  return `<div class="duel-word">${word}${tick}${mark}${bar ? `<i style="left:${a}%;width:${w}%"><u>−</u><u>+</u></i><strong style="left:clamp(30px,${a + w / 2}%,100% - 30px)">${often(s.times)}</strong>` : ''}</div>`;
+}
+function samples(rows) {
+  return rows.map(({ word, good }, i) => `<div><span>${'<i></i>'.repeat(i + 1)}</span><div>${[...word].map(c => `<b class="${c}">${c}</b>`).join('')}</div><strong class="${good ? '' : 'bad'}">${good ? '✓' : '✗'}</strong></div>`).join('');
 }
 function picture({ picture: p }, kind) {
   if (kind === 'five' || kind === 'even') {
@@ -94,7 +97,7 @@ function picture({ picture: p }, kind) {
 }
 
 export function createScreen(on) {
-  const strip = el('div', 'duel'), plain = el('div', 'duel-plain', strip), graph = el('div', 'duel-machine', strip), label = el('div', 'duel-label', strip), word = el('div', 'duel-cells', strip), tally = el('div', 'duel-tally', strip), banner = el('div', 'duel-banner', strip);
+  const strip = el('div', 'duel'), plain = el('div', 'duel-plain', strip), graph = el('div', 'duel-machine', strip), label = el('div', 'duel-label', strip), word = el('div', 'duel-cells', strip), tally = el('div', 'duel-tally', strip), examples = el('div', 'duel-examples', strip), banner = el('div', 'duel-banner', strip);
   const hands = el('div', 'duel-hands'), cross = el('div', 'duel-cross', hands), middle = el('b', 'duel-mid', cross), right = el('div', 'duel-right', hands), small = el('div', 'duel-small', right);
   /* A finger answers when it comes down, and may stay: «Σβήσε ένα» held wipes all of it. */
   const button = (look, key, box, down, up) => { const b = el('button', `duel-key ${look}`, box), t = el('span', '', b), k = el('kbd', '', b); b.cap = k; k.textContent = key; b.tabIndex = -1; b.dataset.key = `Key${key}`;
@@ -122,6 +125,12 @@ export function createScreen(on) {
   let fixed = false, shown = '', written = '', told = '', n, spacing, light, tip;
   return {
     strip, hands,
+    highlight(topic, strength) {
+      for (const e of [strip, hands]) {
+        if (e.dataset.topic !== topic) e.dataset.topic = topic;
+        if (topic) e.style.setProperty('--glow', 'rgb(255 225 77 / ' + strength.toFixed(2) + ')');
+      }
+    },
     call(text, standing, wrong) {
       /* The player facing a slab may have the maker behind the camera. */
       if (text && standing) { beside.textContent = text; hud.append(beside); }
@@ -129,15 +138,28 @@ export function createScreen(on) {
       bubble.innerHTML = standing ? '' : maths(text);
       bubble.classList.toggle('wrong', wrong);
     },
+    pulse() {
+      const ring = graph.querySelector('.return');
+      ring?.animate?.([{ strokeWidth: 2 }, { strokeWidth: 6 }, { strokeWidth: 2 }], 260);
+    },
     place(floor) {
       const point = floor.project(), marks = floor.labels();
       for (let i = 0; i < Math.max(marks.length, pins.length); i++) {
         const pin = pins[i] ??= el('span', 'duel-pin', hands), mark = marks[i];
-        if (!mark) { pin.hidden = true; continue; }
-        pin.hidden = false;
+        if (!mark) { if (!pin.hidden) pin.hidden = true; continue; }
+        if (pin.hidden) pin.hidden = false;
         if (pin.textContent !== mark.text) pin.textContent = mark.text;
         pin.classList.toggle('hot', !!mark.hot);
         pin.classList.toggle('run', !!mark.width);
+        if (pin.mark !== mark) {
+          pin.mark = mark;
+          pin.classList.toggle('sign', !!mark.sign);
+          pin.classList.toggle('count', !!mark.count);
+          pin.classList.toggle('pulse', !!mark.sign && (mark.sign === floor.now.cue || floor.now.cue === 'both'));
+        }
+        /* Keep the count on its own side of the player's head on an upright phone. */
+        pin.classList.toggle('near', !!mark.count && mark.u <= 0 && mark.u > -.24);
+        pin.classList.toggle('far', !!mark.count && mark.u > 0 && mark.u < .24);
         pin.style.width = mark.width ? mark.width * innerWidth / 2 + 'px' : '';
         const pos = `translate(${Math.round((1 + mark.u) * innerWidth / 2)}px,${Math.round((1 - mark.v) * innerHeight / 2)}px) translate(-50%,${mark.width ? '-100%' : '-50%'})`;
         if (pin.style.transform !== pos) pin.style.transform = pos;
@@ -181,6 +203,7 @@ export function createScreen(on) {
     },
     show(s, move, { busy, line, beat, walking, book, page = 0 }) {
       const opening = s.opening, acting = opening && !['grey', 'turn', 'gold'].includes(opening);
+      hands.classList.toggle('introducing', !!s.intro);
       strip.classList.toggle('opening', !!opening);
       bubble.classList.toggle('far', s.side === 'south');
       const auto = beat?.do === 'press' || beat?.do === 'send', hurry = walking && !line;
@@ -188,25 +211,27 @@ export function createScreen(on) {
       for (const way in ways) {
         const key = ways[way], peak = way === 'up';
         if (way === 'right') key.cap.textContent = c?.right === KEYS.b ? 'B' : 'D';
-        key.say(peak && !s.power && s.gift !== 2 ? '' : c?.[way] ?? '', !auto && (move.intro && !move.middle || peak && c?.up === KEYS.power('')));
-        key.classList.toggle('pulse', !!c && (opening ? s.pulse && ['left', 'right'].includes(way) : peak ? s.gift === 2 : (way === 'left' || way === 'right') && !move.big));
+        key.say(peak && !s.power ? '' : c?.[way] ?? '', !auto && move.intro && !move.middle);
+        key.classList.toggle('pulse', !!c && (opening ? s.pulse && ['left', 'right'].includes(way) : !busy && (s.cue === way || s.cue === 'both' && ['left', 'right'].includes(way))));
         key.classList.toggle('playing', opening !== 'check' && s.key === way || auto && beat.do === 'press' && way === (beat.d > 0 ? 'right' : 'left'));
       }
-      cross.classList.toggle('none', !c); cross.classList.toggle('waits', !!acting || line && !s.gift); middle.textContent = auto ? often(beat.k) : c ? move.middle : '';
+      cross.classList.toggle('none', !c); cross.classList.toggle('waits', !!acting || !!line); middle.textContent = auto ? often(beat.k) : c ? move.middle : '';
       const last = book && page + 1 === book.pages.length;
       big.say(opening ? move.big : book ? last ? KEYS.close : KEYS.next : line ? KEYS.go : beat?.do === 'send' ? BIG.give : hurry ? KEYS.faster : busy ? beat && beat.do !== 'walk' ? KEYS.go : '' : move.big, !busy && !book && move.off);
+      big.classList.toggle('pulse', !busy && !book && s.cue === 'big');
       big.classList.toggle('playing', opening !== 'check' && s.key === 'big' || beat?.do === 'send');
       big.classList.toggle('hurry', !!hurry && !line && !book && !auto); swap.say(book || busy ? '' : move.swap); rise.say(book ? last ? '' : '✕ ' + KEYS.close : KEYS.up);
       hands.classList.toggle('reading', !!book);
       if (book) {
         const { picture: kind, line, notes, whole } = book.pages[page];
         paper.innerHTML = `<small>${page + 1} / ${book.pages.length}</small><div class="duel-picture ${kind}">${picture(book, kind)}</div><section><p>${maths(tie(line))}</p>${notes.map(t => '<div>' + maths(tie(t)) + '</div>').join('')}</section>${whole ? '<p class="duel-proof">' + maths(tie(whole)) + '</p>' : ''}`;
+        paper.classList.toggle('notes', !whole && kind === 'round');
         paper.scrollTop = 0;
       }
       const m = s.machine, now = JSON.stringify([m, s.power, s.caption]);
       if (now !== shown) {
         shown = now;
-        graph.innerHTML = `<span class="${s.gift === 3 ? 'gift' : ''}">${plate(s.n, s.power)}</span>${dots(m)}`;
+        graph.innerHTML = `<span>${plate(s.n, s.power)}</span>${dots(m)}`;
         fixed = m.fixed && m.at; n = m.n; spacing = Math.min(m.real ? 52 : 56, 254 / n); light = graph.querySelector('.traveller'); tip = graph.querySelector('path:last-of-type');
         const lit = m.circles[m.at - 1];
         label.style.color = s.caption && m.fixed ? colors[s.yes ? 'yes' : 'no'] : '';
@@ -214,9 +239,13 @@ export function createScreen(on) {
         banner.innerHTML = (m.banner?.text ?? '').replace(' · ', '<br>'); banner.dataset.tone = m.banner?.tone ?? '';
       }
       strip.classList.toggle('locked', s.locked);
-      const cells = JSON.stringify([s.level, s.cells, s.line, s.middle, s.read, s.times, s.locked, s.gift, opening]);
-      if (written !== cells) { written = cells; plain.innerHTML = (BOARD[s.level][0] + '<div>' + BOARD[s.level][1] + '</div>').replace(/[ab]/g, c => `<span style="color:${colors[c]}">${c}</span>`); tag.dataset.seams = s.level === 4; tag.dataset.run = !!s.middle && s.line > s.middle.from; tag.textContent = s.line ? flag(s.line) : '';
-        word.innerHTML = s.cells.length ? row(s) + (s.gift >= 4 ? `<div class="duel-ghost">${'a'.repeat(s.gift - 3)}</div>` : '') : ''; }
+      const cells = JSON.stringify([s.level, s.cells, s.line, s.middle, s.read, s.bar, s.times, s.locked, s.samples, opening]);
+      if (written !== cells) { written = cells; plain.innerHTML = (BOARD[s.level][0] + '<div>' + BOARD[s.level][1] + '</div>').replace(/[ab]/g, c => `<span style="color:${colors[c]}">${c}</span>`); tag.dataset.seams = s.level === 4; tag.dataset.run = !!s.middle && s.line > s.middle.from; tag.textContent = s.line ? flag(s) : '';
+        word.innerHTML = s.cells.length ? row(s) : '';
+        examples.innerHTML = s.samples ? samples(s.samples) : '';
+        examples.classList.toggle('pop', !!beat?.pop);
+      }
+      strip.dataset.cue = busy ? '' : s.cue ?? '';
       const t = s.tally + s.frame;
       if (told !== t) {
         told = t; tally.dataset.frame = s.frame;

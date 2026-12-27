@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { batch, fades, flat } from '../../engine/batch.js';
 import { block } from '../../engine/shapes.js';
-import { room } from './rules.js';
+import { ROOM, room } from './rules.js';
 import { createCircles } from './circles.js';
 import { BOARD, MIDDLE } from './words.js';
 
@@ -86,7 +86,18 @@ export async function createFloor({ game, group, rest }) {
   /* ---------- What moves ---------- */
   const edge = batch(), white = flat(); for (const [x0, x1, z0, z1] of [[-4.52, 4.52, -.62, -.5], [-4.52, 4.52, .5, .62], [-4.52, -4.4, -.5, .5], [4.4, 4.52, -.5, .5]]) edge.add(block(x0, x1, 0, .05, z0, z1, { size: 0, skip: 'y' }), white); group.add(edge.build());
   const sheets = [1, 2, 3, 4].map(k => write({ at: { x: -2.6, y: 2 - .45 * k, z: -4.89 }, w: .3, h: .4, ground: CREAM, text: '✓', ink: '#292430' }));
-  const circles = createCircles({ group, paint, mesh }); await rest();
+  /* A single wash of light follows his words. Nothing underneath it has to change colour or move. */
+  const glow = paint('#ffe14d', { transparent: true, depthWrite: false });
+  const circles = createCircles({ group, paint, mesh, glow }); await rest();
+  const outlines = {
+    circles: [circles.halo], light: [circles.halo], board: [mesh(new THREE.PlaneGeometry(6.66, 1.86), glow, 0, 3.1, -4.905)],
+    row: [slab(9.12, 1.32, .052, glow)], keys: [-1.3, 1.3].map(x => slab(.86, .86, .045, glow, x, 2.7))
+  };
+  function highlight(topic, strength) {
+    glow.opacity = topic === 'row' ? strength * .64 : strength;
+    for (const k in outlines) for (const part of outlines[k]) part.visible = !!outlines[topic]?.includes(part);
+  }
+  highlight('', 0);
   const ruler = mesh(new THREE.BoxGeometry(.08, .1, 1.77), paint('#ffe14d'), 0, .06, -.085);
   /* On the far edge a standing bracket hides the arrows and even the lamp. Lay it over the near lip, like the one under the strip. */
   const cream = paint(CREAM), posts = [0, 1].map(() => mesh(new THREE.BoxGeometry(.07, .06, .29), cream)), bar = mesh(new THREE.BoxGeometry(1, .06, .07), cream);
@@ -110,7 +121,33 @@ export async function createFloor({ game, group, rest }) {
   /* What costs a picture is painted only when it says something else. */
   const last = {}, changed = (key, v) => { const t = JSON.stringify(v); if (last[key] === t) return false; last[key] = t; return true; };
 
+  /* A full row can show twelve tiles plus letters lifting out. Draw each kind of face in one pass. */
+  const pools = new Map(), matrix = new THREE.Matrix4();
+  const takeTile = () => spare.pop() ?? { position: new THREE.Vector3(), scale: new THREE.Vector3() };
+  function drawTile({ material, position, scale }) {
+    let pool = pools.get(material);
+    if (!pool) {
+      pool = new THREE.InstancedMesh(body, material, 2 * ROOM);
+      pool.frustumCulled = false; pool.count = 0; pools.set(material, pool); group.add(pool);
+    }
+    pool.setMatrixAt(pool.count++, matrix.makeScale(scale.x, scale.y, scale.z).setPosition(position));
+  }
+  /* A lifted tile leaves its outline in place immediately. Finish the lift before the next key,
+     even if it puts that very letter back. The moving letters share their faces with the row. */
+  const lifted = [];
+  function lift(dt, finish = false) {
+    for (const t of lifted) {
+      t.k = Math.min(1, t.k + dt * 5);
+      const f = 1 - t.k * t.k;
+      t.scale.set(t.w * f, f, .6 * f);
+      t.position.y = .2 + .42 * t.k;
+      if (finish || !f) spare.push(t);
+    }
+    if (finish || lifted[0]?.k === 1) lifted.length = 0;
+  }
   function show(s, snap = false) {
+    if (snap || s.times !== now?.times || !s.bar) lift(0, true);
+    const removing = !snap && now?.times === 1 && s.times === 0;
     const opening = !snap && now?.cells.some(c => c.pow) && !s.cells.some(c => c.pow) && s.cells.length && s.locked;
     /* Divide each wide tile where it actually lies. The little tiles then spread as the neighbouring runs move aside. */
     const spans = [];
@@ -158,19 +195,25 @@ export async function createFloor({ game, group, rest }) {
     const here = new Set(); let x = LEFT, before = ''; marks = [];
     s.cells.forEach((c, i) => {
       const w = one * (c.pow ? 2 : 1), kind = c.empty ? 'empty' : c.ghost ? 'ghost' : c.at === 'y' ? one < LETTER ? 'thin' : 'rim' : one < LETTER ? 'plain' : 'full'; let t = tiles.get(c.id); here.add(c.id);
-      if (!t) { t = spare.pop() ?? { mesh: mesh(body, null) }; tiles.set(c.id, t); t.new = true; t.k = snap ? 1 : 0; t.mesh.visible = true; }
-      t.x = x + w / 2; t.w = w - .1 * Math.min(1, one / STEP); t.y = c.at === 'y' ? UP : s.locked ? 0 : .02; t.mesh.material = dress(c.c, c.pow, kind);
-      if (t.new || snap) { t.mesh.position.set(t.x, .075 + t.y + (snap ? 0 : .35), 0); t.mesh.scale.set(t.w, 1, .6); t.new = false; }
-      if (spans[i]) { t.k = 1; t.mesh.position.set(spans[i].x, .075, 0); t.mesh.scale.set(spans[i].w, 1, .6); }
+      if (!t) { t = takeTile(); tiles.set(c.id, t); t.new = true; t.k = snap ? 1 : 0; }
+      if (removing && c.empty && !t.new) {
+        const up = takeTile();
+        up.material = t.material; up.position.copy(t.position);
+        up.k = 0; up.w = t.w; lifted.push(up);
+      }
+      t.x = x + w / 2; t.w = w - .1 * Math.min(1, one / STEP); t.y = c.at === 'y' ? UP : s.locked ? 0 : .02; t.material = dress(c.c, c.pow, kind);
+      if (t.new || snap) { t.position.set(t.x, .075 + t.y + (snap ? 0 : .35), 0); t.scale.set(t.w, 1, .6); t.new = false; }
+      if (spans[i]) { t.k = 1; t.position.set(spans[i].x, .075, 0); t.scale.set(spans[i].w, 1, .6); }
       if (!c.empty) { if (s.level === 4 && before && before !== c.c) marks.push({ x, text: before + c.c }); before = c.c; }
       x += w;
     });
+    if (s.bar) marks.push({ sign: 'left', text: '−' }, { sign: 'right', text: '+' }, { count: true, text: s.bar.text });
     if (s.middle) {
       want.start = LEFT + one * s.middle.from; want.end = LEFT + one * s.middle.to;
       if (snap || !beforeRun) { at.start = want.start; at.end = want.end; }
       marks.push({ text: MIDDLE });
     }
-    for (const [id, t] of tiles) if (!here.has(id)) { t.mesh.visible = false; tiles.delete(id); spare.push(t); }
+    for (const [id, t] of tiles) if (!here.has(id)) { tiles.delete(id); spare.push(t); }
     update(0);
   }
   function update(dt) {
@@ -185,13 +228,21 @@ export async function createFloor({ game, group, rest }) {
         cap.material.color.set(key === 'big' ? FRAME.gold : '#ffffff').multiplyScalar(1 + 1.8 * press);
       }
     }
+    if (lifted.length) lift(dt);
+    for (const pool of pools.values()) pool.count = 0;
+    for (const t of lifted) drawTile(t);
     for (const t of tiles.values()) {
-      const p = t.mesh.position; p.x += (t.x - p.x) * e;
+      const p = t.position; p.x += (t.x - p.x) * e;
       t.k = Math.min(1, t.k + dt * 6);
       /* Let the suffix slide out from under a copy before it lands. */
       p.y += (.075 + t.y + (t.k < .55 ? .32 : 0) - p.y) * f;
       const k = t.k < 1 ? .2 + .8 * t.k + .22 * Math.sin(t.k * Math.PI) : 1;
-      t.mesh.scale.x += (t.w * k - t.mesh.scale.x) * (t.k < 1 ? 1 : e); t.mesh.scale.z = .6 * k;
+      t.scale.x += (t.w * k - t.scale.x) * (t.k < 1 ? 1 : e); t.scale.z = .6 * k;
+      drawTile(t);
+    }
+    for (const pool of pools.values()) {
+      pool.visible = pool.count > 0;
+      if (pool.visible) pool.instanceMatrix.needsUpdate = true;
     }
     if (loss > 0) {
       loss = Math.max(0, loss - dt);
@@ -226,12 +277,17 @@ export async function createFloor({ game, group, rest }) {
   const point = new THREE.Vector3(), pin = new THREE.Vector3();
   function project() {
     if (!now?.line || portrait || !game.view.camera?.isCamera) return null;
-    return group.localToWorld(point.set(at.rule - .04, .11, -.085 - .885 * ruler.scale.z)).project(game.view.camera);
+    return group.localToWorld(point.set(at.rule - .04, .11, -.97)).project(game.view.camera);
   }
   /* Keeping the small seam plates upright lets the same two letters be read on both screens. */
   function labels() {
     if (!game.view.camera?.isCamera) return [];
     for (const [i, mark] of marks.entries()) {
+      if (mark.sign || mark.count) {
+        const x = mark.count ? (at.from + at.to) / 2 : mark.sign === 'left' ? at.from : at.to;
+        const pos = group.localToWorld(pin.set(x, .23, .59)).project(game.view.camera);
+        mark.u = pos.x; mark.v = pos.y; continue;
+      }
       if (mark.text === MIDDLE) {
         const a = group.localToWorld(pin.set(at.start + .11, .26, -.4)).project(game.view.camera).x;
         const b = group.localToWorld(pin.set(at.end - .04, .26, -.4)).project(game.view.camera);
@@ -246,9 +302,10 @@ export async function createFloor({ game, group, rest }) {
     prompt, get extra() { return extra; },
     unlock() { if (extra) return false; extra = true; fall = 1; drop(); return true; },
     reject() { red = .84; },
-    show, update, project, labels, get now() { return now; }, get radius() { return circles.depth; },
+    show, update, project, labels, highlight, get now() { return now; }, get radius() { return circles.depth; },
     move: circles.move, mine: circles.mine,
     flash(what) {
+      if (what === 'loop') return circles.pulse();
       if (what === 'mine') return circles.mine();
       if (what === 'loss') { loss = 2.25; return; }
       if (!what) { lights = 0; return; }

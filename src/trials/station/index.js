@@ -62,7 +62,11 @@ export async function createTrial(ctx) {
   });
   s.byBlock = () => blocks.some(b => b.when() && Math.hypot(hero.x - b.x,hero.z - b.z) <= b.reach);
   const games = [grip(s),slit(s),await drawing(s)]; begin(0);
-  const quietNow = () => voice.speaking || cool > 0 || speeding || next || active.ending;
+  /* He speaks first, always. Whoever walked straight to the little train pushed it all the way in and never heard what it is, because he only explained it to those who waited for him
+     («in the minigame he doesnt explain anything just starts playing», the user about the duel, 27/12/2026). Until he has said it nothing on the table can be taken. */
+  let waited = 0;
+  const first = () => !part && !seen;
+  const quietNow = () => first() || voice.speaking || cool > 0 || speeding || next || active.ending;
   const talk = maker.spot({ id:'station-maker',when:() => on && !quietNow() && (!held || active.talk().length) && !active.hand && !maker.walking && !active.intro && !game.ui.saying,do:async () => {
     call('');
     if (held) { game.panel(null); game.keys(null); }
@@ -79,7 +83,7 @@ export async function createTrial(ctx) {
   const ground = { id:'station-floor',...origin, floor:true, when:() => false,ground:{ y:0,inside:() => on,pointed:(x,z) => active.pointed(x - origin.x,z - origin.z) } };
   /* Keep the same ground through a handover. A queued finger must not acquire the new meaning of E. */
   const quiet = { ...ground, ground:{ ...ground.ground, pointed:() => ({ points:null }) } };
-  const drive = (m,w,dt) => voice.speaking ? { ...w,x:0,z:0,jump:false } : active.drive?.(m,w,dt) ?? w;
+  const drive = (m,w,dt) => voice.speaking ? { ...w,x:0,z:0,jump:false } : first() ? w : active.drive?.(m,w,dt) ?? w;
   function track(w,h) {
     /* From block 2 the speaker is beyond the rails. Leave room on his side until the player comes closer. */
     const tall = w < h, slit = part === 1, near = pos().z < .4 && !(active.outside?.z > -.45);
@@ -111,21 +115,22 @@ export async function createTrial(ctx) {
       if (game.stage.holds) { heldScene = true; return; }
       if (heldScene && held) hold(true);
       heldScene = false; cool = Math.max(0,cool - dt);
-      if (!seen && !maker.walking) {
-        seen = true;
-        if (!part && !active.hand && active.step === 'wait')
-          tell(CALL.hello,(_,i) => { top.bright(!i); pointAt(at(-4.65,-4.5)); },pos().x < 0 ? 'right' : 'left');
+      /* If something holds him up he says it from where he is. */
+      if (!seen && (!maker.walking || (waited += dt) > 6)) {
+        const greet = first(); seen = true; waited = 0;
+        if (greet) tell(CALL.hello,() => { top.bright(true); pointAt(at(-4.65,-4.5)); },pos().x < 0 ? 'right' : 'left');
       }
       if (voice.update(dt)) { active.during?.(dt,time); return; }
       if (next && (next -= dt) <= 0) { next = 0; begin(part + 1,part === 0); }
       active.update(dt,time);
     },
     goal() {
+      if (first()) return { text:TASK.first };
       const task = !next && (voice.speaking ? active.ending ? null : MAKER.goals.hear : active.goal());
       if (!task) return null;
       return { ...task,want:TASK.want[part],parts:PARTS.map((text,i) => ({ text,done:won[i] })) };
     },
-    won:() => won, begun:() => begun && MENU, restart() { voice.clear(); begin(0); games[2].clear(); seen = false; },
+    won:() => won, begun:() => begun && MENU, restart() { voice.clear(); begin(0); games[2].clear(); seen = false; waited = 0; },
     probe:{ yard,label:voice.label,get speaking() { return voice.speaking; },get locked() { return voice.speaking || cool > 0 || speeding; },get part() { return part + 1; },get play() { return active; },get bubble() { return voice.bubble; },pos }
   };
 }

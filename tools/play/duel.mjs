@@ -1,5 +1,7 @@
 /* The complete worked game of docs/script-duel.md. Keys or fingers only, including a refusal and a loss on each board.
-   --fast wins with the first word on six. --changes checks the full game and photographs its changed moments.
+   --intro leaves during the third line, comes back and watches the first letter. --fast wins with the first word on six.
+   --changes checks the full game and photographs its changed moments.
+   --sizes wins with an offset power, then starts with one circle and wins by adding twice.
    The probe lets the clock stop on a particular step. It never gives a move. --pages photographs every page as well, --from=60 starts taking pictures at step 60.
      tools/turn.sh node tools/play.mjs tools/play/duel.mjs /tmp/duel --phone --size=390x844 */
 import { readFileSync } from 'node:fs';
@@ -9,6 +11,11 @@ const lines = readFileSync(new URL('../../docs/script-duel.md', import.meta.url)
 const keys = { a: 'left', b: 'right', w: 'up', s: 'down', c: 'swap', e: 'big', q: 'rise' };
 export default async p => {
   const key = async c => p.phone ? p.click('.duel-key.' + keys[c]) : p.key('Key' + (c === 'b' && await run("du.match.phase==='times'") ? 'D' : c.toUpperCase()));
+  /* A hardware key can still arrive when its touch button has gone. */
+  const hardware = async c => {
+    for (const type of ['keyDown', 'keyUp']) await p.page.send('Input.dispatchKeyEvent', { type, code: 'Key' + c, key: c.toLowerCase(), windowsVirtualKeyCode: c.charCodeAt(0) });
+    await p.wait(.04);
+  };
   const go = () => key('e'), run = code => p.page.run(code);
   const until = async (test, t = 9) => {
     const ok = await run(`(async()=>{const ready=()=>${test};if(!ready())await play.pass(${t},ready);return ready()})()`);
@@ -28,6 +35,27 @@ export default async p => {
       const bad = buttons.filter(b => box(b).height < 55.9 || box(b).width < 55.9 || box(b).top < box(strip).bottom && box(b).right > box(strip).left || box(b).left < 0 || box(b).right > innerWidth + 1);
       const flag=document.querySelector('.duel-flag'), caption=strip?.querySelector('.duel-caption');
       const visible=e=>e && e.offsetWidth && getComputedStyle(e).visibility==='visible';
+      const camera=game.view.camera;
+      const project=(x,y,z)=>camera.position.clone().set(x,y,z).project(camera);
+      const invitation=document.querySelector('.duel-beside');
+      if (visible(invitation) && innerWidth<innerHeight) {
+        const {x,y,z}=game.hero;
+        if (box(invitation).top < (1-project(x,y,z).y)*innerHeight/2) bad.push(invitation);
+      }
+      if (shown.intro && visible(talk)) {
+        const overlaps=(a,b)=>a.top<b.bottom && a.bottom>b.top && a.left<b.right && a.right>b.left;
+        const topic=strip.dataset.topic;
+        const floor=(x,y,z)=>{const v=project(7+x,y,-12.5+z);return [(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2]};
+        const area=(w,y,z,h,d)=>{
+          const [left,bottom]=floor(-w,y,z), [right]=floor(w,y,z), [,top]=floor(0,y+h,z-d);
+          return {left,right,top,bottom};
+        };
+        const lit={circles:area(1.2,.05,-.65,0,2),board:area(3.35,2.17,-4.9,1.86,0),
+          row:area(4.56,.05,.66,0,1.32),keys:area(1.73,.04,3.13,0,.86)}[topic];
+        for(const e of [talk,talk.querySelector('.who')]) {
+          if (overlaps(box(e),box(strip)) || lit && overlaps(box(e),lit) || buttons.some(b=>overlaps(box(e),box(b))))bad.push(e);
+        }
+      }
       if (strip && !du.page) {
         const words = [bubble, talk];
         for(const e of words) if(visible(e)&&e.textContent && !e.closest('.off')) {
@@ -36,17 +64,17 @@ export default async p => {
           if (e===bubble && buttons.some(b=>r.bottom>box(b).top && r.top<box(b).bottom && r.right>box(b).left && r.left<box(b).right))bad.push(e);
         }
       }
+      if(strip && !du.page && shown.bar && strip.querySelectorAll('.duel-word i u').length !== 2)bad.push(strip);
       if(strip && shown.line && !du.page && !du.busy){
         if(!!visible(caption)===!!visible(flag))bad.push(strip);
         if(visible(caption) && (box(caption).left<box(strip).left || box(caption).right>box(strip).right))bad.push(caption);
       }
-      if(strip && !du.page && !shown.power && !shown.gift && (strip.innerText.includes('n =') || visible(document.querySelector('.duel-key.up'))))bad.push(strip);
+      if(strip && !du.page && !shown.power && (strip.innerText.includes('n =') || visible(document.querySelector('.duel-key.up'))))bad.push(strip);
       if(strip && !du.page && shown.machine.real && !shown.machine.at && strip.querySelector('.duel-label').textContent)bad.push(strip);
       if(strip && innerWidth<innerHeight && !du.page && box(strip).bottom>345)bad.push(strip);
       if(!du.page && visible(flag) && shown.line && !du.busy){
         const row=du.floor.project(), edge=box(flag);
         if(!row || Math.abs(edge.right-(row.x+1)*innerWidth/2)>1.1)bad.push(flag);
-        const camera=game.view.camera;
         const top=(y,z)=>(1-camera.position.clone().set(7,y,-12.5+z).project(camera).y)*innerHeight/2;
         if(edge.bottom>top(.235,-.3) || edge.left<0)bad.push(flag);
         for(const pin of document.querySelectorAll('.duel-pin:not([hidden])')){
@@ -55,13 +83,14 @@ export default async p => {
         }
       }
       return { bad:bad.map(b => [b.className,box(b).top,box(b).bottom,b.innerText]), width:strip && (strip.scrollWidth - strip.clientWidth), cover:visible(bubble) && box(bubble).top < box(strip).bottom && box(bubble).right > box(strip).left,
-        line:talk?.querySelector('.text')?.textContent, say:du.bubble, task:document.querySelector('.goal .now p')?.textContent, phase:du.match.phase,
+        line:talk?.querySelector('.text')?.textContent, topic:strip?.dataset.topic, say:du.bubble, task:document.querySelector('.goal .now p')?.textContent, phase:du.match.phase,
         level:shown.level,n:shown.n, at:shown.machine.at, tally:shown.tally, banner:shown.machine.banner?.text, frame:shown.frame, times:shown.times, page:du.page,
         word:shown.cells.filter(t=>!t.empty).map(t=>t.c).join(''), big:document.querySelector('.duel-key.big')?.getAttribute('aria-label') };
     })()`);
     p.ok(label + ' fits', !s.bad.length && s.width < 2 && !s.cover, JSON.stringify(s.bad) + ' overflow=' + s.width);
     for (const [k, v] of Object.entries(expected ?? {})) p.ok(label + ' ' + k, s[k] === v, String(s[k]));
-    if ('changes' in p.options && i > 40 && !/^(on-square|standing|resumed|aabb|one|wrong|same|unsaid|seven|first-lost|four-lost|equal|retry|try-2-4-(tries|written)|before-opens|first-his|saved|uneven|wrong-side|caught|odd|zero-even|empty-yes|balanced|lost-6|restart|replayed|again-5|again-6|stay|even|extra-a|level-6-opens|north-5|two-cases-0)/.test(name)) return;
+    if ('middle' in p.options && !(i === 1 || i >= 44 && s.level === 1 || /^(paper-.-1|level-2-word|extra-a|too-many|retry|two|through-the-middle|before|middle-b|repeat-b|remove-b|two-circles|more-b|five-bracket|five-twice|parity|remove-all|stay|extra-b|balanced|level-6|all-a|unbalanced-cut|try-2-4-minus|equal)/.test(name))) return;
+    if ('changes' in p.options && i > 46 && !/^(on-square|standing|resumed|aabb|one|wrong|same|unsaid|seven|first-lost|four-lost|equal|retry|try-2-4-(tries|written)|before-opens|first-his|saved|uneven|wrong-side|caught|odd|zero-even|empty-yes|balanced|lost-6|restart|replayed|again-5|again-6|stay|even|extra-a|level-6-opens|north-5|two-cases-0)/.test(name)) return;
     if ('survey' in p.options && !/^(demo-aab|ready-4|miss-6|loop-8|beat-8|erase-0|spring|wrong|after|bracket|first-lost|gift-6|four-lost|equal|extra-a|too-many|fewer|reason-2-2|middle-b|still-mirror|before-b|uneven|wrong-side|unchanged|caught|five-bracket|alternating-1|odd|zero-even|empty-yes|balanced|lost-6|restart|paper-1-4)$/.test(name)) return;
     if (!('quick' in p.options)) await p.shot(label + '.jpg');
   }
@@ -94,23 +123,28 @@ export default async p => {
   }
   async function paper(l) {
     await key('c'); await p.wait(.2); await shot('paper-' + l + '-1', { page: 1 });
-    const last = l === 4 || l === 5 ? 3 : 4;
-    if ('pages' in p.options) for (let j = 2; j <= last; j++) {
-      if (p.phone && j === 2) await p.click('.duel-paper section'); else await go();
-      await shot('paper-' + l + '-' + j, { page: j, big: j === last ? KEYS.close : KEYS.next });
-      if (p.phone && await run('innerHeight>innerWidth && document.querySelector(".duel-paper").scrollHeight > document.querySelector(".duel-paper").clientHeight + 1')) {
-        await p.drag([195, 632], [195, 324]); await p.wait(.4);
-        const rest = await run('((b)=>b.scrollHeight - b.clientHeight - b.scrollTop)(document.querySelector(".duel-paper"))');
-        p.ok('the paper scrolls to the end', rest < 2, String(rest)); await shot('paper-' + l + '-' + j + '-end', { page: j, big: j === last ? KEYS.close : KEYS.next });
+    const last = l === 1 ? 5 : l === 4 || l === 5 ? 3 : 4;
+    if ('pages' in p.options) for (let j = 1; j <= last; j++) {
+      if (j > 1) {
+        await go();
+        await shot('paper-' + l + '-' + j, { page: j, big: j === last ? KEYS.close : KEYS.next });
+      }
+      const rest = `((b)=>b.scrollHeight - b.clientHeight - b.scrollTop)(document.querySelector('.duel-paper.notes section') ?? document.querySelector('.duel-paper'))`;
+      if (p.phone && await run('innerHeight>innerWidth && ' + rest + '>1')) {
+        for (let i=0; i<4 && await run(rest + '>1'); i++) {
+          await p.drag([195, 632], [195, 324]); await p.wait(.45);
+          await shot('paper-' + l + '-' + j + '-scroll-' + i);
+        }
+        p.ok('the paper scrolls to the end', await run(rest + '<2'));
       }
     }
     if ('pages' in p.options) await go(); else await key('q');
     p.ok('closed paper ' + l, (await run('du.page')) === 0);
   }
   async function others(l, n) {
-    for (const j of l === 1 ? [n + 1, n + 2] : l === 2 ? [n + 1] : []) {
+    for (const j of l === 2 ? [n + 1] : []) {
       const prefix = 'try-' + l + '-' + j + '-';
-      if (j === n + 1) await line(l === 1 ? CALL.tries(true) : 'Κάτσε να βάλω άλλον έναν.', prefix + 'tries');
+      if (j === n + 1) await line('Κάτσε να βάλω άλλον έναν.', prefix + 'tries');
       await beat('grow'); await p.wait(.04); await shot(prefix + 'written', { n: j, task: TASK.wait, say: j === n + 1 ? '' : CALL.another });
       await p.wait(.13); await shot(prefix + 'circle', { n: j, big: KEYS.faster });
       await beat('unfold'); await p.wait(.32); await shot(prefix + 'unfold');
@@ -132,45 +166,58 @@ export default async p => {
     window.du = game.place.probe.all[0].trial.probe; window.spoken = [];
     for (const k of ['say','wrote']) {const f=game.ui[k];game.ui[k]=function(o,...args){if(o.text)spoken.push(o.text);return f.call(this,o,...args)}}
   })()`);
-  await p.go(7, -8.05, { near: .25 }); await p.wait(1);
-  await shot('footprints', { task: S.feet });
+  const intro = 'intro' in p.options;
+  if (intro) {
+    await p.go(7, -7.5, { near:.22 });
+    if (p.phone) {
+      const [x,y] = await run("((b)=>[b.x+b.width/2,b.y+b.height/2])(document.querySelector('.stick').getBoundingClientRect())");
+      await p.page.finger.put(1,x,y); await p.page.finger.move(1,x,y-46);
+    } else await p.down('KeyW');
+    await p.wait(.16);
+    await shot('footprints', { task:S.feet, say:S.invite, word:'' });
+    if (p.phone) await p.page.finger.lift(1); else await p.up('KeyW');
+  } else {
+    await p.go(7, -8.05, { near: .25 }); await p.wait(1);
+    await shot('footprints', { task: S.feet });
+  }
   if ('faults' in p.options) {
     await p.wait(8); await shot('alone');
     await p.use('duel-maker'); await p.wait(.2); await shot('beside'); await p.read();
   }
   await p.go(7, -9.65, { near: .22 });
-  await until("du.opening?.scene==='lesson'");
+  /* What stands on the table while he says each of his first lines: the word, where the light is, what glows, and the machine's answer. */
+  const STANDS = [['', 1, 'circles'], ['', 1, 'board'], ['', 1, 'row'], ['', 1, 'light'], ['a', 2, 'light'], ['ab', 4, 'light', 'first'], ['abb', 3, 'light', 'shortNo'], ['abb', 3, '', 'shortNo'], ['aa', 2, 'light'], ['aab', 4, '', 'lost']];
+  for (const [j, text] of S.intro.entries()) {
+    const here = () => until('du.seated && du.floor.now.intro===' + (j + 1) + ' && game.ui.saying');
+    await here();
+    if (intro && j === 2) {
+      await p.wait(.2); await key('q'); await p.go(7, -8.05, { near:.22 });
+      p.ok('interrupted', await run('!du.seated && !game.ui.saying && !document.querySelector(".duel-hands")'));
+      await p.go(7, -9.65, { near:.22 }); await here();
+    }
+    await p.wait(.14); if (await run('game.ui.typing')) await go();
+    await p.wait(.34);
+    const [word, at, topic, k] = STANDS[j], waiting = { task:S.watch, word, n:4, at, big:KEYS.go, line:text, banner:k && BANNER[k] };
+    await shot('intro-' + (j + 1), { ...waiting, topic });
+    if (j === 2) {
+      await p.wait(1.2); await shot('intro-3-keys', { ...waiting, topic:'keys' });
+      if (intro) { await key('a'); await key('b'); await p.wait(5); p.ok('still waiting', await run('du.floor.now.intro===3 && !du.floor.now.cells.length')); }
+    }
+    await go();
+    if ('faults' in p.options && j > 3 && j < 9) { await key('b'); await go(); }   /* in a hurry while his hands are at work */
+  }
+  await until("du.opening?.scene==='turn'");
   const stage = name => until("du.opening?.scene==='" + name + "'", 16);
-  await p.wait(.2); await shot('arrived', { word:'a' });
+  if (intro) {
+    await p.wait(.4); await shot('turn', { word:'', say:S.luck, task:S.turn(4) });
+    await p.key('Escape'); await p.wait(.3); await p.click('[data-room=again]'); await p.wait(1.5);
+    await until('game.mode==="play"'); await p.go(7, -9.65, { near:.22 });
+    await until('du.seated && du.floor.now.intro===1 && game.ui.saying', 15);
+    p.ok('menu brings the introduction back', await run('spoken.at(-1)') === S.intro[0]);
+    return;
+  }
   if ('faults' in p.options) {
-    const hold = async () => {
-      if (!p.phone) return p.key('KeyS', .8);
-      const [x,y] = await run("((b)=>[b.x+b.width/2,b.y+b.height/2])(document.querySelector('.duel-key.down').getBoundingClientRect())");
-      await p.page.finger.put(9,x,y); await p.wait(.8); await p.page.finger.lift(9); await p.wait(.15);
-    };
-    for (const [i, k] of ['first', 'shortNo', 'lost'].entries()) {
-      await key('abs'[i]); await go(); await shot('rush-' + i, { banner: BANNER[k] });
-    }
-    await go(); await p.wait(.2); await shot('turn', { task: S.turn(4) });
-    await go(); await shot('nothing', { say: NO.empty }); await key('s'); await shot('no-letter', { word: '' });
-    await write('a'.repeat(13)); await ready(); await shot('overflow', { word: 'a'.repeat(12), say: NO.full });
-    await go(); await shot('dozen', { banner: BANNER.no });
-    await go(); await shot('twice', { say: CALL.tried }); await hold(); await shot('hold', { at: 1, word: '' });
-    for (const w of ['bbbb', 'baba', 'bbb', 'b', 'abb']) {
-      await write(w); await ready(); await go(); await p.wait(.3); await shot('hint-' + w, { banner: BANNER.no }); await hold();
-    }
-    await write('aa'); await key('q'); await p.wait(.7); await shot('up'); await p.act(); await until('du.seated'); await ready(); await p.wait(.6); await shot('back',{ task:S.turn(4), word:'aa', at:2 });
-    await hold();
-    for (const n of [4,6,8]) {
-      if (n > 4) {
-        await stage('check'); await key('s'); await until('!!du.floor.now.machine.banner'); await shot('his-' + n, { word:n===6?'aabb':'aaabbb',banner:BANNER.kept });
-        await stage('turn'); await write('a'.repeat(n / 2 - 1) + 'b'); await ready(); await go(); await shot('old-' + n, { banner:BANNER.no }); await hold();
-      }
-      if (n === 8) { await p.wait(41); await go(); await shot('idle-hint', {say:'Πάτα a ή b.'}); }
-      await write('aaaabbbb'); await ready(); await go(); await stage('gold'); await p.wait(.3); await shot('long-' + n, { banner: BANNER.missed });
-    }
-    await line(LINE.erase, 'excuse'); await ready(); await write('aabb'); await go(); await line(LINE.after, 'fresh'); await ready();
-    await shot('right-first', { say: CALL.loop }); await count('again', 2, 'ένα a μετά από b'); await answer('caught', 3, 2, 'lost', 'ένα a μετά από b');
+    await shot('rushed', { word:'', say:S.luck, task:S.turn(4) });
     return;
   }
   if ('fast' in p.options) {
@@ -200,11 +247,6 @@ export default async p => {
     }
     return;
   }
-  for (const [w, k] of [['ab','first'], ['abb','shortNo'], ['aab','lost']]) {
-    if (w === 'aab') { await until('du.floor.now.cells.length===3 && du.floor.now.cells[1].c==="a" && !du.floor.now.machine.banner'); await p.wait(.3); await shot('boast', { say: S.boast, word: 'aab' }); }
-    await until("du.floor.now.machine.banner?.text===" + JSON.stringify(BANNER[k]));
-    await p.wait(.26); await shot('demo-' + w, { word: w, banner: BANNER[k], say: '' });
-  }
   for (const n of [4,6,8]) {
     await stage('turn'); await p.wait(.24); await shot('ready-' + n, { task: S.turn(n), n });
     await go(); await shot('empty-' + n, { say: n === 4 ? NO.empty : n === 6 ? 'Πάτα a ή b.' : '' });
@@ -223,6 +265,35 @@ export default async p => {
   }
   if ('early' in p.options) return;
   await line(LINE.erase, 'erase'); await ready(); await shot('bare', { task: TASK.bare, at: 1 });
+  if ('sizes' in p.options) {
+    for (const [r, first, keys] of [['aAbB', 3, 'baa'], ['AAaBBb', 1, 'bb']]) {
+      const prefix = 'size-' + first + '-';
+      await write('aabb'); await go();
+      if (first === 3) await line(LINE.after, prefix + 'bare');
+      await ready(); await shot(prefix + 'start');
+      await key(first === 3 ? 'b' : 'a'); await go();
+      if (first === 3) await line([...LINE.late, LINE.wipe], prefix + 'late');
+      await ready(); await shot(prefix + 'write', { task: first === 3 ? TASK.wiped : TASK.write });
+      await write('ab'); await go();
+      await line(first === 3 ? LINE.gift : 'Πάλι δεν έκανε βόλτα το φως, οπότε δεν έχεις τι να αλλάξεις.', prefix + 'gift');
+      await ready(); await write(r); await p.wait(.5); await shot(prefix + 'word'); await go();
+      if (first === 3) {
+        await beat('call'); await shot(prefix + 'growing'); await beat('step'); await shot(prefix + 'three', { say: CALL.stop(3) });
+      }
+      for (const [index, keyName] of [...keys].entries()) {
+        const n = first + index;
+        await ready(); await shot(prefix + 'bracket-' + n, { n, times:1 });
+        await key(keyName); await p.wait(.3); await shot(prefix + 'change-' + n, { task:TASK.send, frame:'out' });
+        await go(); await beat('judge'); await shot(prefix + 'gold-' + n, { banner:BANNER.lost });
+      }
+      await line(first === 3 ? [LINE.more(6), LINE.hundred, LINE.admit] : LINE.more(3), prefix + 'admit');
+      await ready(); await paper(1);
+      if (first === 3) {
+        await key('q'); await p.go(4.75, -7.65, { near:.16 }); await p.wait(.45); await p.act(); await until('du.seated'); await ready();
+      }
+    }
+    return;
+  }
   await go(); await shot('empty', { say: '' }); await write('aab'); await go();
   await beat('spring'); await p.wait(.12); await shot('spring', { task: TASK.paint });
   await answer('wrong-walk', 3, 2, 'no', 'a: 2 · b: 1');
@@ -241,40 +312,71 @@ export default async p => {
   console.log('Projected heights in pixels', { ring, tile });
   p.ok('rings as tall as tiles', Math.abs(ring - tile) < 1);
   /* The count of one hides the big button. A phone with a keyboard still accepts E. */
-  for (const [i, say] of [NO.one, 'Ή βγάλ’ τα ή ξαναγράψ’ τα.', ''].entries()) {
-    if (p.phone) {
-      for (const type of ['keyDown', 'keyUp']) await p.page.send('Input.dispatchKeyEvent', { type, code:'KeyE', key:'e', windowsVirtualKeyCode:69 });
-      await p.wait(.13);
-    } else await go();
+  for (const [i, say] of [NO.one, 'Πάλι ίδια την άφησες τη λέξη.', ''].entries()) {
+    await hardware('E');
     await shot('one-' + i, { say });
   }
+  await shot('dare', { task: TASK.dare });
+  await hardware('S');
+  await shot('no-letter-here', { say: NO.count });
+  await key('a'); await shot('still-right', { task: TASK.good, times: 0, at: 2 });
+  await key('a'); await shot('under', { say: NO.under });
+  await key('b'); await shot('back-to-one', { times: 1, at: 2 });
   await count('out-ab', 0, 'a: 1 · b: 1', 'in'); await answer('still-valid', 3, 2, 'kept', 'a: 1 · b: 1'); await ready();
   await shot('same', { task: TASK.again, times: 1 });
-  for (const [i, say] of ['Μα έβγαλες ίσα a και b.', ''].entries()) {
+  for (const [i, say] of ['Πάλι ίσα a και b έβγαλες, οπότε ίσα έμειναν.', ''].entries()) {
     await key('a'); await go(); await ready(); await shot('same-' + i, { say });
   }
   await count('twice', 2, 'ένα a μετά από b'); await answer('first-lost', 3, 2, 'lost', 'ένα a μετά από b');
-  await line(LINE.first[0], 'remembers'); await ready(); await shot('unsaid', { n: null });
+  await line(LINE.late, 'late'); await line(LINE.wipe, 'wipe'); await beat('erase'); await shot('empty-floor');
+  await ready(); await shot('unsaid', { n: null, task: TASK.wiped, say: CALL.write });
   await write('aaabbb'); await go(); await beat('step'); await shot('seven', { n: 7 });
   await answer('no-loop', 7, 7, 'kept', 'a: 3 · b: 3');
-  await line(LINE.gift[0], 'one-more'); await beat('line'); await p.wait(.3); await shot('gift');
-  for (const j of [1, 2, 3, 4, 5, 6]) { await until('du.floor.now.gift===' + j); await p.wait(.27); await shot('gift-' + j); }
-  await p.wait(.9); await shot('gift-clear'); await go(); await ready();
+  await line(LINE.gift, 'one-more'); await ready(); await shot('power-ready', { word: '', task: TASK.grow.replace('ⁿ', 'n') });
   await key('w'); await shot('power-alone', { say: NO.alone });
   await write('aaaaaabbbbbb'); await go(); await beat('step'); await p.wait(1.38); await shot('thirteen', { n: 13 }); await line(CALL.use, 'use'); await ready();
-  await power('level-1', 'AB', '✓ για κάθε n · a: n · b: n', 4); await made('four', 4, 3, 'a: 4 · b: 4');
-  await count('out-aa', 0, 'a: 2 · b: 4'); await answer('four-lost', 4, 3, 'lost', 'a: 2 · b: 4');
-  await others(1, 4);
+  await write('a'); await shot('one-a'); await key('w'); await p.wait(.5); await shot('power-a');
+  await key('w'); await shot('power-again', { say: 'Γράψε πρώτα a ή b.' });
+  await write('b'); await shot('power-ab'); await go(); await shot('not-every-n', { frame: 'out', say: NO.not(1, 'Ab', { n:2, w:'aab' }) });
+  await key('w'); await p.wait(2.4); await shot('power-both', { tally: '✓ για κάθε n · a: n · b: n' }); await go();
+  for (let n = 1; n <= 4; n++) {
+    await until("du.beat==='expand' && du.floor.now.n===" + n); await p.wait(.2);
+    await shot('pair-' + n, { n, word: 'a'.repeat(n) + 'b'.repeat(n) });
+  }
+  await beat('call'); await shot('growing', { say: CALL.growth }); await beat('step'); await shot('stay-four', { say: CALL.stop(4) });
+  for (const n of [4,5,6]) {
+    if (n > 4) {
+      if (n === 5) { await beat('call'); await shot('again', { say: CALL.add[0] }); }
+      await beat('fold'); await p.wait(.25); await shot('fold-' + n, { say: n === 5 ? CALL.add[1] : CALL.another });
+      await beat('expand'); await p.wait(.22); await shot('grow-' + n, { n });
+      await beat('step'); await hardware('A'); await hardware('D');
+    }
+    await beat('spring'); await p.wait(.12); await shot('spring-' + n);
+    await beat('back'); await p.wait(.16); await shot('return-' + n);
+    await made('bracket-' + n, n, n - 1, `a: ${n} · b: ${n}`);
+    p.ok('waits for the player on ' + n, await run('du.match.count===1 && du.floor.now.cue==="both"'));
+    if (n === 5) {
+      await key('q'); await p.wait(.4); await p.act(); await until('du.seated'); await ready(); await p.wait(.8);
+      await shot('five-back', { n:null }); await go(); await beat('step'); await go(); await ready(); await shot('five-again', { n:5, times:1 });
+    }
+    if (n === 6) { await key('b'); await shot('full-six', { say: NO.over }); }
+    if (n === 4) {
+      await key('b'); await shot('plus-four', { at:3, task:TASK.send }); await key('a');
+    }
+    const tally = `a: ${n - 2} · b: ${n}`;
+    await count('out-' + n, 0, tally); await answer('lost-' + n, n, n - 1, 'lost', tally);
+  }
+  await line([LINE.more(7), LINE.hundred, LINE.admit], 'admits'); await ready(); await shot('sheet-1'); await paper(1); await go();
 
   await line(CALL.next, 'next'); await ready(); await shot('level-2'); await write('AB'); await go(); await shot('equal', { tally: '✗ a: n · b: n' }); await key('s'); await key('s');
   await power('level-2', 'AaB', '✓ για κάθε n · a: n + 1 · b: n', 3); await made('extra-a', 3, 3, 'a: 4 · b: 3');
-  await count('six', 2, 'a: 6 · b: 3', 'in'); await answer('too-many', 3, 3, 'kept', 'a: 6 · b: 3'); await ready(); await shot('retry', { task: TASK.again });
+  await count('six', 2, 'a: 6 · b: 3', 'in'); await answer('too-many', 3, 3, 'kept', 'a: 6 · b: 3'); await ready(); await shot('retry', { task: TASK.retry });
   await count('two', 0, 'a: 2 · b: 3'); await answer('fewer', 3, 3, 'lost', 'a: 2 · b: 3'); await others(2, 3);
 
   for (let j = 1; j <= 4; j++) { await until("du.beat==='lay' && du.floor.now.cells.length===" + j); await p.wait(.24); await shot('abba-' + j); }
   await line(CALL.intro, 'his'); await ready(); await shot('level-3'); await key('a'); await shot('first-his', { say: NO.first });
   await go(); await made('middle-b', 2, 2, 'ανάποδα: abba');
-  await key('b'); await p.wait(.3); await shot('repeat-b', { task: TASK.good(2) }); await key('a');
+  await key('b'); await p.wait(.3); await shot('repeat-b', { task: TASK.still }); await key('a');
   await count('remove-b', 0, 'ανάποδα: aba', 'in'); await answer('still-mirror', 2, 2, 'kept', 'ανάποδα: aba');
   await line(LINE.opening, 'in-middle'); await line(CALL.yours, 'yours'); await ready(); await shot('another');
   await write('aBa'); await shot('through-the-middle'); await go(); await ready(); await key('a'); await key('b'); await key('b'); await p.wait(.3);
@@ -318,7 +420,7 @@ export default async p => {
   await p.key('Escape'); await p.wait(.2);
   const papers = await run(`[...document.querySelectorAll('.pause .paper-row .name')].map(e=>e.textContent)`);
   p.ok('six papers in the menu', papers.length === 6 && papers.every(name => name === PAPERS));
-  if (!('quick' in p.options || 'changes' in p.options)) await p.shot('menu.jpg');
+  if (!('quick' in p.options || 'changes' in p.options || 'middle' in p.options)) await p.shot('menu.jpg');
   if (p.phone) await p.click('.pause .paper-row');
   else {
     for (let k = 0; k < 5 && !await run("document.activeElement.matches('.paper-row')"); k++) await p.key('ArrowDown');
@@ -326,7 +428,7 @@ export default async p => {
   }
   await until('du.page===1'); await shot('from-menu', { page: 1 }); await key('q');
   await shot('closed', { big: BIG.again }); await go(); await ready(); await shot('restart', { n: 4, task: TASK.bare });
-  await write('aabb'); await go(); await beat('step'); await go(); await line('Θα γράφεις εσύ πρώτα.', 'replayed'); await ready(); await key('a'); await p.wait(.32);
+  await write('aabb'); await go(); await beat('step'); await go(); await ready(); await key('a'); await p.wait(.32);
   const before = await run('JSON.stringify(du.floor.now)');
   await key('q'); await p.wait(.55); await shot('standing', { task: p.phone ? TASK.resumeTouch : TASK.resume, say: '' });
   await p.act(); await until('du.seated'); await ready(); await p.wait(.6); await shot('on-square', { times: 0 });
