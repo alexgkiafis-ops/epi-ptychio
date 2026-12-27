@@ -1,5 +1,5 @@
 /* Publishes dist/ as the new version of the game, together with the files of the versions before it.
-     node tools/release.mjs [dist] [--with=<an old dist>]… [--dry]
+     node tools/release.mjs [dist] [--with=<an old dist>]… [--dry] [--the-user-said="…"]
 
    Whoever has the game open while a new version comes out goes on asking for the files of his own version: Vite names a file after what is in
    it. If those are gone, the next door does not open («Η πόρτα κόλλησε», 24/12/2026). So every version carries the files of all versions of the
@@ -9,11 +9,15 @@
 import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { blocks } from './review.mjs';
 
 const SITE = 'https://epi-ptychio.vercel.app', DAYS = 5, MOST = 80, args = process.argv.slice(2);
 const SHELF = resolve(import.meta.dirname, '../node_modules/.cache/epi-ptychio-versions');
 const dist = resolve(args.find(a => !a.startsWith('--')) ?? 'dist'), dry = args.includes('--dry'), more = args.filter(a => a.startsWith('--with=')).map(a => resolve(a.slice(7)));
 const fail = why => { console.error(`NOT PUBLISHED: ${why}`); process.exit(1); };
+/* What players have found and nobody has closed stops it here (page 42 of the user's notebook). Only the user goes past it, and in his own words: --the-user-said="publish it" */
+const why = blocks(), word = args.find(a => a.startsWith('--the-user-said='))?.slice(16).trim();
+if (why && !word && !dry) fail(why); if (why) console.log(`${why}${word ? `\nThe user said: «${word}»` : ''}`);
 const get = path => fetch(`${SITE}/${path}?${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
 /** One file of the site. It cuts some connections off when it is asked for very many files, so whoever gets no answer asks again.
     fresh: it has only just been uploaded, and may not be known everywhere for some seconds. Then «not found» is asked again too. */

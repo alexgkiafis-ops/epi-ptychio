@@ -2,6 +2,7 @@
    Only the active game has a ground for fingers, a task and the use of his feet. Leaving the square gives all three back. */
 import { MAKER } from '../../content/talk.js';
 import { turn } from '../page.js';
+import { hurry } from '../hurry.js';
 import { speech } from './speech.js';
 import { button, row } from '../../ui/pieces.js';
 import { CALL, HAND, MENU, PARTS, TASK } from './words.js';
@@ -47,6 +48,7 @@ export async function createTrial(ctx) {
   function pointAt(p) { maker.face(p.x,p.z); maker.look(p); maker.pose('point'); }
   function comes() {
     const p = at(...home[part]);
+    if (first()) hurry({ view:game.view,maker,to:p,far:7,beside:[[-8.4,-1],[8.4,-1],[-8.4,3],[8.4,3]].map(([x,z]) => at(x,z)) });   /* nobody waits for his explanation longer than he has to */
     maker.pose('idle'); maker.walk(p.x,p.z,{ run:true }); maker.look('hero');
   }
   function begin(i, pack = false) {

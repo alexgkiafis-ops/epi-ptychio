@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FIXED, has, reads } from '../src/trials/duel/rules.js';
-import { checkWord, createOpening, picture } from '../src/trials/duel/opening.js';
+import { checkWord, createOpening, model, picture } from '../src/trials/duel/opening.js';
 import { BANNER, CALL, LINE, NO, STARTING as S, plate } from '../src/trials/duel/words.js';
 
 test('nothing on the table is used before he has said what it is', () => {
@@ -19,7 +19,7 @@ test('the first words on the floor are the first words in the script', () => {
   const first = [S.invite, ...S.intro, S.luck, S.check[6], S.check[8], ...LINE.erase, LINE.after];
   assert.deepEqual(script.split('\n').filter(l => l.startsWith('> Δ: ')).slice(0, first.length).map(l => l.slice(6, -1)), first);
   const labels = [S.feet, S.watch, S.still, S.want, S.why, ...S.parts, ...S.hints, S.caption(false), S.caption(true)];
-  for (const n of [4, 6, 8]) labels.push(plate(n), S.turn(n), S.hint('a'.repeat(n / 2) + 'b'));
+  for (const n of [4, 6, 8]) labels.push(plate(n), S.turn(n), S.hint(model(n)));
   for (const s of [...labels, ...Object.values(BANNER)]) assert.ok(script.includes(s), s);
 });
 
@@ -84,7 +84,7 @@ test('queued hops, erasure, repeated words, hints and three strokes', () => {
       o.press('right'); o.go(); o.update(.2); assert.equal(o.row.machine.banner.text, BANNER.no);
       o.update(1.7); o.go(); assert.equal(calls.at(-1), CALL.tried); assert.equal(o.row.cells.length, i);
     }
-    assert.equal(o.hint(), S.hint('a'.repeat(n / 2) + 'b'));
+    assert.equal(o.hint(), S.hint(model(n))); assert.notEqual(reads(FIXED[n], model(n)).yes, has(1, model(n)), 'what he is told in the end does beat it');
     o.press('clear');
     for (const c of 'aaaabbbb') o.press(c === 'a' ? 'left' : 'right');
     o.go(); for (let i = 0; i < 8; i++) o.update(.18); assert.equal(o.row.machine.banner.text, BANNER.missed);
@@ -106,7 +106,9 @@ test('all thirteen first wins on six skip eight, including a correct word the ma
       for (const c of w) { o.press(c === 'a' ? 'left' : 'right'); o.update(.18); }
       o.go();
     };
-    give('a'); o.update(2); give('ab'); o.update(12);
+    /* The word he lost with himself is not a win, however often one gives it. */
+    give('aab'); assert.equal(calls.at(-1), S.mine); assert.equal(o.scene, 'turn'); assert.equal(o.row.marks.you, 0); o.press('clear');
+    give('a'); o.update(2); give('aab'); o.update(12);
     assert.equal(o.scene, 'turn'); assert.equal(o.row.n, 6);
     o.go(); o.press('left'); o.update(.18); o.press('down'); o.update(41);
     give(word); assert.equal(o.scene, 'gold'); assert.equal(o.row.marks.you, 2);

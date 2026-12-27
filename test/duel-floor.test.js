@@ -36,7 +36,7 @@ async function visit(size, trials = [DUEL]) {
   /** To this level as a player gets there: down on his square, and every level before it won with the keys. */
   g.bare = async () => {
     await g.sit(); await g.on();
-    for (const w of ['aab', 'aaab']) {
+    for (const w of ['aaab', 'aaab']) {
       await g.type(w); await g.key('KeyE'); await g.on();
     }
     assert.equal(d.opening, null); assert.equal(d.floor.now.marks.you, 2);
@@ -124,12 +124,12 @@ test('the first tile waits for him, and he checks the win from his own keyboard,
   const g = await visit(), { duel: d } = g;
   await g.sit(); await g.listen();
   assert.ok(maker(g, PLACES.north));
-  await g.on(); await g.type('aab'); await g.key('KeyE');
+  await g.on(); await g.type('aab'); await g.run(.6); await g.key('KeyE'); assert.equal(d.bubble, STARTING.mine); await g.key('KeyS', .8); await g.type('aaab'); await g.key('KeyE');
   assert.ok(await g.until(() => d.opening.scene === 'check' && d.floor.now.cells.length === 1, 10));
   assert.ok(maker(g, PLACES.keys)); await g.key('KeyQ'); await g.run(1);
   assert.equal(d.floor.now.cells.length, 1); await g.act();
   assert.ok(await g.until(() => d.floor.now.machine.banner, 7));
-  await g.run(2.15); assert.equal(d.floor.now.machine.banner.text, BANNER.no);
+  await g.run(2.15); assert.equal(d.floor.now.machine.banner.text, BANNER.kept);   /* aaab beats the six as well, so he tries aabb */
   await g.on(); assert.ok(maker(g, PLACES.north));
   await g.key('KeyE'); await g.run(41); await g.type('aaab'); await g.key('KeyE'); await g.on();
   assert.equal(d.opening, null); assert.equal(d.floor.now.marks.you, 2);
@@ -141,9 +141,9 @@ test('a rushed game still shows the return, the count cannot be one, and typed l
   assert.equal(g.goal.want, STARTING.want);
   await g.key('KeyS'); await g.type('aaa'); await g.on(); await g.key('KeyS', .8);
   assert.equal(d.floor.now.machine.at, 1); assert.equal(d.floor.now.cells.length, 0);
-  for (const w of ['aab','aaab']) {
+  for (const [i, w] of ['aaab','aaab'].entries()) {
     await g.type(w); await g.key('KeyE');
-    if (w !== 'aaab') await g.on();
+    if (!i) await g.on();
   }
   assert.ok(await g.until(() => d.beat === 'line', 8));
   await g.type('aabb'); await g.on(); assert.equal(d.match.word, 'aabb'); await g.key('KeyE');

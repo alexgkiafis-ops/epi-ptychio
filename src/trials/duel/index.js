@@ -2,8 +2,8 @@
    the match gives beats, and they are played one after the other. Whoever does not wait ends them: E goes to the next line or verdict at once, and the picture is then what it would have been.
    A letter that is pressed while he speaks does the same, and is not lost: it comes onto the row when it is the player's turn (kept).
    Nothing is stored. Off the square the round waits; gone from the place it is dropped, and the level and the word stay. */
-import { Vector3 } from 'three';
 import { box } from '../../engine/physics.js';
+import { hurry } from '../hurry.js';
 import { createFloor, POSTS, PLACES, round } from './floor.js';
 import { createOpening, card } from './opening.js';
 import { createMatch } from './match.js';
@@ -156,7 +156,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
   }
 
   /* ---------- Feet ---------- */
-  const eye = new Vector3(); let now = false;   /* now: E while somebody is still on his way to his square */
+  let now = false;   /* now: E while somebody is still on his way to his square */
   const mine = () => PLACES[match.side], his = () => PLACES[match.side === 'south' ? 'north' : 'south'], where = p => at(p.x, p.z);
   /** The pigeon goes this way by itself, on its own feet. led(null): the feet are the player's again. */
   function led(points) {
@@ -202,11 +202,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
     await waits(() => steps !== me || Math.cos(maker.yaw - place.yaw) > .99);
     if (steps === me) arrived = true;
   }
-  /** He is told of it when the player steps onto the ground, and by then the player has overtaken him. So if nobody sees him, he sets out from beside it. */
-  function hurries() {
-    const b = where(his()), far = Math.hypot(maker.x - b.x, maker.z - b.z), seen = o => { const v = eye.set(o.x, 1, o.z).project(game.view.camera); return Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.3 && v.z < 1; }; if (far < 11 || seen(maker)) return;
-    const from = [[8.6, 3], [-8.6, 3], [8.6, 6], [-8.6, 6]].map(([x, z]) => at(x, z)).find(o => !seen(o)); if (from) maker.place(from.x, from.z, Math.PI);
-  }
+  const hurries = () => hurry({ view: game.view, maker, to: where(his()), beside: [[8.6, 3], [-8.6, 3], [8.6, 6], [-8.6, 6]].map(([x, z]) => at(x, z)) });
   /** Round the row, each by his own end. */
   async function change() {
     const me = walks = {}, down = match.side === 'south', way = d => { const p = round(d).map(where); return down === (d < 0) ? p.reverse() : p; }; steps++;

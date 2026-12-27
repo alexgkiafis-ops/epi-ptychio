@@ -89,8 +89,8 @@ export default async p => {
     })()`);
     p.ok(label + ' fits', !s.bad.length && s.width < 2 && !s.cover, JSON.stringify(s.bad) + ' overflow=' + s.width);
     for (const [k, v] of Object.entries(expected ?? {})) p.ok(label + ' ' + k, s[k] === v, String(s[k]));
-    if ('middle' in p.options && !(i === 1 || i >= 44 && s.level === 1 || /^(paper-.-1|level-2-word|extra-a|too-many|retry|two|through-the-middle|before|middle-b|repeat-b|remove-b|two-circles|more-b|five-bracket|five-twice|parity|remove-all|stay|extra-b|balanced|level-6|all-a|unbalanced-cut|try-2-4-minus|equal)/.test(name))) return;
-    if ('changes' in p.options && i > 46 && !/^(on-square|standing|resumed|aabb|one|wrong|same|unsaid|seven|first-lost|four-lost|equal|retry|try-2-4-(tries|written)|before-opens|first-his|saved|uneven|wrong-side|caught|odd|zero-even|empty-yes|balanced|lost-6|restart|replayed|again-5|again-6|stay|even|extra-a|level-6-opens|north-5|two-cases-0)/.test(name)) return;
+    if ('middle' in p.options && !(i === 1 || i >= 45 && s.level === 1 || /^(paper-.-1|level-2-word|extra-a|too-many|retry|two|through-the-middle|before|middle-b|repeat-b|remove-b|two-circles|more-b|five-bracket|five-twice|parity|remove-all|stay|extra-b|balanced|level-6|all-a|unbalanced-cut|try-2-4-minus|equal)/.test(name))) return;
+    if ('changes' in p.options && i > 47 && !/^(on-square|standing|resumed|aabb|one|wrong|same|unsaid|seven|first-lost|four-lost|equal|retry|try-2-4-(tries|written)|before-opens|first-his|saved|uneven|wrong-side|caught|odd|zero-even|empty-yes|balanced|lost-6|restart|replayed|again-5|again-6|stay|even|extra-a|level-6-opens|north-5|two-cases-0)/.test(name)) return;
     if ('survey' in p.options && !/^(demo-aab|ready-4|miss-6|loop-8|beat-8|erase-0|spring|wrong|after|bracket|first-lost|gift-6|four-lost|equal|extra-a|too-many|fewer|reason-2-2|middle-b|still-mirror|before-b|uneven|wrong-side|unchanged|caught|five-bracket|alternating-1|odd|zero-even|empty-yes|balanced|lost-6|restart|paper-1-4)$/.test(name)) return;
     if (!('quick' in p.options)) await p.shot(label + '.jpg');
   }
@@ -229,13 +229,13 @@ export default async p => {
     for (const [i, say] of [CALL.tried, 'Δώσε της μια άλλη.', ''].entries()) { await go(); await shot('repeat-' + i, { say }); }
     for (let k=0;k<12;k++) await key('s');
     await ready();
-    for (const [n,w] of [[4,'aab'],[6,'aaab']]) {
+    for (const [n,w] of [[4,'aaab'],[6,'aaab']]) {
       await stage('turn'); await write(w); await ready(); await shot('first-' + n, { word:w });
       await go(); await stage('gold'); await p.wait(.4); await shot('win-' + n, { banner:BANNER.lost });
       if (n===4) {
         await stage('check'); await until('du.floor.now.cells.length===1'); await p.wait(.2); await shot('his-key');
         await key('q'); await p.wait(.6); await shot('left-check'); await p.act(); await until('du.seated');
-        await until('!!du.floor.now.machine.banner'); await p.wait(.35); await shot('his-answer',{ banner:BANNER.no });
+        await until('!!du.floor.now.machine.banner'); await p.wait(.35); await shot('his-answer',{ banner:BANNER.kept });   /* aaab beats the six as well, so he tries aabb */
       }
     }
     await line(LINE.erase, 'skip'); await ready(); await shot('straight', { task: TASK.bare, n:3 });
@@ -250,8 +250,9 @@ export default async p => {
   for (const n of [4,6,8]) {
     await stage('turn'); await p.wait(.24); await shot('ready-' + n, { task: S.turn(n), n });
     await go(); await shot('empty-' + n, { say: n === 4 ? NO.empty : n === 6 ? 'Πάτα a ή b.' : '' });
+    if (n === 4) { await write('aab'); await ready(); await go(); await shot('copied', { word:'aab', say:S.mine }); for (let k = 0; k < 3; k++) await key('s'); await ready(); }   /* the word he has lost with himself is no win */
     await write('a'); await go(); await p.wait(.35); await shot('miss-' + n, { banner: BANNER.no });
-    await ready(); await write('a'.repeat(n / 2 - 1) + 'b'); await ready(); await shot('loop-' + n);
+    await ready(); await write('a'.repeat(n === 4 ? 2 : n / 2 - 1) + 'b'); await ready(); await shot('loop-' + n);
     p.ok('forecast only on four', await run("document.querySelector('.duel-label').textContent") === (n === 4 ? S.caption(true) : ''));
     await go(); await stage('gold'); await p.wait(.44); await shot('beat-' + n, { banner: BANNER.lost });
     if (n < 8) { await stage('paint'); await p.wait(.5); await shot('paint-' + n); await stage('check');
@@ -259,9 +260,9 @@ export default async p => {
         await until('du.floor.now.cells.length===' + k); await p.wait(.2); await shot('key-' + n + '-' + k);
         p.ok('only his keys move', !await run("document.querySelector('.duel-key.playing')"));
       }
-      await until("du.floor.now.machine.banner"); await p.wait(.17); await shot('check-' + n, { banner: BANNER.no });
-      await p.wait(1.1); await shot('return-' + n, { banner: BANNER.no });
-      await p.wait(.8); await shot('still-' + n, { banner: BANNER.no }); }
+      await until("du.floor.now.machine.banner"); await p.wait(.17); await shot('check-' + n, { banner: n === 4 ? BANNER.kept : BANNER.no });
+      await p.wait(1.1); await shot('return-' + n, { banner: n === 4 ? BANNER.kept : BANNER.no });
+      await p.wait(.8); await shot('still-' + n, { banner: n === 4 ? BANNER.kept : BANNER.no }); }
   }
   if ('early' in p.options) return;
   await line(LINE.erase, 'erase'); await ready(); await shot('bare', { task: TASK.bare, at: 1 });
