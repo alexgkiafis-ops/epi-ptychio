@@ -7,5 +7,6 @@
      load    () => import('./<id>/index.js'), the module with its createTrial */
 export const TRIALS = [
   { id: 'duel', name: 'Μονομαχία', ground: 'ως το σκούρο πάτωμα', levels: 4, load: () => import('./duel/index.js') },
-  { id: 'station', name: 'Σταθμός', ground: 'ως το ξύλινο πάτωμα', levels: 3, load: () => import('./station/index.js') }
+  { id: 'station', name: 'Σταθμός', ground: 'ως το ξύλινο πάτωμα', levels: 3, load: () => import('./station/index.js') },
+  { id: 'cuckoo', name: 'Κούκος', ground: 'ως το κεραμιδί πάτωμα', levels: 3, load: () => import('./cuckoo/index.js') }
 ];
