@@ -65,6 +65,8 @@
 }
 @media(orientation:portrait){
   #ui .panel:has(.duel){left:0;right:0;padding:0 6px}
+  /* Getting back on the square folds the task card. Its old height can last one frame longer than the card. */
+  #ui:has(.goal:not(.open)) .panel:has(.duel){--row:max(52px,var(--goal,0px));--under:var(--goal,0px)}
   .duel-plain{display:block;text-align:center;text-wrap:balance}
   .duel-hands{--hand:56px}
   .duel-cross{left:7px;bottom:14px;gap:5px}
@@ -102,7 +104,7 @@
 .duel-caption{display:none}
 /* A tick through a wide tile must leave the letter and exponent readable. */
 .duel-limit.inside{height:9px;box-shadow:0 25px #ffe14d}
-.duel-beside{position:absolute;top:24%;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;text-align:center;text-wrap:balance;background:var(--cream);color:var(--ink);border:2px solid var(--ink);padding:8px 12px;font:700 18px/1.2 Commissioner,sans-serif;pointer-events:none}
+.duel-beside{position:absolute;top:60%;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;text-align:center;text-wrap:balance;background:var(--cream);color:var(--ink);border:2px solid var(--ink);padding:8px 12px;font:700 18px/1.2 Commissioner,sans-serif;pointer-events:none}
 .duel-machine .gift{animation:duel-gift .7s ease-out}
 @keyframes duel-gift{40%{background:#ffe14d;color:#181616}}
 @media(orientation:portrait){
@@ -143,6 +145,12 @@
 
 .duel.blink{animation:duel-answer .65s ease-out}
 @keyframes duel-answer{0%,55%{border-color:#ffe14d;box-shadow:0 0 0 5px #ffe14d}}
+/* His head is just under the examples on the board. Leave them in sight, even for a long call. */
+@media(orientation:landscape){
+  .duel-beside{top:43%;left:2%;transform:none;max-width:31%}
+  .duel-hands:not(.reading) .duel-bubble.far:not(:empty){display:block;position:absolute;right:54%;bottom:60%;width:max-content;max-width:34%;background:var(--cream);color:var(--ink);border:2px solid var(--ink);font:600 clamp(16px,1.3vw,21px)/1.16 Commissioner,sans-serif;text-align:center;padding:5px 8px;text-wrap:balance}
+  .duel-bubble.far::after{content:'';position:absolute;top:55%;left:100%;border:8px solid transparent;border-left:14px solid var(--cream)}
+}
 /* Leave the sides clear for the task and the strip. */
 @media(min-width:901px){
   #ui:has(.duel-hands) .label.speech>span{max-width:33vw;padding:.22rem .45rem;font-size:clamp(16px,1.3vw,21px);line-height:1.16}

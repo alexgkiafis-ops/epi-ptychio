@@ -1,5 +1,6 @@
-/* Every word on the floor, in the hands and on the sheets. Lines wait for E. Calls sit over his head.
+/* Every word on the floor, in the hands and on the sheets. Lines wait for E. Calls sit beside him.
    The reasons here depend on the actual letters and count, including the ones outside the worked game in docs/script-duel.md. */
+import { again } from '../again.js';
 import { has, much, powered, proof, reverse, rowed, tally, unroll } from './rules.js';
 
 export const BOARD = {
@@ -135,6 +136,63 @@ export const CALL = {
   end: ['Οπότε αυτή εδώ είναι κανονική, και επιτέλους είχα δίκιο σε κάτι. Οι γλώσσες στους πίνακες 1, 2 και 3 δεν είναι.',
     'Μου έχουν μείνει άλλοι δύο πίνακες, οι τελευταίοι. Εγώ λέω ότι έχω μηχανή και για τους δύο. Εσύ τι λες, έχω;']
 };
+
+/* These are cuts of his actual lines. A new number, letter or explanation can be worth hearing.
+   A two-part answer has just one short reply: its other half falls silent too. */
+const first = s => s.split('. ')[0] + '.', last = s => s.split('. ').at(-1), clause = s => s.split(',')[0] + '.';
+const replies = [];
+function cut(text, short = '') { replies.push([text, [short, '']]); }
+for (const group of [NO, CALL, LINE, BESIDE, STARTING]) {
+  for (const text of Object.values(group).flat()) if (typeof text === 'string') cut(text);
+}
+for (const level of [1, 2, 3]) for (const text of LINE.why[level]) cut(text);
+for (const c of 'ab') {
+  for (const text of LINE.why[6](c)) cut(text);
+  cut(CALL.alone(c), first(CALL.alone(c)));
+  cut(CALL.double(c), last(CALL.double(c)));
+}
+for (const up of [true, false]) {
+  const [why, how] = CALL.tries(up);
+  cut(why); cut(how, first(how));
+}
+for (let n = 1; n <= 13; n++) {
+  for (const k of [0, n - 1]) cut(CALL.say(n, k), those(n) + '.');
+  cut(NO.long(n), last(NO.long(n)));
+  if (n <= 6) cut(CALL.closed(n));
+  if (n <= 12) cut(CALL.spare(n), clause(CALL.spare(n)));
+  if (n >= 2 && n <= 5) for (let k = 1; k < n; k++) {
+    const text = CALL.short('a'.repeat(k), n);
+    cut(text, last(text));
+  }
+}
+for (const text of [NO.first, NO.one, NO.alone, CALL.tried, CALL.safe, CALL.middle, CALL.real, CALL.board, CALL.last]) cut(text, last(text));
+for (const text of [NO.full, NO.busy, NO.count, NO.under, NO.over, CALL.equal, CALL.loop]) cut(text, clause(text));
+for (const text of [CALL.zero, CALL.more, CALL.only, CALL.earlier, CALL.equalLoop, LINE.gift[0], LINE.unmask[0]]) cut(text, first(text));
+cut(NO.empty, 'Πάτα a ή b.');
+cut(CALL.wait, 'Πέρνα στη θέση μου.');
+cut(CALL.holds, 'Η μηχανή δεν χάνει.');
+cut(CALL.unsaid, last(CALL.unsaid));
+cut(CALL.use[0], 'Το φως δεν έκανε καμία βόλτα.');
+cut(CALL.gone, 'Έφυγε ένα ab, αλλά μαζί του έφυγε και ένα ba.');
+cut(LINE.after, 'Θα γράφεις εσύ πρώτα.');
+cut(BESIDE.all, 'Διάλεξε τον αριθμό του στις πλάκες.');
+cut(CALL.right, 'Δώσε της τώρα μια λάθος.');
+cut(CALL.same, 'Τα ab και τα ba έμειναν όσα ήταν.');
+cut(LINE.change[1], 'Έλα λίγο στη θέση μου.');
+cut(LINE.offer[1], 'Έλα πάλι στη θέση μου.');
+cut(BESIDE.idle, 'Εσύ στάσου απέναντι.');
+cut(BESIDE.round, 'Η λέξη σου είναι ακόμα εκεί.');
+cut(STARTING.invite, 'Στάσου εκεί απέναντι, στις πατημασιές.');
+export function speaker() {
+  const said = again(replies);
+  /* The word varies, the request for a correct one does not. Keep the actual reason on the second refusal. */
+  const wrong = again(Object.keys(BOARD).map(key => [key, ['why', '']]));
+  return (text, level) => {
+    if (!level) return said(text);
+    const answer = wrong(String(level));
+    return answer === 'why' ? first(text) : answer && text;
+  };
+}
 
 /* The exam uses runs, not the particular size of the machine. Only the illustration needs that number.
    A winning palindrome whose first run does not grow needs a case split, so use the easier example and say why. */
