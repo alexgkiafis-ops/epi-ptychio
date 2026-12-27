@@ -253,3 +253,10 @@ test('the built site has the chapters, says what is still being written, and has
   assert.deepEqual([...list, ...plan].map(c => c.id).sort(), [...new Set([...book.planned.keys(), ...list.map(c => c.id)])].sort());
   assert.deepEqual(await given('/x/src/courses/k25/book/00-dokimi.md'), [null]);
 });
+
+/* Two people who read chapter 28 for the first time stopped at «με μια γραμμή κάτω από το σύμβολο»: the page showed a~b, and nowhere in the chapter one saw where the head stands (27/12/2026). */
+test('the head of a machine is a line under its symbol in every chapter, and no other sign stands for it', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs'), folder = new URL('../src/courses/k25/book/', import.meta.url), all = readdirSync(folder).filter(f => f.endsWith('.md')).map(f => [f, readFileSync(new URL(f, folder), 'utf8')]);
+  assert.deepEqual(all.filter(([, t]) => t.includes('~')).map(([f]) => f), []);
+  assert.ok(all.find(([f]) => f.startsWith('28-'))[1].split('\u0332').length > 100, 'the chapter that begins with it shows it');
+});
