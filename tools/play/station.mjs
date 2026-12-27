@@ -1,7 +1,8 @@
 /* A play on the bare floor, with keys or one finger. Project the actual wood through the game's camera for every tap.
    STUDY_PLACES=3 STUDY_FAR=0 STUDY_CHROME=--no-sandbox tools/turn.sh node tools/play.mjs tools/play/station.mjs /tmp/train [--phone --size=390x844]
-   --mess tries slips, guesses and repairs. --aside visits the log and the backs of the boards. --only=3 starts at its numbered block. --to=2 ends at the second win. */
-import { CALL } from '../../src/trials/station/words.js';
+   --again makes the same mistakes three times. --mess tries slips, guesses and repairs. --aside visits the log and the backs of the boards.
+   --only=3 starts at its numbered block. --to=2 ends at the second win. */
+import { AGAIN, CALL, TASK } from '../../src/trials/station/words.js';
 import { readFile } from 'node:fs/promises';
 
 /* Check the actual screenshot. The model still knew about both rings when they disappeared under the floor.
@@ -61,7 +62,7 @@ export default async p => {
       const b = span.getBoundingClientRect(), x = (v.x + 1) * innerWidth / 2, y = (1 - v.y) * innerHeight / 2;
       const px = innerHeight / 2 * cam.projectionMatrix.elements[5] / cam.position.distanceTo(v.unproject(cam));
       const side = innerWidth > innerHeight && document.querySelector('#ui').dataset.station === 'rail';
-      const dx = side ? b.left - 8 : (b.left + b.right) / 2;
+      const dx = side ? b.left - 8 : b.left + parseFloat(getComputedStyle(span,'::after').left);
       const dy = side ? b.top + 10 : span.parentElement.classList.contains('down') ? b.top - 8 : b.bottom + 8;
       return { visible:b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight,
         distance:Math.hypot(dx - x,dy - y) / px };
@@ -92,7 +93,8 @@ export default async p => {
     return [Math.round((v.x + 1) * innerWidth / 2),Math.round((1 - v.y) * innerHeight / 2)];
   },X + x,Z + z,y);
   const tap = async (x,z,y,secs = .95) => { const xy = await spot(x,z,y); console.log('tap',xy); await p.click(xy); await p.wait(secs); };
-  const messy = 'mess' in p.options;
+  const messy = 'mess' in p.options, repeat = 'again' in p.options, later = new Map(AGAIN);
+  const replies = first => [first,...later.get(first)];
   const pick = async i => {
     const x = await p.run(n => game.place.spots.find(s => s.id === 'station-' + n).x,i);
     await p.go(x,Z + 4.3,{ near:.22 }); await p.wait(.25);
@@ -102,14 +104,18 @@ export default async p => {
   await pages('01-table',CALL.hello);
   if ('aside' in p.options) {
     await pick(2);
-    await p.go(X-4.1,Z-2.2,{ near:.21 }); await p.go(X-4.1,Z-3.54,{ near:.12 });
-    await p.wait(.4); await shot('behind');
-    p.ok('behind the slit',await p.run('toy.bubble') === CALL.behind);
+    for (const [i,text] of replies(CALL.behind).entries()) {
+      await p.go(X-4.1,Z-2.2,{ near:.21 }); await p.go(X-4.1,Z-3.54,{ near:.12 });
+      await p.wait(.4); await shot('behind-' + (i+1));
+      p.ok('behind the slit',await p.run('toy.bubble') === text);
+    }
     await p.go(X-4.1,Z-1.6,{ near:.2 }); await pick(3);
     await pages('26-memory',CALL.alone); await p.wait(2);
-    await p.go(X+1.84,Z-2.83,{ near:.12 }); await p.wait(.24); await p.use('station-mine');
-    await p.wait(.4); await shot('mine');
-    p.ok('the maker assembles the trains',await p.run('toy.bubble') === CALL.mine);
+    await p.go(X+1.84,Z-2.83,{ near:.12 }); await p.wait(.24);
+    for (const [i,text] of replies(CALL.mine).entries()) {
+      await p.use('station-mine'); await p.wait(.4); await shot('mine-' + (i+1));
+      p.ok('the maker assembles the trains',await p.run('toy.bubble') === text);
+    }
     await p.key('KeyL'); await p.wait(.6);
     await p.shot('log');
     p.ok('both pages in L',await p.run(lines => lines.every(t => document.body.innerText.replaceAll('\u00a0',' ').includes(t)),CALL.hello));
@@ -126,17 +132,25 @@ export default async p => {
       await shot('a1-slip');
       if (p.phone) await tap(1.96,-3.6,.33,1.3); else { await walk('W',.45); await p.act(); }
     }
-    if (messy) {
-      if (p.phone) await tap(.35,-3.6,0,1.3); else await walk('A',.6);
-      await p.until('!!toy.bubble',6); await p.wait(.15); await shot('a1-short'); p.ok('short push',await p.run('toy.bubble') === CALL.short);
+    if (messy || repeat) for (const [i,text] of (repeat ? replies(CALL.short) : [CALL.short]).entries()) {
+      if (p.phone) await tap(.35 - i * 1.2,-3.6,0,1.3); else await walk('A',.6);
+      await p.until('!!toy.bubble',6); await p.wait(.15); await shot('a1-short-' + (i+1));
+      p.ok('short push',await p.run('toy.bubble') === text);
     }
     if (p.phone) await tap(-5,-3.6,0,3.3); else await walk('A',3.3);
     await shot('04-corner'); await pages('05-shut',CALL.none);
-    if (messy) {
+    if (messy || repeat) for (const [i,lines] of (repeat ? replies(CALL.wide) : [CALL.wide]).entries()) {
       for (let n=0;n<3;n++) { if (p.phone) await tap(-5,-3.6,0,.3); else await walk('A',.15); }
-      await pages('a2-knock',CALL.wide); await p.wait(21); await shot('a3-pull');
+      if (lines) await pages('a2-knock-' + (i+1),lines);
+      else {
+        await shot('a2-quiet');
+        p.ok('no extra E after the knock',await p.run('!toy.speaking && game.spot?.id === "station-grip"') && (await p.state()).goal.text === TASK.swap);
+      }
     }
+    if (messy) { await p.wait(21); await shot('a3-pull'); }
     await p.act();
+  }
+  if (!p.options.only && !repeat) {
     if (p.phone) await tap(-3.04,-3.6); else { await walk('D',.18); await p.act(); }
     if (p.phone) await tap(-3,-1.7,0,1.3); else { await walk('S',.5); await p.wait(.6); }
     await shot('06-lift');
@@ -162,7 +176,7 @@ export default async p => {
       if (p.options.to === '1') return;
       await p.wait(.33); await shot('09b-box'); await p.until("toy.play.step === 'ready'",8);
     }
-  } else await pick(Number(p.options.only));
+  } else await pick(repeat ? 2 : Number(p.options.only));
   const until = (code,t=16) => p.until('toy.play.' + code,t);
   const feet = async () => {
     if (await p.run('toy.pos().z > .3')) { await p.go(X + 1.05,Z - .24,{ near:.3 }); await p.wait(1); }
@@ -181,6 +195,18 @@ export default async p => {
   };
   if (p.options.only !== '3') {
     await shot('10-feet'); await feet(); await shot('11-window');
+    if (repeat) {
+      for (const [i,lines] of replies(CALL.early).entries()) {
+        await until('shown === 0'); await choose(true);
+        await pages('early-' + (i+1),lines);
+        await until("step === 'ready'"); await p.wait(1);
+        p.ok('same train after both pages',await p.run('toy.play.round === 0'));
+        await feet();
+      }
+      await until('shown === 3'); await p.wait(.2); await shot('last-light');
+      await choose(true); await pages('right',CALL.all);
+      return;
+    }
     if (messy) {
       await until('shown === 0');
       if (p.phone) await p.walk(0,-1,.37); else await walk('S',.37);
@@ -220,7 +246,7 @@ export default async p => {
       for (const [j,yes] of [[2,false],[4,true]]) {
         await until("step === 'ready'"); await p.wait(1); await feet();
         for (let k=0;k<=j;k++) { await until('shown === ' + k); await p.wait(.16); await shot('24-' + j + '-' + k); }
-        await choose(yes); await p.wait(1); await shot('24-' + j + '-in'); await pages('24-' + j + '-line',yes ? CALL.all : CALL.quick);
+        await choose(yes); await p.wait(1); await shot('24-' + j + '-in'); await pages('24-' + j + '-line',later.get(yes ? CALL.all : CALL.quick)[0]);
       }
       await until(`step === 'won'`); await shot('25-slit-won');
 

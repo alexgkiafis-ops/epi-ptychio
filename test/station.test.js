@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { BOX, BUFFER, CORNER, END, admits, beside, known, lift, limit, put, rear, rest, roll, rows, seat, train } from '../src/trials/station/line.js';
 import { answer, ROUNDS } from '../src/trials/station/judge.js';
 import { readFileSync } from 'node:fs';
-import { CALL,TASK } from '../src/trials/station/words.js';
+import { AGAIN, CALL, TASK } from '../src/trials/station/words.js';
 import { differ } from '../src/theory/automata.js';
 import { SCENE, FOUR, astray, broken, lost, next, read } from '../src/trials/station/reader.js';
 
@@ -100,9 +100,16 @@ test('the first wrong turn takes precedence over changing a ring',() => {
   }
   for (const [w,finals] of [['κκπ',['a']],['πκ',['a','b','c']]]) assert.equal(astray({ ...machine(),finals },w),undefined);
 });
-test('the station script contains both pages, both routes and each task as it is played',() => {
+test('the station script contains both routes, each task and every page of the shorter replies',() => {
   const script = readFileSync(new URL('../docs/script-station.md',import.meta.url),'utf8');
-  for (const text of [...Object.values(CALL).flat(),...Object.values(TASK).flat(),TASK.astray('κ'),TASK.astray('π'),TASK.ring(true),TASK.ring(false)])
+  for (const text of [...Object.values(CALL).flat(),...AGAIN.flat(Infinity),...Object.values(TASK).flat(),TASK.astray('κ'),TASK.astray('π'),TASK.ring(true),TASK.ring(false)])
     if (typeof text === 'string') assert.ok(script.includes(text),text);
+  const replies = new Map(AGAIN);
+  assert.equal(replies.size,22);
+  assert.deepEqual(AGAIN.filter(([, [,last]]) => !last).map(([first]) => first),[CALL.wide,CALL.mine,CALL.another]);
+  assert.deepEqual(replies.get(CALL.wide),['Πάλι σκάλωσαν οι πέτρες στη γωνία.','']);
+  for (const pair of [CALL.early,CALL.guess]) for (const pages of replies.get(pair)) {
+    assert.ok(Array.isArray(pages) && pages.length === 2 && pages.every(Boolean));
+  }
   assert.notEqual(CALL.all,CALL.outside);
 });

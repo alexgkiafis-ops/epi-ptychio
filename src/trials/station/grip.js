@@ -103,7 +103,7 @@ export function grip(s) {
         /* The motor already has the pose and the grunt of pushing against a wall. Even a quick tap gets one heave. */
         if (hand) { braced = Math.sign(dx); hero.freeze(); }
         else sound('strain');
-        if (hit === 'corner' && wordOf(row).includes('πκ') && ++knocks === 3) reply = CALL.wide;
+        if (hit === 'corner' && wordOf(row).includes('πκ') && ++knocks % 3 === 0) reply = CALL.wide;
       }
     }
     pushing = hit;
@@ -187,7 +187,7 @@ export function grip(s) {
     }
     for (const row of yard.tick(dt,1.55,!flight)) report(row);
     if (short && (short.t += dt) >= 2.5) {
-      if (short.v.rail && !stopped(yard.row(short.v)) && s.lastCall !== CALL.short) call(CALL.short);
+      if (short.v.rail && !stopped(yard.row(short.v))) call(CALL.short);
       short = null;
     }
     if (step === 'first' && !yard.busy()) { step = 'free'; s.tell(CALL.none); }

@@ -140,8 +140,8 @@ export function slit(s) {
       run.tick(dt,2.5,1.35);
       if (run.phase === 'landed') {
         step = 'line'; t = 0; sound(result.pass ? 'right' : 'wrong');
-        s.tell(result.line,result.line === CALL.early ? text => {
-          if (text === CALL.early[1]) s.pointAt(at(centre(yard.all.at(-1)),RAIL));
+        s.tell(result.line,result.line === CALL.early ? (_,page) => {
+          if (page === 1) s.pointAt(at(centre(yard.all.at(-1)),RAIL));
         } : null);
       }
     } else if (step === 'line') { run.pack(true); step = 'pack'; }
