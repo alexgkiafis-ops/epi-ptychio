@@ -1,4 +1,5 @@
 /* The path from the bridge and the two fishing households of the plain. The village sees the same shore from afar (STRAND in land/far/strand.js).
+     seats(game)   the two approaches to each end. From either he sits in the nearest free place
      bare(x,z)     where the wheat makes room
      ground(x,z)   the bank of sand slopes into the bay, as coastLine in land/country.js draws it
      pictures()    the additions to the sheet of look.js
@@ -276,7 +277,7 @@ export async function createShore({ rest, scene, b, mat, at, T, house, band, lay
   });
 
   /* The first day's catch is the seat. The last fish hangs halfway over the lip of the top crate. */
-  const { x, end } = homes[0], sit = { x: x + .77, y: deck, z: end - .28, yaw: .38 };
+  const { x, end } = homes[0], sit = { x: x + .85, y: deck, z: end - .28, yaw: .38 };
   /* He sits on the front lip, leaving his boots clear of the slats even when he turns round. */
   pic(crate(-.32, .32, 0, .43, -.26, .26, { all: at.crate, Y: at.planks, y: null }), pose(sit.x, deck, sit.z - .17), true);
   const basket = crate(-.41, .41, 0, .43, -.31, .31, { all: at.crate, Y: at.full, y: null });
@@ -352,18 +353,23 @@ const reply = (mem, id) => id === 'captain' ? +(!!mem.captain && !!mem.wife) : +
 /* As on the open coach the seat is at the height of the boards. Leave him a step inland when he stands. */
 export function seats(game) {
   const h = game.hero, title = 'Στην άκρη της προβλήτας';
-  return homes.flatMap(({ x, end }, i) => (i ? [-.52, .52] : [-.87, -.04]).map((by, j) => {
-    const edge = { x: x + by, y: deck, z: end - .17, yaw: 0 };
-    return { id: 'shore-' + i + '-' + j, ...edge, title, verb: 'Κάθισε', reach: .96, do() {
-      const walking = () => !!(game.input?.ahead || game.input?.right);
-      let ready = !walking();   /* let go of the step that brought him here */
-      const lost = () => { h.freeze(false); h.act(null); };
-      function rise() { game.board(null); lost(); h.place(edge.x, end - .5, 0, deck); }
-      h.act('seat', Infinity); h.freeze('calm');
-      game.board({ spot: { id: 'up', ...edge, title, verb: 'Σήκω', do: rise }, lost,
-        tick() { if (!walking()) ready = true; else if (ready) { rise(); return null; } return edge; } });
-    } };
-  }));
+  return homes.flatMap(({ x, end }, i) => {
+    /* Three places on 2.56 m of boards. The captain and his crate have the last one on the first jetty. */
+    const places = (i ? [-.85, 0, .85] : [-.85, 0]).map(by => ({ x: x + by, y: deck, z: end - .17, yaw: 0 }));
+    return [places[0], places.at(-1)].map((at, j) => {
+      const open = () => game.free ? game.free(places) : at;
+      return { id: 'shore-' + i + '-' + j, ...at, title, verb: 'Κάθισε', reach: 1.2, when: () => !!open(), do() {
+        const edge = open(); if (!edge) return;
+        const walking = () => !!(game.input?.ahead || game.input?.right);
+        let ready = !walking();   /* let go of the step that brought him here */
+        const lost = () => { h.freeze(false); h.act(null); };
+        function rise() { game.board(null); lost(); h.place(edge.x, end - .5, 0, deck); }
+        h.act('seat', Infinity); h.freeze('calm');
+        game.board({ spot: { id: 'up', ...edge, title, verb: 'Σήκω', do: rise }, lost, reads: true,
+          tick() { if (!walking()) ready = true; else if (ready) { rise(); return null; } return edge; } });
+      } };
+    });
+  });
 }
 
 /** A boat and its painter, or all the tackle, in one draw. Keep the colours of the resting pose. Only the positions change. */

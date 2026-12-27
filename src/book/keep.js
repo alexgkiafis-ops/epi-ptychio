@@ -10,6 +10,8 @@
      wrote    { 'dfa-design/ends-ab': 'a*b' }         what he has written there, as text
      ticks    { 'dfa-design/equal': '1011' }          what he had, point by point, of a proof on paper
 
+     looks    0 to 3                                  how often the line about looking round has come. 3 also when he has done it
+     search   1                                       he has seen where search moved
      card     1                                       he has seen the card that says he has it, and which key opens it
      from     'coast/gate'                            the station of the game he opened it at the last time (stations.js)
 
@@ -30,6 +32,11 @@ const leaf = address => { const [id, on] = address.split('#'); return [id, on ||
 export const keep = {
   at: () => known('at') ?? '',
   stand(at) { if (keep.at() !== at) { mine().at = at; save.keep(); } },
+  hint(key, limit = 1) {
+    const n = known(key) ?? 0; if (n >= limit) return false;
+    mine()[key] = n + 1; save.keep(); return true;
+  },
+  looked() { if (known('looks') !== 3) { mine().looks = 3; save.keep(); } },
   card: () => !!known('card'),
   carded() { if (!keep.card()) { mine().card = 1; save.keep(); } },
   from: () => known('from') ?? '',

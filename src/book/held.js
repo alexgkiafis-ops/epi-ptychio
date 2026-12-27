@@ -2,23 +2,26 @@
    prototype, with its markup, its measures and its numbers. Look: held.css. Its leaves are cut once and for all (leaves.js), so every page has the same number on every screen: two pages
    where there is room, one where there is not. It lies in a shadow root on one element in #ui: no rule of the game comes in and none of these goes out.
 
-     hold({ at, start, left, sound, shut, trial }) → { host, ready, paper(), picture(), show(), hide(), go(at), close() }
+     lay(w, h) → how the book leaves room for the view: two, two-left, one, low or band
+     hold({ at, start, left, sound, shut, chat, busy, trial }) → { host, ready, paper(), picture(), show(looks), aside(on), hide(), go(at), close() }
        at      where it opens: 'automata', 'automata#run/3' (keep.js), or '' for where he was: in the same visit the very page, as he left it, and else the page that was kept. Whoever
                has never read anything gets the title page. A chapter he was reading already opens at the very page too
        start   the chapter to which «Άρχισε το διάβασμα» leads him then, for what he has before him
        left    where he had been reading, when the game opens another chapter for him: «Πίσω» leads there
        sound(name)     'page' when a leaf turns, and what the exercises say of themselves        shut()   he wants to put it away: Esc, B, «Κλείσε», the back button of a phone. Nothing has
                        happened yet: whoever holds the book does the rest
+       chat()   he pressed /        busy(ms)   let a slow picture of the world wait for the leaf
+       aside(on)   he holds the world to look round, or lets go. Only when show(true) has offered it
        trial   nobody is going to read it: it is only laid out, and leaves nothing behind (warm.js)
        host    its element in #ui
        ready   a promise: the pages are laid out, with their letters and everything that works on them. Broken when the chapter could not be downloaded
-       paper() → { left, top, width, height, span, side } | null     where the paper lies in the window, in pixels of CSS. span: how many pages are seen. side: if it is one, 0 for the left
+       paper() → { left, top, width, height, span, side, lay } | null     where the paper lies in the window, in pixels of CSS. span: how many pages are seen. side: if it is one, 0 for the left
                        one of the book (odd) and 1 for the right one. null before it is ready
        picture() → Promise of a canvas with exactly that part of the window, or null where the browser cannot (picture.js)
        show()  it appears, in .32 s. Until then it is laid out and nobody sees it, and it takes nothing        hide()  it goes the same way. From the call on it takes nothing
        go(at)  as if he had followed a link there        close()  as if he had pressed «Κλείσε»
 
-   Keys: → E PageDown and ← Q PageUp turn, / looks for a word, Esc and B put it away. Whatever has the focus on the page gets its letters first. The game hears none of them.
+   Keys: → E PageDown and ← Q PageUp turn, F looks for a word, / opens chat, Esc and B put it away. Whatever has the focus on the page gets its letters first. The game hears none of them.
    Not from the prototype: its films and what stands behind the book (lap.js and the game's own picture), and its localStorage (keep.js). The boxes «Στο παιχνίδι» say whether he has
    lived it. */
 import LEAVES from '../courses/k25/book/leaves.json';
@@ -48,8 +51,7 @@ const glyphs = {
 };
 const icon = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`;
 const tabNames = ['Περιεχόμενα', ...labels];
-const PAGE = `<div class="yard"></div>
-<main id="reader" aria-label="Το βιβλίο του μαθήματος" tabindex="-1">
+const PAGE = `<main id="reader" aria-label="Το βιβλίο του μαθήματος" tabindex="-1">
   <div id="binding">
     <nav id="tabs" aria-label="Μέρη του βιβλίου"></nav>
     <div id="paper"><div id="spread"></div><div id="fold"></div><button id="mark" aria-label="Βάλε σελιδοδείκτη" title="Βάλε σελιδοδείκτη"></button></div>
@@ -60,9 +62,10 @@ const PAGE = `<div class="yard"></div>
     <button id="index" title="Κεφάλαια και σελιδοδείκτες"></button>
     <button id="back" title="Πίσω στο προηγούμενο σημείο" disabled></button>
     <button id="position" title="Πήγαινε στη σελίδα"></button>
-    <button id="search" title="Αναζήτηση (/)"></button>
+    <button id="search" title="Αναζήτηση (F)"></button>
     <button id="exit" title="Κλείσε το βιβλίο (B)"></button>
   </footer>
+  <p id="hint" role="status" hidden></p>
 </main>
 <dialog id="drawer" aria-label="Πλοήγηση"><div class="bar"><strong></strong><button aria-label="Κλείσε">×</button></div><div id="panel"></div></dialog>`;
 
@@ -70,7 +73,9 @@ const PAGE = `<div class="yard"></div>
 const written = CHAPTERS.filter(c => c.number > 0), chapters = [...written.map(c => ({ ...c })), { number: written.length + 1, id: 'lexiko', part: PARTS.at(-1)[0], title: 'Λεξικό', short: 'Λεξικό', sections: [], problems: [] }];
 for (const c of chapters) c.partIndex = PARTS.findIndex(([p]) => p === c.part);
 const { pages, total, pageOf, pageAt, addressOf, own, of } = bind(chapters, LEAVES), first = PARTS.map(([p]) => chapters.find(c => c.part === p)?.first ?? 2);
-const single = matchMedia('(max-width: 979px), (max-height: 549px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+/* 27/12/2026, «should not disconnect you from the outside world so much». Keep room for the view on every screen. */
+export const lay = (w, h) => h < 550 ? 'low' : w < 980 ? 'band' : w < 1750 ? 'one' : h < 920 ? 'two-left' : 'two';
+const single = matchMedia('(max-width: 1749px), (max-height: 549px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const pageSize = () => single.matches ? 1 : 2, pair = n => single.matches ? n : n - (n - 1) % 2;
 const title = c => c.id === 'lexiko' ? 'Λεξικό' : `Κεφάλαιο ${c.number}`, textAt = n => maths(pages[n].c?.short ?? (n === 1 ? 'Τίτλος' : 'Περιεχόμενα'));
 const normal = s => s.toLocaleLowerCase('el').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ς', 'σ');
@@ -78,14 +83,23 @@ const normal = s => s.toLocaleLowerCase('el').normalize('NFD').replace(/\p{M}/gu
 const wasRead = n => { const at = addressOf(n), { id, at: section } = parse(at); return keep.turned(at) || !!section && keep.read(id).has(section); };
 let before = null;   /* as he left it the last time in this visit: { n, restore, history } */
 
-export function hold({ at = '', start = '', left = '', sound = () => {}, shut = () => {}, trial = false } = {}) {
+export function hold({ at = '', start = '', left = '', sound = () => {}, shut = () => {}, chat = () => {}, busy = () => {}, trial = false } = {}) {
   const ui = document.getElementById('ui'), host = document.createElement('div'), root = host.attachShadow({ mode: 'open' }), offs = [], opened = new Map();
   host.className = 'held'; host.inert = true; root.innerHTML = `<style>${SHEETS.join('\n')}</style>${PAGE}`;
   const $ = q => root.querySelector(q), on = (el, type, fn, o) => { el.addEventListener(type, fn, o); offs.push(() => el.removeEventListener(type, fn, o)); };
   const spread = $('#spread'), drawer = $('#drawer'), panel = $('#panel'), reader = $('#reader');
   let current = 1, focusPage = 1, revision = 0, live = [], readTimer = 0, laid = false, shown = false, gone = false, under = [], was = null;
   const historyStack = [];
-  const picture = createPicture({ root, sheets: SHEETS, rect: () => spread.getBoundingClientRect() });
+  const binding = $('#binding'), hint = $('#hint');
+  /* Even an idle snapshot made while he looks up needs the paper in its usual place. */
+  function rect() {
+    const r = spread.getBoundingClientRect(), t = getComputedStyle(binding).transform;
+    if (t !== 'none') { const m = new DOMMatrix(t); r.x -= m.e; r.y -= m.f; }
+    return r;
+  }
+  const picture = createPicture({ root, sheets: SHEETS, rect });
+  const layout = () => { reader.dataset.lay = lay(innerWidth, innerHeight); };
+  layout(); on(window, 'resize', layout);
   const chapter = c => {
     if (!opened.has(c.id)) opened.set(c.id, (c.id === 'lexiko' ? words().then(w => lift(lexicon(w, written, '../'))) : load(c.id).then(m => lift(m.html, m.pieces))).catch(e => { opened.delete(c.id); throw e; }));
     return opened.get(c.id);
@@ -166,6 +180,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
       return;
     } finally { clearTimeout(slow); }
     if (ticket !== revision || gone) return;
+    if (!quiet && from !== target) busy(400);   /* wait for the turn itself, even when the chapter took time to arrive */
     if (remember && (target !== current || anchor)) historyStack.push({ n: focusPage, restore: old });
     if (drawer.open) drawer.close();
     clearInterval(readTimer);
@@ -283,14 +298,40 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
   };
 
   /* ---------- Keys and fingers ---------- */
+  /* One line in the view. A first / while the line about drawing is there waits its turn. */
+  let clock, waiting = false, looking = false;
+  function line(text, ms) {
+    hint.textContent = text; hint.hidden = false;
+    clock = setTimeout(clear, ms);
+  }
+  function clear() {
+    clearTimeout(clock); hint.hidden = true; looking = false;
+    if (waiting) { waiting = false; search(); }
+  }
+  function search() {
+    if (looking) waiting = true;
+    else if (keep.hint('search')) line('Η αναζήτηση είναι στο F', 4000);
+  }
+  function aside(on) {
+    if (on) {
+      keep.looked(); if (looking) clear();
+      const down = ['two', 'band'].includes(reader.dataset.lay);
+      host.style.setProperty('--ux', (down ? 0 : 44 - binding.offsetLeft - binding.offsetWidth) + 'px');
+      host.style.setProperty('--uy', (down ? innerHeight - binding.offsetTop + 6 : 0) + 'px');
+    }
+    host.classList.toggle('up', on);
+  }
+  const pressed = () => { busy(150); picture.defer(); };
   function key(e) {
+    pressed();
     const at = e.composedPath()[0], field = at.closest?.('input,textarea,select,[contenteditable]'), ticks = field?.matches('[type=radio],[type=checkbox]');
     if (drawer.open || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape') { e.preventDefault(); return void close(); }
     if (field && !(ticks && !/^(Arrow|Space)/.test(e.code))) return;
     if (live.some(l => l.key(e))) return void e.preventDefault();   /* b is a letter of the word, for whoever is writing one */
     if (e.code === 'KeyB' && !e.repeat) { e.preventDefault(); return void close(); }
-    if (e.key === '/') { e.preventDefault(); $('#search').click(); }
+    if (e.code === 'Slash' || e.key === '/' || e.key === '?') { e.preventDefault(); if (chat()) search(); return; }
+    if (e.code === 'KeyF') { e.preventDefault(); $('#search').click(); }
     if (['ArrowRight', 'KeyE', 'PageDown'].includes(e.code)) { e.preventDefault(); step(1); }
     if (['ArrowLeft', 'KeyQ', 'PageUp'].includes(e.code)) { e.preventDefault(); step(-1); }
   }
@@ -298,8 +339,9 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
      it is taken on the way down. */
   const mine = e => e.composedPath().includes(host);
   on(host, 'keydown', e => { if (!shown) return; key(e); e.stopPropagation(); });
-  on(window, 'keydown', e => { if (shown && !mine(e)) { key(e); e.stopImmediatePropagation(); } }, true);
-  for (const t of ['keyup', 'keypress', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'wheel', 'mousedown', 'mouseup', 'click', 'contextmenu']) on(host, t, e => e.stopPropagation(), { passive: true });
+  on(window, 'keydown', e => { if (shown && !mine(e) && !e.target.closest?.('.chat')) { key(e); e.stopImmediatePropagation(); } }, true);   /* the field of the chat has its own keys */
+  /* 27/12/2026. A picture that begins between pressing and letting go can still hold up the next page. */
+  for (const t of ['keyup', 'keypress', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'wheel', 'mousedown', 'mouseup', 'click', 'contextmenu']) on(host, t, e => { e.stopPropagation(); if (/wheel|pointerdown|touchstart|touchmove|keyup/.test(e.type)) pressed(); }, { passive: true });
   let touch = null;
   spread.onpointerdown = e => { touch = e.pointerType === 'touch' && !e.target.closest('input,button,summary,svg,.table,.stage,.formula,textarea') ? e : null; };
   spread.onpointerup = e => { if (touch && Math.abs(touch.clientX - e.clientX) > Math.max(52, 2 * Math.abs(touch.clientY - e.clientY))) step(e.clientX < touch.clientX ? 1 : -1); touch = null; };
@@ -310,15 +352,16 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
   if (!trial && !history.state?.vivlio) history.pushState({ ...history.state, vivlio: 1 }, '');
   on(window, 'popstate', () => close());
   const close = () => { if (!gone) shut(); };
-  function show() {
+  function show(looks = false) {
     if (gone || shown) return;
-    shown = true; was = document.activeElement; under = [...ui.children].filter(e => e !== host && !e.inert); for (const e of under) e.inert = true;
+    shown = true; was = document.activeElement; under = [...ui.children].filter(e => e !== host && !e.inert && !e.classList.contains('hud')); for (const e of under) e.inert = true;   /* the count and the chat stay his */
+    if (looks && keep.hint('looks', 3)) { looking = true; line('Σύρε για να κοιτάξεις γύρω', 7000); }
     host.inert = false; host.classList.add('on'); reader.focus({ preventScroll: true }); fit();
   }
   function hide() {
     if (gone) return;
     if (laid && !trial) before = { n: focusPage, restore: scrolls(), history: historyStack };
-    gone = true; revision++; clearInterval(readTimer); picture.stop(); if (drawer.open) drawer.close();
+    clearTimeout(clock); gone = true; revision++; clearInterval(readTimer); picture.stop(); if (drawer.open) drawer.close();
     for (const off of offs) off();
     live.forEach(l => l.remove()); live = []; opened.clear(); forget();
     host.inert = true; host.classList.remove('on'); for (const e of under) e.inert = false;
@@ -335,7 +378,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
   if (left && pageAt(left) && pages[pageAt(left)].c !== pages[begin || 1].c) historyStack.push({ n: pageAt(left), restore: before?.n === pageAt(left) ? before.restore : undefined });
   const ready = go(begin || 1, { quiet: true, restore: again?.restore }).then(() => document.fonts.ready).then(() => { laid = true; fit(); });
   return {
-    host, ready, show, hide, close, picture: () => picture.take(), go: at => go(pageAt(at) || 2, { remember: true, anchor: parse(at).spot ? '' : parse(at).at }),
-    paper() { if (!laid || gone) return null; const r = spread.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, span: pageSize(), side: single.matches ? 1 - current % 2 : 0 }; }
+    host, ready, show, aside, hide, close, picture: () => picture.take(), go: at => go(pageAt(at) || 2, { remember: true, anchor: parse(at).spot ? '' : parse(at).at }),
+    paper() { if (!laid || gone) return null; const r = rect(); return { lay: reader.dataset.lay, left: r.left, top: r.top, width: r.width, height: r.height, span: pageSize(), side: single.matches ? 1 - current % 2 : 0 }; }
   };
 }
