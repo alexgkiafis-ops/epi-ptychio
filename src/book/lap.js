@@ -13,8 +13,9 @@
      show()     the moment to appear: the paper of the book lies exactly there now. After FADE it is taken away behind them, and what stays is the ground he sits on
    and a picture of them, paint(canvas), which is then on the paper. Until it comes, or where the browser cannot make one, the paper is blank.
 
-     readingSpot(world, m)       a step to level ground, or null if he can read here
-     towards(world, m, seated)    how far to turn for a view, in radians. Standing: turn himself. Seated: turn the book
+     readingSpot(world, m, camera)  a step to level ground, or null if he can read here
+     readingPitch(camera)          the same horizon on a ride, with the walking lens
+     towards(world, m, seated, camera)  how far to turn for a view, in radians. Standing: turn himself. Seated: turn the book
      readingPace(soft)            how often the world behind the pages is drawn, by what each picture costs
      createLap({ view, picture, avatar }) → lap
      lap.begin({ world, m, eye, pages, show, cut, seated, aside }) → true if he sits down. false: he cannot sit here (no level ground under him and before him, in the air, in the middle
@@ -34,7 +35,7 @@ import { PIGEON_SCALE as S } from '../config.js';
 import { LENS } from '../engine/camera.js';
 import { pixel } from '../engine/ink.js';
 import { sheet } from '../engine/paint.js';
-import { cast, circle, overlap } from '../engine/physics.js';
+import { cast, circle, floorAt, move, overlap } from '../engine/physics.js';
 import { toon } from '../engine/rig.js';
 import { soft } from '../engine/samples.js';
 import { block, placed, pose } from '../engine/shapes.js';
@@ -241,34 +242,53 @@ export function roomToSit(world, m) {
   if (world.solids.some(o => o.tag === 'post' && o.y1 > b.y && o.y0 < b.y + b.h && overlap(o, b.x, b.z, 1.12))) return false;
   return TURNS.some(by => level(world, { ...m, yaw: m.yaw + by }));
 }
-/* 27/12/2026. A parapet can stop his toes but leave the whole bay in sight. Ask about the
-   horizon before testing room for his legs. A gap through a single window is not a wide view. */
-function openAhead(world, b, yaw) {
-  const sees = a => cast(world, b.x, b.y + 1.24, b.z, sin(a), .025, cos(a), 14, .02) >= 14;
-  return sees(yaw) && [-.6, -.28, .28, .6].filter(d => sees(yaw + d)).length >= 2;
+/* 27/12/2026. A foot .27 m wide still stands on the paving when its centre is
+   hanging over the edge. glide deliberately rejects such places for a walker.
+   Here he is already there. Let the motor test each inch back to firm ground. */
+function stepFromEdge(world, b, x, z) {
+  const n = Math.ceil(hypot(x - b.x, z - b.z) / .06), p = { ...b, touching: [], vx: 0, vy: 0, vz: 0 };
+  for (let i = 1; i <= n; i++) {
+    p.x = mix(b.x, x, i / n); p.z = mix(b.z, z, i / n);
+    move(world, p, 0, 0);
+    if (!p.grounded || p.touching.length || Math.abs(p.y - b.y) > .07) return NaN;
+  }
+  return p.y;
 }
 
-export function readingSpot(world, m) {
-  const b = m.body, yaw = m.yaw, keep = openAhead(world, b, yaw), here = roomToSit(world, m);
-  if (here && (!keep || level(world, m))) return null;
+export function readingSpot(world, m, camera) {
+  const b = m.body, yaw = m.yaw, here = roomToSit(world, m);
+  if (b.floor?.bucket) return null;
+  const edge = floorAt(world, b.x, b.z, .05, b.y) < b.y - .2;
+  const window = outlook(world, b, false, camera);
+  const own = window(b, yaw);
+  /* At a low wall leave space for the satchel. The drop beyond it is often
+     the best way to look, even if he arrived facing into the square. */
+  const wall = world.solids.some(o => o.y1 > b.y + .2 && o.y0 < b.y + .5 && !o.bench && o.tag !== 'actor' && overlap(o, b.x, b.z, .54));
+  const fits = level(world, m);
+  if (!edge && here && (fits && own.good || !wall && !own.good && choose(world, m, false, window).good)) return null;
+  const tucked = edge || wall || !here;
   let spare = null;
-  /* Straight back first at the parapet. On the stairs prefer the nearest landing. Check that the
-     motor can walk there too, including the height of every step on the way. */
   for (let i = 1; i <= 10; i++) {
     for (const j of [8, 0, 4, -4, 6, -6, 2, -2, 7, -7, 1, -1, 5, -5, 3, -3]) {
       const a = yaw + j * pi / 8, x = b.x + i * .3 * sin(a), z = b.z + i * .3 * cos(a);
-      const y = glide(world, b.x, b.z, x, z, b.r, b.y, b.h);
+      const y = edge ? stepFromEdge(world, b, x, z) : glide(world, b.x, b.z, x, z, b.r, b.y, b.h);
       if (!Number.isFinite(y)) continue;
-      const at = { ...m, act: 'idle', body: { ...b, x, y, z } };
+      const body = { ...b, x, y, z }, at = { ...m, act: 'idle', body };
       if (!roomToSit(world, at)) continue;
-      if (!keep || level(world, at)) return { x, z, yaw, keep };
-      if (!here && !spare) spare = { x, z, yaw, keep: false };
+      if (wall && world.solids.some(o => o.y1 > y + .2 && o.y0 < y + .5 && o.tag !== 'actor' && overlap(o, x, z, .8))) continue;
+      if (edge && floorAt(world, x, z, .02, y) < y - .1) continue;
+      const keep = level(world, at);
+      if (keep && window(body, yaw).good) return { x, z, yaw, keep };
+      if (tucked && !spare) spare = { x, z, yaw, keep: false };
+      /* Where even turning in place fails, try turning after the step too.
+         Stop at the first clear spot, without searching every paving stone. */
+      if (!own.good && !edge && !wall && choose(world, at, false, window).good) return { x, z, yaw, keep: false };
     }
     if (i >= 5 && (here || spare)) break;
   }
   return spare;
 }
-function windowOnWorld(camera) {
+function windowOnWorld(camera, pitchOnly = false) {
   const w = globalThis.innerWidth || 1280, h = globalThis.innerHeight || 720, aspect = camera?.aspect || w / h;
   const low = h < 550, band = !low && w < 980, spread = !low && w >= 1750, two = spread && h >= 920;
   const width = low ? Math.min(.58 * w, 520) - 26 : band ? Math.min(.94 * w, 630) - 26 : spread ? 1012 : 494;
@@ -276,41 +296,88 @@ function windowOnWorld(camera) {
   const left = low ? 105 : band || two ? (w - width) / 2 : spread ? 105 : 41;
   const top = low ? 50 : band ? h - height - 75 : two ? h - height - 78 : (h - height) / 2 - 4;
   const p = { x: (2 * left + width) / w - 1, y: 1 - (2 * top + height) / h, w: width / w, h: height / h, span: spread ? 2 : 1, lay: low ? 'low' : band ? 'band' : two ? 'two' : 'side' };
+  if (pitchOnly) {
+    /* The window changes if the phone turns on the ride. Leave the tabs
+       above the leaf out of the band where the horizon belongs. */
+    const fraction = band || two ? .56 * (top - 40) / h : low ? .48 : .38;
+    return atan((1 - 2 * fraction) * tan(camera.fov * RAD / 2));
+  }
   const { away, half, tilt, aside } = laid(p, aspect, tan((camera?.fov || LENS.fov) * RAD / 2)), d = away * half, r = away - FACE.z;
   const x = (p.x * d * aspect + aside) * S, y = (HELD[1] + r * sin(tilt) - p.y * d * cos(tilt)) * S, z = (HELD[2] - r * cos(tilt) - p.y * d * sin(tilt)) * S;
   /* Looking along +Z, the right of the screen is −X. */
   const edge = band || two ? -1 : p.x + p.w;
-  return { x, y, z, rays: Array.from({ length: 5 }, (_, i) => -atan((edge + (1 - edge) * (i + .5) / 5) * half * aspect)) };
+  return { x, y, z, tilt, rays: Array.from({ length: 5 }, (_, i) => -atan((edge + (1 - edge) * (i + .5) / 5) * half * aspect)) };
 }
 /* 27/12/2026. The game camera may pass through a bench back or a projecting window shutter.
    On the way to his shoulder either can fill the screen. Invisible fences and passing people don't count. */
 const furniture = (world, orbit = false) => ({ ground: world.ground, solids: world.solids.map(o => o.bench || o.tag === 'post' || orbit && (o.cam === false || o.cam === 'foot') && !o.barrier && o.tag !== 'actor' ? { ...o, cam: true } : o) });
-export function towards(world, m, seated, camera) {
-  const b = m.body, lens = windowOnWorld(camera), scene = furniture(world);
-  /* 27/12/2026. On the ground a bench may be in the way: standing behind one he looks over its back, but once he sat down it
-     filled his window. It counts against a direction. A parapet does not: the bay is above it. */
-  const backs = { solids: seated ? [] : scene.solids.filter(o => o.bench) }, meets = (x, z, a, drop) => cast(backs, x, b.y + lens.y, z, sin(a), drop, cos(a), 4, .02) < 4;
-  if ((seated || level(world, m)) && openAhead(scene, b, m.yaw)) {
-    /* The open coach has a horizon above its boards. Keep his way if he can see
-       past them from the seat too, through the part of the window clear of the book. */
-    if (seated ? cast(scene, b.x, b.y + lens.y, b.z, sin(m.yaw), -.21, cos(m.yaw), 4, .02) >= 4 : !meets(b.x, b.z, m.yaw, -.21)) return 0;
+/* 27/12/2026. «a view you may like behind the book». Look through the free
+   part of the window, from the height of the paper. A pillar at the edge
+   of that strip can fill it even when the path straight ahead is open.
+   The walking lens ignores low furniture, trees and people. This one cannot. */
+function outlook(world, b, seated, camera) {
+  const lens = windowOnWorld(camera);
+  const scene = { ground: world.ground, solids: [] };
+  for (const o of world.solids) {
+    if (o.air || o.barrier || o.y1 < b.y - 5 || o.y0 > b.y + 5 || o.x0 > b.x + 29 || o.z0 > b.z + 29 || o.x1 < b.x - 29 || o.z1 < b.z - 29) continue;
+    if ((o.sight ?? o.y1) < b.y + .7 && o.y1 > b.y || o.bench && (seated && overlap(o, b.x, b.z, .6) || !overlap(o, b.x, b.z, 4.5))) continue;
+    scene.solids.push(o.cam === false || o.cam === 'foot' ? { ...o, y1: o.sight ?? o.y1, cam: true } : o);
   }
-  let best = -Infinity, own = -Infinity, choice = 0;
+  return (p, yaw) => {
+    const x = p.x + lens.x * cos(yaw) + lens.z * sin(yaw), z = p.z - lens.x * sin(yaw) + lens.z * cos(yaw);
+    let far = 0, near = 0, clear = 0;
+    /* Five vertical samples share the same horizontal line. Discard whole rows of
+       houses outside its bounds before clipping their individual walls. */
+    const strip = { ground: scene.ground, solids: [] };
+    for (let i = 0; i < lens.rays.length; i++) {
+      const d = lens.rays[i];
+      /* 27/12/2026. A .61 m pillar two metres away fitted exactly between
+         two of the five lines on a spread. Check those gaps at close range. */
+      if (i) {
+        const a = yaw + (lens.rays[i - 1] + d) / 2;
+        if (cast(scene, x, p.y + lens.y, z, sin(a), 0, cos(a), 4.5, .04) < 4.5) near += 4;
+      }
+      const u = sin(yaw + d), v = cos(yaw + d);
+      const l = x + Math.min(u * 25, 0) - .1, r = x + Math.max(u * 25, 0) + .1;
+      const t = z + Math.min(v * 25, 0) - .1, end = z + Math.max(v * 25, 0) + .1;
+      strip.solids.length = 0;
+      for (const o of scene.solids) if (o.x0 <= r && o.x1 >= l && o.z0 <= end && o.z1 >= t) strip.solids.push(o);
+      for (let a = -12; a <= 4; a += 4) {
+        const out = cos(a * RAD), dist = cast(strip, x, p.y + lens.y, z, u * out, sin(a * RAD), v * out, 25, .02);
+        if (dist >= 25) far++;
+        if (dist < 4.5 && lens.y + dist * sin(a * RAD) > .12) near++;
+        if (a === 0 && dist >= 14) clear++;
+      }
+    }
+    /* A hillside across the valley stops the long rays too. With a clear
+       foreground and falling ground, that hillside is part of the view. */
+    const falling = !near && !seated && floorAt(world, x + 6 * sin(yaw), z + 6 * cos(yaw), .05, p.y) < p.y - 1;
+    return { good: near <= 3 && (falling || clear >= 4 && far >= (seated ? 10 : 12)), score: far - 3 * near };
+  };
+}
+function choose(world, m, seated, window) {
+  let best = null, own = null, first = null;
   for (const by of seated ? ASIDE : TURNS) {
     const yaw = m.yaw + by;
     if (!seated && !level(world, { ...m, yaw })) continue;
-    const x = b.x + lens.x * cos(yaw) + lens.z * sin(yaw), z = b.z - lens.x * sin(yaw) + lens.z * cos(yaw);
-    let score = 0;
-    for (const d of lens.rays) for (let a = -12; a <= 4; a += 4) {
-      const out = cos(a * RAD);
-      if (cast(scene, x, b.y + lens.y, z, sin(yaw + d) * out, sin(a * RAD), cos(yaw + d) * out, 25, .01) >= 25) score++;
-      else if (meets(x, z, yaw + d, tan(a * RAD))) score--;
-    }
-    if (!by) own = score;
-    if (score > best) { best = score; choice = by; }
-    if (best === 25 || own >= 20) break;
+    const view = { ...window(m.body, yaw), by };
+    if (!by) own = view;
+    if (view.good && !by) return view;
+    if (view.good && !first) first = view;
+    if (!best || view.score > best.score) best = view;
   }
-  return own >= .8 * best ? 0 : choice;
+  if (!best) return { by: 0, good: false };
+  if (first && first.score >= .87 * best.score) return first;
+  return own && own.score >= .8 * best.score ? own : best;
+}
+export function towards(world, m, seated, camera) {
+  return choose(world, m, seated, outlook(world, m.body, seated, camera)).by;
+}
+
+/* A ride has no orbit. Set the horizon in the same window as the end of the film.
+   The walking camera on a tall phone can be wider than the film's 70 degrees. */
+export function readingPitch(camera) {
+  return windowOnWorld(camera, true);
 }
 
 /* Time in ms. With a card the code counts. Where the processor paints, wait for a pixel, seldom, and take the best of three:
@@ -398,8 +465,6 @@ export function createLap({ view, picture, avatar }) {
       const b = s.m.body, a = s.a0 + (s.da + turn(s.a1, atan2(from.x - b.x, from.z - b.z))) * k, r = mix(s.r0, hypot(from.x - b.x, from.z - b.z), k);
       from.set(b.x + r * sin(a), mix(s.eye.y, from.y, k), b.z + r * cos(a)); to.lerpVectors(s.look, to, k);
     }
-    /* Keep a short orbit above the seat, including behind him. When squeezed against a wall he is seen
-       from above, from the near side of it. A minimum distance used to force the lens through the wood. */
     /* 27/12/2026. His hands go below the top of the coach. Check clearance from his eye there,
        or a ray to his lap hits the rail and brings the camera three metres nearer in one frame. */
     const b = s.m.body, origin = s.seated ? at.set(b.x, b.y + .96, b.z) : to;
@@ -408,16 +473,62 @@ export function createLap({ view, picture, avatar }) {
       if (p.x == null) continue;
       if (o.x !== p.x || o.z !== p.z || o.y0 !== p.y) Object.assign(o, circle(p.x, p.z, o.r, p.y, p.y + o.y1 - o.y0));
     }
+    /* 27/12/2026. A pillar can leave the walking lens right over his head.
+       Begin at shoulder height then, on the way there and on the way back. */
+    if (!s.seated && k < 1 && (s.r0 < 1.55 || s.eye.pitch > .65)) {
+      const room = 1 - k, r = hypot(from.x - b.x, from.z - b.z);
+      if (r < 1.9) {
+        const a = r > .01 ? atan2(from.x - b.x, from.z - b.z) : s.a1;
+        from.x = b.x + 1.9 * sin(a); from.z = b.z + 1.9 * cos(a);
+      }
+      to.lerp(at.set(b.x, b.y + .87, b.z), room);
+      from.y = Math.min(from.y, to.y + .34 * Math.max(r, 1.9));
+    }
     const reach = from.distanceTo(origin);
     let free = k > 0 && g.zoom < .5 ? cast(s.world, origin.x, origin.y, origin.z, (from.x - origin.x) / reach, (from.y - origin.y) / reach, (from.z - origin.z) / reach, reach, .2 - .14 * g.zoom) : reach;
     if (k < 1) for (const [when, distance] of s.tight) free = Math.min(free, distance + 9 * Math.abs(k - when));
+    /* A short orbit is possible down to the distance at which an 84° lens
+       frames the standing bird. Below that, go around the obstacle instead.
+       Test both sides at the same elevation, nearest angle first. */
+    const room = Math.min(1.7, reach);
+    if (free < room && !g.firstPerson) {
+      const a = atan2(from.x - origin.x, from.z - origin.z), dy = (from.y - origin.y) / reach, out = Math.sqrt(Math.max(0, 1 - dy * dy));
+      let best = free, by = a;
+      for (let i = 1; i <= 16 && best < room; i++) for (const sign of [side, -side]) {
+        const angle = a + sign * i * pi / 16;
+        const d = cast(s.world, origin.x, origin.y, origin.z, out * sin(angle), dy, out * cos(angle), reach, .15);
+        if (d > best) { best = d; by = angle; }
+      }
+      from.set(origin.x + reach * out * sin(by), from.y, origin.z + reach * out * cos(by));
+      free = Math.max(best, room);
+    }
     const wide = Math.max(TELE, SEEN * TELE * 16 / 9 / lens.aspect); let half = mix(s.half, mix(wide, lies?.half ?? .46, g.zoom), k);
     /* A wall lets it no further back: then it opens as much more, and he is as large as he would have been. */
     if (free < reach) {
       const nearer = free / reach;
       from.lerpVectors(origin, from, nearer);
-      if (free < 1 && g.zoom < 1) from.y += (1 - free) * (1 - g.zoom) * 1.8;
-      half = Math.max(half, Math.min(WIDEST, half / mix(1, nearer, k * (1 - g.zoom))));
+      half = Math.max(half, Math.min(WIDEST, half / nearer));
+    }
+    if (g.zoom === 0 && k > 0 && (free < reach || s.r0 < 1.55 || s.eye.pitch > .65)) {
+      const distance = from.distanceTo(to);
+      const above = Math.max(b.y + (s.seated ? 1.21 : 1.73) - to.y, to.y - b.y + (s.seated ? .47 : 0));
+      half = Math.max(half, Math.min(WIDEST, above / Math.max(1, distance - .28)));
+    }
+    /* 27/12/2026. A bench puts his boots another .47 m below his hips.
+       Frame both ends of the plate against its short side, clear of the
+       skip key at bottom right. Give the lens back as it approaches the paper. */
+    if (s.seated && g.zoom < .4) {
+      const weight = k * (1 - smooth(g.zoom / .4)), board = s.lean;
+      to.y -= .22 * weight;
+      const aim = across.subVectors(to, from).normalize(), flat = hypot(aim.x, aim.z);
+      let need = 1.18 / Math.max(1, from.distanceTo(to) - .55);
+      if (board && flat > .01) for (const w of [-.44, .44]) {
+        const x = board.x + w * cos(board.yaw) - from.x, y = board.y - from.y, z = board.z - w * sin(board.yaw) - from.z;
+        const along = (aim.x * x + aim.z * z) / flat, side = (aim.z * x - aim.x * z) / flat;
+        const depth = Math.max(.1, along * flat + aim.y * y);
+        need = Math.max(need, Math.abs(side) / (.93 * depth * lens.aspect), (along * aim.y - y * flat) / (.75 * depth));
+      }
+      half = mix(half, Math.max(half, Math.min(need, WIDEST)), weight);
     }
     /* The paper on a phone can be only .32 away. Leave room for it. */
     film(from, to, half, s.clean ? LENS.near : Math.max(LENS.near, Math.min(g.near, (lies?.away ?? AWAY) - .32) * S));

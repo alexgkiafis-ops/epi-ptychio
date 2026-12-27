@@ -108,6 +108,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #29
 .entry small{display:block;font-size:15px;color:var(--teal);margin-top:3px}
 #panel input{background:#fffaf0;width:100%;min-width:0;padding:10px;border:1px solid #946b3e;border-radius:5px}
 #panel input[type=search]{position:sticky;top:0}
+/* 27/12/2026. Fit the whole hint without shrinking what the reader types. */
+@media(max-width:480px){
+  #panel input[type=search]{padding-inline:6px}
+  #panel input[type=search]::placeholder{font-size:clamp(12px,3.55vw,16px)}
+}
 .leaf:first-child{transform-origin:right center}
 .leaf:nth-child(2){transform-origin:left center}
 #binding:before,#binding:after{position:absolute;content:'';width:23px;top:-1px;bottom:-1px;background:linear-gradient(125deg,#ffdf81,#c48732,#f1bc58);clip-path:polygon(0 0,100% 0,100% 7px,7px 7px,7px calc(100% - 7px),100% calc(100% - 7px),100% 100%,0 100%,0 calc(100% - 23px),5px calc(100% - 23px),5px 23px,0 23px);border-radius:8px 0 0 8px}

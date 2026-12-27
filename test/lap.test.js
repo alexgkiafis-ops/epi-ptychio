@@ -15,7 +15,7 @@ const heard = {}, dispatch = type => { for (const f of heard[type] ?? []) f(); }
 await import('../src/game/save.js');   /* before there is a document: what he has is kept nowhere here */
 globalThis.document ??= { createElement: blank };
 globalThis.addEventListener = (type, f) => { (heard[type] ??= []).push(f); }; globalThis.removeEventListener = (type, f) => { heard[type] = (heard[type] ?? []).filter(g => g !== f); };
-const { createLap, level, roomToSit, TIMES, towards, readingPace, path } = await import('../src/book/lap.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { box } = await import('../src/engine/physics.js');
+const { createLap, level, roomToSit, TIMES, towards, readingPitch, readingPace, path } = await import('../src/book/lap.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { box } = await import('../src/engine/physics.js');
 
 /* [frame (a twenty-fourth of a second of the film), the lens, which way it looks, how wide (degrees), the book: where, how it is turned, how large, how far each half is turned in, then of the
    pigeon: how high his hips are, and how his left wing, his right knee and his neck are turned]. Lengths in his own measure, he looks along +Z. */
@@ -330,12 +330,16 @@ test('he keeps an open view over a low backrest and turns away from walls', () =
   assert.equal(by(wall(12.1)), -1.6);
   assert.equal(by(wall(5)), -1.6);
   assert.equal(by(box(-50, 50, 1, 1.15, 0, .66)), 0, 'he sees the valley over the parapet');
-  assert.equal(by({ ...wall(1), cam: false }), 0);
-  assert.equal(towards({ solids: [box(-5, -.8, 3, 3.1, .47, 1, { cam: false, bench: true })], floor: 0 }, m, false), 0);
+  assert.notEqual(by({ ...wall(1), cam: false }), 0, 'a solid ignored by the walking lens still blocks the page');
+  assert.equal(by({ ...wall(1), cam: false, barrier: 'ditch' }), 0);
+  assert.ok(towards({ solids: [box(-5, -.8, 3, 3.1, .47, 1, { cam: false, bench: true })], floor: 0 }, m, false) > 0, 'a bench only in the free strip counts too');
   /* 27/12/2026. On the square he sat down right behind a bench, and its back filled his window. Now he looks past its near end; and farther off it is part of the view. */
   const back = z => box(-3.9, .7, z, z + .06, 0, 1, { cam: false, bench: true });
   assert.ok(by(back(1.8)) > 0, 'he looks past the near end of the bench');
   assert.equal(by(back(6)), 0);
+  for (const tag of ['actor', 'post', 'tree', 'crate']) {
+    assert.notEqual(by(box(-2.2, -.8, 2, 2.4, 0, 2.1, { tag, cam: false })), 0, tag);
+  }
   /* A seat facing a long wall, a house to his left, open for 26 m on his right. */
   assert.equal(towards({ solids: [wall(1), box(.8, 4, -10, 4, 0, 5), box(-27, -26, -50, 50, 0, 5)] }, m, true), -1.6);
 });
@@ -404,8 +408,8 @@ function reading(s, trip) {
     here, trip, state: 'play', hero: { doing: 'seat' }, m: s.m, pigeon: s.bird, lap: s.lap, who: {}, lens: { eye: s.eye },
     progress: { kept: noop }, input: { clear: noop, unlock: noop }, audio: { reads: noop, listen: noop },
     stage: {}, soft: { on: true }, calm: {}, val: v => typeof v === 'function' ? v() : v, PIGEON_SCALE: .72,
-    feel: noop, companyAside: noop, level, towards, readingPace, document: { hasFocus: () => true },
-    picture: { style: {} }, game: { time: 0 }, view: { camera: s.camera }, ui: { place: noop }, beside: { step: noop },
+    feel: noop, companyAside: noop, level, towards, readingPitch, readingPace, document: { hasFocus: () => true },
+    picture: { style: {} }, game: { time: 0 }, view: s.view, dirty: false, ui: { place: noop }, beside: { step: noop },
     online: { tell: (m, data) => reports.push([m.doing.name, data]) }, others: noop, fault: fail, free: true
   };
   const main = read('src/main.js'), part = name => main.match(new RegExp('  function ' + name + '\\([^]*?\\n  }'))[0];
@@ -413,7 +417,7 @@ function reading(s, trip) {
   return { ticks, reports, ...Function(...Object.keys(env), 'let reading, hand; ' + code + '\nreturn { read, reads, tells };')(...Object.values(env)) };
 }
 
-test('with no floor beside the seat he lays his plate on his lap and the story waits, even while the world goes on', async () => {
+test('with no floor beside the seat he hangs his plate behind him and the story waits, even while the world goes on', async () => {
   const s = stage(1280, 720, LAP), plate = new THREE.Mesh(new THREE.BoxGeometry(.4, .32, .05));
   plate.geometry.translate(0, .16, 0); s.bird.carry(plate, { arms: true });
   s.m.doing = { name: 'seat', part: 1, pose: 0 }; s.world.floor = -100;
@@ -421,7 +425,7 @@ test('with no floor beside the seat he lays his plate on his lap and the story w
   assert.ok(film.sits); r.reads(.35); r.tells();
   assert.deepEqual(r.reports, [['seat', { free: false, still: false, reads: true }]]);
   const centre = new THREE.Box3().setFromObject(plate).getCenter(new THREE.Vector3());
-  near(centre.toArray(), [.34 * Math.sin(.6), .3, .34 * Math.cos(.6)].map(v => v * .72), .1, 'on his lap');
+  assert.ok(s.rig.root.worldToLocal(centre).z < -.55, 'behind his back');
   for (let i = 0; i < 40; i++) r.reads(.25);
   assert.ok(r.ticks.every(t => t <= .1)); near([r.ticks.reduce((x, y) => x + y)], [10.35], .1, 'alive');
   assert.equal(plate.visible, false);
@@ -429,7 +433,7 @@ test('with no floor beside the seat he lays his plate on his lap and the story w
   for (let i = 0; i < 86; i++) r.reads(.04);
   assert.ok(s.lap.on && s.bird.carrying === plate && plate.visible, 'back in his wings during the return');
   while (s.lap.on) r.reads(.04); await home;
-  assert.equal(s.bird.carrying, plate); assert.ok(plate.visible);
+  assert.equal(s.bird.carrying, plate); assert.ok(plate.visible); near(plate.scale.toArray(), [1, 1, 1], 1e-6, 'same size on his return');
   for (const trip of [{}, { reads: () => false }]) {
     const ride = reading(s, trip);
     assert.equal(ride.read({}).sits, false);
@@ -448,4 +452,73 @@ test('two on the bench choose the nearest free places and the offer disappears w
   const spot = orchard(game, {}).find(s => s.id === 'bench');
   for (const by of [1, 0, -1]) { assert.ok(spot.when()); spot.do(); assert.equal(occupied.at(-1).z, BENCH.z + by); }
   assert.ok(!spot.when()); spot.do(); assert.equal(occupied.length, 3, 'taken between seeing the offer and pressing the key');
+});
+
+test('27/12/2026. A pillar above the walking lens cannot give a shot through his crown', () => {
+  const s = stage(1920, 1080, PC), c = s.camera;
+  s.begin({ eye: { x: 0, z: -.1, y: 2.8, yaw: .6, pitch: 1.49 } });
+  for (let i = 0; i < 60; i++) {
+    s.lap.step(1 / 30);
+    assert.ok(Math.hypot(c.position.x, c.position.z) > 1.5 && Math.abs(c.rotation.x) < .65);
+  }
+  s.back();
+});
+
+test('the horizon leaves land above or beside the page even without a film', () => {
+  for (const [w, h] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]]) {
+    globalThis.innerWidth = w; globalThis.innerHeight = h;
+    const c = { aspect: w / h, fov: w < h ? 90 : 55 };
+    const f = (1 - Math.tan(readingPitch(c)) / Math.tan(c.fov * Math.PI / 360)) / 2;
+    assert.ok(f > .06 && f < (w === 390 ? .24 : w === 1920 ? .31 : .5), [w, f]);
+  }
+});
+
+test('the plate leans across the end of the bench, outside his legs', () => {
+  const s = stage(1280, 720, LAP), plate = new THREE.Mesh(new THREE.BoxGeometry(.8, .46, .05));
+  plate.geometry.translate(0, .23, 0); s.bird.carry(plate, { arms: true });
+  s.m.doing = { name: 'seat', part: 1, pose: 0 };
+  /* The middle place on the long bench in the square, looking at him from the path. */
+  s.rig.root.rotation.y = s.m.yaw = 0;
+  Object.assign(s.eye, { x: 0, y: 2, z: 5, yaw: Math.PI, pitch: .25 });
+  const r = reading(s, { reads: true, bench: { x: -1.13, y: -.47, z: -.2, length: 4.6, yaw: 0 } });
+  assert.ok(r.read({ pages: () => LAP, show() {} }).sits);
+  r.reads(.35);
+  const bounds = new THREE.Box3().setFromObject(plate);
+  assert.ok(bounds.min.x > 1.16 && bounds.min.x < 1.23 && bounds.min.z < -.5 && bounds.max.z > .1);
+  for (let i = 0; i < 17; i++) {
+    r.reads(.1); s.camera.updateMatrixWorld(true);
+    for (const z of [bounds.min.z, bounds.max.z]) {
+      const p = new THREE.Vector3(bounds.max.x, bounds.min.y, z).project(s.camera);
+      assert.ok(Math.abs(p.x) < 1 && p.y > -.85, 'the bottom corners clear the skip button ' + [i, p.x, p.y]);
+    }
+  }
+});
+
+test('27/12/2026. A board can lean on a narrow ledge where there is no room to lie flat', async () => {
+  const { cast } = await import('../src/engine/physics.js'), { footing, free } = await import('../src/people/steer.js');
+  const m = motor(0, 0, 0), code = read('src/main.js').match(/  function atHisSide\([^]*?\n  }/)[0];
+  const put = Function('m', 'cast', 'footing', 'vacant', code + '\nreturn atHisSide')(m, cast, footing, free);
+  const ledge = { floor: -10, solids: [box(-.48, .48, -.35, 1.15, -5, 0), box(-1, 1, 1.15, 1.3, 0, 1)] };
+  assert.ok(put(ledge)?.lean);
+  const at = put({ floor: 0, solids: [] });
+  assert.ok(Math.hypot(at.x, at.z) >= 1 && !at.lean);
+  assert.equal(put({ floor: -10, solids: [] }), null);
+});
+
+test('grandma approaches a spare seat from the front and stands up off the wood', async () => {
+  const { overlap } = await import('../src/engine/physics.js'), { footing, free } = await import('../src/people/steer.js');
+  const chair = { x: 3.1, y: .47, ground: 0, z: .2, yaw: 0 };
+  const plank = box(-1, 4, -.35, .35, 0, .47, { bench: true });
+  const a = {
+    x: 0, y: 0, z: 2, tall: 1.5, r: .28, look() {}, pose() {}, seat() {},
+    async walk(x, z, how) { assert.ok(!how.through && !overlap(plank, x, z, this.r)); this.walked = true; return true; },
+    aboard(p) { this.sat = p; },
+    place(x, z) { assert.ok(!overlap(plank, x, z, this.r)); this.left = true; }
+  };
+  const probe = { granny: a, post: 'along' }, here = { place: { probe, world: { solids: [plank], floor: 0 }, spots: [{ places: [chair] }] } };
+  const code = read('src/main.js').match(/  function companyAside\([^]*?\n  }/)[0];
+  const aside = Function('here', 'who', 'game', 'trip', 'lap', 'overlap', 'footing', 'vacant', code + '\nreturn companyAside')(here, { ...chair, x: 0 }, { free: ps => ps[0] }, { bench: { y: 0 } }, {}, overlap, footing, free);
+  const leave = aside(0); await Promise.resolve();
+  assert.ok(a.walked && a.sat.x === chair.x && a.sat.z === chair.z);
+  leave(); assert.ok(a.left);
 });

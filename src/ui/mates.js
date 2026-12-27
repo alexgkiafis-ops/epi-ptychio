@@ -33,12 +33,12 @@ export function createMates(layer, { space = () => null, pad = () => ({ left: 40
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
     const x = clamp(o.x, l, r), y = clamp(o.y, t, b);
     function free(x, y) {
-      if (x < l || x > r || y < t || y > b || behind(x - w / 2, y + 14, w + 28, 28)) return false;
-      if (used.some(a => Math.abs(y - a.y) < 27 && x + 13 > a.left && x - w - 13 < a.right)) return false;
+      if (x < l || x > r || y < t || y > b || behind(x - w / 2, y + 14, w + 28, 36)) return false;
+      if (used.some(a => Math.abs(y - a.y) < 33 && x + 13 > a.left && x - w - 13 < a.right)) return false;
       used.push({ left: x - w - 13, right: x + 13, y });
       o.x = x; o.y = y; return true;
     }
-    for (let d = 0; d < Math.max(width, height); d += 28) {
+    for (let d = 0; d < Math.max(width, height); d += 34) {
       if (free(x, y + d) || free(x, y - d) || free(x + d, y) || free(x - d, y)) return;
     }
     /* A tall phone with a full chat may have just one row above it. */
@@ -64,7 +64,7 @@ export function createMates(layer, { space = () => null, pad = () => ({ left: 40
       if (!all?.size) return;
       const e = camera.matrixWorld.elements, view = camera.matrixWorldInverse.elements, lens = camera.projectionMatrix.elements, free = pad();
       for (const k of ['left', 'right', 'top', 'bottom']) { rim[k] = free[k] + INSET; inner[k] = 8; }
-      const area = space();
+      const area = space(), large = width >= 1750 && height >= 550;
       used.length = 0;
       if (area) for (const k in rim) { inner[k] = area[k] + 8; rim[k] = area[k] + 17; }
       for (const v of [...all.values()].sort((a, b) => a.far - b.far)) {
@@ -80,7 +80,8 @@ export function createMates(layer, { space = () => null, pad = () => ({ left: 40
         }
         aim(view, lens, s.x, y, s.z, width, height, rim, out, inner);
         let tag = !needs(area ? 0 : v.far, v.on, out.edge, p.blocked);
-        if (area && tag && behind(out.x, out.y, (p.width || 128) + 12, 35)) tag = false;
+        if (p.large !== large) { p.large = large; p.width = 0; }
+        if (area && tag && behind(out.x, out.y, (p.width || (large ? 210 : 128)) + 12, 40)) tag = false;
         if (tag) near++;
         if (tag ? speaks(v.id) : !area && shown >= MOST) { off(p); continue; }
         if (tag !== p.tag) { p.tag = tag; p.box.classList.toggle('tag', tag); }

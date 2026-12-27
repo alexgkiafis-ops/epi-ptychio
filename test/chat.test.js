@@ -458,7 +458,8 @@ test('one passing notice, only the count after three, and the drawer leaves a ye
   for (const text of ['μία', 'δύο']) p.chat.line({ name: 'Β', text });
   const said = () => p.shown().filter(l => l[2].includes('fresh')).map(l => l[1]);
   joins(); joins(); assert.deepEqual(said(), ['μία', 'δύο', 'μπήκε']);
-  t.mock.timers.tick(5000); assert.deepEqual(said(), ['μία', 'δύο']);
+  t.mock.timers.tick(7999); assert.deepEqual(said(), ['μία', 'δύο', 'μπήκε']);
+  t.mock.timers.tick(1); assert.deepEqual(said(), ['μία', 'δύο']);
   joins(); joins(); assert.deepEqual(said(), ['μία', 'δύο']);
   assert.ok(p.sign.classList.contains('unread'));
   t.mock.timers.tick(60001); joins(); assert.equal(p.list.children.length, 3);

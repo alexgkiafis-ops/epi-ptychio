@@ -102,7 +102,14 @@
 
 /* 27/12/2026. On a phone on its side the bubble opens the field. The view and its drag hint stay clear. */
 @media(max-height:549px) and (orientation:landscape){
-  #ui[data-lap=open][data-hands=touch] .hud .chat.rest .write{display:none}
+  /* 27/12/2026. A key must not put a half-width field back on the drag hint.
+     Give the counter one visible verb with either input method. */
+  #ui[data-lap=open][data-hands] .hud .chat.rest .write{display:none}
+  #ui[data-lap=open][data-hands] .hud .online{height:44px}
+  #ui[data-lap=open] .online kbd{display:none}
+  #ui[data-lap=open] .online.company::before{content:'Γράψε';font:700 19px/1 var(--big)}
+  #ui[data-lap=open][data-hands=keys] .hud .chat{top:58px;bottom:auto;width:min(22rem,100% - var(--world) - 8px)}
+  #ui[data-lap=open][data-hands=keys] .chat .lines{max-height:calc(100vh - 11rem)}
 }
 /* The band above an upright page ends at its tabs, even in a short window or with a long chat history. */
 @media(max-width:979px) and (min-height:550px){

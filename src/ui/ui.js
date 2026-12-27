@@ -251,7 +251,7 @@ export function createUI(root, on) {
     sign: flock, count: flock.querySelector('b'), box: told, list: told.querySelector('.lines'), write: told.querySelector('.write'), field: told.querySelector('input'), left: told.querySelector('output'), send: told.querySelector('.send'),
     label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes), ask: () => on.chats ? on.chats() : chat.open(), knows: n => on.set?.('chat', n), rests: () => { moved = true; } }, knows: on.settings?.chat, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
     can: () => root.dataset.screen === 'play' && !root.hasAttribute('data-bars') && !root.hasAttribute('data-exam') && !notebook.reading && !pages.reading && (!root.dataset.lap || reads()),
-    reads, blocked: () => root.hasAttribute('data-book-drawer'), one: () => reads() && root.dataset.hands === 'touch' && lowBook.matches,
+    reads, blocked: () => root.hasAttribute('data-book-drawer'), one: () => reads() && lowBook.matches,
     mark: n => { root.toggleAttribute('data-with', n !== null); stale = moved = true; hang(); }
   });
   /* On a phone what they write hangs under whatever has the top left corner: the task, a panel, what is said, the slips. Where that ends

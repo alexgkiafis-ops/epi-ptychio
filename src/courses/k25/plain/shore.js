@@ -359,7 +359,7 @@ export function benches(game, list) {
   const h = game.hero, title = 'Παγκάκι';
   return list.map((bench, i) => {
     const { x, y, z, yaw, length } = bench, u = Math.cos(yaw), v = Math.sin(yaw), d = Math.min(.5, (length - .6) / 2);
-    const places = [-d, d].map(by => ({ x: x + u * by, y: y + .47, ground: y, z: z - v * by, yaw })), open = () => game.free ? game.free(places) : places[0];
+    const places = [-d, d].map(by => ({ x: x + u * by + .2 * v, y: y + .47, ground: y, z: z - v * by + .2 * u, yaw })), open = () => game.free ? game.free(places) : places[0];
     return { id: 'plain-bench-' + i, places, x, y, z, w: Math.max(.5, length * Math.abs(u)), d: Math.max(.5, length * Math.abs(v)), reach: 1.25, title, verb: 'Κάθισε', when: () => !!open(), do() {
       const edge = open(); if (!edge) return;
       const from = [h.x, h.z, h.yaw, h.y], lost = () => { h.freeze(false); h.act(null); };
