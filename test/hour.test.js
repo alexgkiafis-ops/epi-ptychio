@@ -162,6 +162,7 @@ test('whoever leaves halfway through the talk about the errand hears it again, a
   const { pop } = t.probe, fox = pop.all.find(q => q.id === 'boxes');
   pop.tick(.1, t.hero, fox.p); assert.ok(!fox.greeted);
   t.leave(); await t.back();
+  assert.equal(t.talking, null); t.stand(11.04, -11.35, Math.PI, 14); await t.run(.2);
   assert.ok(t.mem.master); assert.equal(t.talking.text, PLATE.first.parts.clock[1]); await t.read(); await t.run(1); assert.equal(t.goal.text, TOWN.take.text); await pile(t, []); assert.equal(shared.plate, 2);
   t.leave();
 });

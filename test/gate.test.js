@@ -22,20 +22,23 @@ test('the end of the road: he is told that the little gate is still there, he go
   const g = await enter(coast, { mem: structuredClone({ ...end, ...at('tolls') }), met: { places: structuredClone(over) } }), { granny, P, F } = g.probe; await g.run(1); await g.read(10);
   assert.match(g.goal.text, /^Πήγαινε στο πορτάκι του μόλου/); assert.ok(Math.hypot(g.goal.at.x - P.bar.x, g.goal.at.z - P.bar.z) < 3, 'its arrow stands at the bar');
   g.stand(1.5, 5, -Math.PI / 2); await g.go(-1.5, 2, { near: .8 }); const n = g.said.length;
-  assert.ok(await until(g, heard(g, HANDS.mind[0], n)), 'she explains the drawing'); assert.ok(await until(g, () => g.mem.hands === 4 && /κέρμα|σπρώξε/i.test(g.goal.text)), g.goal.text);
-  const said = g.said.slice(n).map(([, t]) => t); assert.ok(said.includes(HANDS.late) && !said.includes(HANDS.mind[1]), 'and does not promise him a lighthouse that shines already');
+  assert.ok(await until(g, heard(g, HANDS.mind.parts.plan, n)), 'she explains the drawing');
+  assert.equal(g.mem.hands, 4); assert.equal(g.goal, null, 'the drawing is there before the next task');
+  assert.ok(await until(g, () => /κέρμα|σπρώξε/i.test(g.goal?.text)), g.goal?.text);
+  const said = g.said.slice(n).map(([, t]) => t); assert.ok(said.includes(HANDS.late) && !said.includes(HANDS.mind.parts.light), 'and does not promise him a lighthouse that shines already');
   assert.ok(Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z) < 13, 'she is there'); assert.doesNotMatch(g.goal.why, /φάρο/);
+  await g.read();   /* E closes her hint before he can put in a coin. */
   /* he does what the goal says, and the lantern goes along its arrow */
   g.stand(P.slot.x + 1, P.slot.z); g.face(P.slot); await g.run(.4); assert.equal(g.offered(), 'slot'); g.act(); assert.ok(await until(g, () => F.turnstile.lit === 'open' && g.mem.rails?.['locked b'], 8), 'the lantern goes along the arrow');
   /* he leaves in the middle, and it goes on where it was */
-  g.stand(14, 6, 0); assert.ok(await until(g, () => /^Πήγαινε στο πορτάκι του μόλου/.test(g.goal.text), 12), g.goal.text); g.stand(-3, 2.6, Math.PI); assert.ok(await until(g, () => /κέρμα|σπρώξε/i.test(g.goal.text), 12), g.goal.text);
+  g.stand(14, 6, 0); assert.ok(await until(g, () => /^Πήγαινε στο πορτάκι του μόλου/.test(g.goal?.text), 12), g.goal?.text); g.stand(-3, 2.6, Math.PI); assert.ok(await until(g, () => /κέρμα|σπρώξε/i.test(g.goal.text), 12), g.goal.text);
   g.leave();
 });
 
 test('whoever has said that he can read a drawing is left alone at the gate, until he does something there', async () => {
   const g = await enter(coast, { mem: structuredClone({ ...called, ...at('light') }) }), { P } = g.probe; await g.run(1); await g.read(8);
   g.stand(-3, 3, 0); await g.run(4); assert.ok(!g.said.some(([, t]) => HANDS.mind.includes(t)), 'nobody stops him');
-  g.stand(P.slot.x + 1, P.slot.z); g.face(P.slot); await g.run(.4); assert.equal(g.offered(), 'slot'); g.act(); assert.ok(await until(g, heard(g, HANDS.mind[0]), 12), 'he plays with it: she shows him');
+  g.stand(P.slot.x + 1, P.slot.z); g.face(P.slot); await g.run(.4); assert.equal(g.offered(), 'slot'); g.act(); assert.ok(await until(g, heard(g, HANDS.mind.parts.plan), 12), 'he plays with it: she shows him');
   assert.ok(await until(g, () => g.mem.hands === 4)); g.leave();
 });
 

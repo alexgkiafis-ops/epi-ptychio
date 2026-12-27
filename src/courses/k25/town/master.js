@@ -1,4 +1,4 @@
-/* E at the owl's bench. The permission is his on E. He still hears the rest of the request on return. */
+/* E at the owl's bench. The permission is his on E. He still hears the rest of the request back at the bench, with the pile in view. */
 import { PLATE } from './lines.js';
 import { PILE } from './workshops.js';
 import { canTake, master, old } from './play.js';
@@ -11,13 +11,15 @@ const pile = (w, h) => ({ from: { x: 13.84, y: 17.9, z: -9.93 }, at: { x: 11.96,
 export function atMaster(game, room, pop, granny, story) {
   const { mem, shared, hero } = game, { tell } = story;
   story.lessons.add('master', { master: PLATE.first });
+  story.lessons.moment('master', { holds: true, views: { time: pile },
+    near: () => Math.hypot(hero.x - pop.actors.master.x, hero.z - pop.actors.master.z, hero.y - pop.actors.master.y) < 4 });
   pop.says('master', () => {
     const lines = master(mem, shared.plate);
     if (shared.plate !== 1 || mem.master) return lines;
     mem.master = 1; game.keep();
-    return { lesson: 'master', hideGoal: true, holds: true, views: { time: pile } };
+    return { lesson: 'master' };
   });
-  const take = () => canTake(mem, shared.plate);
+  const take = () => !story.lessons.has('master') && canTake(mem, shared.plate);
   /* The two prompts are closer than an arm's reach. He can turn back to the painter from the left half, even with the plate in his wings. */
   return { id: 'pile', ...PILE, w: .34, d: .26, reach: 1.38, when: () => hero.x > PILE.x - .58 || hero.z < -12.1,
     verb: () => take() ? PLATE.take : 'Κοίτα', title: () => take() ? PLATE.title : 'Πινακίδες',

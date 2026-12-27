@@ -3,7 +3,7 @@
    Each waits for E. EXIT.whistle is split at the throw. A list is said one after the other, by whom the station says, or [who, text]: null is what the pigeon thinks. Whoever talks can be seen.
    A list of [line, line…] after a wrong answer: the first time, the second, the third.
    Never more than 45 words before the player does something again, and never more than 14 in a line: test/plain.test.js counts them.
-   named gives each part of a lesson its own name, so it can be rewritten or moved between visits. */
+   named gives each part of a lesson or introduction its own name, so it can be rewritten or moved between visits. */
 import { named } from '../lines.js';
 
 /* ---------- What there is to do ----------
@@ -84,7 +84,7 @@ const SAME = 'Δεν αλλάζει τίποτα, άρα το βέλος γυρ�
 export const ENTRY = {
   asks: 'Σωστή σειρά;', sign: ['Μπροστά οι επιβάτες, πίσω το φορτίο.', 'a: φορτίο · b: επιβάτες'],
   /* as soon as he is at the drawing. With the first line one sees the crane, with the second the small line, the board and its lever */
-  hello: [['lena', 'Το φορτίο πρέπει να είναι πίσω: εκεί το ξεφορτώνει ο γερανός.'], ['granny', 'Εδώ το δοκίμαζα, με μικρά τρένα. Πρώτα αποφάσισε εσύ ποια μπαίνουν.']],
+  hello: named({ crane: ['lena', 'Το φορτίο πρέπει να είναι πίσω: εκεί το ξεφορτώνει ο γερανός.'], lever: ['granny', 'Εδώ το δοκίμαζα, με μικρά τρένα. Πρώτα αποφάσισε εσύ ποια μπαίνουν.'] }),
   /* He is the signal himself. word: what the small train is, and TRAINS says in which order they come. no: what Lena sees when he has answered wrong, and she lets them in. letters: when the first one stands there.
      eye: before the fourth. look: grandma, the second time. together: the third, and then only that button is left. over: when the fifth has gone */
   judge: {
@@ -96,7 +96,7 @@ export const ENTRY = {
     look: 'Κοίτα μόνο ένα πράγμα: έχει επιβάτες πίσω από φορτίο;', together: { yes: 'Πάμε μαζί. Αυτό μπαίνει.', no: 'Πάμε μαζί. Αυτό μένει έξω.' }, over: 'Εσύ θυμόσουν αν πέρασε φορτίο. Το σήμα θυμάται με κύκλους.'
   },
   /* on the first circle, before he takes the first arrow: a small wagon has gone by, and the card over the drawing asks. With the second line the empty places glow */
-  first: ['Αν δεν αλλάζει τίποτα, το βέλος γυρίζει στον ίδιο κύκλο.', 'Αν αλλάζει, πάει σε άλλον κύκλο. Αν δεν υπάρχει, σε άδεια θέση.'],
+  first: named({ same: 'Αν δεν αλλάζει τίποτα, το βέλος γυρίζει στον ίδιο κύκλο.', other: 'Αν αλλάζει, πάει σε άλλον κύκλο. Αν δεν υπάρχει, σε άδεια θέση.' }),
   /* A small wagon with the letter rolls past, and nobody says what it is: one sees it. asks: it stands there as long as he thinks. yes: when it is right. no: by where he has laid it, `fresh` in a new circle. What an
      arrow does to the trains is said by Lena, who lets them in, what is only about the drawing by grandma. hint: grandma, the second time. Then `together` or `fresh` */
   arrows: {
@@ -170,7 +170,7 @@ export const EXIT = {
   red: named({ red: ['driver', 'Κόκκινο; Μα από εδώ μόλις μπήκαμε!'], reverse: ['granny', 'Τώρα το τρένο βγαίνει με την όπισθεν. Το τελευταίο βαγόνι περνάει πρώτο.'], order: ['granny', 'Το σήμα είδε πρώτα φορτίο και μετά επιβάτες. Λάθος σειρά.'], drawing: ['granny', 'Για τα τρένα που βγαίνουν θέλει δεύτερο σχέδιο. Πάμε να το φτιάξουμε.'] }),
   lena: 'Το πρώτο σχέδιο δουλεύει. Για όσα φεύγουν δεν έχουμε ακόμα κανένα.', asks: 'Σωστή σειρά, ανάποδα;',
   /* with the first line one sees the train as the signal reads it now: a, b, b, engine. With the second her on her suitcase before it, with the last the first drawing */
-  hello: [['granny', 'Το τρένο βγαίνει με την όπισθεν, άρα το σήμα διαβάζει abb.'], ['marina', 'Μα αυτό είναι το bba ανάποδα!'], ['granny', 'Γι’ αυτό δεν ξαναρχίζουμε. Αντίγραψε το πρώτο σχέδιο, και θα το γυρίσουμε ανάποδα.']],
+  hello: named({ train: ['granny', 'Το τρένο βγαίνει με την όπισθεν, άρα το σήμα διαβάζει abb.'], reverse: ['marina', 'Μα αυτό είναι το bba ανάποδα!'], copy: ['granny', 'Γι’ αυτό δεν ξαναρχίζουμε. Αντίγραψε το πρώτο σχέδιο, και θα το γυρίσουμε ανάποδα.'] }),
   copied: 'Το τρένο διαβάζεται από το τέλος. Άρα και τα βέλη γυρίζουν ανάποδα.', loop: 'Αυτό γυρίζει στον ίδιο κύκλο. Ανάποδα είναι το ίδιο.',
   /* after each of them he does it himself. trap: he takes «Λάθος σειρά» out. from: he puts a new circle there. start: it has the > and two arrows ε, and he lays them. self, twice: laid where it does not belong */
   trap: 'Στη «Λάθος σειρά» δεν πάει πια βέλος από άλλον κύκλο. Βγάλ’ τη.', from: named({ finals: 'Κάθε τρένο που μπήκε τελείωσε σε διπλό κύκλο. Τώρα ξεκινάει από εκεί.', start: 'Το > είναι ένα, κι εμείς έχουμε δύο διπλούς. Βάλε έναν καινούργιο κύκλο.' }),
@@ -181,13 +181,13 @@ export const EXIT = {
   /* before the picture leaves the drawing: the circle with the two arrows a is lit, and so are they */
   name: 'Αυτός ο κύκλος έχει δύο βέλη a. Τέτοιο αυτόματο λέγεται μη ντετερμινιστικό.',
   /* Marina on the platform until the train leaves, and then on her suitcase until the signal is mended. offer: once it is, when he comes past her */
-  marina: ['Περιμένω να κατεβάσουν και τη βαλίτσα μου.', 'Ευτυχώς που κατέβηκα. Πάλι κόλλησε;'], offer: ['Στάσου! Αυτό με τα ανάποδα βέλη έπεσε στην εξέταση.', 'Το έχω εδώ. Αν θέλεις, το γράφουμε μαζί πριν φύγεις.']
+  marina: ['Περιμένω να κατεβάσουν και τη βαλίτσα μου.', 'Ευτυχώς που κατέβηκα. Πάλι κόλλησε;'], offer: named({ paper: 'Στάσου! Αυτό με τα ανάποδα βέλη έπεσε στην εξέταση.', together: 'Το έχω εδώ. Αν θέλεις, το γράφουμε μαζί πριν φύγεις.' })
 };
 
 /* ---------- Where the lines part ---------- */
 export const SWITCH = {
   waits: 'Περιμένω να ανάψει πράσινο.', road: 'Ξεκουράσου λίγο, ώσπου να φτάσουμε.', stops: named({ junction: 'Εδώ χωρίζουν οι γραμμές: δεξιά για το σιλό, ίσια για το Βουνό.', goods: 'Στο σιλό στρίβω μόνο αν έχω σκέτο φορτίο.', light: 'Το φως για το Βουνό είναι σβηστό. Χωρίς αυτό δεν περνάω.' }), again: 'Περιμένω το φως για το Βουνό.',
-  circles: { engine: 'Μόνο η μηχανή', cargo: 'Μόνο φορτίο', people: 'Έχει επιβάτες' }, asks: { silo: 'Πάει στο σιλό;', mountain: 'Πάει στο Βουνό;' }, hello: ['Το σχέδιο για το σιλό δουλεύει. Του άλλου λείπουν οι διπλοί κύκλοι.', 'Κάνε διπλούς τους κύκλους όπου το τρένο πάει στο Βουνό.'],
+  circles: { engine: 'Μόνο η μηχανή', cargo: 'Μόνο φορτίο', people: 'Έχει επιβάτες' }, asks: { silo: 'Πάει στο σιλό;', mountain: 'Πάει στο Βουνό;' }, hello: named({ silo: 'Το σχέδιο για το σιλό δουλεύει. Του άλλου λείπουν οι διπλοί κύκλοι.', mountain: 'Κάνε διπλούς τους κύκλους όπου το τρένο πάει στο Βουνό.' }),
   yes: { people: 'Σωστά. Δεν έχει μόνο φορτίο, άρα πάει στο Βουνό.', engine: 'Σωστά. Δεν έχει φορτίο, άρα δεν πάει στο σιλό.' }, more: 'Υπάρχει άλλος ένας.', no: ['Αυτά τα τρένα πάνε στο σιλό. Δεν πάνε και στο Βουνό.', 'Στο σιλό διπλός είναι ο «Μόνο φορτίο». Εδώ γίνονται διπλοί οι άλλοι.'],
   /* what it is called and when it works is said before the driver speaks of his wheat */
   done: named({ swap: ['granny', 'Όπου το ένα έχει διπλό, το άλλο έχει μονό. Άρα δέχεται όλα τα υπόλοιπα.'], complement: ['granny', 'Αυτό λέγεται συμπλήρωμα και γράφεται L̅.'], total: ['granny', 'Το συμπλήρωμα γίνεται μόνο αν κάθε κύκλος έχει ένα βέλος για κάθε γράμμα.'], stop: ['driver', 'Άναψε! Σταματάω λίγο πιο κάτω, να φορτώσει ο Τάσος σιτάρι.'] }),
@@ -200,7 +200,7 @@ const COUNT = ['', 'ένα', 'δύο', 'τρία', 'τέσσερα', 'πέντε
 /** before: until the train is there. hello: with the second line one sees ΝΑΙ lit, with the third the one sack on the ramp, and he points at it. With the last he puts it into the wagon, and the ramp is empty */
 export const SILO = {
   before: 'Περιμένω το τρένο, να το φορτώσω.', hello: named({ wait: ['tasos', 'Περιμένετε, μη φύγετε ακόμα!'], verdict: ['tasos', 'Η μηχανή του σιλό λέει ότι μπήκαν όλα τα σακιά στο βαγόνι.'], sack: ['tasos', 'Κι όμως έμεινε ένα εδώ. Το βλέπεις;'], help: ['tasos', 'Αυτό το βάζω με τα χέρια. Έρχονται όμως κι άλλα.'] }), again: 'Δεν μπορώ να σας αφήσω να φύγετε αν λείπουν σακιά.',
-  asks: 'Μπήκαν όλα;', astray: 'Λάθος', sign: ['a: κατεβαίνει σακί στη ράμπα · b: μπαίνει σακί στο βαγόνι'], floor: [['tasos', 'Κάθε σακί που κατεβαίνει το γράφω a, κάθε σακί που μπαίνει b.'], ['granny', 'Ο κύκλος γράφει πόσα σακιά νομίζει η μηχανή ότι έχει η ράμπα.'], ['granny', 'Βρες μια λέξη όπου η μηχανή απαντάει λάθος.']],
+  asks: 'Μπήκαν όλα;', astray: 'Λάθος', sign: ['a: κατεβαίνει σακί στη ράμπα · b: μπαίνει σακί στο βαγόνι'], floor: named({ sacks: ['tasos', 'Κάθε σακί που κατεβαίνει το γράφω a, κάθε σακί που μπαίνει b.'], count: ['granny', 'Ο κύκλος γράφει πόσα σακιά νομίζει η μηχανή ότι έχει η ράμπα.'], task: ['granny', 'Βρες μια λέξη όπου η μηχανή απαντάει λάθος.'] }),
   /* at the end of a word: what the machine says, and what is left on the ramp. none: b, and there is no sack */
   end: { yesEmpty: 'Μπήκαν όλα και λέει ΝΑΙ. Σωστά απάντησε.', noLeft: 'Έμεινε σακί και λέει ΟΧΙ. Σωστά απάντησε.', yesLeft: 'Λέει ΝΑΙ, κι όμως έμεινε σακί στη ράμπα!', noEmpty: 'Μπήκαν όλα, κι όμως λέει ΟΧΙ!' }, none: 'Δεν έχει σακί να φορτώσω.', more: ['Δοκίμασε με περισσότερα σακιά.', 'Κατέβασε τρία και φόρτωσε δύο.'],
   /* fooled: n sacks he has sent down, and with as many as the last circle counts he stood on it as well */

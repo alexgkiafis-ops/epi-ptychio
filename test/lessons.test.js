@@ -1,45 +1,105 @@
-/* A cut between success and explanation, from the classroom and hall to the bakery. Read one line, leave with the next on screen,
-   come back twice. Read what is owed once, without starting the machine or the next exercise for it. */
+/* Watch each lesson through once. Cut at every line in turn, walk back to the same spot and compare the picture,
+   speaker and goal, then read the rest once. The probes follow what was actually sent to the drawings. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { enter } from './kit/place.js';
+import { enter, ribbon } from './kit/place.js';
 import { named } from '../src/courses/k25/lines.js';
 import { createLessons } from '../src/courses/k25/story.js';
 import { END } from '../src/courses/k25/class/lines.js';
 import { LINES as HALL } from '../src/courses/k25/hall/lines.js';
-import { ARROWS, WALK, LANGUAGE, ONWARD, LIGHT as KEEPER, HANDS, SHEET, OVER } from '../src/courses/k25/coast/lines.js';
+import { TOLL, ARROWS, WALK, LANGUAGE, ONWARD, LIGHT as KEEPER, HANDS, SHEET, KNOWS } from '../src/courses/k25/coast/lines.js';
 import { TURNSTILE, LIGHT, TOLLS } from '../src/courses/k25/coast/play.js';
-import { ENTRY, EXIT, HOUR, SILO, SWITCH, WIRE } from '../src/courses/k25/plain/lines.js';
+import { ROAD, ENTRY, EXIT, HOUR, ROUNDS, SILO, LETTER, LENA_SHEET, MARINA_SHEET, BOX_SHEET, PEBBLES_SAID, SWITCH, WIRE } from '../src/courses/k25/plain/lines.js';
 import { before, WHOLE } from '../src/courses/k25/plain/play.js';
 import { BIRD, PLATE } from '../src/courses/k25/town/lines.js';
 
 const kept = o => ({ n: 1, text: JSON.stringify(o) });
-async function check(g, lines, back = {}) {
-  const words = lines.map(l => Array.isArray(l) ? l[1] : l);
-  assert.ok(await g.until(() => g.talking, 30)); assert.equal(g.talking.text, words[0]);
-  if (words.length > 1) { await g.act(); assert.ok(await g.until(() => g.talking, 12)); assert.equal(g.talking.text, words[1]); }
-  for (const expected of [words.length > 1 ? words.slice(1) : words, []]) {
-    g.leave(); g.said.length = 0; await g.back(back);
-    if (g.probe.bird) g.stand(6, 21, Math.PI, 3);
-    await g.run(2); await g.read(); await g.run(1);
-    assert.deepEqual(g.said.map(l => l[1]).filter(l => words.includes(l)), expected);
-    assert.deepEqual(g.mem.owed ?? [], []);
+const differences = [];
+function observe(g) {
+  const { F, things } = g.probe, seen = {};
+  for (const [name, object, method] of [['sand', F?.turnstile, 'sand'], ['discs', F?.turnstile, 'show'],
+    ['gatePost', F?.turnstile, 'light'], ['post', F?.tolls, 'light'], ['counter', things?.counter, 'light'], ['signal', things?.entry, 'light']]) {
+    if (!object) continue;
+    const draw = object[method];
+    object[method] = function (arg, ...rest) {
+      seen[name] = method === 'show' ? arg.discs ?? seen[name] : arg;
+      return draw.call(this, arg, ...rest);
+    };
   }
-  g.leave();
+  const room = g.probe.room;
+  if (room?.lamp) {
+    const lamp = room.lamp;
+    room.lamp = function (id, on) { if (things) seen[id + 'Light'] = !!on; else seen.beacon = id; return lamp.call(this, id, on); };
+  }
+  g.seen = seen;
+}
+function picture(g) {
+  const { F, things: f, tolls, S, shown } = g.probe, who = g.talking.who;
+  const eye = typeof shown === 'function' ? shown(1280, 720) : shown?.frame ?? shown;
+  const distance = who && Math.hypot(who.x - g.hero.x, who.z - g.hero.z);
+  return structuredClone({ ...g.seen, gate: F?.turnstile.lit, bar: tolls?.up, alarm: tolls?.rings, lamp: tolls?.lit,
+    double: f?.entry.finals, lit: f?.entry.lit, exit: f?.exit.lights, mountain: f?.mountain.finals,
+    tape: S && ribbon(g), ramp: S?.silo.probe.ramp.count, zero: f?.counter.lit, goal: g.goal?.text, speaker: who?.name,
+    near: Number.isFinite(distance) ? distance <= 9 : null, view: typeof shown === 'function' ? shown.name || eye?.from : eye?.from ?? eye?.at });
+}
+async function check(g, lines, back = {}) {
+  const words = [lines].flat().map(l => Array.isArray(l) ? l[1] : l), cuts = [];
+  for (const word of words) {
+    if (g.mem.owed?.[0]?.startsWith("onward#")) await g.push(1, 0, .8);
+    if (g.mem.owed?.[0]?.startsWith("closure#")) { await g.until(() => g.talking); if (g.talking?.text === SWITCH.done.parts.stop[1]) await g.act(); await g.push(1, 0, .8); }
+    assert.ok(await g.until(() => g.talking, 30), word); assert.equal(g.talking.text, word);
+    await g.run(.2);
+    const { x, y, z, yaw } = g.hero;
+    cuts.push({ mem: structuredClone(g.mem), x, y, z, yaw, seen: picture(g) });
+    await g.act();
+  }
+  for (const [i, { mem, x, y, z, yaw, seen }] of cuts.entries()) {
+    g.leave(); await g.back({ met: { places: { 'k25/coast': { bridge: true } } }, ...back, mem,
+      at: g.probe.F || g.probe.bird ? { x, y, z, yaw } : undefined });
+    assert.ok(await g.until(() => g.talking, 30), words[i]); await g.run(.2);
+    assert.equal(g.talking.text, words[i]);
+    const now = picture(g); assert.notEqual(now.near, false, mem.owed[0]);
+    for (const key of Object.keys(seen)) if (JSON.stringify(seen[key]) !== JSON.stringify(now[key]))
+      differences.push([cuts[i].mem.owed?.[0], key, seen[key], now[key]]);
+    for (const word of words.slice(i)) {
+      assert.ok(await g.until(() => g.talking, 30), word); assert.equal(g.talking.text, word); await g.act();
+    }
+    await g.run(.3); assert.deepEqual((g.mem.owed ?? []).filter(k => cuts[i].mem.owed?.includes(k)), []); await g.read();
+  }
+  g.leave(); g.said.length = 0; await g.back(back); await g.run(.8);
+  assert.deepEqual(g.said.filter(l => words.includes(l[1])), []); g.leave();
+}
+/* Where a result admits several examples, start with the machine just as it stands at success.
+   Use its actual registry and tell queue for the first performance too. */
+async function moments(g, mem, talks) {
+  const lessons = g.probe.lessons ?? g.probe.story.lessons;
+  for (const [id, lines] of Object.entries(talks)) {
+    await g.back({ mem: structuredClone(mem), at: lessons.place(id), start: () => lessons.say(id), met: { places: { 'k25/coast': { bridge: true } } } });
+    await check(g, lines);
+  }
 }
 const at = (g, p) => g.stand(p.x, p.z);
 test('each place finishes the lesson once, including the names that only come at the end', async () => {
   const room = await import('../src/courses/k25/class/index.js');
   const c = await enter(room, { name: 'k25', from: 'yard', mem: { slept: true, end: true, twelve: true, text: '[]' } });
-  await check(c, END.done, { from: 'yard' });
+  await check(c, [END.done.parts.impossible, END.done.parts.unknown], { from: 'yard' });
 
   const hall = await enter(await import('../src/courses/k25/hall/index.js'), { name: 'k25/hall', mem: { met: true } });
-  hall.place.spots.find(s => s.id === 'stack-1').do(); await check(hall, HALL.rules);
+  hall.stand(0, -5, Math.PI); hall.place.spots.find(s => s.id === 'stack-1').do(); await check(hall, HALL.rules);
+
+  await hall.back({ mem: { met: true, rules: true }, at: { x: 0, z: -5 }, start: () => hall.probe.lessons.say('page') });
+  await check(hall, HALL.page);
 
   const coast = await import('../src/courses/k25/coast/index.js');
   const rails = Object.fromEntries(TURNSTILE.moves.map(([q,l]) => [q + ' ' + l, true]));
   const words = { seen: true, hill: 'told', heard: true, met: true, pier: true, hands: 4, rails, letters: true, at: { n: 1, text: 'turnstile' } };
   const g = await enter(coast, { mem: structuredClone(words) }), { turnstile: T, tolls: B } = g.probe.F;
+  observe(g);
+  await g.back({ mem: { ...words, hands: 0, rails: {}, letters: false } });
+  g.place.spots.find(s => s.id === 'slot').do();
+  await g.until(() => g.talking); await g.act();
+  await check(g, [...HANDS.mind, HANDS.rails['locked b']]);
+  await g.back({ mem: structuredClone(words) });
   const move = async p => { await g.go(p.x, p.z, { near: .16, secs: 5 }); await g.run(.25); };
   for (const w of ['b', 'ba']) {
     if (w === 'ba') await g.back();
@@ -56,7 +116,7 @@ test('each place finishes the lesson once, including the names that only come at
   await g.back({ mem: { ...words, walked: 3, empty: true } });
   await move(T.where({ state: 'locked' })); await g.read();
   await move(T.where({ plate: ['locked', 'b'] })); await move(T.where({ state: 'open' }));
-  g.panel.querySelector('button').click(); await check(g, [...WALK.own.after('b'), ...LANGUAGE, ...ONWARD]);
+  g.panel.querySelector('button').click(); await check(g, [...WALK.own.after('b'), ...LANGUAGE, ONWARD.parts.complete]);
 
   await g.back({ mem: { ...words, walked: 6, called: true, lamp: true, wish: true, told: true, at: { n: 2, text: 'tolls' },
     toll: kept({ moves: [['locked','a','alarm'], ['alarm','a','alarm']] }) } });
@@ -64,6 +124,18 @@ test('each place finishes the lesson once, including the names that only come at
   await move(B.where({ socket: ['alarm','b'] })); await g.act(); await g.run(.25); assert.ok(B.held, g.goal?.text + ' ' + g.offered()); await move(B.where({ state: 'alarm' })); await g.act();
   await check(g, ARROWS['alarm b'].yes);
 
+  const ready = { ...words, walked: 6, called: true, lamp: true, wish: true, told: true, at: { n: 1, text: 'tolls' },
+    toll: kept({ moves: TOLLS.moves, start: TOLLS.start, finals: TOLLS.finals }) };
+  await moments(g, ready, {
+    ...Object.fromEntries(Object.entries(ARROWS).map(([k, a]) => ['arrow:' + k, a.yes])),
+    start: TOLL.start.yes, 'final:open': TOLL.finals.yes.open, 'final:locked': TOLL.finals.yes.locked,
+    trap: TOLL.finals.trap, rings: TOLL.rings, twice: TOLL.twice
+  });
+  await moments(g, { ...ready, bridge: true }, { works: TOLL.works, bridge: TOLL.after });
+  await g.back({ mem: { ...ready, owed: ['final:open', 'trap', 'try'] } });
+  g.place.restart(); g.leave(); await g.back(); assert.deepEqual(g.mem.owed, []); assert.deepEqual(B.finals, []); g.leave();
+
+  await moments(g, { ...words, walked: 6, called: true, lamp: true }, { knows: KNOWS });
   const three = { ...rails }; delete three['locked b'];
   await g.back({ mem: { ...words, letters: false, rails: three } });
   g.place.spots.find(s => s.id === 'slot').do();
@@ -75,7 +147,7 @@ test('each place finishes the lesson once, including the names that only come at
   for (const text of [KEEPER.boats, KEEPER.shines]) {
     assert.ok(await g.until(() => g.talking, 24)); assert.equal(g.talking.text, text); await g.act();
   }
-  await check(g, KEEPER.road);
+  await check(g, [KEEPER.road.parts.complete]);
 
   await g.back({ mem: { ...words, walked: 6, called: true, lamp: true, wish: true, told: true, bridge: true, at: { n: 1, text: 'tolls' },
     toll: kept({ moves: TOLLS.moves, start: TOLLS.start, finals: TOLLS.finals }) } });
@@ -83,20 +155,21 @@ test('each place finishes the lesson once, including the names that only come at
   g.stand(fani.x + 1, fani.z, 0, fani.y); g.face(fani); await g.run(.2); await g.act(); await g.read();
   assert.ok(await g.until(() => g.sheet)); g.sheet.done();
   assert.ok(await g.until(() => g.talking)); assert.equal(g.talking.text, SHEET.thanks); await g.act();
-  await check(g, [...SHEET.after, OVER.sheet]);
+  await check(g, SHEET.after);
 
   const plain = await import('../src/courses/k25/plain/index.js');
   const x = JSON.parse(WHOLE.exit); x.finals = ['clear','cargo'];
   const s = await enter(plain, { name: 'k25/plain', shared: { whistle: true, plate: 3 }, mem: { ...before('exit'), red: true, copied: true, exit: kept(x) } });
+  observe(s);
   const { exit, mountain, counter } = s.probe.things;
   at(s, exit.where({ state: 'cargo' })); await s.run(3); await s.read(); await s.act();
-  await check(s, [EXIT.trial, EXIT.run.two, EXIT.run.a, EXIT.run.yes, EXIT.name, EXIT.green]);
+  await check(s, [EXIT.trial, EXIT.run.two, EXIT.run.a, EXIT.run.yes, EXIT.name]);
   await s.back({ mem: { ...before('entry'), entry: { n: 1, text: WHOLE.entry } } });
   at(s, s.probe.P.lever);
   for (const [,text] of [ENTRY.comes.parts.green, ENTRY.comes.parts.passenger]) {
     assert.ok(await s.until(() => s.talking, 30)); assert.equal(s.talking.text, text); await s.act();
   }
-  await check(s, [ENTRY.comes.parts.complete, ...WIRE.call]);
+  await check(s, [ENTRY.comes.parts.complete, WIRE.call.parts.red]);
   for (const i of [0,1,2,3]) {
     await s.back({ mem: { ...before('wire'), lena: 2 } });
     const track = s.probe.S.wire.probe.yard[i];
@@ -104,14 +177,14 @@ test('each place finishes the lesson once, including the names that only come at
     for (const point of [{ start: true }, ...steps]) { at(s, track.where(point)); await s.run(.35); }
     if (i === 3) { s.place.spots.find(p => p.id === 'line-3-round-0').do(); await s.until(() => !track.led, 12); }
     at(s, track.where({ end: true }));
-    await check(s, [WIRE.signs.ba(), WIRE.signs['a ∪ b'](), [...WIRE.signs['a*'](''), WIRE.round], WIRE.signs['(ba)*']('ba')][i]);
+    await check(s, [WIRE.signs.ba(), WIRE.signs['a ∪ b'](), WIRE.signs['a*'](''), WIRE.signs['(ba)*']('ba')][i]);
   }
   await s.back({ mem: { ...before('hour'), sent: false, sheets: {} } });
   at(s, s.probe.P.telegraph); await s.run(1.5); await s.act(); await s.run(1); s.probe.S.wire.probe.send();
   await check(s, [WIRE.replies.right()[1], ...WIRE.right]);
   await s.back({ mem: { ...before('switch'), atSwitch: true, mountain: kept({ moves: [], finals: ['people'] }) } });
   at(s, mountain.where({ state: 'engine' })); await s.run(1); await s.act();
-  await check(s, [SWITCH.yes.engine, ...SWITCH.done, ...SWITCH.walk]);
+  await check(s, [SWITCH.yes.engine, SWITCH.done.parts.swap, SWITCH.done.parts.complement, SWITCH.done.parts.total, ...SWITCH.walk]);
   for (const n of [2,3]) {
     await s.back({ mem: { ...before('silo'), atStop: true, tasos: 1, fooled: n - 2, upto: n } });
     at(s, counter.where({ state: '0' })); await s.run(3); await s.read();
@@ -122,6 +195,33 @@ test('each place finishes the lesson once, including the names that only come at
     await check(s, [SILO.end.yesLeft, ...n === 2 ? SILO.fooled(3) : SILO.never]);
   }
 
+  /* Finishing a station sends its people home. Start with the full cast for the earlier scenes. */
+  const station = await enter(plain, { name: 'k25/plain', shared: { whistle: true, plate: 3 }, mem: before('exit') });
+  station.leave(); observe(station);
+  await moments(station, before('entry'), { lena: ROAD.lena, arrival: ROAD.seen, crossing: ROAD.bridge, platform: ENTRY.hello });
+  await moments(station, { ...before('entry'), judged: 5 }, { judge: ENTRY.judge.over, arrows: ENTRY.first });
+  const laid = JSON.parse(WHOLE.entry); laid.finals = [];
+  await moments(station, { ...before('entry'), entry: kept(laid) }, {
+    ...Object.fromEntries(Object.entries(ENTRY.arrows).map(([k, a]) => ['entry:' + k, a.yes])), trap: ENTRY.trap, doubles: ENTRY.finals.say
+  });
+  for (const [q, p] of [['clear', 'p0'], ['cargo', 'p1']]) await moments(station, { ...before('entry'), entry: kept({ ...laid, finals: [p] }) }, { ['ring:' + q]: ENTRY.finals.yes[q] });
+  await moments(station, { ...before('wire'), lena: 2 }, { knows: WIRE.yes, learn: WIRE.no });
+  await moments(station, { ...before('hour'), sheets: {} }, { simpler: WIRE.simpler, 'sheet-lena': LENA_SHEET.after });
+  await moments(station, { ...before('exit'), red: true, copied: true, exit: kept(x) },
+    { red: EXIT.red, copy: EXIT.copied, reverse: EXIT.trap, from: EXIT.from, start: EXIT.start, ends: EXIT.ends });
+  await moments(station, { ...before('exit'), red: true }, { backwards: EXIT.hello });
+  await moments(station, { ...before('switch'), sheets: {} }, { offer: EXIT.offer });
+  await moments(station, { ...before('switch'), atSwitch: true, sheets: { marina: true } }, { 'sheet-marina': MARINA_SHEET.after, stops: SWITCH.stops, junction: SWITCH.hello });
+  await moments(station, { ...before('switch'), atSwitch: true, mountain: kept({ moves: [], finals: ['people'] }) }, { 'mountain:people': SWITCH.yes.people, more: SWITCH.more });
+  station.leave();
+  const silo = { ...before('silo'), atStop: true };
+  await moments(s, silo, { load: SILO.hello });
+  await moments(s, { ...silo, tasos: 1 }, { floor: SILO.floor });
+  for (const [n, id] of [[3, 'three'], [4, 'four']]) await moments(s, { ...silo, tasos: 1, upto: n, fooled: 1 }, { [id]: SILO[id] });
+  await moments(s, { ...silo, tasos: 2, upto: 3, fooled: 2, round: true }, { 'pump:2': ROUNDS.after(2), 'sheet-letter': LETTER.after });
+  await moments(s, { ...silo, tasos: 2, letter: true }, { putStone: PEBBLES_SAID.in, takeStone: PEBBLES_SAID.out });
+  await moments(s, before('leave'), { mills: PEBBLES_SAID.done, 'sheet-tasos': BOX_SHEET.after });
+
   const shared = {};
   const hour = await enter(plain, { name: 'k25/plain', shared, mem: before('hour') });
   await check(hour, HOUR.first); assert.equal(shared.plate, 1);
@@ -130,6 +230,7 @@ test('each place finishes the lesson once, including the names that only come at
   painter.stand(11.03, -11.35, Math.PI, 14); painter.face(painter.probe.pop.actors.master); await painter.run(.1); await painter.act();
   await check(painter, PLATE.first);
 
+  await moments(s, { ...before('exit'), hung: true }, { ready: HOUR.ready });
   const t = await enter(town, { name: 'k25/town', met: { places: { 'k25/coast': { bridge: true } } }, mem: { baker: 1 } });
   t.stand(4.65, 20.6, Math.PI, 3); await t.run(1.4); await t.act();
   for (const l of [BIRD.burn.parts.pull, BIRD.burn.parts.second]) {
@@ -142,6 +243,11 @@ test('each place finishes the lesson once, including the names that only come at
   await check(t, BIRD.sings);
   await t.back(); t.stand(8.61, 20.56, Math.PI, 3); await t.run(1.4); await t.act();
   await check(t, BIRD.wrap);
+  for (const [baker, called, id, lines] of [[1, 0, 'bun', BIRD.first], [2, 1, 'listen', BIRD.listen], [2, 5, 'drawing', BIRD.road], [3, 5, 'sheet-cuckoo', BIRD.solved]]) {
+    await t.back({ mem: { baker, called }, at: { x: 4.65, y: 3, z: 20.6 }, start: () => t.probe.story.lessons.say(id) });
+    await check(t, lines);
+  }
+  assert.deepEqual(differences, []);
 });
 
 test('rewriting, moving and dropping lines between visits never assigns a debt to another line', async () => {

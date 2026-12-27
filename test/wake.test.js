@@ -37,6 +37,6 @@ test('he sleeps only as his eyes close, and the answer outlives a cut', async ()
   await g.read(); g.place.spots.find(s => s.id === 'chair').do(); await g.run(1); await g.read();
   await g.run(14); assert.ok(g.mem.slept); g.leave();
   await g.back({ from: 'yard', mem: { slept: true, end: true, twelve: true, text: '[]' } });
-  assert.ok(g.mem.answered); g.leave(); await g.back({ from: 'yard' }); await g.run(2); await g.read();
-  assert.deepEqual(g.said.slice(-END.done.length).map(l => l[1]), END.done); g.leave();
+  assert.ok(g.mem.answered); g.leave(); g.said.length = 0; await g.back({ from: 'yard' }); await g.run(2); await g.read();
+  assert.deepEqual(g.said.map(l => l[1]), [END.done.parts.impossible, END.done.parts.unknown]); g.leave();
 });

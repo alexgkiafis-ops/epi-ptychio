@@ -1,5 +1,5 @@
 /* The station mistress's whistle: Lena wears it until she holds it out and throws it. Two close shots, joined in the air,
-   so the length of the platform never matters. The boarding instruction survives a cut after the catch. benchView(seat) looks back up the train from the empty side of the open coach. */
+   so the length of the platform never matters. Save the catch. On return the goal tells him to board. benchView(seat) looks back up the train from the empty side of the open coach. */
 import * as THREE from 'three';
 import { PIGEON_SCALE, POSES } from '../../../config.js';
 import { rig } from '../../../engine/rig.js';
@@ -35,7 +35,6 @@ function clear(world, { fov, aspect }, who, toward, out, up, holds = .4) {
 
 export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act, hurries, lines }, story) {
   const { lena } = WHO, { take, board } = lines.EXIT.whistle.parts;
-  story.lessons.add('lena', { board });
   const { root, joints: j, body, line } = rig(cordJoints(null), whistleParts(), { line: .009 });
   const { chest, propR, armR, foreR } = lena.model.joints, { strike, free: leave } = lena.model;
   const S = PIGEON_SCALE, l = LEFT.clone(), r = RIGHT.clone();
@@ -101,11 +100,11 @@ export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act,
         const f = 1 - i / 6, z = .2 * f;
         root.position.set(hero.x + z * Math.sin(yaw), hero.y + S * 1.05 + .63 * f, hero.z + z * Math.cos(yaw));
       });
-      shared.whistle = true; story.lessons.owe('board'); root.visible = false; chest.add(root);
+      shared.whistle = true; game.keep(); root.visible = false; chest.add(root);
       await s.wait(4 / POSES);
       await Promise.race([s.wait(6 / POSES), new Promise(hurries)]); game.keys?.(null); game.ui.keys?.(true);   /* he looks down at it, and E goes on */
       story.doing.view = hers; await s.wait(1 / POSES);
-      await story.lessons.read('board', { shows: [hers], hideGoal: true });
+      await tell('lena', board, { shows: [hers], hideGoal: true });
       showing = false; lena.look(null);
       game.ui.keys?.(false); hero.freeze(false);
     }, hers);

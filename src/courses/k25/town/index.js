@@ -1,6 +1,6 @@
 /* Ρολογάδες is open from the start. Nothing here asks for progress in the fields.
    Benches and saddles wait for the approach key to come up. The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
-   story.js queues talk, actions and papers. The painter resumes here, the baker at her oven. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
+   story.js queues talk, actions and papers. The painter resumes at his bench and the baker at her oven. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
 import { GRAVITY } from '../../../player/motor.js';
 import { slices } from '../../../game/next.js';
 import { createEyepiece } from '../land/eyepiece.js';
@@ -142,7 +142,6 @@ export async function createPlace(game, more) {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
     start(from, how) {
       story.clear(); spoken = -9; looks = false; game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start();
-      if (story.lessons.has('master')) story.lessons.resume();
       if (game.shared.plate === 2) h.carry(room.sign, HELD);
       else if (game.shared.plate !== 3) stack(room, PILE);
       else room.sign.removeFromParent();
@@ -151,14 +150,15 @@ export async function createPlace(game, more) {
     },
     dress() { pop.place(); bird.start(); }, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); },
     probe: { bird, room, pop, granny, WHO, story, get talking() { return story.talking; }, get speaker() { return story.speaker; }, get shown() { return story.shown; }, get asks() { return story.asks; } },
-    begun: () => granny.here && bird.design.begun() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null, restart: bird.design.restart,
+    begun: () => granny.here && bird.design.begun() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null, restart() { story.lessons.forget('drawing'); bird.design.restart(); },
     stop() { bird.stop(); if (seat || framed) game.frame(null); stand(); inside = framed = shopView = null; if (h.carrying === room.sign) h.carry(null); },
     update(dt, time, who) {
       alive(dt, time, who, true); granny.update(dt); breath.tick(dt);
+      if (story.lessons.has('master') && story.lessons.ready() && !story.busy() && !story.talking) story.lessons.resume();
       if (story.talking) spoken = game.time;
       /* The open goal would hide his hands on a small screen while the camera is at the bench. */
       const taking = story.busy() && h.carrying === room.sign;
-      glass.fit(); bird.update(dt); story.goal(dt, () => !taking && !looks && (bird.goal() ?? goal(game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
+      glass.fit(); bird.update(dt); story.goal(dt, () => !taking && !looks && (bird.goal() ?? goal(story.lessons.has('master') ? {} : game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);

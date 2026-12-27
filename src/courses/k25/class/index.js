@@ -1,4 +1,5 @@
-/* Classroom Κ25, Θεωρία Υπολογισμού (docs/world.md, moments 1 and 2). Thirteen desks in rows, each with its chair and a thing or two on it, and the class
+/* The final explanation returns at the board. The invitation to the exam expires on leaving.
+   Classroom Κ25, Θεωρία Υπολογισμού (docs/world.md, moments 1 and 2). Thirteen desks in rows, each with its chair and a thing or two on it, and the class
    is asleep on twelve of them, each in his own way. The professor goes on in a low voice. You sit down at the empty desk, he draws the country on the
    board without knowing it, and you fall asleep too: that is how one gets to the other country, and the menu's «Ξύπνα» is how one comes back, to the
    same desk, with one's head on it. Whoever is helped over there wakes up here, sits up and is busy with something: who is awake is how far the game
@@ -734,10 +735,11 @@ export function createPlace(game = {}) {
       } finally { heads(null); h.freeze(false); prof?.pose('idle'); prof?.look(null); staging = false; }
     }, { always: true }));
   lessons.add(null, { answer: END.done });
+  lessons.moment('answer', { directions: ['exam'] });
   function closing() {
     staging = true; game.panel?.(null); goal(null);
-    if (!mem.answered) { mem.answered = true; lessons.owe('answer'); }
-    lessons.resume();
+    if (!mem.answered) { mem.answered = true; lessons.say('answer'); }
+    else lessons.resume().then(() => { staging = false; });
   }
   /** He opens his eyes on the board as it was when they closed. The professor is still in the same sentence, and the whole class is awake:
       they look round at the one who slept longest. */

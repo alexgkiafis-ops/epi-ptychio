@@ -12,11 +12,11 @@
      g.offered()             id of what E does now, or null      g.act()    E      g.read(secs)   E, until nobody says anything      g.answer(i)   the next question, from 0
      g.goal                  { text, want, why, at: {x, y, z} | null } of the moment      g.said        every line, [who, text]
      g.hero  g.place  g.probe  g.mem  g.game  g.time
-     g.leave()  g.back({ from, how })      out of it, as to the class, and in again. g.back({ mem, bag, met }): in again as somebody else, who remembers that. It is three times
+     g.leave()  g.back({ from, how, at, start })      out of it, as to the class, and in again. g.back({ mem, bag, met }): in again as somebody else, who remembers that. It is three times
                              as quick as another enter(), but whoever has gone for good from this place (a rescued one) is not there any more
      g.takes(old, d, from)   he comes over the border out of the place `old`, d metres further on in this one, with his step and his look: test/kit/land.js      g.halts   true ends every run()
      g.actors  g.cam         whoever stands here, and the camera that follows him
-     g.written               all that was written on things (game.writing()), as it was asked for: here it is no picture
+     g.written               game.writing() requests, with their most recent drawing in redraw
      g.panel                 what the place has hung on the screen (game.panel()), or null
      g.sheet                 the exam sheet that lies there (ui/exam.js and ui/answer.js are a stand-in here), or null. g.sheet.written()   the answer is in ink   g.sheet.done()   it has been folded too
                              g.sheet.leave()   put away: a sheet of ui/exam.js        g.sheet.later()   put away: a paper of ui/answer.js
@@ -103,7 +103,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     put(by, x, z, o) { if (by !== hero) return by.place(x, z, by.yaw, o?.y); errand = null; by.place(x, z, by.yaw, o?.y ?? footing(world, x, z, m.body.r, m.body.y, m.body.h)); },
     pose(by, pose) { if (by === hero) hero.act(pose); else by.pose(pose); }, fail(id, e) { throw Object.assign(e, { message: `the scene ${id}: ${e.message}` }); }, long() {}
   }, stage = createStage(crew);
-  const nothing = () => {}, written = [], writing = o => (written.push(o), { mesh: new Group(), remove: nothing, show: nothing, draw: nothing, tint: nothing, fade: nothing });
+  const nothing = () => {}, written = [], writing = o => (written.push(o), { mesh: new Group(), remove: nothing, show: nothing, draw(f) { o.redraw = f; }, tint: nothing, fade: nothing });
   const game = {
     time: 0, name, hero, stage, mem, shared, ui: { get saying() { return words.saying; }, hush, get asking() { return !!asks; } }, view: { camera, width: size[0] / 2 | 0, height: size[1] / 2 | 0 }, get motor() { return m; }, get place() { return built; }, get spots() { return built.spots; }, mode: 'play', log: calls,
     audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound: nothing, shake: nothing, flash: nothing, region: nothing, writing, label: () => ({ remove: nothing }), panel(el) { hung = el ?? null; }, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
@@ -170,8 +170,15 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
       const { body: b } = m; for (const k of ['vx', 'vy', 'vz', 'grounded', 'ground']) b[k] = a[k]; b.ground += d.y; m.speed = old.game.motor.speed;
     },
     leave() { stage.cut(); built.stop?.(); trip?.lost?.(); trip = null; hush(); asks = null; paper = null; answers.length = 0; },
-    async back({ from = 'k25', how, ...now } = {}) { if (now.mem) { for (const k of Object.keys(mem)) delete mem[k]; Object.assign(mem, now.mem); said.length = 0; Math.random = dice(7); remember(now); } begin(from, how); await g.run(.1); }
+    async back({ from = 'k25', how, at, start, ...now } = {}) { if (now.mem) { for (const k of Object.keys(mem)) delete mem[k]; Object.assign(mem, now.mem); said.length = 0; Math.random = dice(7); remember(now); } begin(from, how, at); start?.(); await g.run(.1); }
   };
   begin(from, how); await g.run(.05);
   return g;
+}
+
+/** The ink on the telegraph wall, independent of the desk overlay and the text the station last asked to print. */
+export function ribbon(g) {
+  const ink = [];
+  g.written.find(w => w.ground === '#fff8ea' && w.fine === 60)?.redraw?.({ g: { fillRect() {} }, text(t) { ink.push(t); } });
+  return ink;
 }

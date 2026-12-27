@@ -7,7 +7,7 @@
    How it goes, all of it from mem: the arm for the Mountain has been red from the first picture on, and its question has hung on the wall since yesterday. As soon as the train is in, Lena says so where she
    stands, and runs (mem.lena 1) · at the telegraph she says what the Mountain wants and how far she has got with it, train by train, and asks whether he knows the signs (mem.lena 2, mem.known) · the small
    lines, first the one with a*, because that is the answer to a list that does not end, then the others in any order (mem.signs, mem.star). One may walk them from the first minute on, but nobody explains
-   and nothing counts before · he writes and sends (mem.board, mem.tries) until it is right (mem.sent). The answer stays beside that telegram alone. Its lesson survives a cut · Lena goes to the platform with the paper.
+   and nothing counts before · he writes and sends (mem.board, mem.tries) until it is right (mem.sent). The answer stays beside that telegram alone. Its lesson returns at the desk, with the answer on the wall · Lena goes to the platform with the paper.
    The four lines lie two by two, so that each has its train right behind it and nothing of another one before it. While he is on any of the five nobody walks beside him there: apart(), posts(). guide() lets the rails take his feet as he comes over the >. Whoever only stops on them is free (land/along.js). */
 import { parse } from '../../../theory/regex.js';
 import { createRails, guide } from '../land/rails.js';
@@ -156,6 +156,7 @@ export function createWire(ctx) {
   /** The answer comes in the place of what Lena had sent, and with it the bell rings: seconds until it stands there. */
   const prints = t => { room.bell(); game.sound('bell', { ...P.telegraph, far: 20 }); room.tape([SAY.tape[0], t]); desk.print(t); return t.length / 34 + .3; };
 
+  ctx.lessons.moment('telegram expression simpler', { view: room.views.talk, place: () => ({ ...P.telegraph, z: P.telegraph.z + 2.4, yaw: Math.PI }) });
   ctx.lessons.add('lena', { telegram: SAY.replies.right()[1] });
   ctx.lessons.add('granny', { expression: SAY.right, simpler: SAY.simpler });
   function send() {
@@ -242,7 +243,7 @@ export function createWire(ctx) {
     load() {
       leaves(true); sending = asking = turned = false; stays = missed = line = last = hers.r = null; back = !!mem.entered; heard = 0; called = asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
       yard.forEach((r, i) => { r.walk(); r.gives(signs().includes(YARD[i].sign) ? SAY.gives[YARD[i].sign] : null); }); under = -9; shows(true); treads();
-      const t = mem.sent ? SAY.replies.right()[0] : SAY.tape[1]; room.tape([SAY.tape[0], t]); desk.print(mem.sent ? t : SAY.tape[0], true);   /* it has hung there since yesterday */
+      const t = mem.sent ? SAY.replies.right()[0] : SAY.tape[1]; room.tape([SAY.tape[0], t], true); desk.print(mem.sent ? t : SAY.tape[0], true);   /* it has hung there since yesterday */
     },
     begun: () => !mem.sent && !!text, restart() { text = ''; keepText(mem, 'board', ''); keep(); },
     stop() { leaves(true); },

@@ -1,11 +1,11 @@
 /* The baker's hands and feet. Moves yield seconds of game time, a movement over that time, or a condition to wait for.
    run takes one such sequence. Discarding it at the door stops it at once, even halfway between the oven and the chain.
    After the repair the same moves make a round of about 24 seconds. A call interrupts it to take out whatever is in.
-   gold(shown) and wrap(shown) report the tray or parcel as it appears in her hands. brisk(k, steps) is the same sequence k times as fast. at() is for a cut of the lens: what lies between two pictures is not waited for. */
+   greet brings her near the drawing after the last tray. gold(shown) and wrap(shown) report the tray or parcel as it appears in her hands. brisk(k, steps) is the same sequence k times as fast. at() is for a cut of the lens: what lies between two pictures is not waited for. */
 import { AT } from './oven.js';
 
 const mouth = [7.28, 17.57, 2.64], dough = [7.33, 18.8, 1.33], door = [7.18, 19.98, 0], chain = [AT.pulls[0], AT.pulls[2], -2.02];
-const show = [5.6, 22.4, -.42], counter = [8.22, 19.86, 2.63];
+const show = [5.6, 22.4, -.42], counter = [8.22, 19.86, 2.63], greeting = [6.12, 20.25, -.98];
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export function run(steps) {
@@ -109,6 +109,7 @@ export function baking(pop, oven) {
   function shows() { at(show, p.tool ? 'hold' : 'think'); who.look('hero'); }
   /** Gold goes straight to the counter. */
   function* gold(shown) { yield* fetch('gold', shown); yield* walk([7.35, 19.6, 1.2]); yield* serve(); }
+  function* approach() { yield* walk(greeting); }
   function* serve() {
     yield* walk(counter); reach(); yield .34;
     carry(null); oven.put('counter', 'gold').steam(true);
@@ -132,5 +133,5 @@ export function baking(pop, oven) {
     else { yield .5; carry(null); }
     yield* knead(3.2);
   }
-  return { hold, clear, release, carry, done, fetch, shows, gold, begins() { at(dough); }, back() { at(mouth); }, leaves() { at(door); }, ready, put, flip, pull, take, serve, serveBurnt, wrap, knead, round, out, get tray() { return tray; }, look() { who.look({ x: AT.door[0], y: AT.door[1], z: AT.door[2] }); } };
+  return { hold, clear, release, carry, done, fetch, shows, gold, approach, greet() { at(greeting); }, offer() { at(counter); }, begins() { at(dough); }, back() { at(mouth); }, leaves() { at(door); }, ready, put, flip, pull, take, serve, serveBurnt, wrap, knead, round, out, get tray() { return tray; }, look() { who.look({ x: AT.door[0], y: AT.door[1], z: AT.door[2] }); } };
 }

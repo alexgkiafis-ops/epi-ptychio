@@ -1,5 +1,5 @@
 /* The amphitheatre: the exam itself (docs/places/hall.md). Here is what happens. How it looks and who sits there: room.js. What is said: lines.js. What is remembered and
-   what the goal says: play.js. The papers, the sheet and the examiner: papers/. Try it: ?place=k25/hall. From elsewhere: game.travel('k25/hall', { with: { exam, door } })
+   what the goal says: play.js. A passed exam points to the lower door even after a cut during marking. The papers, the sheet and the examiner: papers/. Try it: ?place=k25/hall. From elsewhere: game.travel('k25/hall', { with: { exam, door } })
      exam   true: the lecture is over, and this is the real one. It stays so. Not told: whether the professor has ended his lecture (`answered` of the classroom)
      door   'up' (if not told) or 'down': where he comes in
    A paper goes with him wherever he walks: Q stands up, and he goes on from any seat. The notebook stays shut while he writes. During marking the desk waits for the correction. Entry clears even an interrupted marking. The rules follow the paper until read. */
@@ -136,7 +136,7 @@ export function createPlace(game) {
   const over = (p, up) => ({ x: p.x, y: p.y + up, z: p.z });
   function aim() {
     if (sheet) return [sheet.goal, null];
-    const [text, where] = goal({ met: !!mem.met && (!exam() || !!mem.metExam), isNew: isNew() && !exam() && !mem.done?.length, draft, sat, filled: !!draft && filled(paperOf(draft.paper), draft.kept), result, exam: exam(), ended: !!mem.ended });
+    const [text, where] = goal({ met: !!mem.met && (!exam() || !!mem.metExam), isNew: isNew() && !exam() && !mem.done?.length, draft, sat, filled: !!draft && filled(paperOf(draft.paper), draft.kept), result: result ?? (has('passed') ? { pass: true } : null), exam: exam(), ended: !!mem.ended });
     const s = where === 'seat' && nearest();
     return [text, { desk: () => over(her, FACE + .5), stack: () => over(P.stacks[PAPERS.indexOf(suggest(written()))], .45), seat: () => s && { x: s.x, y: s.y + 1, z: s.z }, upper: () => doors.up.top, lower: () => doors.down.top }[where]?.() ?? null];
   }
@@ -165,7 +165,7 @@ export function createPlace(game) {
 
   return {
     scene: room.scene, world, spots, mood: 'silence', lightAt: room.lightAt,
-    spawn: (from, w) => room.spawn(w?.door === 'down' ? 'down' : 'up'),
+    spawn: (from, w) => lessons.pending ? { x: 0, z: -5, yaw: Math.PI } : room.spawn(w?.door === 'down' ? 'down' : 'up'),
     exit: { ...doors.up, to: 'yard' }, leave: { to: 'yard' },
     start(from, w) {
       talking = false; here = true; if (w?.exam) { mem.exam = true; game.keep(); }
@@ -177,7 +177,7 @@ export function createPlace(game) {
       sheet?.remove(); sheet = null; seat = null; here = false; h.act(null); h.freeze(false); room.sheet?.(null); game.panel(null); shown = null;
     },
     /** Tears up the paper that is being written. What was handed in stays. */
-    restart() { draft = null; tear(mem); game.keep(); },
+    restart() { lessons.forget('rules page'); draft = null; tear(mem); game.keep(); },
     update(dt, time, who) {
       room.update(dt, time, who);
       if (sheet && draft && seat) {
@@ -187,11 +187,11 @@ export function createPlace(game) {
       }
       const now = Math.floor(draft?.secs ?? 0); if (now !== second) { second = now; room.clock?.(now); }
       if (!here) return;
-      const [text, at] = aim(); game.goal(talking ? null : text, at ? { at } : {});
+      const [text, at] = aim(); game.goal(talking || lessons.pending ? null : text, at ? { at } : {});
       near();
-      if (!sheet && room.out(who) === 'down') { if (result?.pass && exam() && !mem.ended) { mem.ended = true; game.keep(); } here = false; game.travel('yard', { with: { from: 'hall', door: 'down' } }); }
+      if (!sheet && room.out(who) === 'down') { if (has('passed') && exam() && !mem.ended) { mem.ended = true; game.keep(); } here = false; game.travel('yard', { with: { from: 'hall', door: 'down' } }); }
     },
     on: {},
-    probe: { get draft() { return draft; }, get sheet() { return sheet; }, get result() { return result; }, get seat() { return seat; }, room, her, sit, rise, mem }
+    probe: { lessons, get draft() { return draft; }, get sheet() { return sheet; }, get result() { return result; }, get seat() { return seat; }, room, her, sit, rise, mem }
   };
 }

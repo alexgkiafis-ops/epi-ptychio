@@ -20,7 +20,7 @@
        await room.ramp.down()               one comes down the chute from the silo and lies behind the others        «sack-slide» «sack-drop»
        await room.ramp.load()               the first one goes over the flap into the wagon, the others move up. false: there is none     «sack-load»
        room.ramp.count                      how many lie there       room.ramp.wagon(n)   so many lie in the wagon, 0 to 15. Without n: how many
-       room.tape(text)                      what the ribbon of the telegraph says, two lines, type by type. '' : nothing. [above, below]: these two, and a line that stands there already is not typed again      «tape»
+       room.tape(text)                      what the ribbon of the telegraph says, two lines, type by type. '' : nothing. [above, below]: these two, and keep the first line and erase a withdrawn answer at once      «tape»
        room.bell()                          the bell over the telegraph rings for two seconds       «bell»
        room.plate(yes)   the red 7:12 over the hour on both faces below the platform clock. room.sign is the plate to carry
        room.mills(on)   room.lantern(i, on)   they burn from the beginning, as they have since yesterday      room.book(id, there)   'expressions' 'guessing' 'closure' 'pumping'
@@ -696,7 +696,7 @@ export async function createRoom(game) {
     signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : RED); return room; },
     lamp(id, on) { guards[id]?.set(GREEN_, !!on); if (on) bladeTo = id === 'silo' ? -.12 : 0; return room; },
     lever(id, side) { const l = levers[id]; if (id === 'entry') l.to = side === 'yes' ? -.62 : side === 'no' ? .62 : 0; else if (l) l.t = 0; return room; },   /* ΝΑΙ is on the left of whoever stands before it and looks south */
-    tape(text = '') { const rows = Array.isArray(text), key = rows ? text.join('\n') : text = String(text ?? ''); if (key === typed?.key) return room; const from = rows && typed?.text[0] === text[0] ? text[0].length : 0; typed = { key, text, n: from, from, t: 0, long: rows ? text[0].length + text[1].length : text.length }; if (!key) type(''); else heard('tape', { x: WIRE.x, y: 2, z: WIRE.z }); return room; },
+    tape(text = '', now = false) { const rows = Array.isArray(text), key = rows ? text.join('\n') : text = String(text ?? ''); if (key === typed?.key) return room; const from = rows && typed?.text[0] === text[0] ? text[0].length : 0; typed = { key, text, n: from, from, t: 0, long: rows ? text[0].length + text[1].length : text.length }; if (now || from === typed.long) { typed.n = typed.long; type(text); } else heard('tape', { x: WIRE.x, y: 2, z: WIRE.z }); return room; },
     bell() { ringing = 2.2; heard('bell', { x: WIRE.x, y: 4, z: WIRE.z }); return room; },
     mills(on) { millsOn = !!on; return room; },
     lantern(i, on) { const l = LANTERNS[i]; if (l) { flames.setMatrixAt(i, on ? m4.makeTranslation(l[0], i < 2 ? PLATFORM.y : G, l[1]) : m4.makeScale(0, 0, 0)); flames.instanceMatrix.needsUpdate = true; } return room; },
