@@ -4,7 +4,7 @@
      createActor({ id, name, voice, model, x, z, yaw, y, scene, world, lightAt, give, shadow, bump }) → {
        id name voice model          as given          x y z yaw      where it is, kept up to date. r, tall: its size
        pose(name)                   what it does while it stands: idle talk sit sleep cheer sad angry point hold think wave stuck
-                                    knit give (on a seat, Γιαγιά) teach write show (at a blackboard)
+                                    knit give (on a seat, Γιαγιά) teach write show (at a blackboard)        posed   what it does at this moment
        look('hero' | { x, z } | another actor | 'ahead' | null)    eyes, head, and if that is not enough the whole body
        walk(x, z, { run, yaw, y, through }) → Promise<true | false>   round whatever is in the way, up and down stairs. false: it could not get
                                     there, and waits as near as it got. y: the floor to end on, where one is above another. A new walk cuts the old.
@@ -391,7 +391,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   };
   /* When somebody leaves, the last shadow of the scene takes its place in the list. */
   const moved = i => { slot = i; show(); };
-  Object.defineProperty(a, 'walking', { get: () => !!way });
+  Object.defineProperties(a, { walking: { get: () => !!way }, posed: { get: () => act } });
 
   scene?.add(root);
   world.solids.push(solid); world.grid = null;
