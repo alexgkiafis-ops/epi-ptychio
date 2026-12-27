@@ -40,6 +40,7 @@ function plate() {
 /** Words without mathematics, as large as they fit, in the letters of the talk box: those of the boards have an i without a dot and a 3 like an a when they lie on the ground. */
 const words = (text, w, h, ink = CREAM, most = .74) => ({ g }) => { let size = most; const font = () => { g.font = `700 ${size}px Commissioner, sans-serif`; }; font(); size = Math.min(size, size * w * .93 / g.measureText(text).width); font(); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(text, w / 2, h / 2 + size * .34); };
 
+export const POSTS = [-2.6, 2.6];
 export async function createFloor({ game, group, rest }) {
   const plain = flat(), paint = (c, more) => new THREE.MeshBasicMaterial({ color: c, fog: false, ...more }), mesh = (g, m, x = 0, y = 0, z = 0, on = group) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); on.add(o); return o; };
   const slab = (w, d, y, m, x = 0, z = 0) => mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m, x, y, z);
@@ -50,7 +51,7 @@ export async function createFloor({ game, group, rest }) {
   for (const [x0, x1, z0, z1] of [[-6.28, 6.28, -6.28, -6.2], [-6.28, 6.28, 6.2, 6.28], [-6.28, -6.2, -6.2, 6.2], [6.2, 6.28, -6.2, 6.2]]) put(x0, x1, z0, z1, .03, '#efe6d0');
   put(-4.4, 4.4, -.5, .5, .03, '#171a22'); for (let j = 1; j < 12; j++) put(LEFT + STEP * j - .012, LEFT + STEP * j + .012, -.4, .4, .034, '#2c3140');
   /* Whoever comes in from behind has the back of the board right before the lens: there it is gone, as the easel is. */
-  const back = batch(([, ny]) => { const v = .7 + .3 * ny; return [v, v, v]; }), wood = flat(); for (const x of [-2.6, 2.6]) back.add(block(x - .07, x + .07, 0, 3.8, -5.02, -4.92, { size: 0 }), wood, { tint: '#4a4038', line: true });
+  const back = batch(([, ny]) => { const v = .7 + .3 * ny; return [v, v, v]; }), wood = flat(); for (const x of POSTS) back.add(block(x - .07, x + .07, 0, 3.8, -5.02, -4.92, { size: 0 }), wood, { tint: '#4a4038', line: true });
   back.add(block(-3.26, 3.26, 2.24, 3.96, -4.98, -4.91, { size: 0 }), wood, { tint: '#6b4a2e', line: true });
   group.add(b.build(), fades(back.build(), 3.6, 5.4)); await rest();
   const ground = slab(12.4, 12.4, .02, paint(GROUND[1])), halves = [[-2.2, A], [2.2, B]].map(([x, c]) => slab(4.4, 1, .036, paint(c, { transparent: true, opacity: .13, depthWrite: false }), x));

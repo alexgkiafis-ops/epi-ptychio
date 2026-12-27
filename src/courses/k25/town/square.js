@@ -74,9 +74,15 @@ export function square(t, T, solids, lights) {
   solids.push(circle(-13, -10, EDGE, 14, 14 + DECK), circle(-13, -10, 1.39, 14, 17.87));
   fountain(t.turn(-18.5, 8.5, 2.03, 0, 60));
   solids.push(circle(-18.5, 2.03, 2.06, 8.5, 9.3), circle(-18.5, 2.03, .86, 8.5, 11.6));
+  solids.push(circle(-18.5, 2.03, 1.19, 10.44, 10.75, { cam: false }));
+  function bench(a, l) {
+    a.parts(T.bench(l));
+    a.solid(0, 0, 0, l, .47, .5, { cam: 'foot' });
+    a.solid(0, .45, -.27, l, .55, .06, { cam: false });
+  }
   for (const [i, pt] of BENCHES.entries()) {
     const a = t.turn(...pt, 56), l = i ? 2.4 : 4.6;
-    a.parts(T.bench(l)); a.solid(0, 0, 0, l, .47, .52, { cam: 'foot' });
+    bench(a, l);
   }
   /* Its tube wears the brass of the plain's sheet, as the one on the hill of the village wears that of its own. */
   const metal = (s, tint, line = true) => ({ s, tint, line }), brass = (s, tint = '#ffffff', line = true) => ({ s, tint, line, m: 'sheet' });
@@ -86,6 +92,7 @@ export function square(t, T, solids, lights) {
   for (const s of [-1, 1]) {
     const f = t.turn(2.55 * s, 8.5, 14.37);
     f.rect(0, -.2, 0, 1.5, .2, 1.68, C.plank, 'plank', CLOSE); f.solid(0, -.2, 0, 1.53, .2, 1.68);
+    for (const z of [-.65, .65]) for (let j = 0; j < 4; j++) f.solid((.59 - .375 * j) * s, -1.32 + j * .2875, z, .375, .29, .16, { cam: false });
     for (const z of [-.65, .65]) f.beam([.78 * s, -1.32, z], [-.72 * s, -.17, z], .16, OAK, 'plain', 0, CLOSE);
   }
   /* A rose of the winds is set in the pavement, of brick and pale stone: four quarters of one picture (paint.js), its long points to the lanes. It was twenty-four fields of plain red and blue. */
@@ -114,6 +121,8 @@ export function square(t, T, solids, lights) {
     const stall = t.turn(x, y, z, yaw, 47);
     stall.rect(0, 0, 0, 2.63, .85, 1.07, '#c08a55', 'plank', true);
     stall.solid(0, 0, 0, 2.63, .88, 1.07);
+    stall.solid(0, .85, 0, 2.45, .93, .59, { cam: false });
+    for (const u of [-1.17, 1.17]) stall.solid(u, .8, -.38, .12, 2.15, .12, { cam: false });
     for (const u of [-1.17, 1.17]) stall.rect(u, .8, -.38, .12, 2.15, .12, GREEN, 'plain', CLOSE);
     awning(stall, [-1.53, 2.34, .94], [1.53, 2.34, .94], [1.53, 2.96, -.6], [-1.53, 2.96, -.6], .2);
     stall.solid(0, 2.35, .15, 3.04, .4, 1.45, { veil: true });
@@ -125,7 +134,8 @@ export function square(t, T, solids, lights) {
     }
   }
   const cart = t.turn(-21, 3, 20.25, -.22, 38);
-  cart.parts(T.cart('hay')); cart.solid(0, 0, 0, 2.6, 2.06, 1.56);
+  for (const z of [-.5, .5]) for (let i = 0; i < 3; i++) cart.solid(1.59 + i * .58, .54 - .25 * i, z, .58, .18, .08, { cam: false });
+  cart.parts(T.cart('hay')); cart.solid(0, 0, 0, 2.6, 1.6, 1.56); cart.solid(0, 1.6, 0, 1.22, .6, .76);
   for (const [x, y, z] of [[-3.7, 3, 20.3], [10.98, 3, 20.36], [-22.4, 8.5, 5.1], [4.19, 8.5, 6.74], [20.39, 14, -19.8], [-21.9, 14, -19]]) {
     const a = t.turn(x, y, z);
     a.parts(T.barrel(), 28); a.solid(0, 0, 0, .72, .89, .72, { cam: 'foot' });
@@ -146,6 +156,7 @@ export function square(t, T, solids, lights) {
   /* Each clothes line has a hook at either end. */
   for (const [x, y, z, w] of [[-18.4, 8.5, -1.65, 8.8], [31, 8.5, 9, 6.6], [-31, 8.5, 11, 6.1], [-7.3, 14, .41, 5.94], [18, 14, -10, 6.5], [-31.3, 14, -19, 3.8], [32, 15.3, -32, 7]]) {
     const h = x === -18.4 ? 2.2 : 3.48;
+    for (const s of [-1, 1]) t.solid(x + s * w / 2, y, z, .094, h + .06, .1, { cam: false });
     for (const s of [-1, 1]) t.rect(x + s * w / 2, y, z, .094, h + .06, .1, OAK, 'plain', CLOSE, 58, 'y');
     /* The washing in the colours of the plain's linen, 3.2 m of it to a picture, every other one turned round. */
     const n = Math.max(1, Math.round(w / 3.2)), [a, b, c, d] = t.uv.linen;
@@ -160,7 +171,7 @@ export function square(t, T, solids, lights) {
   for (const h of HOUSES) if (h.back && !h.stair && h.i % 2) {
     const f = t.street(h);
     f.put(quad([-3, h.top + .032, -1], [0, h.top + .032, -1], [0, h.top + .032, -3.4], [-3, h.top + .032, -3.4], f.uv.rug), '#fff', 'ink', false, 39);
-    f.turn(-2.2, h.top, -4, 0, 33).parts(T.bench(1.7));
-    for (const u of [.9, 2.4]) f.pic('box', u, h.top, -.2, 1.3, .65, '#fff', 44, 'sign');
+    bench(f.turn(-2.2, h.top, -3.48, 0, 33), 1.7);
+    for (const u of [.9, 2.4]) { f.pic('box', u, h.top, -.2, 1.3, .65, '#fff', 44, 'sign'); f.solid(u, h.top, -.2, 1.3, .25, .12, { cam: false }); }
   }
 }

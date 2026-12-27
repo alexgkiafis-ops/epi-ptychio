@@ -270,6 +270,8 @@ export function fixtures(t, q) {
   /* On her counter: a little desk with the old exam papers she wraps her buns in. It leans to the street, so that whoever passes sees the page and its stamp. */
   const [x, y, z] = STAND, h = DESK.deep * Math.tan(DESK.lean), w = DESK.wide / 2, d = DESK.deep / 2, A = s => [[x + s * w, y, z - d], [x + s * w, y, z + d], [x + s * w, y + h, z - d]];
   const [a, b, c] = A(-1), [e, f, g] = A(1);
+  q.solid(x, y, z - d / 2, 2 * w, h + .07, d, { cam: false });
+  q.solid(x, y, z + d / 2, 2 * w, h / 2 + .07, d, { cam: false });
   q.put(flatly([[a, b, c], [e, g, f], [a, c, g], [a, g, e], [c, b, f], [c, f, g], [a, e, f], [a, f, b]]), OAK, 'plain', CLOSE);
   q.move(desk()).rect(0, 0, -.015, DESK.wide, .1, .03, OAK, 'plain', false, undefined, 'y');   /* the ledge the pages stand on */
   return STILL.triangles = t.stats.n - before;

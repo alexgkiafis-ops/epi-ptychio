@@ -35,12 +35,13 @@ function platform(t, T) {
     }
   }
   t.rect(56.63, 2.87, 6.6, .76, .12, .16, INK);
+  t.solid(56.36, 2.4, 6.6, .48, .47, .48, { cam: false });
   t.turn(56.36, 2.87, 6.6, 0, 29).parts(T.bell());
   post(t, 52.4, 6.6, 1.18, 2.26, OAK);
   for (const [i, name] of ['plain', 'town'].entries()) {
     const f = t.turn(52.4, 2.36 + i * .56, 6.6, i ? -.67 : -.13);
     f.rect(0, 0, .08, 1.86, .51, .12, OAK);
-    f.solid(0, 0, .08, 1.87, .53, .2, { veil: true });
+    f.solid(0, 0, .08, 1.86, .51, .12);
     f.pic(name, 0, 0, .152, 1.86, .51, '#fff', 38, 'sheet', false);
   }
   /* It hangs away from the platform's middle: on the other side its board was right before the lens that shows Marina getting off (the user, 26/12/2026: «something blue infront of the screen»). */
@@ -94,6 +95,7 @@ function gable(t, a, e, h, top, side) {
     const v = (i - 11.5) * e / 12;
     t.solid(0, h - .02, v, 2 * a, .02 + (top - h) * (1 - Math.abs(v) / e), e / 12);
   }
+  t.solid(0, top - .04, 0, a * 2 + .19, .12, .32);
   t.solid(2.7, top - .38, 0, .65, 2.54, .74, { cam: 'foot' });
 }
 
@@ -114,7 +116,7 @@ export async function crossing({ rest, b, solids, mat, T, sheet, scene, band, la
     gable(cottage, a, e, h, top, side);
     /* A roof as the station has it, with boards under the tiles, an edge and a gutter: it was a sheet that one saw only from above, and whoever stood below the gable looked past it into the sky (the user, 26/12/2026). Its
        upper side is where one climbs and slides: the wood goes below that. */
-    roof({ x0, x1, z0, z1, y: 1, h: h - .16, top: top - .16, over: .42, ends: .43, tint: MILK });
+    roof({ x0, x1, z0, z1, y: 1, h: h - .16, top: top - .16, over: .42, ends: .055, tint: MILK });
     for (const s of [-1, 1]) {
       const f = cottage.turn(0, 0, 0, s < 0 ? Math.PI : 0, 29);
       /* The wall under the end of the roof, of what the house is built of and in its courses: it was cut stone on the house of brick too, one picture pulled over all of it. */
@@ -148,6 +150,7 @@ export async function crossing({ rest, b, solids, mat, T, sheet, scene, band, la
   for (const [x, z] of [[44.9, -53.1], [66.3, -48], [31, -42.1]]) poplar(x, z, .88);
   for (const [x, z] of [[53.54, -46.81], [38, -43.12], [63, -30.62]]) tree(x, z, 6.4, 2.2);
   t.pic('paper', 59.44, 2.14, -47.91, .43, .59, '#fff', 27, 'sheet');
+  for (let j = 0; j < 2; j++) t.solid(55 + j * 1.3, 1, -42.61 - j * .7, .36, .53, .42, { cam: false });
   for (let j = 0; j < 2; j++) set(T.hen(j === 1 ? '#c4633a' : MILK), 55 + j * 1.3, 1, -42.61 - j * .7, j * 2.64, 1, 24);
   for (const x of [60.75, 64.7]) post(t, x, -44.67, 1, 2.46, OAK);
   t.rect(62.72, 3.32, -44.67, 4, .041, .04, INK);

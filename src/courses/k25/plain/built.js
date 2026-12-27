@@ -4,6 +4,7 @@
 
      const B = createBuilder({ mat, at })
        B.house(K, spec)      K = { far, near }: two sinks with add(shape, material, { tint, line, lit }). far: seen from everywhere. near: only from close by
+       K.step(x0, x1, y0, y1, z0, z1) if present gets each stone doorstep, in metres
        spec = { x0, x1, z0, z1, y: its ground, h: up to the eaves, top: up to the ridge, ridge: 'x' | 'z' | null (no roof: something stands on it),
                 wall: 'brick' | 'plaster' | 'plank' | 'stone', tint, foot: how high the stone goes (.7), footTint, over: how far the roof reaches out (.55),
                 roof: 'tile' | 'plank', roofTint, corners: true, band: [heights of a white course], hull: false for none (somebody else draws its outline),
@@ -201,7 +202,9 @@ export function createBuilder({ mat, at }) {
       if (kind === 'door') {
         K.far.add(f.quad(u0, u1, h0, h1, -r, at.door), mat.sheet, {});
         K.near.add(block(...f.box(u0 - .18, u1 + .18, h1, h1 + .3, 0, .07), { size: WALL, skip: f.back }), mat.stone, { tint: STONE });
-        K.far.add(block(...f.box(u0 - .2, u1 + .2, h0 - .02, h0 + .16, -r, .42), { size: WALL, skip: 'y' }), mat.stone, { tint: STONE });
+        const step = f.box(u0 - .2, u1 + .2, h0 - .02, h0 + .16, -r, .42);
+        K.far.add(block(...step, { size: WALL, skip: 'y' }), mat.stone, { tint: STONE });
+        K.step?.(...step);
       } else if (kind === 'gate') {
         K.far.add(f.quad(u0, u1, h0, h1, -r, at.gate), mat.sheet, { tint: o.tint ?? '#ffffff' });
         K.near.add(block(...f.box(u0 - .25, u1 + .25, h1, h1 + .36, 0, .08), { size: WALL, skip: f.back }), mat.stone, { tint: STONE });

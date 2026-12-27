@@ -3,7 +3,8 @@
    A letter that is pressed while he speaks does the same, and is not lost: it comes onto the row when it is the player's turn (kept).
    Nothing is stored. Off the square the round waits; gone from the place it is dropped, and the level and the word stay. */
 import { Vector3 } from 'three';
-import { createFloor, PLACES, round } from './floor.js';
+import { box } from '../../engine/physics.js';
+import { createFloor, POSTS, PLACES, round } from './floor.js';
 import { createMatch } from './match.js';
 import { createScreen } from './screen.js';
 import { BESIDE, BIG, MENU, PAPERS, SPOTS, TASK } from './words.js';
@@ -281,7 +282,10 @@ export async function createTrial({ game, group, at, maker, rest }) {
   const view = (across, z = -1, pitch = .672) => { const p = at(0, z); return { yaw: Math.PI, pitch, reach: 9.96, across, up: .4, about: { x: p.x, z: p.z, k: 1 } }; };
   const VIEW = view(11.9), TALL = view(12.5, 1.7, .76);
   return {
-    spots: [talk, ...levels], solids: [],
+    spots: [talk, ...levels], solids: POSTS.map(u => {
+      const { x, z } = at(u, -4.97);
+      return box(x - .07, x + .07, z - .05, z + .05, 0, 3.8, { cam: false });
+    }),
     view: (w, h) => seated ? w < h ? TALL : VIEW : null,
     goal() {
       const p = where(mine()), g = match.task(seated && (!!cur || paused), root.dataset.hands === 'touch');

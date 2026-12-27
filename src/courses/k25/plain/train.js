@@ -305,15 +305,20 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
 
   /* ---------- Where it is ---------- */
   const chain = createChain(STANDS.wait), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3();
-  let at = 'wait', middle = STANDS.wait, rolled = 0, going = null, whistling = 0, idle = 0, doorTo = 0, doorAt = 0, flapAt = 0, chuffed = 0, clouded = true, leans = true, spun = null, body = null, wedge = null, clock = 0;
+  let at = 'wait', middle = STANDS.wait, rolled = 0, going = null, whistling = 0, idle = 0, doorTo = 0, doorAt = 0, flapAt = 0, chuffed = 0, clouded = true, leans = true, spun = null, body = null, wedge = null, flapBody = null, clock = 0;
   const seats = [{ x: 0, y: RAIL + SEAT, z: LINE - .56, yaw: -Math.PI / 2 }, { x: 0, y: RAIL + SEAT, z: LINE + .5, yaw: -Math.PI / 2 }], step = { x: 0, y: 1, z: LINE + 2.75, yaw: Math.PI }, desk = { x: 0, y: RAIL + 1.08, z: LINE + .68, yaw: 0, lean: .1 }, sill = { x: 0, y: RAIL + SILL.y, z: LINE + SILL.z, yaw: 0, lean: SILL.lean, ground: RAIL + FLOOR };
   for (const s of seats) s.look = -Math.PI / 2 + .62;
   /** Solid as far as it reaches. While it goes it has a wedge before it, which pushes aside whoever stands on the rails, and the picture goes through it. */
   function fence() {
-    for (const s of [body, wedge]) { const i = solids.indexOf(s); if (i >= 0) solids.splice(i, 1); }
-    body = wedge = null; world.grid = null;
+    for (const s of [body, wedge, flapBody]) { const i = solids.indexOf(s); if (i >= 0) solids.splice(i, 1); }
+    body = wedge = flapBody = null; world.grid = null;
     if (at === 'away') return;
     const x0 = middle - 12.05, x1 = middle + 12.05; body = box(x0, x1, LINE - 1.42, LINE + 1.42, 1, 4.9, going ? { cam: false, tag: 'train' } : { tag: 'train' }); solids.push(body);
+    if (at === 'stop' && !going && flapAt > .8) {
+      const x = chain.x[3] + 1.32;
+      flapBody = box(x, x + 1.12, LINE + 1.2, LINE + 2.47, RAIL + FLOOR - .19, RAIL + FLOOR + .02, { cam: false });
+      solids.push(flapBody);
+    }
     if (going?.run.v) { const x = going.run.dir > 0 ? x1 : x0; wedge = poly([[x, LINE - 1.42], [x + going.run.dir * 1.6, LINE + .1], [x, LINE + 1.42]], 1, 4, { cam: false, tag: 'train' }); solids.push(wedge); }
   }
   function place() {
@@ -410,6 +415,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
     } else if (near && root.visible && (idle -= dt) < 0) { idle = .4; puff(front.x, front.y, front.z, { vx: .1, vy: .9, long: 3.4, size: .62 + (turn * 7 % 5) * .07, light: .97 }); }   /* its fire burns while it stands */
     if (whistling > 0) { whistling -= dt; if (Math.floor(whistling * 12) !== Math.floor((whistling + dt) * 12)) puff(chain.x[0] - .45, RAIL + 3.6, LINE + .2, { vy: 10, vx: .3, vz: 4.5, long: 1, size: .9 }); }
     if (doorAt !== doorTo || flapAt !== (at === 'stop' && !going ? 1 : 0)) { doorAt += Math.sign(doorTo - doorAt) * Math.min(Math.abs(doorTo - doorAt), dt * 1.8); const f = at === 'stop' && !going ? 1 : 0; flapAt += Math.sign(f - flapAt) * Math.min(Math.abs(f - flapAt), dt * 1.4); place(); }
+    if (at === 'stop' && !going && flapAt > .8 && !flapBody) fence();
     /* the puffs go up in steps, twelve a second */
     if (Math.floor(time * 12) !== Math.floor((time - dt) * 12) || clouded) {
       let any = false;

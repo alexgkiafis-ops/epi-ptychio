@@ -145,9 +145,44 @@ export async function createRoom(game) {
 
   await rest();
   /* What stands still: a few things to draw, and of each only what is in the picture (built.js). What is small goes when it is a few dots large, the parts of one thing together: what belongs to a house as if it were SILL metres */
-  const b = createStill({ bake }), SILL = .7, small = { add(sh, material, o = {}) { b.add(sh, material, { whole: SILL, ...o }); return small; } }, K = { far: b, near: small };
+  const b = createStill({ bake }), SILL = .7, small = { add(sh, material, o = {}) { b.add(sh, material, { whole: SILL, ...o }); return small; } }, K = { far: b, near: small,
+    step: (x0, x1, y0, y1, z0, z1) => solids.push(box(x0, x1, z0, z1, y0, y1, hide)) };
   const put = (parts, x = 0, y = 0, z = 0, turn = 0, size = 1) => { const m = pose(x, y, z, turn, size), all = whole(parts) * size; for (const p of parts) b.add(p.s, mat[p.m], { at: m, tint: p.tint, line: p.line, lit: p.lit, whole: all }); };
   const set = put;   /* what is small and stands about. It had a distance of its own, and sprang up before one's feet */
+  /* The small things one can stand on, in the coordinates of props.js. Turn the feet of each part along with its picture. */
+  function parts(x, y, z, a = 0) {
+    const c = Math.cos(a), s = Math.sin(a);
+    return (u, v, w, d, low, high, turn = 0) => solids.push(turned(x + u * c + v * s, z + v * c - u * s, w, d, a + turn, y + low, y + high, hide));
+  }
+  function bench(x, y, z, a, w) {
+    put(T.bench(w), x, y, z, a); const add = parts(x, y, z, a);
+    add(0, 0, w, .5, 0, .47); add(0, -.27, w, .06, .45, 1);
+  }
+  function crates(x, y, z, a) {
+    put(T.crates(), x, y, z, a); const add = parts(x, y, z, a);
+    add(0, 0, .8, .8, 0, .8, .1); add(.95, .12, .7, .7, 0, .7, -.25); add(.4, .05, .62, .62, .8, 1.42, .5);
+  }
+  function buffer(x, y, z, a) { put(T.buffer(), x, y, z, a); parts(x, y, z, a)(0, 0, .28, 2, .7, 1); }
+  function barrel(x, y, z) { put(T.barrel(), x, y, z); solids.push(circle(x, z, .39, y, y + .9, hide)); }
+  function churn(x, y, z) { put(T.churn(), x, y, z); solids.push(circle(x, z, .2, y, y + .7, hide)); }
+  function piledSacks(x, y, z, a) {
+    put(T.sacks(), x, y, z, a); const add = parts(x, y, z, a);
+    add(.42, .05, 1.74, .53, 0, .32); add(.4, .05, .88, .5, .32, .67, .3);
+    add(-.8, .5, .88, .51, 0, .32, 1.2); add(1.6, -.3, .88, .51, 0, .32, .5);
+  }
+  function millstone(x, y, z, a) { put(T.millstone(), x, y, z, a); parts(x, y, z, a)(0, 0, 1.18, .32, 0, 1.2); }
+  function barrow(x, y, z, a) {
+    put(T.barrow(), x, y, z, a); const add = parts(x, y, z, a);
+    add(0, .04, .72, .46, 0, .51); add(0, -.24, .6, .2, .48, 1); add(0, -.47, .6, .2, 1, 1.44);
+  }
+  function tools(x, y, z, a) {
+    put(T.tools(), x, y, z, a); const add = parts(x, y, z, a);
+    for (let i = 0; i < 3; i++) add(-.06, -.08 - i * .17, .4, .15, .6 * i, .6 * (i + 1));
+  }
+  function shafts(x, z, a) {
+    const add = parts(x, G, z, a);
+    for (const v of [-.5, .5]) for (let i = 0; i < 3; i++) add(1.59 + .58 * i, v, .58, .08, .54 - .25 * i, .72 - .25 * i);
+  }
   /** Many of one thing that move or go, as one thing to draw. */
   const instanced = (parts, n, material, to, name) => { const k = batch(bake); for (const p of parts) k.add(p.s, material, { tint: p.tint, lit: p.lit ?? true }); const m = new THREE.InstancedMesh(k.build().children[0].geometry, material, n); m.name = name; m.frustumCulled = false; to.add(m); return m; };
   /** A thing that moves: a group of its own. */
@@ -250,14 +285,16 @@ export async function createRoom(game) {
   bed(66, W1 + .5); bed(W0 - .5, -FAR); irons(-FAR, 66.3);
   { const rails = SIDING.map(([x, z], i) => { const [ax, az] = SIDING[Math.max(0, i - 1)], [bx, bz] = SIDING[Math.min(SIDING.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az); return [i === SIDING.length - 1 ? x - .4 : x, i === SIDING.length - 1 ? z - .7 : z, -(bz - az) / l, (bx - ax) / l]; }); band(SIDING, 3.4, G + .037, 'track'); for (const s of [-.72, .72]) band(rails.map(([x, z, nx, nz]) => [x + nx * s, z + nz * s]), .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); }
   put(T.trestle(W0 - .5, W1 + .5, G - WET + .3), 0, G + .02, LINE); for (const [x, s] of [[W1, 1], [W0, -1]]) for (const z of [LINE - 1.9, LINE + 1.9]) b.add(block(x - .35, x + .35, G - .7, G + .5, z - .28, z + .28, { size: 1.6, skip: 'y' }), mat.stone, { tint: '#e2cfb4', line: true });
-  put(T.buffer(), 66.3, G, LINE); put(T.buffer(), SIDING.at(-1)[0] - .4, G, SIDING.at(-1)[1] - .7, Math.atan2(-8, 5));
+  for (const z of [LINE - 1.9, LINE + 1.9]) solids.push(box(W1 - .35, W1 + .35, z - .28, z + .28, G - .7, G + .5, hide));
+  buffer(66.3, G, LINE); buffer(SIDING.at(-1)[0] - .4, G, SIDING.at(-1)[1] - .7, Math.atan2(-8, 5));
   await rest();
   /* The canal in the south with its wall of stone, which leaves the mouths of the ditch open. Its water is the bay's (land/country.js), the same from here and from the village, and it ends where that says: 79.6 of the country. */
   for (const [a, c] of [[STRAND.wall, E0], [E1, 79.6 - OFF.x]]) b.add(block(a, c, -.4, G, EDGE.south - .4, EDGE.south, { size: 1.6, skip: 'yY' }), mat.stone, { tint: '#d2b99c' });
-  const canal = { barrier: 'canal', cam: false }, ditch = { barrier: 'ditch', cam: false };
+  const canal = { air: true, barrier: 'canal', cam: false }, ditch = { air: true, barrier: 'ditch', cam: false };
   solids.push(box(STRAND.wall, BRIDGE.x0, EDGE.south - .5, EDGE.south, G, G + 4, canal), box(BRIDGE.x1, FAR, EDGE.south - .5, EDGE.south, G, G + 4, canal),
-    box(BRIDGE.x0 - .4, BRIDGE.x0, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide), box(BRIDGE.x1, BRIDGE.x1 + .4, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide), box(BRIDGE.x0, BRIDGE.x1, BRIDGE.z1, BRIDGE.z1 + .4, G, G + 4, hide),
-    box(W1 - .5, W1, N0, .8, G, G + 4, ditch), box(W1 - .5, W1, .8, 7.4, G, G + 4, { barrier: 'rails', cam: false }), box(W1 - .5, W1, 7.4, EDGE.south, G, G + 4, ditch), box(W0, 48.5, N1 - .5, N1, G, G + 4, ditch), box(51.5, E1, N1 - .5, N1, G, G + 4, ditch), box(E0, E0 + .5, N0, 34.45, G, G + 4, ditch), box(E0, E0 + .5, 37.55, EDGE.south, G, G + 4, ditch));
+    box(BRIDGE.x0 - .4, BRIDGE.x0, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide), box(BRIDGE.x1, BRIDGE.x1 + .4, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide),
+    box(BRIDGE.x0, BRIDGE.x1, BRIDGE.z1, BRIDGE.z1 + .4, G, G + 4, { ...hide, air: true })  /* beyond the handover to the village */,
+    box(W1 - .5, W1, N0, .8, G, G + 4, ditch), box(W1 - .5, W1, .8, 7.4, G, G + 4, { air: true, barrier: 'rails', cam: false }), box(W1 - .5, W1, 7.4, EDGE.south, G, G + 4, ditch), box(W0, 48.5, N1 - .5, N1, G, G + 4, ditch), box(51.5, E1, N1 - .5, N1, G, G + 4, ditch), box(E0, E0 + .5, N0, 34.45, G, G + 4, ditch), box(E0, E0 + .5, 37.55, EDGE.south, G, G + 4, ditch));
   await rest();
   /* The bridge is the village's. Here stands one like it, for whoever comes when the village is not there. */
   const twice = []; { const g = thing(T.bridge(BRIDGE.x0, BRIDGE.x1, EDGE.south, 68), 0, G, 0); g.name = 'the bridge of the coast'; twice.push(g); }
@@ -323,21 +360,24 @@ export async function createRoom(game) {
   B.chimney(K, 37.4, 11.4, G + 7.2, G + 9.5); B.chimney(K, 34.2, 11.2, G + 4, G + 5.7);
   b.add(block(PLATFORM.x0, PLATFORM.x1, G - .2, PLATFORM.y, PLATFORM.z0, PLATFORM.z1, { size: 1.8 }), mat.pave, { line: true }); lay(PLATFORM.x0, PLATFORM.x1, PLATFORM.z0, PLATFORM.z0 + .5, PLATFORM.y + .018, 'stone', { size: 1.6, tint: '#fff4e2' });
   solids.push(box(PLATFORM.x0, PLATFORM.x1, PLATFORM.z0, PLATFORM.z1, G - 1, PLATFORM.y, { surface: 'stone' }));
-  put(T.bench(), 45.4, PLATFORM.y, 9.85, N); solids.push(box(44.2, 46.6, 9.5, 10.2, G, PLATFORM.y + .5, hide));
+  bench(45.4, PLATFORM.y, 9.85, N, 2.4);
   /* The name of the place, on a board over the way, on both sides. */
   for (const [face, z] of [[0, SZ1], [N, SZ0]]) { put(T.plaque(2.96, 3.44, 4.1), 40, G, z + (face ? -.07 : .07), face); game.writing({ at: { x: 40, y: G + 3.77, z: z + (face ? -.13 : .13) }, face, w: 2.9, h: .62, ground: C.slate, ink: '#fff2cf', fine: 80, same: 'station', draw(pen) { pen.text('ΚΑΜΠΟΣ', 1.45, .22, { size: .38 }); pen.text('ΣΙΔΗΡΟΔΡΟΜΟΣ ΝΑΙΟΧΙΟΥ', 1.45, .49, { size: .14 }); } }); }
   /* Before it: setts, a bench under the clock, two tubs of flowers at the way, a dog in the last sun, a trolley with the trunks of somebody who did not leave. Flowers on the sills. */
-  set(T.bench(1.7), 37.4, G, 15, 0); solids.push(box(36.5, 38.3, 14.6, 15.3, G, G + .5, hide)); set(T.bench(), 34.75, G, 15, 0); solids.push(box(33.6, 35.9, 14.6, 15.3, G, G + .5, hide)); for (const x of [38.75, 42.1]) { set(T.tub(), x === 38.75 ? 36.1 : x, G, 15.05); post(x === 38.75 ? 36.1 : x, 15.05, G + .5, .32); }
+  bench(37.4, G, 15, 0, 1.7); bench(34.75, G, 15, 0, 2.4); for (const x of [38.75, 42.1]) { set(T.tub(), x === 38.75 ? 36.1 : x, G, 15.05); post(x === 38.75 ? 36.1 : x, 15.05, G + .5, .32); }
   for (const x of [34.4, 35.1]) set(T.pot(), x, G + 1, SZ1 - .02); for (const x of [37.7, 38.25, 41.7, 42.35]) set(T.pot(), x, G + 4.25, SZ1 - .02); set(T.pot(), 45.1, G + 1, SZ0 + .02); set(T.pot(), 45.65, G + 1, SZ0 + .02);
-  set(T.trolley(), 46, G, 16.8, .35); solids.push(circle(46, 16.8, .9, G, G + 1, hide)); set(T.barrel(), 33.3, G, 15, 0); set(T.barrel(), 47.5, PLATFORM.y - .2, 10.5, 0);
+  set(T.trolley(), 46, G, 16.8, .35); solids.push(circle(46, 16.8, .9, G, G + 1, hide)); barrel(33.3, G, 15); barrel(47.5, G, 10.5);
   await rest();
+  { const add = parts(46, G, 16.8, .35);
+    add(1.26, 0, .65, .05, .4, .94); add(1.6, 0, .08, .4, .92, .98);
+  }
   const dog = thing(T.dog(), 43.7, G, 16.5, -2.3); solids.push(circle(43.7, 16.5, .5, G, G + .5, hide));
-  tree(GREEN.x, GREEN.z, 10, 3.6); set(T.bench(2), GREEN.x - 1.5, G, GREEN.z + 1, -.7); put(T.tuft(), 52, G, 15.9); put(T.tuft(), 56.6, G, 20, 1); put(T.poppies(), 51.4, G, 20.6, .4); put(T.poppies(), 27.4, G, 19.8, .4); put(T.tuft(), 31.2, G, 20.6, 1);
+  tree(GREEN.x, GREEN.z, 10, 3.6); bench(GREEN.x - 1.5, G, GREEN.z + 1, -.7, 2); put(T.tuft(), 52, G, 15.9); put(T.tuft(), 56.6, G, 20, 1); put(T.poppies(), 51.4, G, 20.6, .4); put(T.poppies(), 27.4, G, 19.8, .4); put(T.tuft(), 31.2, G, 20.6, 1);
   /* What waits for the train (docs/world.md): fish from the coast on a cart, sacks of the plain. Both go with it, and then the cart takes flour home. */
   /* goes: the train takes it along, with its label */
   /* Its plate is part of what stands still, and seen from as far as that. Only the words come when one is near enough for them: until then nothing is missing. goes: it is on something that goes away */
   const labels = [], tag = (x, y, z, face, text, w = 1.5, goes = false) => { if (!goes) b.add(block(-w / 2, w / 2, -.13, .13, -.02, -.008, { size: 0, skip: '' }), mat.plain, { at: pose(x, y, z, face), tint: '#f6ead2', whole: 1 }); labels.push({ t: game.writing({ at: { x, y, z }, face, w, h: .26, ground: '#f6ead2', ink: C.ink, fine: 110, text }), x, z, goes, on: true }); };
-  put(T.cart(), 50.4, G, 11.6, .5); const fish = thing(T.load.fish(), 50.4, G, 11.6, .5), flour = thing(T.load.sacks(), 50.4, G, 11.6, .5); solids.push(box(49.2, 51.6, 10.8, 12.4, G, G + 1.4, hide)); tag(50.4 + Math.sin(.5) * .72, G + 1.39, 11.6 + Math.cos(.5) * .72, .5, 'ΑΚΤΗ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.6, true);
+  put(T.cart(), 50.4, G, 11.6, .5); shafts(50.4, 11.6, .5); const fish = thing(T.load.fish(), 50.4, G, 11.6, .5), flour = thing(T.load.sacks(), 50.4, G, 11.6, .5); solids.push(turned(50.4, 11.6, 2.6, 1.56, .5, G, G + 1.54, hide)); tag(50.4 + Math.sin(.5) * .72, G + 1.39, 11.6 + Math.cos(.5) * .72, .5, 'ΑΚΤΗ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.6, true);
   /* The sacks have their label on a stake before them, towards the line. */
   const STAKE = [{ s: block(-.03, .03, 0, 1.36, -.98, -.92, { size: 0, skip: 'y' }), m: 'plain', tint: '#7a5238', line: false }, { s: block(-.88, .88, 1.04, 1.36, -1.01, -.98, { size: 0 }), m: 'plain', tint: '#f6ead2', line: true }];
   const goods = thing([...moved(T.stack(3), pose(0, 0, 0, 1.2)), ...STAKE], 50.4, PLATFORM.y, 7.7), goodsSolid = box(49.4, 51.4, 6.9, 8.5, G, PLATFORM.y + 1, hide); tag(50.4, PLATFORM.y + 1.2, 6.68, N, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.7, true);
@@ -372,7 +412,7 @@ export async function createRoom(game) {
   house({ ...STORE, ridge: 'x', foot: .9, over: .7, f: { S: [['gate', 39.4, 0, 3.2, 3.4], ['dark', 42.4, 3.4, .8, .6]], W: [['win', -35.05, 1.6, 1.1, 1.6], ['dark', -35.05, 5.2, .9, .9]], E: [['gate', -35.05, 0, 2.6, 3.2]] } });
   B.lean(K, { side: 'S', ...STORE, y: G, u0: .15, u1: FIFTH.x + 3.6 - STORE.x0, deep: 1.15, h: 4.15, drop: .3 }); B.chimney(K, 24, -36.6, G + 6, G + 8);
   put(T.plaque(6.4, 1.25, 3.35), FIFTH.x, G, FIFTH.z, 0); boards.five = { at: { x: FIFTH.x, y: G + 2.3, z: FIFTH.z + .07 }, face: 0, w: 6.3, h: 2, size: 1.1, fine: 60, ...SLATE };
-  set(T.stack(4), 42.4, G, -30.6, .2); solids.push(box(41.4, 43.4, -31.5, -29.8, G, G + 1.3, hide)); set(T.crates(), 36.9, G, -30.9, .3); set(T.barrow(), 41.2, G, -29.4, -2.2); set(T.tools(), 37.4, G, -31.5);
+  set(T.stack(4), 42.4, G, -30.6, .2); solids.push(box(41.4, 43.4, -31.5, -29.8, G, G + 1.3, hide)); crates(36.9, G, -30.9, .3); barrow(41.2, G, -29.4, -2.2); tools(37.4, G, -31.5);
   put(moved(STAKE, pose(0, 0, 0, N)), 42.6, G, -30.56); tag(42.6, G + 1.2, -29.52, 0, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.62);   /* on a stake of its own, as at the station: it hung in the air before the sacks (the user) */
   /* The telegraph: a table under the roof, the machine on it, the ribbon over the rack beside it, the bell. A wire goes from the wall up to a pole of its own, and on to the line. */
   /* What Λένα has sent since yesterday, train by train: a strip of paper from the table down to the ground and on along the wall. Nothing stands on it, and one may walk over it. */
@@ -382,15 +422,18 @@ export async function createRoom(game) {
   { const x = WIRE.x, y = G + 1, z = WIRE.z + .43, tilt = .75; b.add(placed(block(-.72, .72, -.17, .17, -.05, 0, { size: 0 }), pose(x, y, z, 0, 1, -tilt)), mat.plain, { tint: '#4a2f1c' });
     game.writing({ at: { x, y, z }, face: 0, tilt, w: 1.38, h: .3, ground: '#4a2f1c', fine: 170, lift: .008, draw(pen) { ['a', 'b', '∪', '*', '(', ')'].forEach((s, i) => { pen.box(.025 + i * .225, .035, .205, .23, { fill: '#fff1cf', ink: '#1c1208', line: .012 }); pen.text(s === '*' ? '∗' : s, .1275 + i * .225, .15, { size: .22, ink: C.ink }); }); } }); }
   const TAPE = { w: WIRE.w, h: 2, y: G + 2.85 }; put(T.telegraph(), WIRE.x, G, WIRE.z); solids.push(box(WIRE.x - .9, WIRE.x + .9, WIRE.z - .5, WIRE.z + .4, G, G + 1.2, hide)); put(T.rack(TAPE.w, TAPE.h, 2), WIRE.rack, TAPE.y, STORE.z1 + .1); put(T.bracket(), WIRE.x - .95, G + 3.05, STORE.z1 + .04);
-  const bell = thing(T.bell(), WIRE.x - .95, G + 3.13, STORE.z1 + .42); set(T.bench(1.5), 26.6, G, -31.25, 0); solids.push(box(25.8, 27.4, -31.5, -31, G, G + .5, hide));
+  const bell = thing(T.bell(), WIRE.x - .95, G + 3.13, STORE.z1 + .42); bench(26.6, G, -31.25, 0, 1.5);
   /* Beside the store the place of the small car that goes by hand: the station mistress went to the Tower with it. */
-  const PARK = { x: 16.8, z: -34.4 }; put(T.parked(), PARK.x, G, PARK.z); solids.push(box(PARK.x - .8, PARK.x + .8, PARK.z - 2.5, PARK.z - 2.1, G, G + .8, hide)); put(T.note(), PARK.x, G, PARK.z + 1.7); post(PARK.x, PARK.z + 1.7, G + 1.2, .2);
-  for (const [l, z] of [[12.4, -31.8], [4.6, -17]]) put(T.fence(l), 13.9, G, z, E); put(T.poppies(), 13.4, G, -19.8, 1.2); put(T.poppies(1.2), 13.6, G, -26, .3); put(T.tuft(), 14.6, G, -15.4);
+  const PARK = { x: 16.8, z: -34.4 };
+  for (const s of [-1, 1]) parts(PARK.x, G, PARK.z)(s * .42, 0, .08, 4.6, .06, .16);
+  put(T.parked(), PARK.x, G, PARK.z); solids.push(box(PARK.x - .6, PARK.x + .6, PARK.z - 2.36, PARK.z - 2.24, G, G + .5, hide)); put(T.note(), PARK.x, G, PARK.z + 1.7); post(PARK.x, PARK.z + 1.7, G + 1.2, .2);
+  solids.push(circle(PARK.x + 1, PARK.z + 1.2, .14, G, G + .44, hide));
+  for (const [l, z] of [[12.4, -31.8], [4.6, -17]]) { put(T.fence(l), 13.9, G, z, E); parts(13.9, G, z)(0, 0, .14, l + .14, 0, 1.15); } put(T.poppies(), 13.4, G, -19.8, 1.2); put(T.poppies(1.2), 13.6, G, -26, .3); put(T.tuft(), 14.6, G, -15.4);
   /* The house of the engines: two doors as high as an engine, and before each a piece of track. */
   await rest();
   house({ ...SHED, ridge: 'z', foot: .9, over: .7, f: { W: [...GATES.map(z => ['gate', z, 0, 3.4, 4.4]), ['win', -12.8, 2.3, 1.1, 1.6, { bare: true }]], S: [['win', 54.3, 2.3, 1.1, 1.6, { bare: true }], ['win', 58.9, 2.3, 1.1, 1.6, { bare: true }], ['dark', 56.6, 6.7, 1.1, 1.1]] } });
   B.chimney(K, 56.6, -9, G + 8.4, G + 9.8); B.chimney(K, 56.6, -17, G + 8.4, G + 9.8);
-  for (const z of GATES) { band([[47.8, z], [SHED.x0, z]], 3.4, G + .02, 'track'); for (const s of [-.72, .72]) band([[47.8, z + s], [SHED.x0, z + s]], .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); put(T.buffer(), 47.7, G, z, N); solids.push(box(47.4, 48, z - 1, z + 1, G, G + 1.05, hide)); }
+  for (const z of GATES) { band([[47.8, z], [SHED.x0, z]], 3.4, G + .02, 'track'); for (const s of [-.72, .72]) band([[47.8, z + s], [SHED.x0, z + s]], .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); buffer(47.7, G, z, N); }
   set(T.bunker(), 58.4, G, -1.5); wall(56.9, 59.9, -2.8, -.2, G + 1.2, hide); set(T.sleepers(), 53.4, G, -2.2, .1); solids.push(box(52.1, 54.7, -3.1, -.4, G, G + .7, hide)); set(T.axles(), 48.3, G, -12.8, E); solids.push(box(47.5, 49.1, -14, -11.6, G, G + 1, hide));
   for (const [x, z] of [[54.2, -24.6], [59.6, -24.8]]) poplar(x, z, .95);
   const town = await crossing({ rest, b, solids, mat, T, sheet: at, scene, band, lay, set, casts, roof: spec => B.roof(K, spec), tree, poplar });
@@ -398,7 +441,7 @@ export async function createRoom(game) {
   put(T.tank(), TANK.x, G, TANK.z, E); solids.push(circle(TANK.x, TANK.z, 2.2, G, G + 9)); casts.push({ round: [TANK.x, TANK.z, 2], h: 8 }); put(T.nest(), TANK.x, G + 8.5, TANK.z);
 
   /* ---------- The signal, and the way over the rails to its drawing ---------- */
-  put(T.signal(), MAST, G, 5.6); post(MAST, 5.6, 5, .3); solids.push(box(MAST - 2.3, MAST + 2.7, 5.4, 5.8, G + T.AT.out - .4, G + T.AT.in + .4, veil));
+  put(T.signal(), MAST, G, 5.6); post(MAST, 5.6, 5, .3); solids.push(box(MAST - .5, MAST + .5, 5.1, 6.1, G, G + .24, hide)); solids.push(box(MAST - 2.3, MAST + 2.7, 5.4, 5.8, G + T.AT.out - .4, G + T.AT.in + .4, veil));
   for (const [y, name] of [[T.AT.in, 'ΜΠΑΙΝΕΙ'], [T.AT.out, 'ΒΓΑΙΝΕΙ']]) for (const face of [0, N]) game.writing({ at: { x: MAST + 1.44, y: G + y, z: 5.6 + (face ? -.06 : .06) }, face, w: 2.44, h: .66, ground: '#2f5fa8', ink: '#ffffff', fine: 90, text: name });
   for (const z of [LINE - 1.32, LINE - .36, LINE + .36, LINE + 1.32]) b.add(block(22.7, 24.7, G + .03, G + .075, z - (Math.abs(z - LINE) < 1 ? .3 : .42), z + (Math.abs(z - LINE) < 1 ? .3 : .42), { size: 1.6, skip: 'y' }), mat.plank, { tint: '#b98a62', line: true });
 
@@ -431,17 +474,25 @@ export async function createRoom(game) {
   await rest();
   put(moved(gateway(true), pose(-OFF.x, 0, -OFF.z)).map(p => p.m === 'straw' ? { ...p, s: wear(p.s, at.straw), m: 'sheet' } : p), 0, G, 0);   /* Nobody had its straw here by that name: of each rick only the tip of its pole was there, in the air over the wheat (the user) */ for (const [x, z, r] of RICKS) solids.push(circle(x - OFF.x, z - OFF.z, r, G, G + r * 1.7)); for (const [x, z, r] of RICKS) casts.push({ round: [x - OFF.x, z - OFF.z, r], h: r * 1.6 });
   for (const s of [1, -1]) { const x = 40 - s * 2.9, a = Math.atan2(.55, 2.8); for (const [from, to] of s > 0 ? [[47.8, 53.09], [54.51, 57.3]] : [[47.8, 57.3]]) wall(x - .08, x + .08, from, to, G + 1.3, hide); solids.push(turned(x + s * .275, 58.7, .16, Math.hypot(.55, 2.8), s * a, G, G + 1.3, hide)); }   /* its last piece turns in to the tower of the bridge (far/gateway.js) */
-  put(T.cart('sacks'), 46, G, 55, 2.5); solids.push(circle(46, 55, 1.3, G, G + 1.4, hide)); tag(46 + Math.sin(2.5 + N) * .72, G + 1.39, 55 + Math.cos(2.5 + N) * .72, 2.5 + N, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΗΝ ΑΚΤΗ', 1.7);
-  set(T.sacks(), 44.6, G, 52.6, 1.9);
+  parts(37.25, G, -61 - OFF.z, 1.06)(0, 0, 1.22, .13, 1.37, 1.99);
+  for (const s of [1, -1]) parts(40 - s * 2.795, G, 48.1, s * 1.78)(s * 1.38, 0, 2.76, .11, .2, 1.66);
+  put(T.cart('sacks'), 46, G, 55, 2.5); shafts(46, 55, 2.5); solids.push(turned(46, 55, 2.6, 1.56, 2.5, G, G + 1.54, hide)); tag(46 + Math.sin(2.5 + N) * .72, G + 1.39, 55 + Math.cos(2.5 + N) * .72, 2.5 + N, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΗΝ ΑΚΤΗ', 1.7);
+  piledSacks(44.6, G, 52.6, 1.9);
   for (const [x, z] of [[45.8, 44.4], [46.1, 38.4], [45.6, 33.2], [46, 26.4]]) poplar(x, z);
   for (const [x, z, t] of [[36.5, 41.6, 1.4], [43.6, 38.6, 2], [36.3, 29.2, .7], [36.6, 22.6, 2.6]]) put(T.poppies(), x, G, z, t);
   for (const [x, z, t] of [[33.4, 58.9, 0], [30.6, 59.1, 1], [27.2, 58.9, 2], [44.6, 59, .5], [48, 59.1, 1.7], [51.6, 58.9, 2.4]]) put(T.reeds(), x, G - .1, z, t);
 
   /* ---------- The mills ---------- */
   await rest();
-  const rotors = MILLS.map((m, i) => { put(T.mill(), m.x, G, m.z, m.face); solids.push(circle(m.x, m.z, 2.8, G, G + 10)); casts.push({ round: [m.x, m.z, 2.4], h: 9, most: 16 }); const g = thing(T.rotor(), m.x + Math.sin(m.face) * T.HUB.z, G + T.HUB.y, m.z + Math.cos(m.face) * T.HUB.z, m.face); g.rotation.order = 'YXZ'; g.rotation.z = .4 + i * .5; return g; });
+  const rotors = MILLS.map((m, i) => {
+    put(T.mill(), m.x, G, m.z, m.face);
+    /* The beam from the cap reaches the ground behind the mill. */
+    const add = parts(m.x, G, m.z, m.face);
+    for (let j = 0; j < 3; j++) add(0, -2.2 - (7.7 - j) * .716, .14, .72, j, j + 1);
+    add(0, 2.65, 1.8, .34, 0, 2.9);
+    solids.push(circle(m.x, m.z, 2.8, G, G + 10)); casts.push({ round: [m.x, m.z, 2.4], h: 9, most: 16 }); const g = thing(T.rotor(), m.x + Math.sin(m.face) * T.HUB.z, G + T.HUB.y, m.z + Math.cos(m.face) * T.HUB.z, m.face); g.rotation.order = 'YXZ'; g.rotation.z = .4 + i * .5; return g; });
   /* What a miller leaves at his door: sacks, an old stone, a barrel. At the first the barrow he came back with, and his hens. */
-  MILLS.forEach((m, i) => { const at_ = (a, r) => [m.x + Math.sin(m.face + a) * r, m.z + Math.cos(m.face + a) * r]; set(T.sacks(), ...[at_(.95, 3.6)[0], G, at_(.95, 3.6)[1]], m.face + .6); set(T.millstone(), ...[at_(-1, 3.1)[0], G, at_(-1, 3.1)[1]], m.face - 1 + N); set(T.barrel(), ...[at_(-1.7, 3.2)[0], G, at_(-1.7, 3.2)[1]]); if (!i) set(T.barrow(), ...[at_(.45, 4.2)[0], G, at_(.45, 4.2)[1]], m.face + 2); });
+  MILLS.forEach((m, i) => { const at_ = (a, r) => [m.x + Math.sin(m.face + a) * r, m.z + Math.cos(m.face + a) * r]; piledSacks(...[at_(.95, 3.6)[0], G, at_(.95, 3.6)[1]], m.face + .6); millstone(...[at_(-1, 3.1)[0], G, at_(-1, 3.1)[1]], m.face - 1 + N); barrel(...[at_(-1.7, 3.2)[0], G, at_(-1.7, 3.2)[1]]); if (!i) barrow(...[at_(.45, 4.2)[0], G, at_(.45, 4.2)[1]], m.face + 2); });
   { const m = MILLS[0]; b.add(placed(shape(tri => { const w = .23, h = .6, [u0, v0, u1, v1] = at.paper; tri([-w, 0, 0, u0, v0], [w, 0, 0, u1, v0], [w, h, 0, u1, v1]); tri([-w, 0, 0, u0, v0], [w, h, 0, u1, v1], [-w, h, 0, u0, v1]); }, { flat: true }), pose(m.x + Math.sin(m.face) * 2.76 + Math.cos(m.face) * .3, G + 1.25, m.z + Math.cos(m.face) * 2.76 - Math.sin(m.face) * .3, m.face)), mat.sheet, {}); }   /* what the miller wrote before he left */
   tree(-27.6, 26.8, 5.6, 2.3, C.leafDark);
 
@@ -452,8 +503,8 @@ export async function createRoom(game) {
   const SHEAVES = [[9, 4.6, 2.2], [5, 2.6, 2.4], [3, 2.7, 2.6], [0, 1, 1]];
   for (const [k, m] of MOWN.entries()) for (let i = 0; i < SHEAVES[k][0]; i++) { const [, dx, dz] = SHEAVES[k], x = m.x0 + 1.6 + (i % 3) * dx + (i * 37 % 10) / 14, z = k === 1 ? m.z1 - 2 - Math.floor(i / 3) * dz - (i % 3) * .5 : m.z0 + (k ? 4.2 : 6.4) + Math.floor(i / 3) * dz + (i * 53 % 10) / 12; set(T.sheaf(), x, G, z, i * 1.3); }
   for (const [x, z] of [[-33.6, -8.6], [-38.9, -6.6]]) { put(T.rick(), x, G, z, x); solids.push(circle(x, z, 2.1, G, G + 3.5)); casts.push({ round: [x, z, 1.9], h: 3 }); }
-  set(T.cart('hay'), -32.6, G, -2.4, .25); solids.push(circle(-32.6, -2.4, 1.3, G, G + 1.6, hide));
-  put(T.scarecrow(), CROW.x, G, CROW.z, N); post(CROW.x, CROW.z, 3, .2);
+  set(T.cart('hay'), -32.6, G, -2.4, .25); shafts(-32.6, -2.4, .25); solids.push(turned(-32.6, -2.4, 2.6, 1.56, .25, G, G + 1.6, hide), turned(-32.6, -2.4, 1.22, .76, .25, G + 1.6, G + 2.2, hide));
+  put(T.scarecrow(), CROW.x, G, CROW.z, N); post(CROW.x, CROW.z, 3, .2); parts(CROW.x, G, CROW.z)(0, 0, 1.9, .08, 1.5, 1.58);
   /* Who works in them. The far country has the same five at the same places (far/folk.js), so that from the village one sees them as well, and here a small figure of the same kind stands for each
      as long as he is far away. Near by he is somebody (farm.js), and his figure is gone: until. The one who walks goes on where the other left off: PACE, as in far/people.js. */
   await rest();
@@ -486,7 +537,7 @@ export async function createRoom(game) {
     b.add(shape(tri => { for (const up of [.95, .5]) { const p = [[xa - .1, G + up, z1 - .06], [xb, G + top + up, z1 - .06], [xb, G + top + up + .08, z1 - .06], [xa - .1, G + up + .08, z1 - .06]]; tri([...p[0], 0, 0], [...p[1], 1, 0], [...p[2], 1, 1]); tri([...p[0], 0, 0], [...p[2], 1, 1], [...p[3], 0, 1]); tri([...p[1], 0, 0], [...p[0], 1, 0], [...p[3], 1, 1]); tri([...p[1], 0, 0], [...p[3], 1, 1], [...p[2], 0, 1]); } }, { flat: true }), mat.plain, { tint: '#7a5238' });
     for (const up of [.5, .95]) b.add(block(HX0 - .2, xb, G + top + up, G + top + up + .08, z1 - .1, z1 - .02, { size: 0, skip: 'xX' }), mat.plain, { tint: '#7a5238' });
     wall(HX0 - .3, xa, z0, z1, G + 3.2); casts.push({ box: [HX0 - .3, HX1 + .3, HZ0 - .3, z1], h: 5.6, top: 7, ridge: 'x' }); }
-  put([{ s: block(-.07, .07, 6.2, 7.9, -.07, .07, { size: 0, skip: 'y' }), m: 'plain', tint: '#3d4a4a', line: true }], HUT.x + 1.1, G, HUT.z - .6); set(T.churn(), HX1 + .5, G, HZ0 + .2); set(T.tools(), HX0 - .25, G, HUT.z + .9, Wt); set(T.pot(), HUT.x + .3, G + 1.06, HUT.z - 1.72);
+  put([{ s: block(-.07, .07, 6.2, 7.9, -.07, .07, { size: 0, skip: 'y' }), m: 'plain', tint: '#3d4a4a', line: true }], HUT.x + 1.1, G, HUT.z - .6); churn(HX1 + .5, G, HZ0 + .2); tools(HX0 - .25, G, HUT.z + .9, Wt); set(T.pot(), HUT.x + .3, G + 1.06, HUT.z - 1.72);
   tree(HUT.x + 5.6, HUT.z + 5.4, 8.4, 3);
   /* A lamp beside each track, on its own post, with the name of where it goes. They look at whoever stands at the drawings in the south, turned a little towards the train that comes from the east. */
   await rest();
@@ -500,13 +551,26 @@ export async function createRoom(game) {
     P_([x0, x1, y, y + 2.7, z1 - .12, z1]); P_([x0, x0 + .12, y, y + 2.7, z0 + .5, z1 - .12]); P_([x1 - .12, x1, y, y + 2.7, z0 + .5, z1 - .12]);
     B.roof(K, { x0, x1, z0: z0 - .2, z1, y, h: 2.7, top: 3.45, ridge: 'x', over: .35 }); for (const x of [x0 + .08, x1 - .08]) B.post(K, x, z0, y, y + 2.91, .07, C.green);
     b.add(T.ends(x0, x1, z0 - .2, z1, y + 2.7, y + 3.45), mat.plank, { tint: '#dfe6d2' });
-    set(T.bench(2), (x0 + x1) / 2, y, 9.45, N); wall(x0, x1, z1 - .3, z1, G + 3.4); solids.push(box(x0 - .35, x1 + .35, z0 - .55, z1 + .35, y + 2.6, y + 3.5, veil)); post(x0 + .08, z0, 3.6); post(x1 - .08, z0, 3.6); casts.push({ box: [x0, x1, z0, z1], h: 2.7, top: 3.4, ridge: 'x' });
-    b.add(B.frame('W', x0, x1, z0, z1, y).quad(.55, 1.05, 1.2, 1.9, .02, at.paper), mat.sheet, {}); for (const [x, z] of [[-88.6, 7], [-89.1, 7.3]]) set(T.churn(), x, G, z); }
+    bench((x0 + x1) / 2, y, 9.45, N, 2); wall(x0, x1, z1 - .12, z1, y + 2.7); for (const x of [x0, x1 - .12]) wall(x, x + .12, z0 + .5, z1 - .12, y + 2.7); solids.push(box(x0 - .35, x1 + .35, z0 - .55, z1 + .35, y + 2.6, y + 3.5, veil)); post(x0 + .08, z0, 3.6); post(x1 - .08, z0, 3.6); casts.push({ box: [x0, x1, z0, z1], h: 2.7, top: 3.4, ridge: 'x' });
+    b.add(B.frame('W', x0, x1, z0, z1, y).quad(.55, 1.05, 1.2, 1.9, .02, at.paper), mat.sheet, {}); for (const [x, z] of [[-88.6, 7], [-89.1, 7.3]]) churn(x, G, z); }
   put(T.board(2.4, 2.4, 2.95), -73.4, STOP.y, 9.6, N); post(-74.7, 9.6); post(-72.1, 9.6); for (const f of [0, N]) game.writing({ at: { x: -73.4, y: G + 2.875, z: 9.6 + (f ? -.07 : .1) }, face: f, w: 2.3, h: .45, ground: C.slate, ink: '#fff2cf', fine: 90, text: 'ΣΤΑΣΗ ΣΙΛΟ' });
   /* How the sacks come: down the long chute from the silo, over the rails, onto the table. There they lie in a row, and one after the other goes over the flap into the wagon. */
-  put(T.chute(CHUTE.way, CHUTE.w, CHUTE.feet), CHUTE.x, G, 0); for (const [z, y] of CHUTE.way.slice(3, 6)) solids.push(box(CHUTE.x - CHUTE.w / 2, CHUTE.x + CHUTE.w / 2, z - .5, z + .6, G + y - 1, G + y + .4, veil)); for (const z of CHUTE.feet) for (const s of [-1, 1]) { const y = z > 0 ? 6 : 7 - z * .24; solids.push(circle(CHUTE.x + s * (CHUTE.w / 2 + .1 + y * .05), z, .2, G, G + 5, hide)); }
+  put(T.chute(CHUTE.way, CHUTE.w, CHUTE.feet, (x, y, z, u, v) => {
+    const add = parts(CHUTE.x, G, z), n = Math.ceil((v - y) / .32);
+    for (let i = 0; i < n; i++) add(x + (u - x) * (i + .5) / n, 0, .13, .1, y + (v - y) * i / n, y + (v - y) * (i + 1) / n);
+  }), CHUTE.x, G, 0); for (const [z, y] of CHUTE.way.slice(3, 6)) solids.push(box(CHUTE.x - CHUTE.w / 2, CHUTE.x + CHUTE.w / 2, z - .5, z + .6, G + y - 1, G + y + .4, veil)); for (const z of CHUTE.feet) for (const s of [-1, 1]) { const y = z > 0 ? 6 : 7 - z * .24; solids.push(circle(CHUTE.x + s * (CHUTE.w / 2 + .1 + y * .05), z, .2, G, G + 5, hide)); }
+  /* The last metre hangs over the rollers. A sack slides between two upstanding boards. */
+  for (const [z, y, d, h] of [[7.35, 1.35, .5, .3], [6.9, 1.81, .4, .62], [6.5, 2.44, .4, .64], [6, 3.23, .6, .94]]) {
+    const add = parts(CHUTE.x, G, z);
+    add(0, 0, CHUTE.w, d, y - .1, y + .02);
+    for (const s of [-1, 1]) add(s * CHUTE.w / 2, 0, .08, d, y - h / 2, y + .42);
+  }
   put(T.table(TABLE.x1 - TABLE.x0, TABLE.d, TABLE.h), (TABLE.x0 + TABLE.x1) / 2, STOP.y, TABLE.z); solids.push(box(TABLE.x0, TABLE.x1, TABLE.z - .55, TABLE.z + .55, G, STOP.y + 1.1, hide)); casts.push({ box: [CHUTE.x - .5, CHUTE.x + .5, -28, 2], h: 1.4 });
   put([{ s: block(-.62, .62, TABLE.h - .1, TABLE.h, -.62, .06, { size: 1.6 }), m: 'plank', tint: '#b98a62', line: true }, ...[-.5, .5].map(x => ({ s: block(x - .06, x + .06, 0, TABLE.h - .1, -.5, -.38, { size: 0, skip: 'yY' }), m: 'plain', tint: '#7a5238', line: false }))], STANDS.stop - 9 + 1.88, STOP.y, TABLE.z - TABLE.d / 2);   /* the board from the rollers to the flap of the wagon */
+  { const add = parts(STANDS.stop - 9 + 1.88, STOP.y, TABLE.z - TABLE.d / 2);
+    add(0, -.28, 1.24, .68, TABLE.h - .1, TABLE.h);
+    for (const x of [-.5, .5]) add(x, -.44, .12, .12, 0, TABLE.h - .1);
+  }
   /* For whoever counts them by hand: a stool with a box and five pebbles, before the table. */
   const TRAY = { x: -80.6, y: STOP.y, z: 9.5 }; put(T.tray(), TRAY.x, TRAY.y, TRAY.z); solids.push(box(TRAY.x - .76, TRAY.x + .76, TRAY.z - .32, TRAY.z + .32, G, TRAY.y + .9, hide));
   /* Where the land ends in the west: the line goes on over the water on bare rails, and a beam stands across the way beside it. */
@@ -514,13 +578,18 @@ export async function createRoom(game) {
   /* Round the drawings: sheaves at their corners, and the roller that made them hard. */
   for (const [x, z] of [[-48.2, 23.8], [-73.6, 24.2], [-98, 22.4], [23, 23.4]]) set(T.sheaf(), x, G, z, x); set(T.roller(), -46.2, G, 20.6, .5);
 
+  { const add = parts(-46.2, G, 20.6, .5);
+    add(0, 0, 1.2, .82, 0, .84); add(0, 1.48, 1.5, .08, .38, .46);
+    for (const x of [-.715, .715]) add(x, .75, .07, 1.5, .38, .46);
+  }
+
   /* ---------- The silo, the dovecote ---------- */
   put(T.silo(), SILO.x, G, SILO.z); solids.push(circle(SILO.x, SILO.z, SILO.r + .1, G, G + 18), box(SILO.x + 4.4, SILO.x + 5.95, SILO.z - 1.55, SILO.z + 1.55, G, G + 3.4, hide)); casts.push({ round: [SILO.x, SILO.z, SILO.r], h: 12 });
   put([{ s: block(-.75, .75, 12.9, 14.6, 4.4, 5.35, { size: 1.6, skip: 'z' }), m: 'plank', tint: '#a87a56', line: true }], CHUTE.x + .3, G, SILO.z);
-  put(T.stack(3), -73.4, G, -37.4, .4); solids.push(box(-74.4, -72.4, -38.2, -36.6, G, G + 1.1, hide)); set(T.sacks(), -75.4, G, -39.4, 2.1);
+  put(T.stack(3), -73.4, G, -37.4, .4); solids.push(box(-74.4, -72.4, -38.2, -36.6, G, G + 1.1, hide)); piledSacks(-75.4, G, -39.4, 2.1);
   put(T.dovecote(), COTE.x, G, COTE.z); post(COTE.x, COTE.z, 4, .2); casts.push({ box: [COTE.x - .9, COTE.x + .9, COTE.z - .5, COTE.z + .5], h: 4 });
   /* A barrow at the porch, and poplars against the north wind. */
-  set(T.barrow(), -75.6, G, -31.4, 1.2); set(T.barrel(), SILO.x + 4.1, G, SILO.z + 2.6); set(T.crates(), -69.4, G, -29.6, .5);
+  barrow(-75.6, G, -31.4, 1.2); barrel(SILO.x + 4.1, G, SILO.z + 2.6); crates(-69.4, G, -29.6, .5);
   for (const x of [-66.4, -61.8, -57.2, -52.6]) poplar(x, -49.8 + (x % 2) * .3);
 
   /* ---------- Lanterns of the road ---------- */
@@ -543,8 +612,10 @@ export async function createRoom(game) {
   const blade = thing([{ s: block(-3, 0, 0, .06, -.07, .07, { size: 0 }), m: 'plain', tint: '#fff1b8', line: false, lit: false }], -45.6, G + .05, LINE - .72); let bladeTo = -.12;
   /* Levers: a foot and a handle that goes down and comes back. */
   const LEVERS = { entry: [LEVER.x, LEVER.z], switch: [-49.4, 6.2] }, levers = {};   /* the first leans to one side or the other and stays so until told otherwise */
-  for (const [id, [x, z]] of Object.entries(LEVERS)) { put([{ s: block(-.22, .22, 0, .3, -.16, .16, { size: 0 }), m: 'plain', tint: '#4b3a4c', line: true }], x, G, z); const h = thing([{ s: block(-.05, .05, 0, 1.15, -.05, .05, { size: 0 }), m: 'plain', tint: C.brass, line: true }, { s: block(-.09, .09, 1.1, 1.32, -.09, .09, { size: 0 }), m: 'plain', tint: C.red, line: true }], x, G + .2, z); if (id === 'switch') h.rotation.x = -.45; levers[id] = { h, t: 9, to: 0 }; post(x, z, 2, .25); }
+  for (const [id, [x, z]] of Object.entries(LEVERS)) { put([{ s: block(-.22, .22, 0, .3, -.16, .16, { size: 0 }), m: 'plain', tint: '#4b3a4c', line: true }], x, G, z); const h = thing([{ s: block(-.05, .05, 0, 1.15, -.05, .05, { size: 0 }), m: 'plain', tint: C.brass, line: true }, { s: block(-.09, .09, 1.1, 1.32, -.09, .09, { size: 0 }), m: 'plain', tint: C.red, line: true }], x, G + .2, z); if (id === 'switch') h.rotation.x = -.45; levers[id] = { h, t: 9, to: 0 }; post(x, z, G + (id === 'entry' ? 1.52 : 1.39), .16); }
 
+  /* The switch handle leans over its base towards the track. */
+  parts(-49.4, G, 6.2)(0, -.45, .18, .27, .99, 1.43);
   /* The crane: six blocks of the Mountain, one after the other out of the wagon and onto the ramp, about a minute. hook: a, where the beam points (0: towards the line), r along it, y of what holds the block. */
   await rest();
   const jib = thing(T.jib(CRANE.long, CRANE.up), CRANE.x, RAMP.y, CRANE.z), runner = thing(T.runner()), claw = thing(T.hook()), rope = new THREE.Mesh(new THREE.BoxGeometry(.06, 1, .06), new THREE.MeshBasicMaterial({ color: '#3a3040' })); rope.geometry.translate(0, -.5, 0); scene.add(rope);
@@ -552,7 +623,19 @@ export async function createRoom(game) {
   /* the upper three first. In the wagon: x from its middle, height over its floor. On the ramp: two rows */
   const stones = [[1.42, 1], [0, 1], [-1.42, 1], [1.42, 0], [0, 0], [-1.42, 0]].map(([x, up], i) => ({ g: thing([{ s: block(-.62, .62, 0, BLOCK, -.5, .5, { size: 1.6 }), m: 'stone', tint: ['#f6eaf0', '#efe0ea', '#fbf2f4'][i % 3], line: true }]), x, up, to: { x: 30.72 + (i % 3) * 1.34, z: i < 3 ? .3 : 1.46 }, on: 'wagon' }));
   let craning = null, hook = { ...REST };
-  function placeStones() { for (const s of stones) { const p = s.on === 'wagon' ? train.spot(3, s.x, 1.04 + s.up * BLOCK) : s.on === 'ramp' ? { ...s.to, y: RAMP.y } : { ...swung(hook.a, hook.r), y: hook.y - BLOCK }; s.g.position.set(p.x, p.y, p.z); s.g.rotation.y = s.on === 'hook' ? hook.a - s.from : 0; s.g.visible = s.on !== 'wagon' || train.at !== 'away'; } }
+  function placeStones() {
+    for (const s of stones) {
+      /* Only a block set down on the ramp stays put. Rebuild the index once on landing or reset. */
+      if (s.on === 'ramp' && !s.body) {
+        const { x, z } = s.to;
+        s.body = box(x - .62, x + .62, z - .5, z + .5, RAMP.y, RAMP.y + BLOCK, hide);
+        solids.push(s.body); world.grid = null;
+      } else if (s.body && s.on !== 'ramp') {
+        solids.splice(solids.indexOf(s.body), 1); s.body = null; world.grid = null;
+      }
+      const p = s.on === 'wagon' ? train.spot(3, s.x, 1.04 + s.up * BLOCK) : s.on === 'ramp' ? { ...s.to, y: RAMP.y } : { ...swung(hook.a, hook.r), y: hook.y - BLOCK }; s.g.position.set(p.x, p.y, p.z); s.g.rotation.y = s.on === 'hook' ? hook.a - s.from : 0; s.g.visible = s.on !== 'wagon' || train.at !== 'away';
+    }
+  }
   function placeCrane() { const p = swung(hook.a, hook.r), y = RAMP.y + CRANE.up - .4; jib.rotation.y = runner.rotation.y = claw.rotation.y = hook.a; runner.position.set(p.x, y, p.z); claw.position.set(p.x, hook.y, p.z); rope.position.set(p.x, y - .2, p.z); rope.scale.y = Math.max(.05, y - .2 - hook.y - .3); }
   function unloaded(yes) { craning = null; for (const s of stones) s.on = yes ? 'ramp' : 'wagon'; hook = { ...REST }; placeStones(); placeCrane(); }
   await rest();

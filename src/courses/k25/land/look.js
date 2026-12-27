@@ -569,6 +569,7 @@ export function* buildLook(game, plan) {
   yield;
   /* ---------- The lantern ---------- */
   const lantern = { on: false, x: 0, z: 0, k: 0, moving: false, turn: 0, g: new THREE.Group() }, L = Math.max(.62, s) * (plan.near ? 1.35 : 1);   /* from far above it has to be larger */
+  lantern.g.name = 'rolling lantern';   /* It moves aside when a player approaches (floor.js). */
   lantern.g.add(thing([
     [loft([[.0, .1], [.07, .27], [.16, .29], [.2, .2]], 10), '#8f5a1c'],
     [loft([[.2, .19], [.36, .24], [.58, .24], [.7, .17]], 10), '#ffe45e', { lit: false }],
