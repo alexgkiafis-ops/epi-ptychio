@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { BOX, BUFFER, CORNER, END, admits, beside, known, lift, limit, put, rear, rest, roll, rows, seat, train } from '../src/trials/station/line.js';
 import { answer, ROUNDS } from '../src/trials/station/judge.js';
 import { readFileSync } from 'node:fs';
-import { AGAIN, CALL, TASK } from '../src/trials/station/words.js';
+import { AGAIN, CALL, SIGNS, TASK } from '../src/trials/station/words.js';
+import { signs } from '../src/trials/station/signs.js';
 import { differ } from '../src/theory/automata.js';
-import { SCENE, FOUR, astray, broken, lost, next, read } from '../src/trials/station/reader.js';
+import { SCENE, parade, mind, astray, broken, lost, next, read } from '../src/trials/station/reader.js';
 
 const expected = [
   ['', -5.9], ['κ', -5.9, 1], ['π', -4.2, 0, 0, 1], ['κκ', -5.9, 12], ['κπ', -5, 1, 0, 2], ['πκ', -4.2, 0, 2, 1], ['ππ', -4.2, 0, 0, 12],
@@ -31,6 +32,16 @@ test('every word up to seven and every cell of the box', () => {
     roll(cars, cars[0], .01); assert.equal(which(v => v.out), 0);
   }
 });
+test('a wagon just short of either coupling slides home, a deliberate space stays open',() => {
+  const all = train('π',0), v = all[1];
+  lift(v);
+  for (const side of [-1,1]) {
+    put(v,seat(all,v,side * 1.21));
+    assert.equal(rows(all).length,1);
+    lift(v);
+    assert.equal(seat(all,v,side * 1.46),side * 1.46);
+  }
+});
 test('hands rearranging the box cannot force an overlap or empty a moving coach', () => {
   let n = 703; const rand = () => (n = n * 16807 % 2147483647) / 2147483647, all = train('κππκ');
   for (let i = 0; i < 5000; i++) {
@@ -49,12 +60,47 @@ test('hands rearranging the box cannot force an overlap or empty a moving coach'
 });
 
 test('every time for either foot, including after the last wagon', () => {
-  assert.deepEqual(FOUR,['κππ','κπκπ','πκκπ','κκππ']);
+  assert.deepEqual(ROUNDS,['κππ','κπκπ','πκκπ','κκππ']);
   for (const [i,w] of ROUNDS.entries()) for (let n = -1; n <= w.length + 1; n++) for (const yes of [true,false]) {
     const no = [0,3,2,0][i], right = no ? !yes && n >= no : yes && n >= w.length;
     const line = no ? yes ? CALL.who : n < no ? CALL.guess : n > w.length ? CALL.late : CALL.quick : !yes ? CALL.why : n < w.length ? CALL.early : CALL.all;
     assert.deepEqual(answer(i,yes,n),{ pass:right,line,next:i + Number(right) });
   }
+});
+test('four fresh trains even after repairs, the longest still fits between the buffers',() => {
+  for (const seen of [SCENE,[...SCENE,'π','πκ'],BOX]) {
+    const four = parade(seen);
+    assert.equal(new Set(four).size,4);
+    assert.ok(four.at(-1).length > Math.max(...ROUNDS.map(w => w.length)));
+    for (const w of four) {
+      assert.ok(!seen.includes(w) && !ROUNDS.includes(w));
+      const cars = train(w);
+      assert.ok(rear(cars) <= END + 1e-6);
+      roll(cars,cars[0],-12); rest(cars,1);
+      assert.equal(cars.every(v => v.kind !== 'κ' || v.out),admits(w));
+    }
+  }
+});
+test('first arrivals write the signs, a duplicate lights both once and a shortcut never relabels one',() => {
+  const labels = [], game = { label(o) {
+    const b = { ...o,set(t) { this.text = t; },look(t) { this.hot = t.includes('hot'); } };
+    labels.push(b); return b;
+  } };
+  const board = signs(game,Array.from({ length:6 },(_,i) => ({ id:'p'+i,x:0 })),{ z:0 });
+  board.show(true);
+  assert.deepEqual(labels.filter(b => b.when()).map(b => b.text),[SIGNS[0]]);
+  for (const [j,w] of ['κ','π','ππ','πκ','πκπ'].entries()) {
+    board.add({ to:'p'+(j+1) },w); board.light(.1);
+    assert.equal(labels[j+1].text,SIGNS[mind(w)]);
+    const matches = labels.filter(b => b.text === SIGNS[mind(w)]);
+    assert.ok(matches.every(b => b.hot === (matches.length > 1)));
+    board.light(1.2); assert.ok(labels.every(b => !b.hot));
+  }
+  const m = { start:'p0',moves:[['p0','κ','p4']] };
+  assert.deepEqual(astray(m,'κ',board.meaning),{ arrow:['p0','κ'],i:1 });
+  board.remove('p4'); board.add({ from:'p0',letter:'κ',to:'p4' });
+  assert.equal(astray(m,'κ',board.meaning),undefined);
+  board.clear(); assert.deepEqual([...board.meaning],[['p0',0]]);
 });
 
 const machine = () => ({ alphabet:['κ','π'],states:['a','b','c'],start:'a',finals:['a','b'],moves:[
@@ -93,19 +139,19 @@ test('wrong arrows in the scene, extra circles, shortest failures and old trains
 test('the first wrong turn takes precedence over changing a ring',() => {
   for (const [n,q,w,i] of [[1,'a','πκκ',1],[2,'b','πκκ',2],[5,'b','κπκπ',4],[0,'d','κ',0]]) {
     const m = machine(); m.moves[n][2] = q;
-    assert.deepEqual(astray(m,w),i ? { arrow:m.moves[n].slice(0,2),i } : undefined);
+    assert.deepEqual(astray(m,w,new Map([['a',0],['b',1],['c',2]])),i ? { arrow:m.moves[n].slice(0,2),i } : undefined);
     assert.notEqual(read(m,w),admits(w));
     if (i) m.moves[n] = machine().moves[n]; else m.finals.push(q);
     assert.equal(read(m,w),admits(w));
   }
-  for (const [w,finals] of [['κκπ',['a']],['πκ',['a','b','c']]]) assert.equal(astray({ ...machine(),finals },w),undefined);
+  for (const [w,finals] of [['κκπ',['a']],['πκ',['a','b','c']]]) assert.equal(astray({ ...machine(),finals },w,new Map([['a',0],['b',1],['c',2]])),undefined);
 });
 test('the station script contains both routes, each task and every page of the shorter replies',() => {
   const script = readFileSync(new URL('../docs/script-station.md',import.meta.url),'utf8');
-  for (const text of [...Object.values(CALL).flat(),...AGAIN.flat(Infinity),...Object.values(TASK).flat(),TASK.astray('κ'),TASK.astray('π'),TASK.ring(true),TASK.ring(false)])
+  for (const text of [...SIGNS,...Object.values(CALL).flat(),...AGAIN.flat(Infinity),...Object.values(TASK).flat(),TASK.astray('κ'),TASK.astray('π'),TASK.ring(true),TASK.ring(false)])
     if (typeof text === 'string') assert.ok(script.includes(text),text);
   const replies = new Map(AGAIN);
-  assert.equal(replies.size,22);
+  assert.equal(replies.size,23);
   assert.deepEqual(AGAIN.filter(([, [,last]]) => !last).map(([first]) => first),[CALL.wide,CALL.mine,CALL.another]);
   assert.deepEqual(replies.get(CALL.wide),['Πάλι σκάλωσαν οι πέτρες στη γωνία.','']);
   for (const pair of [CALL.early,CALL.guess]) for (const pages of replies.get(pair)) {

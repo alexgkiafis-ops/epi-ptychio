@@ -5,7 +5,8 @@ const EPS = .00001;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const width = v => v.kind === 'π' ? .72 : .4;
 export const centre = v => v.x + LENGTH / 2;
-export const train = (word, x = WAIT) => [...'Ε' + word].map((kind, i) => ({ kind, x: x + i * PITCH, z: RAIL, rail: true, stones: kind === 'π', out: false, still: 0 }));
+export const start = n => Math.min(WAIT,END - LENGTH - n * PITCH);
+export const train = (word, x = start(word.length)) => [...'Ε' + word].map((kind, i) => ({ kind, x: x + i * PITCH, z: RAIL, rail: true, stones: kind === 'π', out: false, still: 0 }));
 export const wordOf = row => row.map(v => v.kind).join('');
 export const rear = row => row.at(-1).x + LENGTH;
 export const limit = v => v.kind === 'π' ? CORNER : BUFFER;
@@ -47,7 +48,7 @@ export function seat(all, v, wanted) {
     const hi = right ? right.x - PITCH : END - LENGTH;
     if (lo <= hi + EPS) {
       let x = clamp(wanted, lo, hi);
-      const near = line.map(o => o.x + Math.sign(x - o.x) * PITCH).filter(p => p >= lo - EPS && p <= hi + EPS && Math.abs(x - p) < .3);
+      const near = line.map(o => o.x + Math.sign(x - o.x) * PITCH).filter(p => p >= lo - EPS && p <= hi + EPS && Math.abs(x - p) <= PITCH * .6);
       if (near.length) x = near.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0];
       if (Math.abs(x - wanted) < distance) { best = x; distance = Math.abs(x - wanted); }
     }

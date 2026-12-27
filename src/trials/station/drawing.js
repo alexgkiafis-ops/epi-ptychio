@@ -5,16 +5,22 @@ import { MAKER } from '../../content/talk.js';
 import { GOAL } from '../lines.js';
 import { box } from './box.js';
 import { createDiscs } from '../../courses/k25/land/discs.js';
-import { admits, centre, RAIL } from './line.js';
-import { FOUR, astray, broken, lost, next } from './reader.js';
-import { ink, rim, wood, yellow } from './wood.js';
+import { admits, BOX, centre, clamp, RAIL } from './line.js';
+import { astray, broken, lost, next, parade, read as accepts } from './reader.js';
+import { signs } from './signs.js';
+import { ink, rim, toy, wood, yellow } from './wood.js';
 import { CALL, KEY, SAYS, TASK, HAND, arrow } from './words.js';
 
-function projector(group) {
+function projector(group,yard) {
   const halo = rim(group,true), from = new THREE.Vector3(1.15,1.3,-4.24), to = new THREE.Vector3(), up = new THREE.Vector3(0,1,0);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(.056,.332,1,12,1,true),new THREE.MeshBasicMaterial({ color:0xffe379,transparent:true,opacity:.27,depthWrite:false,side:THREE.DoubleSide }));
   group.add(beam);
-  return v => {
+  return (v,bright = false) => {
+    /* The next wagons are still there. Keep their colours down until it is their turn. */
+    for (const o of yard.all) {
+      const k = !v || !o.rail || o.x < v.x ? 1 : o === v ? bright ? 2.6 : 1.55 : .32;
+      o.car.traverse(piece => { if (piece.material) piece.material.color.setScalar(k); });
+    }
     halo.visible = beam.visible = !!v;
     if (!v) return;
     halo.position.set(centre(v),.121,RAIL);
@@ -25,24 +31,34 @@ function projector(group) {
 export async function drawing(s) {
   const { group,game,at,rest,yard,run,top,call,sound,hold,maker } = s, { hero } = game;
   let step, word = '', t, i, green, right, tour = -1, finished, open, demo, finale, fault, saved, order, serial = 0, intro, announced;
-  const shown = new Set(), seen = [], stock = box(s,show);
-  /* The two rows of ENTRY, scaled about their middle. Importing the whole plain's layout here splits the shipped game into extra downloads. */
-  /* Turn the last loop of each row away from the pieces on that edge. Even two letter tiles must clear them. */
-  const places = [-5.51,-1.01,3.49,-3.49,1.01,5.51].map((x,i) => {
-    const far = i < 3, p = at(x * 1.1 / 1.4,2.2 + (far ? -2 : 2) * 1.1 / 1.4);
-    return { id:'p' + i,x:p.x,y:p.z,arms:i ? undefined : 232,loop:[0,0,65,180,180,240][i],name:' ',wide:0,stubs:!i ? { κ:0,π:75 } : far ? { κ:75,π:0 } : i === 5 ? { κ:225,π:180 } : { κ:90,π:180 } };
+  let four, count, repaired;
+  const seen = [], stock = box(s,show);
+  /* A clear line for each row of signs beyond the loops, even with both letters on a loop.
+     Turn the last one inwards so it also clears the numbered blocks. */
+  const places = [-4.1,-.28,3.54,-3.54,.28,4.1].map((x,i) => {
+    const far = i < 3, p = at(x,far ? 1.54 : 4.14);
+    return { id:'p' + i,x:p.x,y:p.z,arms:i ? undefined : 270,loop:[0,0,0,180,180,247][i],name:' ',wide:0,stubs:!i ? { κ:0,π:75 } : far ? { κ:75,π:0 } : i === 5 ? { κ:240,π:35 } : { κ:90,π:180 } };
   });
-  const lamp = projector(group); lamp(null);
-  const key = game.writing({ on:group,at:{ x:-1.85,y:.019,z:-2.54 },face:'up',w:7.94,h:.62,ink,text:KEY });
-  key.show(false);
-  const floor = Object.create(game,{ sound:{ value:sound } });
-  const D = await createDiscs(floor,{ id:'station',places,alphabet:['κ','π'],face:Math.PI,r:1.1,near:true,start:'p0' },{
+  const lamp = projector(group,yard); lamp(null);
+  const corner = toy(group,'π',0).car;
+  corner.visible = false; corner.position.set(-3.04,0,RAIL);
+  /* The whole route lights up together. Sound the verdict once, without the course's
+     separate chime for each arrow, which isn't part of the station's sound set. */
+  const floor = Object.create(game,{ sound:{ value:(name,o) => { if (name !== 'shine') sound(name,o); } } });
+  const D = await createDiscs(floor,{ id:'station',places,alphabet:['κ','π'],face:Math.PI,r:.95,near:true,start:'p0' },{
     passes:false,post:null,y:.012,yours:{ start:true,finals:true },says:SAYS,see:[at(-5.9,RAIL),at(6.1,RAIL),{ ...at(1.15,-4.5),up:2.3 }],
-    on:{ take,lay() { for (const id of lost(D.machine)) D.sink(id); changed(true); },start:() => changed(),final:() => changed(),drop }
+    on:{ take,lay,start:() => changed(),final:() => changed(false,true),drop }
   },rest);
   /* The floor writes its own world coordinates even though our parent has already moved. */
-  const origin = at(0,0);
+  const origin = at(0,0), boards = signs(game,places,origin);
+  /* The same little brass light waits at the foot of the signal until it has a start. */
+  const waiting = D.group.getObjectByName('rolling lantern').clone();
+  group.add(waiting); waiting.visible = false; waiting.scale.setScalar(.87);
+  function park() { waiting.position.set(.35,.07,-4.47); }
+  park();
   D.group.position.set(-origin.x,0,-origin.z); group.add(D.group); D.group.visible = false;
+  /* When the slit folds away the pigeon can still be standing on its footprints. */
+  game.label({ at:{ ...at(2.1,-2.74),y:.035 },through:true,far:60,look:'slate dark',text:KEY,when:() => D.group.visible });
   D.show({ names:false },{ now:true });
   const point = state => D.where({ state }), first = point('p0');
   const idle = () => ['start','stuck','edit','box'].includes(step);
@@ -87,40 +103,46 @@ export async function drawing(s) {
   function stage(name) {
     step = name; t = 0; fault = null;
     guide.visible = name === 'start' && !D.start && s.on;
-    if (guide.visible) D.lamp('p0');
-    D.hint(null); D.may(null); D.blame(null);
+    if (name === 'start') { D.lamp(null); park(); waiting.visible = s.on; }
+    D.dim(false); D.hint(null); D.may(null); D.blame(null);
     if (!idle()) return;
     run.reset();
-    if (step === 'edit') fault = astray(D.machine,word);
-    if (fault) D.blame(fault);
+    if (step === 'edit') fault = astray(D.machine,word,boards.meaning);
+    if (fault) { D.blame(fault); D.lamp(fault.arrow[0]); lamp(yard.all[fault.i]); }
     if (due()) D.may({ arrows:[due()] });
     if (name === 'box') D.may({ arrows:true,centre:'final',to:D.laid });
     if (name === 'start') D.may({ centre:'start',to:['p0'] });
   }
   function take({ from,letter,was }) {
-    saved = { from,letter,was,lit:D.lit };
+    saved = { from,letter,was };
     D.may({ to:null }); hold(true); stock.hide();
     if (fault) { D.lamp(from); lamp(yard.all[fault.i]); top.lamp(null); }
   }
+  function lay(e) {
+    for (const id of lost(D.machine)) { D.sink(id); boards.remove(id); }
+    if (e.fresh) boards.add(e,due() && word.slice(0,fault?.i ?? i));
+    changed(true);
+  }
   function drop() {
-    const { from,letter,was,lit } = saved;
+    const { from,letter,was } = saved;
     if (was) D.wire([[from,letter,was]]);
-    if (fault) { D.blame(fault); D.lamp(lit); lamp(null); top.lamp(green); }
+    if (fault) { D.blame(fault); top.lamp(green); }
     hold(false);
   }
-  function dark() { lamp(null); D.lamp(null); top.lamp(null); stock.hide(); }
+  function dark() { corner.visible = waiting.visible = false; stock.count(0); lamp(null); D.lamp(null); top.lamp(null); stock.hide(); }
   function reveal(yes) {
     /* p0 was built up. Only the five places built down have a spring to raise them after a sink. */
-    key.show(yes); D.group.visible = yes; if (!yes) guide.visible = false;
+    boards.show(yes); D.group.visible = yes; if (!yes) guide.visible = false;
   }
   function clear() {
-    D.clear(); seen.length = 0; shown.clear(); order = []; open = finished = finale = false; word = ''; tour = -1;
+    D.clear(); boards.clear(); seen.length = 0; order = []; open = finished = finale = false; word = ''; tour = -1;
     reveal(false);
   }
   function begin() {
     dark(); demo = false; announced = null;
-    if (open) stock.restore(order); else yard.set(word,undefined,true);
     intro = !D.start && !D.machine.moves.length;
+    /* Leave the way down from the slit free while he walks to the first circle. */
+    if (open) stock.restore(order); else yard.set(word,intro ? 3.8 : undefined,true);
     reveal(!intro); stage(intro ? 'come' : open ? 'box' : 'start');
   }
   function enter() {
@@ -134,7 +156,7 @@ export async function drawing(s) {
   }
   function leave(switching) {
     ++serial;
-    D.drop(); dark(); D.hurry(); D.may(null); D.hint(null); D.blame(null); D.wake(false); D.update(0,game.time,hero);
+    D.dim(false); D.drop(); dark(); D.hurry(); D.may(null); D.hint(null); D.blame(null); D.wake(false); D.update(0,game.time,hero);
     if (switching) reveal(false);
     else begin();
     run.reset();
@@ -145,20 +167,22 @@ export async function drawing(s) {
     stage('read');
   }
   function read() {
-    run.fastFor(!demo && (tour >= 0 || shown.has(word)));
+    repaired = false;
+    run.fastFor(tour >= 0);
     top.lamp(null); D.lamp(D.start); shine(0);
   }
   function load(w,line) {
-    call(''); announced = line; word = w; dark(); run.fastFor(tour >= 0 || shown.has(w));
+    call(''); announced = line; word = w; dark(); run.fastFor(tour >= 0);
     stage('pack'); run.pack(true);
   }
-  function changed(laid = false) {
+  function changed(laid = false,ring = false) {
     hold(false); call(''); top.lamp(null); stock.hide();
     if (!D.start) { dark(); stage('start'); return; }
-    if (laid && due()) {
-      run.fastFor(shown.has(word));
-      return shine(fault?.i ?? i);
-    }
+    if (step === 'start' && !open) return stage('fly');
+    waiting.visible = false;
+    if (step === 'edit') repaired = true;
+    if (ring && step === 'edit') return verdict();
+    if (laid && due()) return shine(fault?.i ?? i);
     if (open) {
       const w = broken(D.machine);
       if (w === undefined) { stage('box'); return; }
@@ -177,13 +201,24 @@ export async function drawing(s) {
     });
   }
   function verdict() {
-    green = D.finals.includes(D.lit); right = green === admits(word); shown.add(word);
+    green = D.finals.includes(D.lit); right = green === admits(word);
     lamp(null); top.lamp(green); sound('signal'); stage('lamp');
   }
   function comment() {
     if (demo) return;
     sound(right ? 'right' : 'wrong');
-    if (!right) s.tell(green ? CALL.green : word ? CALL.red : CALL.first);
+    if (!right) s.tell(green ? CALL.green : word ? CALL.red : CALL.first,() => {
+      /* During his explanation leave the whole journey bright, including repeated circles. */
+      const m = D.machine, path = [];
+      let q = m.start;
+      const route = [q];
+      for (const letter of word) {
+        const move = m.moves.find(([from,k]) => from === q && k === letter);
+        path.push(move); q = move[2]; route.push(q);
+      }
+      D.dim(m.moves.filter(a => !path.includes(a))); D.hint({ states:route });
+      for (const [from,k] of new Set(path)) D.shine(from,k);
+    });
   }
   function show(w) {
     if (step !== 'box' || D.held) return;
@@ -192,7 +227,7 @@ export async function drawing(s) {
     demo = true; word = w; read();
   }
   function finish() {
-    stage('end'); run.reset();
+    stage('end'); run.reset(); stock.count(BOX.length);
     s.tell(CALL.end,() => s.pointAt(at(3.2,-4.8)));
   }
   function unpack() {
@@ -211,13 +246,20 @@ export async function drawing(s) {
       return load(w,CALL.before);
     }
     if (tour >= 0) {
-      if (++tour < FOUR.length) return load(FOUR[tour]);
-      finished = finale = true; tour = -1; finish(); s.win(); return;
+      if (++tour < four.length) return load(four[tour]);
+      tour = -1; run.reset(); stage('count'); count = 0; return;
     }
     if (!seen.includes(word)) seen.push(word);
     const pending = next(D.machine,seen);
-    if (pending.word === undefined) tour = 0;
-    load(pending.word ?? FOUR[0],pending.line);
+    if (pending.word === undefined) { tour = 0; four = parade(seen); }
+    load(pending.word ?? four[0],pending.line);
+  }
+  function during(dt,time) {
+    boards.light(dt,D.lit || (intro ? 'p0' : null),intro || !!D.held);
+    /* A player can walk over to ask for help with the pencil in hand. Let it
+       stretch only to the edge of the drawing, clear of the signs and track. */
+    const z = clamp(hero.z-origin.z,.12,5.63) + origin.z;
+    D.update(dt,time,D.held ? { x:hero.x,y:hero.y,z } : hero);
   }
   function update(dt,time) {
     dt *= run.speed; t += dt;
@@ -226,30 +268,39 @@ export async function drawing(s) {
       const q = step === 'box' ? D.over : target();
       D.hint({ state:q, ...fault, socket:due() });
     } else D.hint(null);
-    D.update(dt,time,hero);
+    during(dt,time);
     if (step === 'come' && !maker.walking) {
       stage('talk');
       s.tell(s.won[1] ? [CALL.think,...CALL.draw] : CALL.alone,text => {
         if (text === CALL.think) return;
-        const circle = text !== CALL.alone[0];
-        top.lamp(text === CALL.draw[0] || !circle ? 'both' : null);
-        s.pointAt(circle && text !== CALL.draw[0] ? first : at(1.15,-4.5));
-        if (circle && !D.group.visible) { reveal(true); D.hint({ state:'p0' }); sound('pencil'); }
+        const signal = text === CALL.draw[0] || text === CALL.alone[0] || text === CALL.alone[2];
+        corner.visible = text === CALL.alone[1];
+        top.lamp(signal ? 'both' : null);
+        s.pointAt(signal ? at(1.15,-4.5) : corner.visible ? at(-3.4,-3.86) : first);
+        if (!signal && !corner.visible && !D.group.visible) {
+          waiting.visible = true; park(); reveal(true); D.hint({ state:'p0' }); sound('pencil');
+        }
       });
     } else if (step === 'talk') {
       top.lamp(null); s.comes(); intro = false; stage('start');
+    } else if (step === 'fly') {
+      const k = Math.min(1,t/.78);
+      /* Slip between the letter key and the first sign on the way down. */
+      const up = Math.sin(k*Math.PI), bend = .52*up - .69*Math.sin(2*k*Math.PI);
+      waiting.position.set(.35+(first.x-origin.x-.35)*k+bend,.08+1.6*up,-4.47+(first.z-origin.z+4.47)*k);
+      if (k === 1) { waiting.visible = false; read(); }
     } else if (step === 'present') read();
     else if (step === 'read' && t >= .38) {
       if (i) roll(); else if (word) shine(1); else verdict();
     } else if (step === 'read-next' && t >= .17) {
       if (i < word.length) shine(i + 1); else verdict();
     } else if (step === 'lamp' && t >= .78) {
-      if (green || !right && word) { run.start(!green); stage('in'); }
+      if (green || !right && word || demo || repaired) { run.start(!green); stage('in'); }
       else { comment(); complete(); }
     } else if (step === 'in') {
       run.tick(dt,4,.9);
-      if (run.phase === 'landed') { comment(); stage('there'); }
-    } else if (step === 'there' && (!right || t > .56)) { run.out(); stage('out'); }
+      if (run.phase === 'landed') { stage('there'); comment(); }
+    } else if (step === 'there' && (!right && !demo || t > .96)) { run.out(demo || !right); stage('out'); }
     else if (step === 'out') {
       run.tick(dt,4,.9);
       if (run.phase === 'done') { maker.pose('idle'); complete(); }
@@ -263,6 +314,12 @@ export async function drawing(s) {
           announced = null;
         }
       }
+    } else if (step === 'count' && t >= .18) {
+      t = 0;
+      const w = BOX[count];
+      if (accepts(D.machine,w) !== admits(w)) return load(w,CALL.before);
+      stock.count(++count);
+      if (count === BOX.length) { finished = finale = true; finish(); s.win(); }
     } else if (step === 'end') unpack();
     else if (step === 'box' && !D.held) { if (D.over) stock.hide(); else stock.light(); }
     else if (['open','couple','empty'].includes(step) && stock.tick(dt)) {
@@ -287,10 +344,14 @@ export async function drawing(s) {
     /* On a short screen look from just above the track toward the circles. This brings the
        wagons forward without losing the back row or moving the view when a train comes in. */
     if (w > h && h < 485) return { yaw:Math.PI,pitch:1.94,reach:12.08,across:13.7,up:.32,about:{ ...at(0,-.92),k:1 } };
-    return { yaw:Math.PI,pitch:1.55,reach:w < h ? 12.45 : 14.76,across:w < h ? 11.6 : 13.7,up:.32,about:{ ...at(w < h ? -.25 : 0,w < h ? .93 : -.38),k:1 } };
+    return { yaw:Math.PI,pitch:1.55,reach:w < h ? 12.45 : 17.68,across:w < h ? 11.6 : 13.7,up:.32,about:{ ...at(0,w < h ? 2.46 : .87),k:1 } };
   }
   return {
-    drawing:true,D,during:(dt,time) => D.update(dt,time,hero),start:begin,clear,enter,leave,update,view,goal,automatic,drop:() => D.drop(),talk:() => open ? [] : s.played() ? CALL.circle : CALL.without,
+    drawing:true,D,during,meaning:boards.meaning,get count() { return count; },start:begin,clear,enter,leave,update,view,goal,automatic,drop:() => D.drop(),talk:() => step === 'start' ? [CALL.begin] : due() ? s.played() ? CALL.circle : CALL.without : step === 'edit' ? [CALL.ring] : [],
+    help(on) {
+      if (!due()) return;
+      lamp(yard.all[fault?.i ?? i],on); boards.light(0,D.lit,on);
+    },
     get step() { return step; },get intro() { return intro; },get ending() { return ['end','unpack','open'].includes(step); },get box() { return open; },get word() { return word; },get i() { return i; },get tour() { return tour; },get green() { return green; },
     get spots() { return [remove,...D.spots,...(D.held || intro ? [] : step === 'box' ? [stock.action] : [run.guard])]; },get solids() { return D.solids; }
   };
