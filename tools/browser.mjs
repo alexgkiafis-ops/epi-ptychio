@@ -34,7 +34,7 @@ const LIFE = 1200;   /* seconds, for whoever asks for nothing else: two players 
 /* With a session bus Chrome would move itself out of the limit, into a scope of its own. */
 let caps;
 const WINDOWS = process.platform === 'win32';
-const capped = (memory, command, { cores, peak, life }) => {
+export const capped = (memory, command, { cores, peak, life }) => {
   if (WINDOWS) { const exe = cap(); return exe ? [exe, memory, `--life=${life}`, `--parent=${process.pid}`, `--peak=${peak}`, ...(cores ? [`--cores=${cores}`] : []), ...command] : command; }
   if (cores) command = ['taskset', '-c', cores, ...command];
   caps ??= process.platform === 'linux' && spawnSync('systemd-run', ['--user', '--scope', '-q', 'true'], { stdio: 'ignore' }).status === 0;
@@ -51,7 +51,7 @@ const heed = () => { if (!signals) for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP
 const CARD = process.env.STUDY_GPU ? process.env.STUDY_GPU !== '0' : process.platform !== 'linux' || existsSync('/dev/dri/renderD128');
 /** What browsers have left behind that were killed before they could tidy up: ours, and half a day old. On many computers that folder lives in memory: 118 of them held 1.6 GB of it (27/12/2026). */
 async function sweep() {
-  for (const name of (await readdir(tmpdir()).catch(() => [])).filter(n => n.startsWith('study-chrome-'))) { const old = join(tmpdir(), name), s = await stat(old).catch(() => null); if (s && Date.now() - s.mtimeMs > 12 * 36e5) await rm(old, { recursive: true, force: true }).catch(() => {}); }
+  for (const name of (await readdir(tmpdir()).catch(() => [])).filter(n => /^study-(chrome|firefox)-/.test(n))) { const old = join(tmpdir(), name), s = await stat(old).catch(() => null); if (s && Date.now() - s.mtimeMs > 12 * 36e5) await rm(old, { recursive: true, force: true }).catch(() => {}); }
 }
 /** gpu: use the graphics card. cores: '0,1' pins Chrome to those processor threads. phone: a touch screen with fine pixels, no mouse.
     reach: fixed distance in a sharp picture, so the computer taking pictures never chooses it.

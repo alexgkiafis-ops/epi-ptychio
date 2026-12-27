@@ -99,15 +99,25 @@ export function createInput(stage, on, playing) {
     input.turnX += cap(dx) * TURN * input.speed; input.turnY += cap(dy) * TURN * input.speed;
   };
   let again = false, ours = false, drag = null;   /* ours: it was the game that let the pointer go, not the player */
+  /* 28/12/2026, «in firefox when I am in menu and I press esc menu closes and opens again immediately». Firefox lets the mouse go as Esc comes up, whoever has it by then, and a mouse that got away means «pause».
+     Whatever is shut with Esc wants the mouse back while the key is still down. So the picture waits for the key: the menu, the chat, the notebook and the page of what was said, all of them ask here.
+     Another key or a press of the mouse, and nobody waits any more: the browser may have kept the end of that Esc for itself. */
+  let esc = false, waits = false;
+  addEventListener('keydown', e => { esc = e.code === 'Escape'; }, true);
+  addEventListener('pointerdown', () => { esc = false; }, true);
+  addEventListener('keyup', e => { if (e.code !== 'Escape') return; esc = false; if (waits) { waits = false; input.lock(); } }, true);
+  addEventListener('blur', () => { esc = waits = false; });
   input.lock = () => {
     if (input.hands !== 'keys') return;
     if (loose.size) { again = true; return; }
+    if (esc) { waits = true; return; }
+    waits = false;
     try { stage.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not allowed here: dragging still works */ }
   };
-  input.unlock = () => { again = false; if (document.pointerLockElement) { ours = true; document.exitPointerLock(); } };
+  input.unlock = () => { again = waits = false; if (document.pointerLockElement) { ours = true; document.exitPointerLock(); } };
   input.free = (why, yes) => {
     if (yes === loose.has(why)) return;
-    if (yes) { const was = input.locked || again; loose.add(why); drag = null; input.unlock(); again = was; return; }
+    if (yes) { const was = input.locked || again || waits; loose.add(why); drag = null; input.unlock(); again = was; return; }
     loose.delete(why);
     if (!loose.size && again) { again = false; input.lock(); }
   };
