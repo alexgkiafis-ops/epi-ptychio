@@ -240,18 +240,27 @@ export function createUI(root, on) {
   /* The others who play (chat.js). He may write while he plays and nothing lies over the picture. While there is a line to them the page
      carries data-with, and makes room for their count beside the other signs (chat.css). */
   const flock = $('.online'), told = $('.chat');
+  const reads = () => root.dataset.lap === 'open', lowBook = matchMedia('(max-height: 549px) and (orientation: landscape)');
   const mates = createMates($('.mates'), { pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
   const chat = createChat({
     sign: flock, count: flock.querySelector('b'), box: told, list: told.querySelector('.lines'), write: told.querySelector('.write'), field: told.querySelector('input'), left: told.querySelector('output'), send: told.querySelector('.send'),
     label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes), ask: () => on.chats ? on.chats() : chat.open(), knows: n => on.set?.('chat', n), rests: () => { moved = true; } }, knows: on.settings?.chat, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
-    can: () => root.dataset.screen === 'play' && !root.hasAttribute('data-bars') && !root.hasAttribute('data-exam') && !notebook.reading && !pages.reading, seen: () => !root.hasAttribute('data-lap'),
-    mark: n => { root.toggleAttribute('data-with', n !== null); stale = true; hang(); }
+    can: () => root.dataset.screen === 'play' && !root.hasAttribute('data-bars') && !root.hasAttribute('data-exam') && !notebook.reading && !pages.reading && (!root.dataset.lap || reads()),
+    reads, one: () => reads() && root.dataset.hands === 'touch' && lowBook.matches,
+    mark: n => { root.toggleAttribute('data-with', n !== null); stale = moved = true; hang(); }
   });
   /* On a phone what they write hangs under whatever has the top left corner: the task, a panel, what is said, the slips. Where that ends
      is read from the page after one of them has changed, and never in a frame. */
   let hung = 0, moved = true;   /* moved: the closed field may stand somewhere else now, or not at all */
-  const hang = () => { hung ||= requestAnimationFrame(() => { hung = 0; moved = true; if (root.dataset.hands !== 'touch' || !root.hasAttribute('data-with')) return; told.style.setProperty('--free', Math.ceil($('.toasts').getBoundingClientRect().bottom) + 'px'); chat.fit(); }); };
+  const hang = () => { hung ||= requestAnimationFrame(() => {
+    hung = 0; moved = true;
+    if (root.dataset.hands !== 'touch' || !root.hasAttribute('data-with')) return;
+    if (!reads()) told.style.setProperty('--free', Math.ceil($('.toasts').getBoundingClientRect().bottom) + 'px');
+    chat.fit();
+  }); };
   new ResizeObserver(hang).observe($('.toasts'));
+  /* The count and field move when the book opens. There need not be a new frame of the world (on the carousel, for instance). */
+  new MutationObserver(() => { stale = moved = true; chat.fit(); }).observe(root, { attributes: true, attributeFilter: ['data-lap'] });
   /* Esc and a caught mouse: the browser keeps that key for itself and lets the mouse go, and the game takes a mouse that got away for «pause» (lost, in
      src/engine/input.js). While he writes, Esc only puts the field away. So when the mouse goes at that moment, the menu the game asks for in the same breath
      does not come, and the game is told to play on (menu(), below). Where the game frees the mouse itself for as long as he writes (on.writes), Esc reaches
@@ -563,15 +572,22 @@ export function createUI(root, on) {
   /* Where the buttons of a phone are, so that no label is drawn on them. Read from the page only after something changed. */
   const zones = () => {
     stale = false;
-    if (root.dataset.hands !== 'touch' || root.dataset.screen !== 'play') return [];
+    if (reads() || root.dataset.hands !== 'touch' || root.dataset.screen !== 'play') return [];
     return [thumb, $('.jump'), $('.halt'), $('.tomekey'), sign, flock, skip, prompt, hand].filter(el => el !== prompt || el.classList.contains('on')).map(el => el.getBoundingClientRect()).filter(r => r.width)
       .map(r => [r.left - CLEAR, r.top - CLEAR, r.right + CLEAR, r.bottom + CLEAR]);
   };
-  /* The closed field of the chat (chat.js): what one of the others wrote does not stand on it, over his head. It is read in the box then, right under the field.
-     Where it is, is read from the page when it has come, gone or moved (moved), and once a second while it is there: a sheet or a panel may have come meanwhile. */
+  /* The count and closed field keep bubbles away. The words are still in the chat. Measure only when something moved,
+     and once a second in case a sheet or panel came in the meantime. */
   const closed = told.querySelector('.write');
   let looked = 0;
-  const fields = () => { const r = told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed.getBoundingClientRect() : null; return r?.width && r.height > 8 ? [[r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]] : []; };
+  const fields = () => {
+    const keep = [];
+    for (const el of [flock.hidden ? null : flock, told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed : null]) {
+      const r = el?.getBoundingClientRect();
+      if (r?.width && r.height > 8) keep.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]);
+    }
+    return keep;
+  };
   addEventListener('resize', () => { stale = true; low_ = null; hang(); });
   /* The talk box of a phone stands under the panel, and the slips under both, so each has to know how tall the one above it is.
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property

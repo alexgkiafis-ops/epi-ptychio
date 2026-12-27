@@ -12,6 +12,10 @@
 #ui[data-tome] .online{right:calc(max(.6rem,env(safe-area-inset-right)) + 8.6rem)}
 .online .pic{height:1.3rem}
 .online b{min-width:.75rem;font:700 1.45rem/.9 var(--big);text-align:center}
+@media(prefers-reduced-motion:no-preference){
+  .online.more b{color:var(--yellow);animation:more 1.2s}
+}
+@keyframes more{20%{transform:scale(1.33)}}
 .online kbd{height:1.3rem;min-width:1.3rem;margin-left:.05rem;font-size:1.05rem;background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line)}
 #ui[data-with] .mute{right:calc(max(.6rem,env(safe-area-inset-right)) + 12.2rem)}
 #ui[data-with][data-tome] .mute{right:calc(max(.6rem,env(safe-area-inset-right)) + 16.5rem)}
@@ -36,6 +40,7 @@
   font-size:1.04rem;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
 .chat li b{margin-right:.45rem;color:var(--yellow);font:700 1.25rem/1 var(--big);letter-spacing:.01em}
 .chat li.mine b{color:var(--dim)}
+.chat li.came span{color:var(--dim)}
 .chat li.new>p{animation:chat-in .2s var(--out)}
 @keyframes chat-in{from{opacity:0;transform:translateX(-.7rem)}}
 
@@ -72,7 +77,6 @@
 .chat.rest .write kbd{display:none}
 .chat.rest .write .way{display:inline-grid;height:1.3rem;min-width:1.3rem;margin-right:.3rem;font-size:1.05rem;background:var(--cream);color:var(--ink);box-shadow:0 .14rem 0 var(--dim);pointer-events:none}
 :where([data-hands=keys]) .chat.rest .write:hover{border-color:var(--cream)}
-#ui[data-lap] .chat.rest :is(.write,input){pointer-events:none}
 .chat.comes .write{animation:chat-in .2s var(--out)}
 .chat.leaves .write{opacity:0;transition:opacity .25s}
 .chat.known.fade:not(.open) .write{opacity:0;transition:opacity .6s}
@@ -115,7 +119,7 @@
   [data-hands=touch][data-with][data-task] .hud{--row:calc(var(--task,52px) + 50px)}
 }
 /* What they write hangs at the top left here, under the task, a panel, what is said and the slips: --free is where those end (ui.js). The thumbs have
-   the bottom, and so has the keyboard while he writes. So the field stands first, and under it as many lines as fit over the keyboard (--room, chat.js).
+   the bottom, and so has the keyboard while he writes. So the field stands first, and under it as many lines as fit over the keyboard (--keyboard, chat.js).
    Its letters are 16 pixels tall: under smaller ones an iPhone moves the whole page nearer. */
 [data-hands=touch] .chat{top:calc(var(--free,3.6rem) + 6px);bottom:auto;left:var(--l);width:min(19rem,100% - 2*var(--l) - 72px)}
 [data-hands=touch] .chat:not(.open) li.told{display:none}
@@ -123,7 +127,7 @@
 [data-hands=touch] .chat .write{order:-1;padding:5px}
 [data-hands=touch] .chat.open .lines:not(:empty)+.write{border-top:0;border-bottom:.0625rem solid var(--line)}
 [data-hands=touch] .chat .lines{max-height:min(47vh - var(--free,3.6rem),100vh - var(--free,3.6rem) - var(--b) - var(--base) - 20px)}
-[data-hands=touch] .chat.open .lines{max-height:min(var(--room,30vh),40vh,100vh - var(--free,3.6rem) - var(--b) - var(--base) - 76px)}
+[data-hands=touch] .chat.open .lines{max-height:min(var(--keyboard,30vh),40vh,100vh - var(--free,3.6rem) - var(--b) - var(--base) - 76px)}
 #ui[data-hands=touch] .chat input{height:44px;font-size:16px}
 [data-hands=touch] .chat .write kbd{display:none}
 #ui[data-hands=touch] .chat .send{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--line);color:var(--cream)}

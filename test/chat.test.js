@@ -409,4 +409,42 @@ test('what somebody wrote does not stand over his head where it would lie on the
   labels.clear([[x - 20, y - 50, x + 60, y - 20]]); place(); assert.ok(!on(0)); labels.clear(); place(); assert.ok(on(0), 'the field has gone: the bubble is back');
   labels.keep([[x - 30, y - 30, x + 30, y + 30]]); place(); assert.ok(!on(0) && !on(2), 'a button of the phone keeps every label away whose point is on it, as it always did');
   wrote.remove(); sign.remove();
+  /* Neither head lies on the count. One bubble pushes the other up onto it. */
+  labels.keep([]);
+  for (const z of [-5, -6]) labels.add({ text: 'εδώ', at: { x: -z * .65, y: 1.6 + z * .2, z }, look: 'speech wrote', raw: true, who: 'Άννα' });
+  labels.clear([[412, 13, 555, 60]]); place();
+  assert.ok(on(4) && !on(6)); assert.equal(labels.count, 1);
+  labels.clear(); place(); assert.ok(on(4) && on(6));
+});
+
+test('the name stays plain text when somebody joins or leaves, and only the arrival is heard', t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const p = page(); p.chat.with(0); p.chat.with(1);
+  p.chat.line({ name: '<Μαρία>', text: 'μπήκε στο παιχνίδι', came: 'came' });
+  assert.deepEqual(p.sounds, ['hover']); assert.ok(p.sign.classList.contains('more'));
+  t.mock.timers.tick(1199); assert.ok(p.sign.classList.contains('more'));
+  t.mock.timers.tick(1); assert.ok(!p.sign.classList.contains('more'));
+  p.chat.with(2); assert.ok(p.sign.classList.contains('more'));
+  p.chat.with(1); assert.ok(!p.sign.classList.contains('more'));
+  t.mock.timers.tick(8000); p.chat.line({ name: '<Μαρία>', text: 'έφυγε', came: 'went' });
+  assert.deepEqual(p.sounds, ['hover']);
+  for (const [name, , kinds] of p.shown()) { assert.equal(name, '<Μαρία>'); assert.match(kinds, /\bcame\b/); assert.doesNotMatch(kinds, /\bnote\b/); }
+  assert.match(read('src/ui/chat.css'), /@media\(prefers-reduced-motion:no-preference\)\{\s*\.online\.more b\{color:var\(--yellow\);animation:more 1\.2s/);
+});
+
+test('with the book open a line stays in the box even under a bubble, and on turning the phone only the last stays for five seconds', t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'] });
+  let open = false, side = false;
+  const p = page({ hands: () => 'touch', reads: () => open, one: () => open && side, knows: WROTE });
+  p.chat.with(1);
+  const say = text => { const line = { name: 'Μαρία', id: 8, text, at: o => o }; p.chat.line(line); p.chat.over(line); p.labels.at(-1).on = true; };
+  const fresh = () => p.shown().filter(l => l[2].includes('fresh')).map(l => l[1]);
+  say('πρώτη'); t.mock.timers.tick(200); assert.match(p.shown()[0][2], /told/);
+  open = true; p.chat.fit(); t.mock.timers.tick(200); assert.doesNotMatch(p.shown()[0][2], /told/);
+  say('δεύτερη'); t.mock.timers.tick(1000); assert.deepEqual(fresh(), ['πρώτη', 'δεύτερη']);
+  side = true; p.chat.fit(); assert.deepEqual(fresh(), ['δεύτερη']);
+  t.mock.timers.tick(3999); assert.deepEqual(fresh(), ['δεύτερη']);
+  t.mock.timers.tick(1); assert.deepEqual(fresh(), []); assert.equal(p.list.children.length, 2);
+  say('τρίτη'); say('τέταρτη'); assert.deepEqual(fresh(), ['τέταρτη']);
+  assert.ok(p.chat.open()); assert.ok(p.key('Escape').stopped); assert.ok(!p.chat.writing && open);
 });

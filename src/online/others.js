@@ -25,8 +25,10 @@
                                free: he can push and be pushed. If somebody pushes him, his motor goes along
        push                    { whom, to, hard, leaves } for line.tell(): the id of the one he pushes now, or 0, where he is by now, has he just knocked him over, or let him go?
        head(id, o) → o         { x, y, z } over his head, for his words. null while he is not to be seen
+       free(places)            nearest empty place on the bench, or null (seats.js)
        all                     id → { id, name, style, s: { x, y, z, … } how he stands or null, far: m from the player, on: is he drawn, low: m that his head is lower because he sits, next: is he in the place beside, walled: and behind something solid of it, as seen from the lens, … }
    */
+import { Vector3 } from 'three';
 import { detail } from '../engine/pace.js';
 import { PIGEON_SCALE, POSES } from '../config.js';
 import { cast, circle, floorAt, move, body as solid } from '../engine/physics.js';
@@ -36,8 +38,10 @@ import { DASH, GRAVITY, GRIP, HEIGHT, RUN, act, motor, push, shove } from '../pl
 import { MOVES } from '../player/moves.js';
 import { EVERY, unpack } from './line.js';
 import { createReader } from './reader.js';
+import { free } from './seats.js';
 
 export const LATE = 200;       /* ms: a message every EVERY, and nearly as much again for a line that stutters */
+const WAIT = 20;               /* ms more to wait for a runner's next step before catching up */
 const SLIDE = .08;             /* so much faster or slower than ours his clock may go, to be right again after a quick message or a slow one. Put right at once, he would hop */
 const PAUSE = EVERY * 2, LEAP = 4, KEEPS = 40;   /* ms between two messages after which he stood still meanwhile, metres that nobody runs in one step: he was put there, and messages kept while nobody looks */
 const MOST = { sharp: 6, normal: 6, low: 4 }, FAR = 60;   /* so many are drawn, and nobody further away than this: there he is a dot */
@@ -93,10 +97,16 @@ export function mime(m, s, speed, dt) {
   m.pose = pose; m.fresh = true;
 }
 
-/** The point over the head of a pigeon: lower while it sits, and it does not go up and down with every step. */
+const crown = new Vector3();
+/** The words stand .07 m over the name (mates.js uses low). On his feet they stay still as he runs. Sitting, he leans over the book
+    and looks up again without moving his hips, so ask the head itself. Leave room for the back of it when he looks down. */
 export function above(a, o) {
-  const p = a.root.position, sits = a.model.joints.hips.position.y < .6 ? .8 * PIGEON_SCALE : 0;
-  a.low = a.low === undefined ? sits : a.low + (sits - a.low) * .1;
+  const p = a.root.position, rig = a.model;
+  a.low = 0;
+  if (rig.joints.hips.position.y < .65) {
+    const tip = rig.crown(crown);
+    a.low = 1.88 - ((crown.y + .2 * (1 - Math.cos(tip))) * PIGEON_SCALE + .17);
+  }
   o.x = p.x; o.y = p.y + 1.95 - a.low; o.z = p.z;
   return o;
 }
@@ -104,7 +114,7 @@ export function above(a, o) {
 export function createOthers({ now = () => performance.now(), body = avatar, bang = () => {} } = {}) {
   const all = new Map();
   const top = { x: 0, y: 0, z: 0 };
-  let place = null, next = null, order = [], asked = 0;   /* next: { name, place, by } of the place that is drawn beside this one, or null. by: what is added to a point of it to have it in the metres of this one. order: the nearest first */
+  let here = HERE, place = null, next = null, order = [], asked = 0;   /* here: where the player stands. next: { name, place, by } of the place that is drawn beside this one, or null. by: what is added to a point of it to have it in the metres of this one. order: the nearest first */
   const drop = v => { v.reader?.end(); v.a?.free(); all.delete(v.id); order = order.filter(o => o !== v); };
 
   function hear([what, id, ...more]) {
@@ -300,12 +310,17 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
   }
 
   function show(dt, me, { eye, hide = false, start = false, step = 'sharp' }) {
+    here = me;
     if (!all.size || !place) return 0;
     const time = now(), drawn = [], usual = MOST[step] ?? MOST.normal, reach = step === 'low' ? 1 : detail.reach, most = Math.round(usual * reach);
     let made = false;
     for (const v of all.values()) {
       const to = v.off + LATE, slip = dt * 1000 * SLIDE;
       v.lag = v.lag === null || Math.abs(to - v.lag) > STOPPED ? to : v.lag + Math.max(-slip, Math.min(slip, to - v.lag));
+      /* Across the border we can only watch him. If a step is a frame late let his clock wait too, or he takes two together
+         (27/12/2026, two crossing the bridge on a slow line). On our side he can push us and the two clocks must agree. */
+      const last = v.trail.at(-1);
+      if (v.next && v.trail.length > 1 && last.act === 'run' && time - v.lag > last.t && v.lag < to + WAIT) v.lag = Math.min(time - last.t, to + WAIT);
       const was = v.s; let s = v.trail.length ? between(v.trail, time - v.lag) : null;
       /* Not a word of somebody who was on his way: he stands, and if that was in mid air he comes down first. From no higher than one jumps: what he runs over may be there in his world only. And nobody hangs there with his stars for minutes because his line has died. */
       const still = time - v.heard - SILENT, up = s ? s.y - v.m.body.ground : 0;
@@ -380,5 +395,5 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     return drawn.length;
   }
 
-  return { all, hear, show, meet, get push() { return says; }, head, beside, over, enter(p) { hear([]); place = p; next = null; } };
+  return { all, hear, show, meet, get push() { return says; }, head, free: places => free(places, here, all), beside, over, enter(p) { hear([]); place = p; next = null; } };
 }
