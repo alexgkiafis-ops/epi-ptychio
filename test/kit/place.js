@@ -71,6 +71,7 @@ const at = path => new URL(`../../src/${path}`, import.meta.url).href;
 const [{ save }, { createStage }, { createActor, NUDGE }, { route, footing }, { createHero }, { drive, freeze, motor }, { follow, reframe, track, EYE }, { behind, createLens, still, portrait, wide }, { nearest }] =
   await Promise.all(['game/save.js', 'game/stage.js', 'people/actor.js', 'people/steer.js', 'game/hero.js', 'player/motor.js', 'engine/camera.js', 'engine/shot.js', 'world/spots.js'].map(p => import(at(p))));
 
+(await import(at('game/walks.js'))).clock.now = () => 0;   /* whoever follows him looks for her way in the same steps on a busy computer as on a quiet one */
 let DT = 1 / 30; export function rate(hz) { DT = 1 / hz; }
 const soon = () => new Promise(r => { setImmediate(r); });
 /** The same chance in every run (mulberry32). */

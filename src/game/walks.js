@@ -27,7 +27,8 @@ import { LEDGE, clear, free, glide, pace, seek, stand } from '../people/steer.js
 const LOST = 14, TINY = 52, LOOK = .15, GRAVITY = 20;
 /* Beside him: how far off, and where it is narrow, how near she stops when he stands, from where on she goes after him, and how fast she is at most, in the picture and out of it. PATIENT: so long one may see her and not him.
    BEHIND: further from him than that she may be set down with him, if nobody sees it. ROUND: seconds until she looks once more, if there is no way to him.
-   SQUARES, SPENT: of the ground she looks at in one frame, and milliseconds at most. */
+   SQUARES, SPENT: of the ground she looks at in one frame, and milliseconds at most. clock: the tests stop it (test/kit/place.js), otherwise she is slower on a busy computer than on a quiet one. */
+export const clock = { now: () => performance.now() };
 const OFF = [1.35, .95], NEAR = .9, FAR = 2.5, TOP = 5.6, HASTE = 9.5, NEXT = .45, PATIENT = .5, BEHIND = 26, ROUND = 2.5, SQUARES = 90, SPENT = 2;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
 
@@ -141,8 +142,8 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
      round, and only if there is none either she goes as near as one gets. */
   function looks(c, { x, y, z }, far = null) { const { b } = c; c.job = { far, x: b.x, z: b.z, way: seek(world, { x: b.x, z: b.z }, { x, y, z }, b.r, { y: b.grounded ? b.y : b.ground, h: b.h, ...far ? { cell: .5, room: 32, most: 14000 } : { most: 2200 } }) }; }
   function search(c, to) {
-    const { b, job } = c, from = performance.now(); let r;
-    for (let i = 0; i < SQUARES; i++) { r = job.way.next(); if (r.done || i % 8 === 7 && performance.now() - from > SPENT) break; }
+    const { b, job } = c, from = clock.now(); let r;
+    for (let i = 0; i < SQUARES; i++) { r = job.way.next(); if (r.done || i % 8 === 7 && clock.now() - from > SPENT) break; }
     if (!r.done) return;
     c.job = null; const way = r.value; if (!way.whole && !job.far) return looks(c, to, way);
     /* She has gone on since she began to look: she joins it where she can walk to it, and never turns back for its beginning. */
