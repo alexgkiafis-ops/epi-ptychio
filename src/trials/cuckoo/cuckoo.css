@@ -63,3 +63,19 @@
   #ui:has(.cuckoo[data-part=draw]) .goal{left:10px;max-width:24vw}
   #ui:has(.cuckoo[data-part=draw]):is([data-talk],:has(.reply:not(:empty))) .goal{left:auto;right:65px;max-width:25vw}
 }
+
+/* The bottom row belongs to E and the way back, even on the first page of a conversation. */
+#ui[data-framed]:has(.cuckoo) .talk{padding-bottom:3.25rem}
+.cuckoo .strip:not([hidden]){display:flex;align-items:center;gap:5px;position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:7px 9px;background:#fff0cc;color:var(--ink);border:2px solid;box-shadow:0 2px var(--ink);font:700 17px/1.1 Commissioner,system-ui,sans-serif;white-space:nowrap}
+.cuckoo .strip i{width:12px;height:12px;border:2px solid}
+.cuckoo .strip i.full{background:var(--ink);animation:cuckoo-fill .55s}
+.cuckoo .strip span:not(:empty){margin-left:5px}
+.cuckoo .strip .fresh{animation:cuckoo-fill .55s}
+@keyframes cuckoo-fill{40%{background:var(--yellow);transform:scale(1.13)}}
+@media (orientation:portrait){
+  .cuckoo .strip:not([hidden]){top:18%;font-size:16px}
+  .cuckoo:not([data-part=draw]) .strip:not([hidden]){top:10%}
+  .cuckoo[data-part=draw]:has(.reply:not(:empty)) .strip{top:11%}
+  #ui[data-hands=touch]:has(.cuckoo[data-key=cancel]) .goal{top:calc(var(--t) + 52px);max-width:calc(100% - var(--l) - var(--e))}
+  #ui[data-hands=touch] .hud:has(.cuckoo.arrow) .prompt .what{display:flex}
+}

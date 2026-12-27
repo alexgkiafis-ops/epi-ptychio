@@ -93,7 +93,7 @@ export function oven(group) {
   const crust = bread.children[0].children[0].material;
   const cuts = move(tray, moving([-.4, 0, .4].flatMap(x => [-1, 1].map(s => part(x + .055 * s, .274, .055, .031, .025, .128, '#ffe8a4', false)))), 0, 0, 0);
   const smoke = Array.from({ length: 7 }, () => move(tray, new THREE.Mesh(new THREE.DodecahedronGeometry(.1), new THREE.MeshBasicMaterial({ color: '#463a3b', transparent: true, depthWrite: false })), 0, 0, 0));
-  let colour = -1, recipe = 2, hot = 0, out = 0;
+  let colour = -1, recipe = 2, hot = 0, out = 0, fresh = 0;
   function show(n, ready = 2) {
     if (colour === n && recipe === ready) return;
     recipe = ready;
@@ -101,10 +101,11 @@ export function oven(group) {
     /* The next recipe is already on the sill when he first mentions it. Three long, scored loaves. */
     bread.scale.z = cuts.scale.z = recipe === 3 ? 1.48 : 1;
   }
-  return { show, get colour() { return colour; }, flip: glass.flip, update(dt, time, up, left, away, empty) {
+  return { show, load(n) { show(0, n); fresh = 1; }, get colour() { return colour; }, flip: glass.flip, update(dt, time, up, left, away, empty) {
     glass.update(dt, up, left); flames.scale.y = .91 + .2 * Math.sin(time * 10) + .09 * Math.cos(time * 27);
     tray.visible = !empty; out = clamp(out + (away ? 1 : -1) * dt * 2.6); tray.position.z = -4.91 + .62 * smooth(out);
-    tray.position.y = .65 + Math.sin(Math.PI * out) * .07;
+    fresh = Math.max(0, fresh - dt * 2);
+    tray.position.x = -.97 * smooth(fresh); tray.position.y = .65 + Math.sin(Math.PI * out) * .07;
     hot += dt;
     const puff = colour <= recipe, lift = Math.sin(Math.PI * clamp(hot / .33));
     bread.scale.y = (puff ? 1 + .32 * colour / recipe : .75) + lift * .3; cuts.position.y = .075 + lift * .07;
@@ -131,7 +132,7 @@ export function clock(group, drawing) {
     const a = i * Math.PI / 6;
     parts.push(part(5.26 + .465 * Math.sin(a), 1.34 + .465 * Math.cos(a), -3.58, .033, i % 3 ? .075 : .12, .02, ink, false, -a));
   }
-  for (const [a, l] of [[1.2 * Math.PI, .28], [.4 * Math.PI, .41]]) parts.push(part(5.26 + .5 * l * Math.sin(a), 1.34 + .5 * l * Math.cos(a), -3.55, .047, l, .05, ink, false, -a));
+  const hands = [.28, .41].map(l => move(group, moving([part(0, .5 * l, 0, .056, l, .05, ink, false)]), 5.26, 1.34, -3.55));
   parts.push(ball(5.26, 1.34, -3.52, .063, yellow));
   group.add(thing(parts, .013));
   const flap = move(group, moving([part(0, 0, .264, .08, .53, .53, brick), part(-.05, 0, .264, .04, .39, .39, '#f5863d'), ball(-.105, 0, .43, .04, yellow)], .012), 4.31, 1.55, -4.72);
@@ -146,15 +147,20 @@ export function clock(group, drawing) {
   lamp.traverse(o => { if (o.material?.color) o.material = o.material.clone(); });
   const wave = move(group, new THREE.Mesh(new THREE.RingGeometry(.88, 1, 40), new THREE.MeshBasicMaterial({ color: '#fff889' })), 0, .18, 0);
   wave.rotation.x = -Math.PI / 2; wave.visible = false;
-  let call = 2, winch = 2, glow = 0, fall = 0, hung = true;
+  let call = 2, winch = 2, glow = 0, fall = 0, hung = true, dial = 0, aim = 0;
   function light(on) { lamp.traverse(o => { if (o.material?.color) o.material.color.setScalar(on ? 1 : .24); }); }
   function hang() { hung = true; fall = 0; winch = call = 2; glow = 0; light(false); }
   hang();
-  return { hang, call() { call = 0; }, wind(duration) { winch = 0; fall = duration; hung = false; light(true); },
+  return { hang, call() { call = 0; }, tick() { aim++; },
+    wind(duration) { winch = 0; fall = duration; hung = false; light(true); aim += 12; },
     get lantern() { return lamp; },
     ripple(x, z) { wave.position.set(x, .23, z); glow = .52; },
     update(dt, showDoor) {
       winch += dt; call += dt; glow -= dt; wave.visible = glow > 0;
+      /* Sweep around once as the lantern finds the start, then a tick for each turn of the glass. */
+      dial = Math.min(aim, dial + dt * 5);
+      hands[0].rotation.z = -Math.PI * (1.2 + dial / 72);
+      hands[1].rotation.z = -Math.PI * (.4 + dial / 6);
       if (wave.visible) wave.scale.setScalar(1.11 * smooth(1 - glow / .52));
       const f = smooth(call * 8) * (1 - smooth((call - 1.03) * 6)), l = smooth((call - .09) * 5) * (1 - smooth((call - .87) * 5));
       flap.rotation.y = showDoor ? -.73 + .24 * Math.sin(call * 4) : -1.92 * f; bird.position.x = 4.79 - 1.15 * l; bird.visible = l > .02;
