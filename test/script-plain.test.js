@@ -23,7 +23,7 @@ const said = [...all([REST, HOUR, ROUNDS, wire, entry, silo, ENDS['k25/plain']])
 test('every line that is said stands in the script', () => {
   assert.ok(said.length > 190, `${said.length}`);
   for (const t of said) stands(t);
-  assert.equal(together('…'), 'Πάμε μαζί. Βάλ’ το στον κύκλο «…».'); stands('Πάμε μαζί. Βάλ’ το στον κύκλο …');
+  assert.equal(together('…'), 'Πάμε μαζί. Βάλ’ το στον κύκλο «…».'); stands('Έλα να το κάνουμε μαζί. Βάλε το βέλος στον κύκλο …');
 });
 
 /** The «…» of a line of the document, each with those inside it. */

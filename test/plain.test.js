@@ -25,7 +25,7 @@ test('whoever is past the signal without a drawing of his own finds both of them
 
 test('the four arrows of the entry: each is asked for once its circle is there, and a new circle has its name from the arrow that led to it', () => {
   const up = new Set(['clear']), laid = [];
-  for (const [from, l] of ASKED) { assert.ok(up.has(from), `${from} is there before ${l} is asked for`); const to = goes(from, l), fresh = !up.has(to); if (fresh) assert.equal(calls(from, l), to); up.add(to); laid.push([from, l, to]); const Q = L.ENTRY.arrows[`${from} ${l}`]; assert.equal(!Q.no.fresh, fresh); assert.ok(Q.yes[0][1].startsWith(fresh ? 'Σωστά, αλλάζει:' : 'Σωστά, δεν αλλάζει τίποτα:'), 'the first word tells him that he was right, and then the question over the drawing is answered in its own words'); }
+  for (const [from, l] of ASKED) { assert.ok(up.has(from), `${from} is there before ${l} is asked for`); const to = goes(from, l), fresh = !up.has(to); if (fresh) assert.equal(calls(from, l), to); up.add(to); laid.push([from, l, to]); const Q = L.ENTRY.arrows[`${from} ${l}`]; assert.equal(!Q.no.fresh, fresh); assert.ok(Q.yes[0][1].startsWith(fresh ? 'Σωστά! Τώρα που πέρασε φορτίο, δεν' : 'Ναι, το ίδιο είναι! Και πριν μόνο'), 'the first word tells him that he was right, and then the question over the drawing is answered in its own words'); }
   assert.deepEqual([...up], RIGHT.entry.states);
   /* every circle where he may lay it wrongly has its sentence */
   const there = ['clear']; for (const [from, l] of ASKED) { const Q = L.ENTRY.arrows[`${from} ${l}`], right = goes(from, l), no = [...there, 'fresh'].filter(c => c !== right && !(c === 'fresh' && !there.includes(right))); assert.deepEqual(Object.keys(Q.no).sort(), no.sort(), `${from} ${l}`); if (!there.includes(right)) there.push(right); }
@@ -43,7 +43,7 @@ test('what Lena has sent so far: it begins with the train without wagons, every 
   for (const [sign, t] of Object.entries(L.WIRE.gives)) { const m = toNFA(parse(sign, AB), AB); for (const w of t.replace(', …', '').split(', ')) assert.ok(accepts(m, w === 'ε' ? '' : w), `${sign} gives ${w}`); assert.equal(t.endsWith('…'), sign.includes('*')); }
 });
 
-test('no question of an arrow is about the next wagons only: a train may end here as well', () => { for (const { asks } of Object.values(L.ENTRY.arrows)) { assert.ok(asks.endsWith('Αλλάζει κάτι από εδώ και πέρα;'), asks); assert.ok(!/για τα επόμενα/.test(asks)); } assert.ok(!JSON.stringify(L).includes('για τα επόμενα')); });
+test('no question of an arrow is about the next wagons only: a train may end here as well', () => { for (const { asks } of Object.values(L.ENTRY.arrows)) { assert.ok(asks.endsWith('Πέρασε ένα βαγόνι με φορτίο. Πρέπει να'), asks); assert.ok(!/για τα επόμενα/.test(asks)); } assert.ok(!JSON.stringify(L).includes('για τα επόμενα')); });
 
 test('the stations have their turn one after the other, and the train stands where it belongs', () => {
   assert.deepEqual(STATIONS.map(s => turn(before(s))), STATIONS); assert.deepEqual(STATIONS.map(s => standing(before(s))), ['wait', 'wait', 'platform', 'platform', 'platform', 'red', 'stop', 'stop']);

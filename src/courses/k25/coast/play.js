@@ -66,7 +66,7 @@ export const TOLLS = {
   moves: [['locked', 'a', 'alarm'], ['locked', 'b', 'open'], ['open', 'a', 'locked'], ['open', 'b', 'open'], ['alarm', 'a', 'alarm'], ['alarm', 'b', 'alarm']],
   miss: [['locked', 'a'], ['locked', 'b'], ['open', 'a'], ['open', 'b'], ['alarm', 'a'], ['alarm', 'b']],
   words: { a: 'κάποιος περνάει', b: 'κάποιος πληρώνει' },
-  sign: { asks: 'Πλήρωσαν όλοι;', wish: 'Πρώτα πληρώνεις, μετά περνάς. Αλλιώς συναγερμός.', letters: 'a: περνάει · b: πληρώνει', language: 'κάθε a αμέσως μετά από b' }
+  sign: { asks: 'Πλήρωσαν όλοι;', wish: 'Πληρώστε πριν περάσετε, αλλιώς θα χτυπήσει συναγερμός.', letters: 'a: περνάει · b: πληρώνει', language: 'κάθε a αμέσως μετά από b' }
 };
 const STRAIGHT = { locked: { x: -.5 }, alarm: { y: -35.6 } };
 export const PAPER = { ...TOLLS, states: TOLLS.states.map(s => ({ ...s, ...STRAIGHT[s.id] })) };
@@ -175,14 +175,14 @@ export function goal(mem, now) {
   if (now.paper) return { want: null, why: null, ...now.paper };   /* the question is on the sheet itself, and nothing may lie over it */
   if (now.takes && unlearnt(mem)) return gate(mem, now, to);
   if (mem.sheet && mem.lamp && now.goesOn && !now.ended) return { ...OVER.goal, at: ['across'] };   /* over there, and not on the bridge: whoever stands in the middle of it has it before him, and not over his head */
-  if (mem.sheet && mem.lamp && unlearnt(mem)) return to('left', 'Πήγαινε στο πορτάκι του μόλου, ή ξύπνα (μενού)', ['bar']);
+  if (mem.sheet && mem.lamp && unlearnt(mem)) return to('left', 'Πήγαινε στο πορτάκι του μόλου, ή άνοιξε το μενού και πάτα «Ξύπνα»', ['bar']);
   if (now.ended && mem.sheet && mem.lamp) return { text: SOFAR.goal, want: SOFAR.want, why: SOFAR.why, at: null };   /* whoever has left something here on his way is still sent to it */
   if (mem.sheet && mem.lamp) return to('end', `Ξύπνα: άνοιξε το μενού${now.touch ? '' : ' (Esc)'} και πάτα «Ξύπνα»`);
   /* The tolls before the lighthouse is bright: a paper, and then the lighthouse, but for whoever has left grandma in the middle of her lesson. */
   if (now.area === 'tolls' && !back(mem) && !(mem.noted && mem.pier && lesson(mem))) return mem.noted ? to('road', ROAD, ['argyris']) : to(mem.met ? 'road' : 'way', 'Διάβασε το χαρτί στα διόδια', ['note']);
   if (lesson(mem)) return gate(mem, now, to);
   if (mem.sheet) return light(mem, now, (t, ...more) => to(t === 'argyris' || t === 'light' ? 'late' : t, ...more));
-  if (mem.bridge) return to('sheet', 'Πάρε το χαρτί από τη Φανή', ['fani']);
+  if (mem.bridge) return to('sheet', 'Πάρε το χαρτί που σου δίνει η Φανή', ['fani']);
   return mem.lamp ? tolls(mem, now, to) : light(mem, now, to);
 }
 
@@ -190,7 +190,7 @@ const ROAD = 'Πήγαινε στον φάρο, στην άκρη του μόλ�
 /** The bar of the pier, whoever wants to get past it. */
 const pass = (lamp, to) => lamp === 'open' ? to('gate', 'Σπρώξε την μπάρα και πέρνα', ['bar']) : to('gate', 'Ρίξε ένα κέρμα στη σχισμή', ['slot']);
 /* What he does next at the little gate, from where the lantern stands. */
-const TRY = { 'locked b': 'Ρίξε κέρμα', 'open b': 'Ρίξε και δεύτερο κέρμα', 'open a': 'Τώρα σπρώξε', 'locked a': 'Σπρώξε χωρίς κέρμα' };
+const TRY = { 'locked b': 'Ρίξε ένα κέρμα στη σχισμή', 'open b': 'Ρίξε και δεύτερο κέρμα πριν περάσεις', 'open a': 'Τώρα σπρώξε την μπάρα', 'locked a': 'Σπρώξε την μπάρα χωρίς να ρίξεις κέρμα' };
 const listen = (t, to, who = 'granny') => to(t, who === 'argyris' ? 'Άκου τον Αργύρη' : 'Άκου τη γιαγιά', [who]);   /* only while somebody explains, and he cannot know yet what he will do */
 function gate(mem, now, to) {
   const { hands = 0 } = mem, r = now.floor?.reading, W = task(mem), n = railsSeen(mem), hears = now.speaks === 'granny', road = ['road', ROAD, ['argyris']];
@@ -212,9 +212,9 @@ function gate(mem, now, to) {
   if (!mem.letters || W === 'end') return hears ? listen(t, to) : to(t, 'Μίλα στη γιαγιά, στην αρχή του μόλου', ['granny']);
   if (r?.over && hears) return listen(t, to);
   /* Whoever stands there already is not sent there, for the moment until the next word begins. */
-  if (r?.over || !r?.ready && now.floor?.over !== 'locked') return to(t, t === 'words' ? 'Στάσου στον κύκλο «Κλειδωμένο»' : 'Στάσου στον κύκλο με το >', ['floor', 'turnstile', { state: 'locked' }]);
+  if (r?.over || !r?.ready && now.floor?.over !== 'locked') return to(t, t === 'words' ? 'Στάσου στον κύκλο «Κλειδωμένο»' : 'Γύρνα στον κύκλο «Κλειδωμένο», από όπου ξεκινάει κάθε λέξη', ['floor', 'turnstile', { state: 'locked' }]);
   if (r ? !r.free : t === 'words') return to(t, `Λέξη ${r?.word ?? W}: ανέβα στο βέλος ${r?.letter ?? W[0]}`, ['floor', 'turnstile', { plate: [r?.at ?? 'locked', r?.letter ?? W[0]] }]);
-  return to(t, W === 'own' ? 'Φτιάξε μια λέξη που παίρνει ΝΑΙ' : r?.word ? 'Πάτα «Σβήσε τη λέξη»' : 'Πάτα «Τέλος λέξης»');
+  return to(t, W === 'own' ? 'Φτιάξε μια δική σου λέξη που να βγάζει ΝΑΙ' : r?.word ? 'Πάτα «Σβήσε τη λέξη», για να φύγουν τα γράμματα που έγραψες' : 'Πάτα «Τέλος λέξης» χωρίς να πας σε κανένα βέλος');
 }
 
 function light(mem, { area, floor: f, tells, told, help, shut, lamp, waits }, to) {
@@ -222,7 +222,7 @@ function light(mem, { area, floor: f, tells, told, help, shut, lamp, waits }, to
   if (shut) return pass(lamp, to);
   if (!mem.called) return to(...MAN);
   if (area !== 'light') return to('light', 'Γύρνα στον φάρο, στην άκρη του μόλου', ['floor', 'light']);
-  if (f?.held) return help ? to('light', `Βάλε το ${circle(LIGHT, help)}`, ['floor', 'light', { state: help }]) : to('light', 'Βάλε το στον κύκλο όπου πρέπει να πάει');
+  if (f?.held) return help ? to('light', `Βάλε το ${circle(LIGHT, help)}`, ['floor', 'light', { state: help }]) : to('light', 'Βάλε το βέλος a στον κύκλο που δείχνει πώς θα φέγγει ο φάρος όταν δυναμώσει');
   if (f && !f.missing.length) return to('light', 'Τράβα «δυνάμωσε»', ['up']);   /* also for whoever has laid it, gone away and come back */
   if (!told) return tells ? listen('light', to, tells) : waits ? to('light', 'Περίμενε τη γιαγιά: έρχεται', ['granny']) : to('light', 'Πήγαινε στο σχέδιο, μπροστά στον φάρο', ['floor', 'light']);
   return to('light', 'Πιάσε το βέλος a', ['floor', 'light', { socket: ['low', 'a'] }]);
@@ -238,15 +238,15 @@ function tolls(mem, { area, floor: f, asks, help, waits, comes, up }, to) {
   /* He tries them. In whatever order he does it: the goal says what is left, and what the bar lets him do now */
   if (s.ready) {
     if (tried.alarm && tried.pass) return to('fani', 'Δες: η γέφυρα κατεβαίνει');
-    if (up) return to(tried.alarm ? 'payLast' : 'pay', 'Πέρνα, η μπάρα σηκώθηκε', ['tollBar']);
+    if (up) return to(tried.alarm ? 'payLast' : 'pay', 'Πέρνα, τώρα που σηκώθηκε η μπάρα', ['tollBar']);
     return tried.alarm ? to('payLast', 'Πλήρωσε στο σπιτάκι', ['tollTray']) : to(tried.pass ? 'freeLast' : 'free', 'Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις', ['tollBar']);
   }
   if (!mem.told) return asks ? listen('tolls', to) : waits ? to('tolls', 'Περίμενε τη γιαγιά: πάει στην μπάρα', ['granny']) : to('tolls', 'Πήγαινε στο σχέδιο των διοδίων', at());
   if (asks) return to('tolls', 'Δες τι κάνει η γιαγιά', ['granny']);   /* as long as she acts it out nothing answers his E, and no goal names what he will do then */
-  if (f.held) return help ? to('tolls', `Βάλε το βέλος ${circle(TOLLS, help)}`, at({ state: help })) : to('tolls', 'Βάλε το βέλος στον κύκλο όπου πρέπει να πάει');   /* which one that is, is the question on the screen */
+  if (f.held) return help ? to('tolls', `Βάλε το βέλος ${circle(TOLLS, help)}`, at({ state: help })) : to('tolls', 'Βάλε το βέλος στον κύκλο που δείχνει τι πρέπει να γίνει μετά');   /* which one that is, is the question on the screen */
   if (s.arrow) return to('tolls', `Πιάσε το βέλος ${s.arrow[1]}, δίπλα ${circle(TOLLS, s.arrow[0])}`, at({ socket: s.arrow }));
-  if (s.start) return help ? to('start', `Βάλε το > ${circle(TOLLS, help)}`, at({ state: help })) : to('start', 'Βάλε το > στον κύκλο απ’ όπου ξεκινάει κάθε λέξη');
-  return help ? to('finals', `Κάνε διπλό τον κύκλο «${name(TOLLS, help)}»`, at({ state: help })) : to('finals', s.finals.length > 1 ? 'Κάνε διπλό έναν κύκλο που παίρνει ΝΑΙ' : 'Κάνε διπλό και τον άλλον κύκλο που παίρνει ΝΑΙ');
+  if (s.start) return help ? to('start', `Βάλε το > ${circle(TOLLS, help)}`, at({ state: help })) : to('start', 'Βάλε το > στον κύκλο που δείχνει πώς είναι η μπάρα στην αρχή');
+  return help ? to('finals', `Κάνε διπλό τον κύκλο «${name(TOLLS, help)}»`, at({ state: help })) : to('finals', s.finals.length > 1 ? 'Κάνε διπλό έναν κύκλο που αφήνει το τρένο να μπει' : 'Κάνε διπλό και τον άλλον κύκλο που αφήνει το τρένο να μπει');
 }
 
 /** The goal on the screen, from the one that holds in each frame. Between two of them there are moments when nobody speaks yet and nothing is asked: a line that holds for less

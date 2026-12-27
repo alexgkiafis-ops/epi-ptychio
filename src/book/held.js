@@ -162,7 +162,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
     let book = null;
     try { if (c) book = await chapter(c); } catch (e) {
       if (!laid) throw e;
-      if (ticket === revision && !gone) { console.error(e); where(); dialog('Το κεφάλαιο δεν ήρθε', '<p>Μάλλον φταίει το δίκτυο. Ξαναδοκίμασε.</p>'); }
+      if (ticket === revision && !gone) { console.error(e); where(); dialog('Το κεφάλαιο δεν φορτώθηκε', '<p>Μάλλον φταίει το δίκτυο. Ξαναδοκίμασε.</p>'); }
       return;
     } finally { clearTimeout(slow); }
     if (ticket !== revision || gone) return;

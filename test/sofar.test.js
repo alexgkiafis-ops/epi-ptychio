@@ -44,13 +44,13 @@ test('the start screen, the yard and the class say to whoever comes back after d
   if (!before) return;
   const met = { places: { ...copy(fresh.places), k25: { slept: true, back: true, met: { argyris: true, arrow: true } } }, saved: BOTH }, g = await enter(yard, { name: 'yard', course: 'campus', mem: { woke: true }, met, from: null }); await g.run(1.4);
   assert.equal(yard.news('k25'), SOFAR.news); assert.equal(yard.news('campus'), null); assert.match(g.goal.text, /^Μπες στο μάθημα/); assert.equal(g.goal.want, SOFAR.news);
-  const heard = await says(g, 'granny', 3); assert.deepEqual(heard, [SOFAR.opened, 'Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος.', 'Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος.'], 'once, and then how he gets there');
+  const heard = await says(g, 'granny', 3); assert.deepEqual(heard, [SOFAR.opened, 'Θες να ξαναπάς εκεί που ήσουν πριν; Πήγαινε μέσα, κάτσε στο θρανίο σου και κλείσε λίγο τα μάτια σου.', 'Θες να ξαναπάς εκεί που ήσουν πριν; Πήγαινε μέσα, κάτσε στο θρανίο σου και κλείσε λίγο τα μάτια σου.'], 'once, and then how he gets there');
   const c = await enter(room, { name: 'k25', mem: { slept: true, back: true, met: { argyris: true, arrow: true } }, met }); await c.run(1.5); assert.match(c.goal.text, /ξανακοιμηθείς/); assert.equal(c.goal.want, SOFAR.news); assert.ok(END.every(t => t !== c.goal.want && t !== c.goal.text));
 });
 
 test('the professor says of the class what is true, and sends nobody back to sleep who has nothing to do there', async () => {
   const lines = async (saved, o) => { const g = await enter(room, { name: 'k25', mem: { slept: true, back: true }, met: { places: copy(o.places), saved: Object.fromEntries(saved.map(id => [id, 1])) } }); await g.run(1.5); return says(g, 'professor'); }, two = ['argyris', 'arrow'];
-  const MOST = 'Κοιμούνται σχεδόν όλοι. Το έχω συνηθίσει.', MORE = 'Σιγά σιγά ξυπνάνε όλοι.', SLEEP = 'Αν νυστάζεις ακόμα, κάθισε στο θρανίο σου.', middle = { places: { 'k25/coast': { seen: true, hill: 'told' } } };
+  const MOST = 'Μη σε νοιάζει που σε πήρε ο ύπνος. Σχεδόν όλοι κοιμούνται, το έχω συνηθίσει πια.', MORE = 'Επιτέλους, αρχίζετε και ξυπνάτε! Είχα αρχίσει να πιστεύω ότι μιλάω μόνος μου.', SLEEP = 'Αν νυστάζεις ακόμα, κάτσε λίγο στο θρανίο σου, δεν με πειράζει.', middle = { places: { 'k25/coast': { seen: true, hill: 'told' } } };
   assert.deepEqual(await lines(two, middle), [MOST, SLEEP]); assert.deepEqual(await lines(two, done), [MOST]); assert.deepEqual(await lines([...two, 'loop', 'union', 'pump'], done), [MORE]); assert.deepEqual(await lines([...two, 'loop', 'union'], middle), [MORE, SLEEP]);
 });
 
@@ -58,7 +58,7 @@ test('in the village the goal is the bridge as long as the road goes on for him,
   const at = async (o, mem = {}, more = {}) => { const places = copy(o.places), g = await enter(coast, { mem: { ...places['k25/coast'], ...mem }, met: { places, saved: BOTH, ...more } }); await g.run(1.2); if (g.said.length) await g.read(); await g.run(2.4); return g; };
   if (before) { const g = await at(fresh); assert.equal(g.goal.text, OVER.goal.text); assert.deepEqual(await says(g, 'granny'), [OVER.back]); }
   if (before) { const g = await at(done); assert.deepEqual([g.goal.text, g.goal.want, g.goal.why], END, 'nothing sends him over the bridge to where nothing is, whether he has spoken with those who woke up or not'); assert.deepEqual(await says(g, 'granny'), [SOFAR.granny]); }
-  { const g = await at(done, { sheet: undefined }); assert.equal(g.goal.text, 'Πάρε το χαρτί από τη Φανή'); }
+  { const g = await at(done, { sheet: undefined }); assert.equal(g.goal.text, 'Πάρε το χαρτί που σου δίνει η Φανή'); }
 });
 
 test('whoever has walked past the lesson of the little gate goes over the bridge, and may still turn back for it: she comes along and teaches him there', async () => {

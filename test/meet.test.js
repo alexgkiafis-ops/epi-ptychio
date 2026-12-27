@@ -61,7 +61,7 @@ const states = P => ({
   sill: [{ ...P.tollDoor, from: { x: 10.35, z: -40.1 } }], booth: [{ ...P.tollSeat, from: P.tollPay }, { ...P.tollSeat, from: { x: 7.4, z: -41.6 } }]
 });
 test('in every state of Φανή, and wherever she is in it, E comes as long as the goal names her', async () => {
-  for (const [size, goal, mem] of [[[1280, 720], 'Μίλα στη Φανή, στα διόδια', M.lit], ...[[1280, 720], ...PHONES].map(s => [s, 'Πάρε το χαρτί από τη Φανή', M.down])]) {
+  for (const [size, goal, mem] of [[[1280, 720], 'Μίλα στη Φανή, στα διόδια', M.lit], ...[[1280, 720], ...PHONES].map(s => [s, 'Πάρε το χαρτί που σου δίνει η Φανή', M.down])]) {
     const g = await enter(coast, { mem: copy({ ...mem, ...at('tolls') }), size }), { her, fani } = g.probe; await arrives(g);
     for (const [state, places] of Object.entries(states(g.probe.P))) for (const [i, p] of places.entries()) {
       g.leave(); await g.back(); await g.run(1.1); her.at = state;
@@ -83,7 +83,7 @@ test('the evening of the friend: he builds the last circle, tries the tolls, the
     await settle(g); await g.go(5.9, -41.3, { near: .3 }); g.face({ x: 5.9, z: -45 }); await g.run(.1); assert.equal(g.offered(), 'under'); await g.act(); await g.run(1.5); await settle(g); assert.ok(g.mem.tried.alarm);
     await g.go(P.tollPay.x, P.tollPay.z, { near: .2 }); g.face(P.tollTray); await g.run(.1); assert.equal(g.offered(), 'pay', 'as long as he tries them, E at the window pays'); await g.act(); await g.run(1.5);
     await g.go(5.9, -41.2, { near: .3 }); await g.go(5.9, -43.8, { near: .3 }); for (let i = 0; i < 20 && !g.mem.bridge; i++) { await g.read(); await g.run(1); } assert.ok(g.mem.bridge, 'the bridge is down'); await g.read(); await g.run(2.2);
-    assert.equal(g.goal.text, 'Πάρε το χαρτί από τη Φανή'); await g.go(P.tollPay.x, P.tollPay.z, { near: .3 }); g.face(P.tollSeat); await g.run(.1); assert.equal(g.offered(), 'fani'); await g.act(); await g.read(); await g.until(() => g.sheet, 5);
+    assert.equal(g.goal.text, 'Πάρε το χαρτί που σου δίνει η Φανή'); await g.go(P.tollPay.x, P.tollPay.z, { near: .3 }); g.face(P.tollSeat); await g.run(.1); assert.equal(g.offered(), 'fani'); await g.act(); await g.read(); await g.until(() => g.sheet, 5);
     assert.ok(g.sheet, 'the sheet lies there'); assert.ok(await g.until(() => her.at === 'tolls' && Math.hypot(g.probe.fani.x - P.fani.x, g.probe.fani.z - P.fani.z) < .3, 9), 'she has come out, and stands beside her booth');
     await g.go(-.5, -35.6, { near: .5 }); g.sheet.done(); await g.until(() => g.talking, 6); assert.ok(Math.hypot(g.probe.fani.x - g.hero.x, g.probe.fani.z - g.hero.z) < 5.2, 'and whoever says «Το έλυσες!» stands before him');
     await g.read(); assert.ok(g.mem.sheet); assert.deepEqual([...seen].sort(), ['booth', 'door', 'sill', 'tolls']);
@@ -160,20 +160,20 @@ test('in every memory a player can have, at every station, whoever the goal name
     for (let i = 0; i < 4 && g.goal?.text === was && !g.sheet; i++) { beside(g, id); await g.run(.1); if (g.offered() === id) await g.act(); g.answer(1); await g.read(); await g.until(() => g.goal?.text !== was || g.sheet, 2.6); }
     assert.ok(g.goal?.text !== was || g.sheet, `${what}: «${was}», he has talked to ${id} four times, and it still says so. ${JSON.stringify(g.said.slice(-3))}`);
   }
-  for (const t of ['Μίλα στη γιαγιά σου, κάτω από το πεύκο', 'Μίλα στη γιαγιά, στην πλατεία', 'Ρώτα τη γιαγιά πώς πάμε στον πύργο', 'Ρώτα τη γιαγιά πώς πάμε στον φάρο', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', 'Μίλα στη Φανή, στα διόδια', 'Πάρε το χαρτί από τη Φανή']) assert.ok(found.get(t), `nobody was told «${t}»: ${[...found.keys()].join(' | ')}`);
+  for (const t of ['Μίλα στη γιαγιά σου, που είναι κάτω από το πεύκο', 'Μίλα στη γιαγιά, στην πλατεία', 'Ρώτα τη γιαγιά πώς πάμε στον πύργο', 'Ρώτα τη γιαγιά πώς πάμε στον φάρο', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', 'Μίλα στη Φανή, στα διόδια', 'Πάρε το χαρτί που σου δίνει η Φανή']) assert.ok(found.get(t), `nobody was told «${t}»: ${[...found.keys()].join(' | ')}`);
 });
 
 test('in the yard and in the class it is the same', async () => {
   const yard = await import('../src/world/spots.js'), room = await import('../src/courses/k25/class/index.js'), { places, last } = await walked(), met = o => ({ met: { places: copy(places), saved: { argyris: 1, arrow: 1 }, ...o } });   /* he has walked as far as the road goes */
   /** Beside a spot, turned to it. */
   const to = (g, id) => { const s = g.place.spots.find(s => s.id === id), { x, z } = s.who ?? s; for (const [dx, dz] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { g.stand(x + dx * 1.1, z + dz * 1.1); g.face({ x, z }); if (g.offered() === id) return true; } return false; };
-  for (const [name, mem, bag, goal] of [['the first time', {}, false, 'Μίλα στη γιαγιά σου, δίπλα στα δέντρα'], ['she holds it out', { told: true }, false, 'Πάρε την τσάντα από τη γιαγιά']]) {
+  for (const [name, mem, bag, goal] of [['the first time', {}, false, 'Μίλα στη γιαγιά σου, που σε περιμένει δίπλα στα δέντρα'], ['she holds it out', { told: true }, false, 'Πάρε την τσάντα σου από τη γιαγιά']]) {
     const g = await enter(yard, { name: 'yard', course: 'campus', mem, bag, from: null }); await g.run(1.4); assert.equal(g.goal?.text, goal, name);
     assert.ok(to(g, 'granny'), `${name}: E beside her is ${g.offered()}`); await g.act(); await g.read(); await g.run(3); assert.notEqual(g.goal?.text, goal, `${name}: he has talked to her, and it still says so`);
   }
   const g = await enter(room, { name: 'k25', mem: { slept: true, back: true }, ...met() }); await g.run(1.5); assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν');
   for (const id of ['argyris', 'arrow']) { assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν'); assert.ok(to(g, `seat-${id}`), `beside ${id} E is ${g.offered()}`); await g.act(); await g.read(); await g.run(1.5); assert.ok(g.mem.met[id]); }
-  assert.equal(g.goal?.text, 'Αυτά ήταν για την ώρα');
+  assert.equal(g.goal?.text, 'Η ιστορία φτάνει ως εδώ για την ώρα, και μπορείς να τριγυρίσεις όσο θες');
   /* and whoever has just woken up there, at his desk */
   g.leave(); await g.back({ from: last, mem: { slept: true, back: true }, ...met() }); await g.run(4); assert.match(g.goal.text, /μίλα σε όσους ξύπνησαν/); assert.ok(to(g, 'seat-argyris'));
 });

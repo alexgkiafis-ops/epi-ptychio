@@ -17,19 +17,19 @@ import { SAVED } from './class/seats.js';
 
 const HE = ['argyris', 'epsilon', 'halt', 'pump', 'stack', 'tape'], men = ids => ids.some(id => HE.includes(id)), names = ids => { const all = ids.map(id => `${HE.includes(id) ? 'ο' : 'η'} ${SAVED[id].name}`); return all.length > 1 ? `${all.slice(0, -1).join(', ')} και ${all.at(-1)}` : all[0]; };
 const NOW = {
-  goal: 'Αυτά ήταν για την ώρα', why: null,   /* nothing is to be done, so there is no reason for it either */
+  goal: 'Η ιστορία φτάνει ως εδώ για την ώρα, και μπορείς να τριγυρίσεις όσο θες', why: null,   /* nothing is to be done, so there is no reason for it either */
   awake: ids => `Στην τάξη ${ids.length > 1 ? 'ξύπνησαν' : 'ξύπνησε'} ${names(ids)}.`,
   here: ids => { const all = names(ids), one = ids.length < 2; return `${all[0].toUpperCase()}${all.slice(1)} ${one ? 'ξύπνησε' : 'ξύπνησαν'} κι ${men(ids) ? one ? 'αυτός' : 'αυτοί' : one ? 'αυτή' : 'αυτές'}.`; }
 }, DREAMT = ids => `${ids.length > 1 ? 'Ονειρεύτηκαν' : 'Ονειρεύτηκε'} το ίδιο μέρος με εσένα.`;
 export const ENDS = {
   'k25/coast': {
     ...NOW, want: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος. Η πρόοδός σου έχει σωθεί.', granny: 'Ο δρόμος μετά τη γέφυρα δεν άνοιξε ακόμα. Θα σου πω εγώ.',
-    asleep: 'Στο χωριό πας όταν σε παίρνει ο ύπνος.', rise: 'Για να γυρίσεις στο χωριό, κάθισε πάλι στο θρανίο σου.', done: ({ sheet, lamp }) => !!(sheet && lamp)
+    asleep: 'Αν ξανακοιμηθείς στο θρανίο σου, θα γυρίσεις στο χωριό.', rise: 'Όποτε θελήσεις να γυρίσεις στο χωριό, μπορείς να ξανακαθίσεις εδώ και να κοιμηθείς.', done: ({ sheet, lamp }) => !!(sheet && lamp)
   },
   'k25/plain': {
-    ...NOW, want: 'Το Βουνό δεν είναι έτοιμο. Η πρόοδός σου έχει σωθεί.', granny: 'Το Βουνό δεν άνοιξε ακόμα. Θα σου πω εγώ.',
-    asleep: 'Στον Κάμπο πας όταν σε παίρνει ο ύπνος.', rise: 'Για να γυρίσεις στον Κάμπο, κάθισε πάλι στο θρανίο σου.',
-    news: 'Άνοιξε ο δρόμος μετά τη γέφυρα!', opened: 'Άνοιξε ο δρόμος μετά τη γέφυρα! Κάθισε στο θρανίο σου.', done: ({ gone }) => !!gone
+    ...NOW, want: 'Το Βουνό δεν είναι έτοιμο ακόμα. Η πρόοδός σου έχει σωθεί.', granny: 'Δεν μπορούμε να πάμε ακόμα στο Βουνό. Μόλις μπορέσουμε, θα σου το πω.',
+    asleep: 'Αν κοιμηθείς πάλι στο θρανίο σου, θα γυρίσεις στον Κάμπο.', rise: 'Για να γυρίσεις στον Κάμπο, κάθισε πάλι στο θρανίο σου.',
+    news: 'Η γέφυρα στο χωριό κατέβηκε, και τώρα μπορείς να περάσεις απέναντι.', opened: 'Θυμάσαι τη γέφυρα στο χωριό; Τώρα μπορούμε να περάσουμε απέναντι. Αν θες να πάμε, κάθισε στο θρανίο σου και κοιμήσου λίγο.', done: ({ gone }) => !!gone
   }
 };
 const REGIONS = Object.keys(ENDS), LAST = REGIONS.findLast(id => OPEN.includes(id));

@@ -15,7 +15,7 @@ import * as PAPER from '../src/trials/lines.js';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 /** One line of text, without what makes it bold, and with the same letters and circles wherever the document has one for all of them. */
-const even = t => t.replace(/[*_]/g, '').replace(/\s+/g, ' ').replace(' (Esc)', '').replace(/Λέξη [ab]+: ανέβα στο βέλος [ab]/g, 'Λέξη b: ανέβα στο βέλος b').trim();
+const even = t => t.replace(/[*_]/g, '').replace(/\s+/g, ' ').replace(' (Esc)', '').replace(/Λέξη [ab]+: ανέβα στο βέλος [ab]/g, 'Περπάτα πάνω στο βέλος b, για να γράψεις τη λέξη b').trim();
 const DOC = read('docs/script.md'), SCRIPT = even(DOC.replace(/\n> /g, '\n')), stands = t => assert.ok(SCRIPT.includes(even(t)), `not in docs/script.md: ${t}`);
 const all = o => typeof o === 'string' ? [o] : Array.isArray(o) ? o.flatMap(all) : o && typeof o === 'object' ? Object.values(o).flatMap(all) : [];
 

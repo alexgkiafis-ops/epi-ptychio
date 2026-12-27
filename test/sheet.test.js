@@ -12,7 +12,7 @@ const down = { seen: true, hill: 'told', heard: true, met: true, pier: true, han
 
 /** He goes to Φανή and takes it. */
 async function takes(g) {
-  const { P, fani } = g.probe; assert.equal(g.goal.text, 'Πάρε το χαρτί από τη Φανή');
+  const { P, fani } = g.probe; assert.equal(g.goal.text, 'Πάρε το χαρτί που σου δίνει η Φανή');
   for (let i = 0; i < 6 && !g.sheet; i++) {
     const out = g.probe.her.at === 'tolls', at = out ? { x: fani.x + .2, z: fani.z + 1.2 } : P.tollPay; g.stand(at.x, at.z); g.face(out ? fani : P.tollSeat); await g.run(1.2); if (g.offered() === 'fani') { g.act(); await g.run(.3); await g.read(8); }
   }
@@ -20,7 +20,7 @@ async function takes(g) {
 }
 
 test('he puts it away, or walks off with it, and may have it again', async () => {
-  const g = await enter(coast, { mem: structuredClone(down) }), { fani, F } = g.probe, B = F.tolls; for (let i = 0; i < 20 && g.goal?.text !== 'Πάρε το χαρτί από τη Φανή'; i++) await g.run(.5);
+  const g = await enter(coast, { mem: structuredClone(down) }), { fani, F } = g.probe, B = F.tolls; for (let i = 0; i < 20 && g.goal?.text !== 'Πάρε το χαρτί που σου δίνει η Φανή'; i++) await g.run(.5);
   await takes(g); g.sheet.leave(); await g.run(1.5); assert.equal(g.sheet, null); await g.read(4); assert.ok(g.said.some(([, t]) => t === SHEET.kept)); assert.ok(!g.mem.sheet, 'it is not written'); assert.ok(g.probe.fani, 'and she is still there');
   await takes(g);
   /* on the drawing nothing happens, wherever he stands on it */

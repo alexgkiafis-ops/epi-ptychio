@@ -34,7 +34,7 @@ export default async p => {
   const boat = async () => {
     await warp(12, -22, 0); await wants('γιαγιά'); await p.use('granny'); await quiet(); heard('βάρκα'); ok('back', (await mem()).back);
     await p.go(-7.6, -11, { near: 1 }); await p.wait(1.5); await quiet(); await p.shot('01-levers'); await wants('ΣΚΟΙΝΙ'); await lever('rope'); await quiet(); heard('Έλυσες το σκοινί'); await wants('ΜΗΧΑΝΗ'); await lever('engine'); await quiet(); await p.wait(.5); await quiet(); ok('swept', (await mem()).swept);
-    heard('Αυτή τη φορά βάζεις εσύ τους κύκλους'); await wants('Βάλε έναν κύκλο'); await p.go(-4.4, -10.8, { near: .8 }); await p.wait(1); await p.shot('02-places'); await up('boat', 'p0'); await p.wait(.6); await p.shot('03-one'); await quiet(); heard('Δεμένη · σβηστή');
+    heard('Αυτή τη φορά βάζεις εσύ τους κύκλους'); await wants('Η μηχανή του σιλό μετράει μόνο ως τα'); await p.go(-4.4, -10.8, { near: .8 }); await p.wait(1); await p.shot('02-places'); await up('boat', 'p0'); await p.wait(.6); await p.shot('03-one'); await quiet(); heard('Δεμένη · σβηστή');
     if (wrong) { await on('boat-p2-up'); await quiet(); heard('έχει ήδη κύκλο'); ok('no second one', await get(`${P}.B.laid.length === 1`)); }
     await lever('rope'); await p.wait(.6); await wants('κύκλο'); await p.shot('04-pending'); await up('boat', 'p1'); await p.wait(1.2); await p.shot('05-arrow'); await quiet(); heard('το βέλος a γράφτηκε μόνο του');
     await lever('engine'); await p.wait(.6); await up('boat', 'p4'); await p.wait(1.2); await quiet();
@@ -90,7 +90,7 @@ export default async p => {
       if (n < 3 || shots < 4 && ids.length) await p.shot(`47-${++shots}-${ask}`);
       if (pick) await p.click(`.exam-sheet [data-do="piece:${pick}"]`); else await sheetOn(); await p.wait(.6);
     }
-    ok('the truth is written', (await mem()).truth); await quiet(); heard('Πάω στο μάθημα'); ok('ribbons', (await mem()).ribbons); await p.wait(1.5); await p.shot('48-leaves');
+    ok('the truth is written', (await mem()).truth); await quiet(); heard('Ποιον λόφο λέει; Εδώ γύρω δεν έχει'); ok('ribbons', (await mem()).ribbons); await p.wait(1.5); await p.shot('48-leaves');
   };
   const end = async () => { await p.go(22, -7, { near: 1 }); await p.wait(1); await quiet(); heard('Έφαγες, έτσι;'); await p.wait(.5); console.log('goal at the end:', await goal()); await p.shot('50-end'); ok('nobody sits at the telegraph office', await get(`game.place.probe.V.stathisGone`)); await p.reload(); await p.begin(); await p.travel('k25/coast'); await p.wait(1.5); await quiet(); console.log('goal after a reload:', await goal()); await p.shot('51-reload'); };
   const lamps = async () => {

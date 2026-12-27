@@ -37,7 +37,7 @@ test('what the sheet says to a wrong circle is so: the word is judged one way by
 
 test('a wrong arrow: why its word gets ΝΑΙ or ΟΧΙ is so, and the circle that is named the third time is the right one', () => {
   const m = flat(TOLLS, { names: JUNE_1A.names }), rule = w => !/(^|a)a/.test(w), name = id => JUNE_1A.names[id], { because, help, blank } = JUNE_1A;
-  for (const w of SHORT) { const says = because(w); assert.ok(says.endsWith(rule(w) ? 'πρέπει να πάρει ΝΑΙ.' : 'πρέπει να πάρει ΟΧΙ.'), `${w}: ${says}`); assert.equal(says.includes('κανένα a,'), !w.includes('a')); if (says.startsWith('Πριν από το')) assert.equal(w[0], 'a', w); }
+  for (const w of SHORT) { const says = because(w); assert.ok(says.endsWith(rule(w) ? 'πρέπει να πάρει ΝΑΙ.' : 'πρέπει να πάρει ΟΧΙ.'), `${w}: ${says}`); assert.equal(says.includes('κανένα a,'), !w.includes('a')); if (says.startsWith('Έτσι, το αυτόματο δέχεται τη λέξη a.')) assert.equal(w[0], 'a', w); }
   const asked = m.moves.filter(([p, , q]) => blank.some(b => b[0] === p && b[1] === q));
   assert.deepEqual(Object.keys(help).sort(), ['start', 'finals', ...asked.map(([p, l]) => `${p} ${l}`)].sort(), 'every question has its two helps');
   for (const [p, l, q] of asked) {

@@ -34,9 +34,9 @@ import { BY_ITSELF, around, page } from './stations.js';
 /* Under a title: [with keys, under a finger]. */
 export const SAYS = {
   title: 'Το βιβλίο της Κ25', page: 'Στο βιβλίο:',
-  got: ['Άνοιξέ το, τώρα ή όποτε θέλεις.', 'Άγγιξέ το για να ανοίξει. Αλλιώς πάτα το μικρό κόκκινο βιβλίο, πάνω δεξιά.'],
-  there: ['Άνοιξέ το σε αυτή τη σελίδα.', 'Άγγιξέ το για να ανοίξει εκεί.'],
-  lost: 'Το βιβλίο δεν ήρθε. Μάλλον φταίει το δίκτυο.'   /* he gets up again with nothing in his wings, and says why */
+  got: ['Μπορείς να το ανοίξεις τώρα ή όποτε το χρειαστείς.', 'Άγγιξέ το για να το ανοίξεις τώρα. Αν το θέλεις αργότερα, πάτα το μικρό κόκκινο βιβλίο που είναι πάνω δεξιά.'],
+  there: ['Άνοιξέ το σε αυτή τη σελίδα.', 'Άγγιξέ το για να ανοίξει το βιβλίο σε αυτή τη σελίδα.'],
+  lost: 'Δεν ανοίγει το βιβλίο. Μάλλον δεν έχω ίντερνετ.'   /* he gets up again with nothing in his wings, and says why */
 };
 const STAY = 9000, READ = 4000, CALM = 600, TICK = 200;   /* ms a slip stays, after which it has been read, of silence before it comes, and between two looks */
 const ui = () => document.getElementById('ui');

@@ -39,9 +39,9 @@ test('lines are kept in the conversation they belong to: another place, or a sil
 test('what was said several times in a row stands there once, one line or a few of them, and what is said between two of them is kept', () => {
   let t = 0;
   const r = createRecord({ store, now: () => t }), who = 'Γιαγιά', say = (...lines) => { for (const text of lines) r.add({ who, text }, { where: 'Χωριό' }); return r.talk.lines.map(l => l.text); };
-  assert.deepEqual(say('Έλα κι εσύ.', 'Έλα κι εσύ.', 'Έλα κι εσύ.'), ['Έλα κι εσύ.']);
-  assert.deepEqual(say('α', 'β', 'α', 'β', 'α', 'β'), ['Έλα κι εσύ.', 'α', 'β'], 'two lines, three times');
-  assert.deepEqual(say('α', 'γ', 'α'), ['Έλα κι εσύ.', 'α', 'β', 'α', 'γ', 'α'], 'not the same words: nothing is lost');
+  assert.deepEqual(say('Πάω προς την πλατεία. Θα έρθεις μαζί', 'Πάω προς την πλατεία. Θα έρθεις μαζί', 'Πάω προς την πλατεία. Θα έρθεις μαζί'), ['Πάω προς την πλατεία. Θα έρθεις μαζί']);
+  assert.deepEqual(say('α', 'β', 'α', 'β', 'α', 'β'), ['Πάω προς την πλατεία. Θα έρθεις μαζί', 'α', 'β'], 'two lines, three times');
+  assert.deepEqual(say('α', 'γ', 'α'), ['Πάω προς την πλατεία. Θα έρθεις μαζί', 'α', 'β', 'α', 'γ', 'α'], 'not the same words: nothing is lost');
   r.rest(); t = 30; say('Κλειστό.'); r.rest(); t = 60; say('Κλειστό.'); r.rest(); t = 90; say('Κλειστό.');
   assert.equal(roll(r.talks).match(/Κλειστό/g).length, 1, 'and on the page also when a while lies between them');
 });

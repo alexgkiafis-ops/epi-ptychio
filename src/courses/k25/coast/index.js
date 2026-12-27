@@ -1064,7 +1064,7 @@ export async function createPlace(game) {
   ];
   spots.push(...talks.map(rested),
     { id: 'bar', ...on(P.bar), w: .4, d: 1, reach: 1.1, peck: true, verb: 'Σπρώξε', title: 'Μπάρα', when: () => !turning && !paper, do: push },
-    { id: 'slot', ...on(P.slot), about: { x: P.slot.x, z: P.slot.z, r: .5, tall: 1.6 }, w: .3, d: .3, reach: 1, peck: true, verb: 'Ρίξε κέρμα', title: 'Σχισμή', when: () => !turning && !paper, do: coin },
+    { id: 'slot', ...on(P.slot), about: { x: P.slot.x, z: P.slot.z, r: .5, tall: 1.6 }, w: .3, d: .3, reach: 1, peck: true, verb: 'Ρίξε ένα κέρμα στη σχισμή', title: 'Σχισμή', when: () => !turning && !paper, do: coin },
     { id: 'up', ...on(P.up), about: { x: P.up.x, z: P.up.z, r: .8, tall: 2 }, w: .3, d: .3, reach: 1.2, peck: true, verb: 'Τράβα', title: 'Δυνάμωσε', when: () => !L.held && !pulling && !shining && !stays, do: () => pull('a') },
     { id: 'down', ...on(P.down), about: { x: P.down.x, z: P.down.z, r: .8, tall: 2 }, w: .3, d: .3, reach: 1.2, peck: true, verb: 'Τράβα', title: 'Χαμήλωσε', when: () => !L.held && !pulling && !shining && !stays, do: () => pull('b') },
     { id: 'pay', ...on(P.tollTray), about: { ...P.tollBooth, tall: 3.4 }, w: 1.5, d: .4, reach: 1.25, peck: true, verb: 'Πλήρωσε', title: 'Σπιτάκι', when: () => !acting && tries() && h.z > LINE, do: pay },

@@ -53,22 +53,22 @@ export default async p => {
 
   const balcony = async () => {
     await p.wait(1.5); await p.shot('01-dark'); await p.wait(3); await p.shot('01-lying'); await wants('Σήκω');
-    await p.walk(0, 1, .3); await p.wait(1); await p.shot('02-hill'); await wants('Μίλα στη γιαγιά', true); await p.use('granny'); await p.wait(.6); await p.shot('02b-granny'); await showing('απέναντι'); await p.shot('02c-tower'); await quiet(); heard('Βλέπεις τον πύργο απέναντι;'); heard('Χθες στις 7:12 έπαψε να απαντάει'); heard('Σε περιμένω στην πλατεία');
+    await p.walk(0, 1, .3); await p.wait(1); await p.shot('02-hill'); await wants('Μίλα στη γιαγιά', true); await p.use('granny'); await p.wait(.6); await p.shot('02b-granny'); await showing('απέναντι'); await p.shot('02c-tower'); await quiet(); heard('Βλέπεις εκείνον τον πύργο απέναντι; Τον'); heard('Ε, χθες το απόγευμα σταμάτησε ξαφνικά'); heard('Λέω να πάμε να δούμε τι έπαθε. Εγώ');
     await wants('Κατέβα στην πλατεία', true); ok('  and it is the square, and not she', await get(`Math.hypot(${P}.asks.at.x - ${P}.P.granny.square.x, ${P}.asks.at.z - ${P}.P.granny.square.z) < 4`)); ok('she goes down', (await mem()).hill === 'told');
     await p.use('telescope'); await p.wait(1.6); await p.shot('03-telescope'); await quiet(); heard('Ο πύργος του Παντογνώστη');
     await p.go(75.5, -7, { near: 1 }); await p.go(71.5, 3.4, { near: 1 }); await p.go(65, 0, { near: 1 });
-    await p.use('lamp'); await quiet(); heard('έμεινε αναμμένο από χθες'); await p.use('local-washing'); await p.wait(1.2); await p.shot('03a-washing'); await quiet(); heard('Τουλάχιστον στεγνώνουν τα ρούχα');
-    await p.use('stathis'); await p.shot('03b-stathis'); await quiet(); heard('Από εδώ στέλνουμε ερωτήσεις'); await p.use('stathis'); await quiet(); heard('Τίποτα ακόμα');
+    await p.use('lamp'); await quiet(); heard('Μπα, έχει ακόμα ήλιο και το φανάρι'); await p.use('local-washing'); await p.wait(1.2); await p.shot('03a-washing'); await quiet(); heard('Καλά, εσύ καταλαβαίνεις τι ώρα είναι;');
+    await p.use('stathis'); await p.shot('03b-stathis'); await quiet(); heard('Γεια σου! Αν θες να ρωτήσεις κάτι τον'); await p.use('stathis'); await quiet(); heard('Τίποτα ακόμα');
     await p.use('book-words'); await p.wait(.5); ok('the first book is in the bag', await get('!!game.shared.books?.words')); await quiet();
   };
   /** What closes the way, and why the lighthouse comes first: he sees the bridge, and then the lighthouse. */
   const bridges = async () => {
     await p.use('granny'); await p.wait(1.6); await p.shot('05-bridge'); for (const [i, name] of [[1, '05b-granny'], [2, '05c-light'], [3, '05d-light']]) { await p.act(); await p.wait(.2); await p.act(); await p.wait(1.4); if (!await get(`${P}.talking`)) break; await p.shot(name); }
-    await quiet(); ok('met', (await mem()).met); heard('Τη βλέπεις; Έμεινε σηκωμένη.'); heard('Οι βάρκες γυρίζουν μόνο όταν ο φάρος φέγγει δυνατά'); heard('Πάμε πρώτα εκεί');
+    await quiet(); ok('met', (await mem()).met); heard('Για να πάμε στον πύργο πρέπει να'); heard('Βλέπεις τις βάρκες εκεί έξω; Για να'); heard('Έχει πρόβλημα κι ο φάρος, ίσα που');
   };
   const square = async () => {
-    await p.use('clock'); await quiet(); heard('Έχει κολλήσει στις εφτά και δώδεκα'); await p.go(24, 0, { near: 1 }); await p.shot('04-square'); await wants('Ρώτα τη γιαγιά πώς πάμε στον πύργο', true); await bridges();
-    await p.use('local-cafe'); await p.wait(1.2); await p.shot('05e-cafe'); await quiet(); heard('Κόλλησε και η καφετιέρα');
+    await p.use('clock'); await quiet(); heard('Αυτό το ρολόι έχει σταματήσει στις εφτά'); await p.go(24, 0, { near: 1 }); await p.shot('04-square'); await wants('Ρώτα τη γιαγιά πώς πάμε στον πύργο', true); await bridges();
+    await p.use('local-cafe'); await p.wait(1.2); await p.shot('05e-cafe'); await quiet(); heard('Αν ήρθες για καφέ, συγγνώμη, αλλά δεν');
     await wants('Πήγαινε στον φάρο, στην άκρη του μόλου', true); await p.go(-3, 1.5, { near: 1 }); await until(`game.mem.pier || ${P}.talking`, 20); await p.wait(.8); await p.shot('06-pier'); await quiet(); ok('pier', (await mem()).pier);
   };
   /** The little gate. What he does first there is the first of the four arrows: she stops him before he is through. In all he goes through once, and comes back once. */
@@ -79,42 +79,42 @@ export default async p => {
     for (let i = 0; i < 9 && (await arrows()).length < 4; i++) {
       if (await past()) { await wants('Γύρνα στη γιαγιά από την μπλε πόρτα'); await p.shot('11-door'); await p.go(-9, 2, { near: 1 }); await p.wait(.4); }
       let g = await goal(); for (let k = 0; k < 13 && !/^(Ρίξε|Τώρα σπρώξε|Σπρώξε χωρίς)/.test(g); k++) { await p.wait(.2); g = await goal(); }
-      if (/^Τώρα σπρώξε/.test(g)) { await p.use('granny'); await quiet(); heard('Έριξες το κέρμα. Τώρα σπρώξε την μπάρα και πέρνα.'); }
+      if (/^Τώρα σπρώξε/.test(g)) { await p.use('granny'); await quiet(); heard('Ωραία, το κέρμα το έριξες. Σπρώξε τώρα την μπάρα και πέρνα.'); }
       await does(/^Ρίξε/.test(g) ? 'coin' : 'push'); await p.shot(`10-arrow-${i}`); await quiet();
     }
-    await quiet(); heard('Έσπρωξες χωρίς κέρμα. Το φανάρι έμεινε'); heard('Με δεύτερο κέρμα έμεινε ίδιο'); heard('Γύρνα από την μπλε πόρτα, να δούμε το σχέδιο'); heard('λέγεται αυτόματο'); heard('τα βέλη έχουν γράμματα'); ok('letters', (await mem()).letters); await p.shot('12-letters');
+    await quiet(); heard('Χωρίς κέρμα δεν ανοίγει, όσο κι αν'); heard('Αφού ήταν ήδη ξεκλείδωτο, το δεύτερο'); heard('Έλα πάλι προς τα εδώ, πέρνα από την'); heard('Όταν μια μηχανή δουλεύει έτσι, με'); heard('Στην εξέταση θα δεις γράμματα πάνω στα'); ok('letters', (await mem()).letters); await p.shot('12-letters');
   };
   const hands = async () => {
-    heard('Για τον φάρο περνάς από αυτό το πορτάκι'); await p.use('local-harbour'); await p.wait(1.2); await p.shot('06a-harbour'); await quiet(); heard('Οι βάρκες είναι ακόμα έξω');
-    await wants('Ρίξε ένα κέρμα στη σχισμή', true); await p.shot('06b-task'); await p.use('granny'); await quiet(); heard('και μετά σπρώξε την μπάρα');
-    await does('coin'); await p.shot('07-stopped'); await wants('Άκου τη γιαγιά'); await showing('Το φανάρι δείχνει πώς είναι τώρα'); await p.shot('08-drawing'); await showing('Έριξες κέρμα και το φανάρι πήγε'); await p.shot('09-first'); await quiet(); heard('Στάσου λίγο πριν περάσεις. Κοίτα κάτω.');
+    heard('Για να πάμε στον φάρο, περνάμε από αυτό'); await p.use('local-harbour'); await p.wait(1.2); await p.shot('06a-harbour'); await quiet(); heard('Βλέπεις τον φάρο, εκεί στην άκρη του');
+    await wants('Για να περάσεις, ρίξε πρώτα ένα κέρμα', true); await p.shot('06b-task'); await p.use('granny'); await quiet(); heard('και μετά σπρώξε την μπάρα');
+    await does('coin'); await p.shot('07-stopped'); await wants('Άκου τη γιαγιά'); await showing('Βλέπεις και το φανάρι πάνω στο σχέδιο;'); await p.shot('08-drawing'); await showing('Είδες; Μόλις έριξες το κέρμα, το φανάρι'); await p.shot('09-first'); await quiet(); heard('Στάσου λίγο πριν περάσεις, θέλω να σου δείξω κάτι.');
     ok('the drawing is there, and the coin is its first arrow', (await mem()).hands === 4 && (await arrows()).join() === 'locked b' && await get(`${P}.lamp === 'open' && ${P}.F.turnstile.lit === 'open'`), JSON.stringify(await mem())); ok('and he has not been through yet', !await past());
-    await tries(); ok('two coins, once through', coins === 2 && through === 1, `${coins} coins, ${through} times`); ok('and she has said nothing twice', ['Για τον φάρο περνάς', 'Αυτό δεν κόλλησε', 'Στάσου λίγο', 'Είναι το σχέδιο', 'Έχει δύο κύκλους'].every(t => said.filter(l => l.includes(t)).length === 1));
+    await tries(); ok('two coins, once through', coins === 2 && through === 1, `${coins} coins, ${through} times`); ok('and she has said nothing twice', ['Για να πάμε στον φάρο, περνάμε από αυτό', 'Ευτυχώς αυτό δουλεύει ακόμα, δεν', 'Στάσου λίγο', 'Βλέπεις αυτό που είναι ζωγραφισμένο', 'Ο ένας κύκλος είναι για όταν το πορτάκι'].every(t => said.filter(l => l.includes(t)).length === 1));
   };
   const walking = async () => {
     const T = 'turnstile', begin = async () => { await to(T, { state: 'locked' }); await p.wait(.7); };
-    await p.wait(.5); await quiet(); await wants('Στάσου στον κύκλο «Κλειδωμένο»', true); await begin(); await p.shot('14-word-b'); await quiet(); heard('Αυτό το λέμε λέξη'); await wants('Λέξη b: ανέβα στο βέλος b', true); await p.shot('14b-walk-b');
+    await p.wait(.5); await quiet(); await wants('Στάσου στον κύκλο «Κλειδωμένο»', true); await begin(); await p.shot('14-word-b'); await quiet(); heard('Αυτό που βγαίνει το λένε λέξη. Αν γράψω'); await wants('Περπάτα πάνω στο βέλος b, για να γράψεις τη λέξη b', true); await p.shot('14b-walk-b');
     if (wrong) {
-      await to(T, { plate: ['locked', 'a'] }, .2); await p.wait(.9); await quiet(); heard('Αυτό το βέλος γράφει a. Η λέξη τώρα θέλει b.');
+      await to(T, { plate: ['locked', 'a'] }, .2); await p.wait(.9); await quiet(); heard('Όχι αυτό, αυτό γράφει a. Ψάξε το βέλος που γράφει b.');
       await p.shot('w1-astray');
-      await to(T, { state: 'open' }, .6); await p.wait(.6); await quiet(); heard('Από κύκλο σε κύκλο πας μόνο με βέλος'); await to(T, { plate: ['open', 'a'] }, .2); await p.wait(.9); await quiet(); heard('Αυτό το βέλος φεύγει από άλλον κύκλο. Γύρνα στο «Κλειδωμένο».');
+      await to(T, { state: 'open' }, .6); await p.wait(.6); await quiet(); heard('Μην πας έτσι κατευθείαν στον άλλο'); await to(T, { plate: ['open', 'a'] }, .2); await p.wait(.9); await quiet(); heard('Αυτό το βέλος ξεκινάει από τον άλλο κύκλο, κι η λέξη μας είναι ακόμα στο «Κλειδωμένο». Γύρνα πίσω και πάρε ένα βέλος που ξεκινάει από εκεί.');
       await p.reload(); await p.begin(); await p.travel('k25/coast'); await p.wait(1); await read(); await wants('Στάσου στον κύκλο «Κλειδωμένο»'); ok('he stands by the gate', await get('Math.abs(game.hero.x) < 8 && Math.abs(game.hero.z) < 8')); await quiet(); await begin(); await quiet();
     }
-    await rail(T, 'locked', 'b', 'open'); await p.wait(.6); await p.shot('15-yes'); await quiet(); heard('το αυτόματο δέχεται τη λέξη b'); heard('γράφεται διπλός'); ok('b', (await mem()).walked === 1);
-    await p.wait(.5); await wants('Στάσου στον κύκλο «Κλειδωμένο»', true); await begin(); await p.shot('16-word-ba'); await quiet(); heard('Το > δείχνει από πού ξεκινάει κάθε λέξη'); await rail(T, 'locked', 'b', 'open'); await p.wait(.6); await p.shot('17-open'); await wants('Λέξη ba: ανέβα στο βέλος a');
+    await rail(T, 'locked', 'b', 'open'); await p.wait(.6); await p.shot('15-yes'); await quiet(); heard('Όταν μια λέξη βγάζει ΝΑΙ, όπως τώρα η'); heard('Κοίτα και το «Ξεκλείδωτο», που είναι'); ok('b', (await mem()).walked === 1);
+    await p.wait(.5); await wants('Στάσου στον κύκλο «Κλειδωμένο»', true); await begin(); await p.shot('16-word-ba'); await quiet(); heard('Βλέπεις το μικρό βελάκι, το >, δίπλα'); await rail(T, 'locked', 'b', 'open'); await p.wait(.6); await p.shot('17-open'); await wants('Λέξη ba: ανέβα στο βέλος a');
     if (wrong) { await p.wait(3); ok('on the double circle too early: nothing is lit', await get(`!${P}.F.turnstile.reading.over`)); await wants('το βέλος a'); }
-    await rail(T, 'open', 'a', 'locked'); await p.wait(.5); await p.shot('17b-no'); await quiet(); heard('Μετράει μόνο πού τελειώνεις'); ok('ba', (await mem()).walked === 3);
-    await p.wait(.8); await quiet(); heard('Τη λένε κενή και τη γράφουν ε'); await wants('Πάτα «Τέλος λέξης»'); await p.shot('18-empty');
-    if (wrong) { await rail(T, 'locked', 'b', 'open'); await wants('Σβήσε τη λέξη'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('Αυτή έχει γράμματα'); await p.wait(.3); await wants('Στάσου στον κύκλο με το >'); await begin(); }
-    await p.key('KeyT'); await p.wait(.7); await p.shot('18b-epsilon'); await quiet(); heard('Τελείωσες εκεί που ξεκίνησες'); ok('the empty word', (await mem()).empty === true && (await mem()).walked === 3);
-    await p.wait(.8); await quiet(); heard('μια δική σου λέξη που να παίρνει ΝΑΙ'); await wants('Φτιάξε μια λέξη που παίρνει ΝΑΙ'); await p.shot('19-own');
+    await rail(T, 'open', 'a', 'locked'); await p.wait(.5); await p.shot('17b-no'); await quiet(); heard('Δεν έχει σημασία από πού πέρασες στη'); ok('ba', (await mem()).walked === 3);
+    await p.wait(.8); await quiet(); heard('Κι αν δεν κάνει κανείς τίποτα στο'); await wants('Πάτα «Τέλος λέξης» χωρίς να πας σε κανένα βέλος'); await p.shot('18-empty');
+    if (wrong) { await rail(T, 'locked', 'b', 'open'); await wants('Σβήσε τη λέξη'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('Α, περπάτησες πάνω σε βέλος και μπήκε'); await p.wait(.3); await wants('Γύρνα στον κύκλο «Κλειδωμένο», από όπου ξεκινάει κάθε λέξη'); await begin(); }
+    await p.key('KeyT'); await p.wait(.7); await p.shot('18b-epsilon'); await quiet(); heard('Αφού δεν κουνήθηκες, έμεινες στο'); ok('the empty word', (await mem()).empty === true && (await mem()).walked === 3);
+    await p.wait(.8); await quiet(); heard('Θες να φτιάξεις τώρα και μια δική σου;'); await wants('Φτιάξε μια δική σου λέξη που να βγάζει ΝΑΙ'); await p.shot('19-own');
     if (wrong) {
-      for (let i = 1; i < 4; i++) { await rail(T, 'locked', 'a', 'locked'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('Η a παίρνει ΟΧΙ, γιατί τελείωσε στο «Κλειδωμένο»'); if (i === 2) heard('Το τελευταίο βέλος πρέπει να σε πάει στον διπλό κύκλο'); await p.wait(.4); if (i < 3) await begin(); }
-      heard('Πάμε μαζί την ab'); await p.shot('w2-together'); await begin(); await wants('Λέξη ab: ανέβα στο βέλος a'); await rail(T, 'locked', 'a', 'locked'); await rail(T, 'locked', 'b', 'open'); await p.wait(.6); await quiet(); heard('Η ab παίρνει ΝΑΙ');
-    } else { await rail(T, 'locked', 'a', 'locked'); await rail(T, 'locked', 'b', 'open'); await rail(T, 'open', 'b', 'open'); await wants('Φτιάξε μια λέξη που παίρνει ΝΑΙ'); await p.shot('19b-own'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('Η abb παίρνει ΝΑΙ, γιατί τελειώνει στον διπλό κύκλο'); }
-    await p.wait(.5); await quiet(); heard('είναι η γλώσσα του αυτόματου'); heard('ο κύκλος λέγεται κατάσταση'); await p.shot('20-language'); ok('all of it', (await mem()).walked === 6);
-    if ((await mem()).lamp) { await p.go(-7, 2.5, { near: .5 }); await p.wait(.5); await quiet(); return heard('Ωραία, τώρα ξέρεις και τις λέξεις.'); }   /* he came back for it later */
-    await wants('Μίλα στον Αργύρη, στην πόρτα του φάρου', true); await p.go(-7, 2.5, { near: .5 }); await p.wait(.5); await p.shot('20b-onward'); await quiet(); heard('Τον προσέχει ο Αργύρης'); await p.use('granny'); await quiet(); if (await get('!!game.shared.books')) heard('Βρήκες το βιβλίο μου!'); heard('Μίλα στον Αργύρη, στην πόρτα.');
+      for (let i = 1; i < 4; i++) { await rail(T, 'locked', 'a', 'locked'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('Η a παίρνει ΟΧΙ, γιατί τελείωσε στο «Κλειδωμένο»'); if (i === 2) heard('Για δοκίμασε άλλη μία, και πρόσεξε ποιο'); await p.wait(.4); if (i < 3) await begin(); }
+      heard('Έλα να κάνουμε μία μαζί, την ab.'); await p.shot('w2-together'); await begin(); await wants('Λέξη ab: ανέβα στο βέλος a'); await rail(T, 'locked', 'a', 'locked'); await rail(T, 'locked', 'b', 'open'); await p.wait(.6); await quiet(); heard('Η ab παίρνει ΝΑΙ');
+    } else { await rail(T, 'locked', 'a', 'locked'); await rail(T, 'locked', 'b', 'open'); await rail(T, 'open', 'b', 'open'); await wants('Φτιάξε μια δική σου λέξη που να βγάζει ΝΑΙ'); await p.shot('19b-own'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('Η abb παίρνει ΝΑΙ, γιατί τελειώνει στον διπλό κύκλο'); }
+    await p.wait(.5); await quiet(); heard('Αν μαζέψεις όλες τις λέξεις που βγάζουν'); heard('Α, και να ξέρεις, στην εξέταση τον κάθε'); await p.shot('20-language'); ok('all of it', (await mem()).walked === 6);
+    if ((await mem()).lamp) { await p.go(-7, 2.5, { near: .5 }); await p.wait(.5); await quiet(); return heard('Μπράβο, το έπιασες κι αυτό.'); }   /* he came back for it later */
+    await wants('Μίλα στον Αργύρη, στην πόρτα του φάρου', true); await p.go(-7, 2.5, { near: .5 }); await p.wait(.5); await p.shot('20b-onward'); await quiet(); heard('Στην πόρτα θα βρεις τον Αργύρη, αυτός'); await p.use('granny'); await quiet(); if (await get('!!game.shared.books')) heard('Α, βρήκες το βιβλίο μου! Κράτα το εσύ,'); heard('Βλέπεις τον φάρο, εκεί στην άκρη του');
   };
   /** She comes in with the first boat, her shoes on its planks and clear of its nets, and runs to the tolls. */
   const shoes = async () => { const s = await get(`(f => { const b = ${P}.her.boat, V = b.position.constructor; b.updateMatrixWorld(true); f.model.root.updateMatrixWorld(true); const [l, r] = ['footL', 'footR'].map(n => b.worldToLocal(new V().setFromMatrixPosition(f.model.joints[n].matrixWorld)).y - f.model.measures.ankle), p = b.worldToLocal(new V(f.x, f.y, f.z)); return { at: ${P}.her.at, off: ${P}.her.off, low: Math.min(l, r), nets: Math.hypot(p.x + 1.65, p.z - .11), pose: f.model.root.visible }; })(${P}.fani)`);
@@ -125,57 +125,57 @@ export default async p => {
   };
   /** Before the lighthouse is bright: a paper, and nothing else. */
   const paper = async () => {
-    await p.go(8, -32, { near: 1 }); await p.wait(.6); await wants('Διάβασε το χαρτί στα διόδια', true); ok('nobody stands at the tolls', await get(`!${P}.fani.model.root.visible`)); await p.shot('n1-tolls'); await p.use('note'); await p.wait(1.2); await p.shot('n2-paper'); await quiet(); heard('Γυρίζω μόλις δυναμώσει ο φάρος'); await p.wait(.3); if (!(await mem()).pier) await wants('Πήγαινε στον φάρο, στην άκρη του μόλου', true);
+    await p.go(8, -32, { near: 1 }); await p.wait(.6); await wants('Διάβασε το χαρτί στα διόδια', true); ok('nobody stands at the tolls', await get(`!${P}.fani.model.root.visible`)); await p.shot('n1-tolls'); await p.use('note'); await p.wait(1.2); await p.shot('n2-paper'); await quiet(); heard('Έχω βγει με τη βάρκα. Θα γυρίσω μόλις'); await p.wait(.3); if (!(await mem()).pier) await wants('Πήγαινε στον φάρο, στην άκρη του μόλου', true);
     await to(F, { state: 'open' }); await p.wait(1.5); await p.shot('n3-floor'); ok('nothing can be built here', !await get(`!!${P}.F.tolls.held || game.mem.wish || game.mem.told`));
   };
   const light = async () => {
     if (!(await mem()).called) {
       await wants('Μίλα στον Αργύρη, στην πόρτα του φάρου', true); await p.go(-9, 2, { near: 1 }); await p.wait(2.5); await p.go(-16, 1, { near: 1.5 }); await p.go(-47, 0, { near: 1 }); await p.wait(1); await p.shot('21-light'); ok('nobody has said a word yet', !await get(`${P}.talking`));
-      await p.use('argyris'); await p.wait(1.5); await p.shot('21b-argyris'); await quiet(); heard('Εγώ προσέχω τον φάρο'); heard('Μπορείς να δεις τι φταίει;');
+      await p.use('argyris'); await p.wait(1.5); await p.shot('21b-argyris'); await quiet(); heard('Γεια σου! Μήπως ξέρεις από φάρους;'); heard('Εδώ μπροστά έχει ένα σχέδιο που δείχνει');
     }
-    await wants('Πήγαινε στο σχέδιο, μπροστά στον φάρο', true); const before = said.length; await p.use('down'); await p.wait(1.2); await p.shot('21c-lever'); await until(`${P}.F.light.lit === 'off'`, 5); await p.wait(1.6); await quiet(); heard('Να χαμηλώσει, χαμηλώνει. Να δυναμώσει δεν μπορεί.'); ok('nobody says that nothing has happened, when it has', !said.slice(before).some(t => /Τίποτα\. Κοίτα/.test(t)));
-    await p.use('up'); await p.wait(2.4); await quiet(); ok('and up again it goes from there', await get(`${P}.F.light.lit === 'low'`)); await p.wait(.4); await p.use('up'); await p.wait(1.2); await p.shot('21d-stuck'); await quiet(); heard('Είδες; Τίποτα. Κοίτα το σχέδιο, εδώ μπροστά.'); ok('only there has it no arrow', await get(`${P}.F.light.lit === 'low'`));
-    await to('light', { state: 'low' }); await p.wait(.6); await p.shot('22-low'); await quiet(); heard('Στα «Χαμηλά» το a δεν πάει πουθενά'); await wants('Πιάσε το βέλος a', true); await p.shot('22b-task');
+    await wants('Πήγαινε στο σχέδιο, μπροστά στον φάρο', true); const before = said.length; await p.use('down'); await p.wait(1.2); await p.shot('21c-lever'); await until(`${P}.F.light.lit === 'off'`, 5); await p.wait(1.6); await quiet(); heard('Βλέπεις; Χαμηλώνει μια χαρά. Εγώ όμως θέλω να φέξει δυνατά, κι αυτό δεν το κάνει με τίποτα.'); ok('nobody says that nothing has happened, when it has', !said.slice(before).some(t => /Τίποτα\. Κοίτα/.test(t)));
+    await p.use('up'); await p.wait(2.4); await quiet(); ok('and up again it goes from there', await get(`${P}.F.light.lit === 'low'`)); await p.wait(.4); await p.use('up'); await p.wait(1.2); await p.shot('21d-stuck'); await quiet(); heard('Είδες; Τα ίδια κάνει και σε μένα. Για ρίξε μια ματιά στο σχέδιο, εδώ μπροστά.'); ok('only there has it no arrow', await get(`${P}.F.light.lit === 'low'`));
+    await to('light', { state: 'low' }); await p.wait(.6); await p.shot('22-low'); await quiet(); heard('Βλέπεις το βέλος a, δίπλα στον κύκλο'); await wants('Βλέπεις το βέλος a, δίπλα στον κύκλο', true); await p.shot('22b-task');
     if (wrong) {
-      await p.use('argyris'); await quiet(); await p.use('up'); await p.wait(1.5); await quiet(); heard('Το βέλος a δεν πάει ακόμα πουθενά');
-      for (const [i, to2, text] of [[1, 'off', 'κι αυτός έσβησε!'], [2, 'low', 'κι έμεινε ίδιος'], [3, 'off', 'κι αυτός έσβησε!']]) { await carry('light', 'low', 'a', to2); await wants('Τράβα «δυνάμωσε»'); await p.use('up'); await p.wait(1.8); await p.shot(`w3-light-${i}`); await quiet(); heard(text); if (i === 2) heard('Πρέπει να πάει στα δυνατά'); await p.wait(.4); await wants('Πιάσε το βέλος a'); }
-      heard('Πάμε μαζί. Βάλ’ το στον κύκλο «Δυνατά»'); await use('light-low-a', 'light'); await p.wait(.4); await wants('Βάλε το στον κύκλο «Δυνατά»', true); await p.shot('w4-together'); await put('light', 'high');
-    } else { await p.use('granny'); await quiet(); heard('Πώς πρέπει να φέγγει μετά;'); await p.use('granny'); await quiet(); heard('δίπλα στον κύκλο «Χαμηλά», και βάλ’ το στον κύκλο «Δυνατά»'); await use('light-low-a', 'light'); await p.wait(.5); await p.shot('23-held'); await wants('Βάλε το στον κύκλο όπου πρέπει να πάει'); await p.key('KeyQ'); await p.wait(.4); await wants('Πιάσε το βέλος a'); await carry('light', 'low', 'a', 'high'); await p.use('granny'); await quiet(); heard('να δούμε αν δουλεύει'); }
-    await p.shot('24-laid'); await wants('Τράβα «δυνάμωσε»'); await p.use('up'); await p.wait(.7); await p.shot('24b-pull'); await p.wait(2.8); await p.shot('25-shines'); await p.wait(3); await p.shot('26-boats'); await quiet(); await until('game.mem.lamp', 20); await quiet(); heard('Κοίτα, γυρίζουν οι βάρκες!'); heard('Τώρα μπορώ να πάω να ξαπλώσω λίγο'); heard((await mem()).bridge ? 'Πάμε απέναντι, στον σταθμό' : 'Γύρισε και η Φανή'); await p.wait(.5); await p.shot('27-after'); ok('Αργύρης has gone in through the blue door', !await get(`!!${P}.argyris`)); if (!(await mem()).bridge) await landing();
+      await p.use('argyris'); await quiet(); await p.use('up'); await p.wait(1.5); await quiet(); heard('Τίποτα ακόμα. Μήπως πρέπει να βάλεις');
+      for (const [i, to2, text] of [[1, 'off', 'Ωχ, έσβησε τελείως! Εμείς θέλαμε να'], [2, 'low', 'Μπα, δεν άλλαξε τίποτα. Φέγγει το ίδιο'], [3, 'off', 'Ωχ, έσβησε τελείως! Εμείς θέλαμε να']]) { await carry('light', 'low', 'a', to2); await wants('Για τράβα το «δυνάμωσε», να δούμε αν'); await p.use('up'); await p.wait(1.8); await p.shot(`w3-light-${i}`); await quiet(); heard(text); if (i === 2) heard('Για σκέψου το λίγο: όταν τράβηξες το'); await p.wait(.4); await wants('Βλέπεις το βέλος a, δίπλα στον κύκλο'); }
+      heard('Έλα, πάμε μαζί. Πιάσε το βέλος a και'); await use('light-low-a', 'light'); await p.wait(.4); await wants('Βάλε το βέλος a στον κύκλο «Δυνατά»', true); await p.shot('w4-together'); await put('light', 'high');
+    } else { await p.use('granny'); await quiet(); heard('Τώρα ο φάρος φέγγει χαμηλά. Αν τραβήξει'); await p.use('granny'); await quiet(); heard('Βλέπεις το βέλος a, δίπλα στον κύκλο'); await use('light-low-a', 'light'); await p.wait(.5); await p.shot('23-held'); await wants('Βάλε το βέλος a στον κύκλο που δείχνει πώς θα φέγγει ο φάρος όταν δυναμώσει'); await p.key('KeyQ'); await p.wait(.4); await wants('Βλέπεις το βέλος a, δίπλα στον κύκλο'); await carry('light', 'low', 'a', 'high'); await p.use('granny'); await quiet(); heard('να δούμε αν δουλεύει'); }
+    await p.shot('24-laid'); await wants('Για τράβα το «δυνάμωσε», να δούμε αν'); await p.use('up'); await p.wait(.7); await p.shot('24b-pull'); await p.wait(2.8); await p.shot('25-shines'); await p.wait(3); await p.shot('26-boats'); await quiet(); await until('game.mem.lamp', 20); await quiet(); heard('Κοίτα, γυρίζουν οι βάρκες!'); heard('Σ’ ευχαριστώ, με έσωσες! Πάω επιτέλους'); heard((await mem()).bridge ? 'Πάμε απέναντι, στον σταθμό' : 'Να και η Φανή, γύρισε! Θα πηγαίνει στα'); await p.wait(.5); await p.shot('27-after'); ok('Αργύρης has gone in through the blue door', !await get(`!!${P}.argyris`)); if (!(await mem()).bridge) await landing();
   };
-  const F = 'tolls', STEPS = [['locked', 'a', 'alarm', 'όπως το θέλει η Φανή'], ['alarm', 'a', 'alarm', 'Χτυπάει ακόμα. Σωστά'], ['alarm', 'b', 'alarm', 'τον λέμε παγίδα'], ['locked', 'b', 'open', 'Σηκώθηκε η μπάρα'], ['open', 'b', 'open', 'Τη δεύτερη φορά πλήρωσα τζάμπα'], ['open', 'a', 'locked', 'Ο επόμενος πρέπει να πληρώσει κι αυτός']];
-  const IDS = ['alarm', 'open', 'locked'], NAME = { locked: 'Μπάρα κάτω', open: 'Μπάρα πάνω', alarm: 'Συναγερμός' }, at = o => get(`${P}.tolls`).then(t => Object.entries(o).every(([k, v]) => t[k] === v) ? true : console.log('  ', JSON.stringify(t)));
+  const F = 'tolls', STEPS = [['locked', 'a', 'alarm', 'Μπράβο, χτύπησε! Έτσι ακριβώς το ήθελε'], ['alarm', 'a', 'alarm', 'Ωραία, χτυπάει ακόμα, όπως πρέπει.'], ['alarm', 'b', 'alarm', 'Γι’ αυτό έναν τέτοιο κύκλο τον λένε'], ['locked', 'b', 'open', 'Σηκώθηκε, ωραία! Τώρα μπορώ να περάσω.'], ['open', 'b', 'open', 'Σωστά, έμεινε πάνω. Κρίμα τα λεφτά μου'], ['open', 'a', 'locked', 'Ωραία, κατέβηκε πίσω μου. Έτσι θα']];
+  const IDS = ['alarm', 'open', 'locked'], NAME = { locked: 'Μπάρα κάτω', open: 'Μπάρα πάνω', alarm: 'Μόνο όταν χτυπάει ο συναγερμός έχει' }, at = o => get(`${P}.tolls`).then(t => Object.entries(o).every(([k, v]) => t[k] === v) ? true : console.log('  ', JSON.stringify(t)));
   /** The tolls do what he has laid, and somebody says what that was. */
   const settle = async () => { await p.wait(.3); for (let i = 0; i < 60 && await get(`${P}.acting || ${P}.talking`); i++) { await read(); await p.wait(.3); } await p.wait(.3); };
-  const wish = async () => { await p.go(7.5, -30, { near: 1 }); await p.wait(.5); await p.shot('28-tolls'); ok('nobody has said a word yet', !await get(`${P}.talking`)); await wants('Μίλα στη Φανή', true); await p.use('fani'); await p.wait(1.2); await p.shot('28b-fani'); await quiet(); heard('Χωρίς αυτά δεν κατεβάζω τη γέφυρα'); heard('Πληρώνεις στο σπιτάκι, σηκώνεται η μπάρα, περνάς'); heard('Τον κλείνω μόνο εγώ'); ok('the wish', (await mem()).wish); };
+  const wish = async () => { await p.go(7.5, -30, { near: 1 }); await p.wait(.5); await p.shot('28-tolls'); ok('nobody has said a word yet', !await get(`${P}.talking`)); await wants('Μίλα στη Φανή', true); await p.use('fani'); await p.wait(1.2); await p.shot('28b-fani'); await quiet(); heard('Μόνο που κόλλησαν και τα διόδια. Αν'); heard('Να σου το ξαναπώ: θέλω να πληρώνει ο'); heard('Και να μη σταματάει ό,τι κι αν κάνει ο'); ok('the wish', (await mem()).wish); };
   const tolls = async () => {
     await wish();
-    { const g = await goal(); ok('goal: the drawing, or grandma, who is on her way', /σχέδιο των διοδίων|Περίμενε τη γιαγιά/.test(g), g); } await to(F, { state: 'alarm' }); await until(`${P}.talking`, 8); await p.wait(.6); await p.shot('29-floor'); await settle(); heard('Τρεις κύκλοι'); heard('κι εγώ περνάω χωρίς να πληρώσω');
+    { const g = await goal(); ok('goal: the drawing, or grandma, who is on her way', /σχέδιο των διοδίων|Περίμενε τη γιαγιά/.test(g), g); } await to(F, { state: 'alarm' }); await until(`${P}.talking`, 8); await p.wait(.6); await p.shot('29-floor'); await settle(); heard('Βλέπεις τους τρεις κύκλους; Ο ένας'); heard('Κοίτα, θα περάσω από κάτω χωρίς να');
     for (const [i, [q, l, right, said2]] of STEPS.entries()) {
       await wants(`Πιάσε το βέλος ${l}, δίπλα στον κύκλο «${NAME[q]}»`, true); await p.shot(`30-${i + 1}-ask`);
       if (wrong) {
         const bad = IDS.filter(id => id !== right);
-        await carry(F, q, l, bad[0]); await p.wait(1.2); await p.shot(`w5-${i + 1}-wrong`); await settle(); ok('the arrow is in his beak again', await get(`${P}.F.tolls.held?.letter === '${l}'`)); await wants('Βάλε το βέλος στον κύκλο όπου πρέπει να πάει');
+        await carry(F, q, l, bad[0]); await p.wait(1.2); await p.shot(`w5-${i + 1}-wrong`); await settle(); ok('the arrow is in his beak again', await get(`${P}.F.tolls.held?.letter === '${l}'`)); await wants('Βάλε το βέλος στον κύκλο που δείχνει τι πρέπει να γίνει μετά');
         await put(F, bad[1]); await p.wait(1.2); await p.shot(`w5-${i + 1}-other`); await settle(); ok('and again', await get(`!!${P}.F.tolls.held`));
         await put(F, bad[0]); await settle(); heard(`Πάμε μαζί. Βάλ’ το στον κύκλο «${NAME[right]}»`); await wants(`Βάλε το βέλος στον κύκλο «${NAME[right]}»`, true); await p.shot(`w6-${i + 1}-together`);
         if (i === 2) { await p.reload(); await p.begin(); await p.travel('k25/coast'); await p.wait(1.5); await settle(); ok('what was right is still there, and nothing else', await get(`${P}.F.tolls.missing.length === 4`)); await p.go(3, -38.6, { near: 1 }); await settle(); await carry(F, q, l, right); }
         else if (i === 4) { await p.key('KeyQ'); await p.wait(.3); ok('«Άφησέ το»: back in its socket', await get(`!${P}.F.tolls.held && ${P}.F.tolls.missing.length === 2`)); await wants('Πιάσε το βέλος b'); await carry(F, q, l, right); }
         else await put(F, right);
-      } else { await grab(F, q, l); await p.wait(.3); await wants('Βάλε το βέλος στον κύκλο όπου πρέπει να πάει'); if (i < 1) await p.shot(`30-${i + 1}-held`); await put(F, right); }
+      } else { await grab(F, q, l); await p.wait(.3); await wants('Βάλε το βέλος στον κύκλο που δείχνει τι πρέπει να γίνει μετά'); if (i < 1) await p.shot(`30-${i + 1}-held`); await put(F, right); }
       await p.wait(1); await p.shot(`30-${i + 1}-right`); await settle(); heard(said2); ok(`${q} ${l} stays`, await get(`${P}.F.tolls.missing.length === ${5 - i} && !${P}.F.tolls.held`));
     }
     await wants('Βάλε το > στον κύκλο'); await p.shot('31-start'); ok('no lantern gives the answer away', await at({ lit: null, up: false, rings: false }));
     if (wrong) { await p.warp(5.8, -44.2, 180); await p.wait(.5); await p.use('under'); await p.wait(1.2); ok('whoever ran through behind grandma gets out again, and nothing rings', await at({ rings: false, done: '' }) && await get(`game.hero.z > ${P}.P.tollBar.z`)); }
-    if (wrong) { for (const [i, [id, text]] of [['open', 'Έτσι ο πρώτος θα περάσει χωρίς να πληρώσει'], ['alarm', 'δεν έχει έρθει ακόμα κανείς'], ['open', 'Πάμε μαζί. Βάλ’ το στον κύκλο «Μπάρα κάτω»']].entries()) { await set(id); await p.wait(1.4); await p.shot(`w7-${i + 1}-start`); await settle(); heard(text); ok('the > is gone again', await get(`!${P}.F.tolls.start`)); } await wants('Βάλε το > στον κύκλο «Μπάρα κάτω»', true); }
-    await set('locked'); await settle(); heard('Πριν έρθει κανείς, η μπάρα είναι κάτω'); await wants('Κάνε διπλό έναν κύκλο που παίρνει ΝΑΙ'); await p.shot('32-finals');
+    if (wrong) { for (const [i, [id, text]] of [['open', 'Έτσι όμως, ο πρώτος που θα έρθει θα'], ['alarm', 'Μα έτσι θα χτυπάει συναγερμός πριν καν'], ['open', 'Πάμε μαζί. Βάλ’ το στον κύκλο «Μπάρα κάτω»']].entries()) { await set(id); await p.wait(1.4); await p.shot(`w7-${i + 1}-start`); await settle(); heard(text); ok('the > is gone again', await get(`!${P}.F.tolls.start`)); } await wants('Βάλε το > στον κύκλο «Μπάρα κάτω»', true); }
+    await set('locked'); await settle(); heard('Σωστά, είναι κάτω και περιμένει να'); await wants('Κάνε διπλό έναν κύκλο που αφήνει το τρένο να μπει'); await p.shot('32-finals');
     if (wrong) { for (let i = 0; i < 3; i++) { await set('alarm'); await p.wait(1.4); await p.shot(`w8-${i + 1}-final`); await settle(); } heard('Άρα ΟΧΙ'); heard('Κάνε διπλό τον κύκλο «Μπάρα κάτω»'); ok('the alarm is not double', await get(`!${P}.F.tolls.finals.length`)); await wants('Κάνε διπλό τον κύκλο «Μπάρα κάτω»', true); }
-    await set('locked'); await settle(); heard('Υπάρχει άλλος ένας'); await wants('Κάνε διπλό και τον άλλον κύκλο'); await edge(F, 'open'); await p.act(); await settle(); heard('Η παγίδα μένει μονή'); heard('πρώτα πέρνα χωρίς να πληρώσεις');
+    await set('locked'); await settle(); heard('Έχει κι άλλον έναν. Ποια άλλα τρένα δεν'); await wants('Κάνε διπλό και τον άλλον κύκλο'); await edge(F, 'open'); await p.act(); await settle(); heard('Τον κύκλο «Συναγερμός» δεν τον κάνουμε'); heard('Αυτό ήταν, τα έφτιαξες! Θες να τα');
     /* he has not gone anywhere: from far off she is set down there, and nobody saw that she had no way to her door (docs/feedback.md, 27) */
     await until(`${P}.her.at === 'booth'`, 9).catch(() => {}); ok('Φανή has gone in, and stands behind her window', await get(`${P}.her.at === 'booth'`), await get(`[${P}.her.at, ${P}.fani.x.toFixed(2), ${P}.fani.z.toFixed(2)].join(' ')`));
     await wants('Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις', true); await p.shot('33-ready');
     await (wrong ? paysFirst : onFoot)();
     await until(`${P}.film === 'bridge' || game.mem.bridge`, 20); await p.wait(2.6); await p.shot('34-bridge'); ok('he stands before the bridge, and grandma beside him', await get(`((a, b) => Math.hypot(game.hero.x - a.x, game.hero.z - a.z) < 1 && Math.hypot(${P}.granny.x - b.x, ${P}.granny.z - b.z) < 1)(${P}.P.tollEdge, ${P}.P.tollSide)`));
-    await until('game.mem.bridge', 20); await quiet(); heard('κάθε a αμέσως μετά από b'); heard('κάθε πέρασμα αμέσως μετά από πληρωμή'); await p.wait(.5); await p.shot('35-down');
+    await until('game.mem.bridge', 20); await quiet(); heard('Ξέρεις ότι αυτό που έφτιαξες πέφτει και'); heard('Είναι το ίδιο που έκανες εδώ: για να'); await p.wait(.5); await p.shot('35-down');
     await wants('Πάρε το χαρτί', true); ok('and Φανή, whom the goal names, answers at once', await here('fani'), await get(`${P}.her.at`));
     ok('the bar stays up for him', await at({ up: true, rings: false, lit: 'open' })); await crosses(true); await p.shot('35b-gate'); await wants(FIELDS.road.go.text); await crosses(false); await wants('Πάρε το χαρτί'); await p.go(6, -40, { near: 1 }); ok('over the bridge without the paper and back, and nothing rings', await at({ rings: false }));
   };
@@ -186,27 +186,27 @@ export default async p => {
   };
   /** As he is told: under the bar, and then he pays and walks through. */
   const onFoot = async () => {
-    await p.use('under'); await p.wait(1.6); await p.shot('33b-rings'); ok('a: the alarm rings, and the post says ΟΧΙ', await at({ rings: true, done: 'a', lit: 'alarm', side: -1 })); await quiet(); heard('Τώρα πλήρωσε και πέρνα'); await settle();
-    ok('he is back before the bar, and it is down', await at({ side: 1, up: false, rings: false, done: '', lit: 'locked' }) && await get(`game.hero.z > ${P}.P.tollBar.z`)); await wants('Πλήρωσε στο σπιτάκι', true); await p.shot('33c-back');
+    await p.use('under'); await p.wait(1.6); await p.shot('33b-rings'); ok('a: the alarm rings, and the post says ΟΧΙ', await at({ rings: true, done: 'a', lit: 'alarm', side: -1 })); await quiet(); heard('Χτυπάει, τέλεια! Μισό λεπτό να τον'); await settle();
+    ok('he is back before the bar, and it is down', await at({ side: 1, up: false, rings: false, done: '', lit: 'locked' }) && await get(`game.hero.z > ${P}.P.tollBar.z`)); await wants('Πήγαινε τώρα να πληρώσεις κανονικά στο', true); await p.shot('33c-back');
     /* A finger on the roof of the booth means the booth, and on the bare ground beyond the bar it means: go there. It never pays a second time. */
     const finger = async (x, y, z) => p.click(await get(`(() => { const v = new game.view.camera.position.constructor(${x}, ${y}, ${z}).project(game.view.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; })()`));
     if (p.phone) { await p.go(5.4, -39.2, { near: .5 }); await p.wait(1.2); await finger(9.4, 4, -42.2); await p.wait(3.2); } else await p.use('pay');
-    await p.wait(1.6); await p.shot('33d-paid'); ok('b: the bar is up', await at({ up: true, done: 'b', lit: 'open' })); await wants('Πέρνα, η μπάρα σηκώθηκε', true);
-    if (p.phone) { await finger(5.9, 1, -43.8); await p.wait(2.6); } else { await p.go(5.9, -41.2, { near: .4 }); await p.go(5.9, -43.6, { near: .3 }); } await p.wait(1.3); await p.shot('33e-through'); ok('ba: it came down behind him', await at({ up: false, done: 'ba', lit: 'locked', side: -1 })); await quiet(); heard('Εσύ θα περνάς δωρεάν');
+    await p.wait(1.6); await p.shot('33d-paid'); ok('b: the bar is up', await at({ up: true, done: 'b', lit: 'open' })); await wants('Πέρνα, τώρα που σηκώθηκε η μπάρα', true);
+    if (p.phone) { await finger(5.9, 1, -43.8); await p.wait(2.6); } else { await p.go(5.9, -41.2, { near: .4 }); await p.go(5.9, -43.6, { near: .3 }); } await p.wait(1.3); await p.shot('33e-through'); ok('ba: it came down behind him', await at({ up: false, done: 'ba', lit: 'locked', side: -1 })); await quiet(); heard('Δουλεύουν! Σ’ ευχαριστώ πάρα πολύ.');
   };
   /** The other way round, and with everything that nobody asked for. */
   const paysFirst = async () => {
     await p.walk(0, 1, 1); await p.go(6, -41.3, { near: .4 }); await p.walk(0, 1, 1.2); ok('nobody gets through a bar that is down by walking', await at({ side: 1, done: '' })); await p.jump(); await p.walk(0, 1, .5); ok('nor over it', await get(`game.hero.z > ${P}.P.tollBar.z`));
-    await p.use('pay'); await p.wait(1.6); await wants('Πέρνα, η μπάρα σηκώθηκε', true); await p.use('pay'); await p.wait(1.6); await p.shot('w9-bb'); ok('bb: still up', await at({ up: true, done: 'bb', lit: 'open' }));
-    await p.go(8, -24, { near: 1.5 }); await p.wait(.6); await wants('Γύρνα στα διόδια', true); await p.shot('w9-away'); await p.go(5.9, -41.2, { near: .4 }); await p.go(5.9, -43.6, { near: .3 }); await p.wait(1.4); ok('bba: down behind him', await at({ up: false, done: 'bba', side: -1 })); await quiet(); heard('Πέρνα τώρα και χωρίς να πληρώσεις'); await wants('Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις', true); await p.shot('w9-bba');
+    await p.use('pay'); await p.wait(1.6); await wants('Πέρνα, τώρα που σηκώθηκε η μπάρα', true); await p.use('pay'); await p.wait(1.6); await p.shot('w9-bb'); ok('bb: still up', await at({ up: true, done: 'bb', lit: 'open' }));
+    await p.go(8, -24, { near: 1.5 }); await p.wait(.6); await wants('Γύρνα στα διόδια', true); await p.shot('w9-away'); await p.go(5.9, -41.2, { near: .4 }); await p.go(5.9, -43.6, { near: .3 }); await p.wait(1.4); ok('bba: down behind him', await at({ up: false, done: 'bba', side: -1 })); await quiet(); heard('Για πέρνα τώρα μια φορά και χωρίς να'); await wants('Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις', true); await p.shot('w9-bba');
     await p.reload(); await p.begin(); await p.travel('k25/coast'); await p.wait(1.5); ok('he stands before the tolls again, and not behind the bar', await get(`game.hero.z > ${P}.P.tollBar.z`)); await p.go(6, -40.6, { near: .6 }); await settle(); await wants('Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις', true);
     /* twice paid and twice through: as many as there are people, and it rings all the same */
     await p.use('pay'); await p.wait(1.6); await p.use('pay'); await p.wait(1.6); await p.go(5.9, -41.2, { near: .4 }); await p.go(5.9, -43.6, { near: .3 }); await p.wait(1.4); await quiet(); ok('bba', await at({ done: 'bba', side: -1 }));
-    await p.use('under'); await p.wait(1.8); await p.shot('w9-rings'); await quiet(); heard('Πλήρωσες δύο φορές, αλλά η μπάρα ανοίγει για έναν.'); heard('Εσύ θα περνάς δωρεάν');
+    await p.use('under'); await p.wait(1.8); await p.shot('w9-rings'); await quiet(); heard('Και δύο φορές να πληρώσεις, η μπάρα κατεβαίνει μόλις περάσει ο πρώτος. Γι’ αυτό χτύπησε όταν ξαναπέρασες.'); heard('Δουλεύουν! Σ’ ευχαριστώ πάρα πολύ.');
   };
   const sheet = async () => {
     ok('the machine lies there whole', await get(`${P}.F.tolls.missing.length === 0`), await get(`${P}.F.tolls.text() + JSON.stringify(game.mem)`));
-    await wants('Πάρε το χαρτί', true); await p.use('fani'); await p.wait(.5); await quiet(); heard('Έπεσε στην εξέταση τον Ιούνιο'); await until(`!!${P}.paper`, 15); await p.wait(1.5); await p.shot('36-sheet');
+    await wants('Πάρε το χαρτί', true); await p.use('fani'); await p.wait(.5); await quiet(); heard('Α, περίμενε, πριν φύγεις! Έχω εδώ ένα'); await until(`!!${P}.paper`, 15); await p.wait(1.5); await p.shot('36-sheet');
     let shots = 0;
     for (let i = 0; i < 90 && !(await mem()).sheet; i++) {
       const ask = await get(`document.querySelector('.exam-sheet')?.dataset.ask ?? null`), g = await goal();
@@ -221,7 +221,7 @@ export default async p => {
       else await p.act();
       await p.wait(.6);
     }
-    ok('the sheet is written', (await mem()).sheet); await p.shot('39-written'); await until(`${P}.talking`, 8); await quiet(); heard('Πιάνει δεκαπέντε μονάδες'); heard((await mem()).lamp ? 'Πάμε, κατέβηκε η γέφυρα' : 'Πάμε τώρα στον φάρο'); await p.wait(.5); await wants((await mem()).lamp ? 'Πέρνα τη γέφυρα μαζί με τη γιαγιά' : 'Ρίξε ένα κέρμα στη σχισμή'); await p.shot('40-after');
+    ok('the sheet is written', (await mem()).sheet); await p.shot('39-written'); await until(`${P}.talking`, 8); await quiet(); heard('Το έλυσες! Και να σκεφτείς ότι εγώ το'); heard((await mem()).lamp ? 'Κατέβηκε η γέφυρα! Έλα, πάμε απέναντι' : 'Μην αγχώνεσαι, θα σου δείξω εγώ'); await p.wait(.5); await wants((await mem()).lamp ? 'Πέρνα τη γέφυρα μαζί με τη γιαγιά' : 'Για να περάσεις, ρίξε πρώτα ένα κέρμα'); await p.shot('40-after');
   };
 
 
@@ -231,17 +231,17 @@ export default async p => {
   /** Somebody who knows nothing and does not listen. */
   const strays = async () => {
     await p.wait(3.5); await wants('Σήκω'); await p.walk(0, 1, .4); await p.wait(1); await p.go(65, 0, { near: 1.5 }); await quiet(); await p.shot('s01-down');
-    await p.go(24, 4, { near: 1 }); await p.go(-7, 0, { near: 1 }); await p.wait(.6); await wants('Μίλα στη γιαγιά, στην πλατεία', true); ok('she is not here, and nobody speaks', !await get(`${P}.talking`)); await push(); await quiet(); heard('Είναι κλειδωμένο. Θέλει κέρμα.'); await coin(); await push(); await quiet(); ok('he is through', await past()); await p.wait(.5); await wants('Μίλα στη γιαγιά, στην πλατεία');
-    await push(); await quiet(); heard('Από εδώ βγαίνεις από την μπλε πόρτα'); await p.go(-26, 0, { near: 1.5 }); await p.go(-49, 0, { near: 1.5 }); await p.wait(1); await wants('Μίλα στον Αργύρη, στην πόρτα του φάρου', true); await to('light', { state: 'low' }); await p.wait(.5); ok('no arrow comes along before he knows what it is', !await p.use('light-low-a').then(() => get(`!!${P}.F.light.held`), () => false));
-    await p.use('up'); await p.wait(1); await p.shot('s03-lever'); await knows(1); await quiet(); heard('Γεια σου. Εγώ προσέχω τον φάρο.'); heard('Είδες; Τίποτα.'); heard('Σου το δείχνει η γιαγιά σου'); await p.shot('s04-asked'); await wants('Γύρνα στη γιαγιά');
+    await p.go(24, 4, { near: 1 }); await p.go(-7, 0, { near: 1 }); await p.wait(.6); await wants('Μίλα στη γιαγιά, στην πλατεία', true); ok('she is not here, and nobody speaks', !await get(`${P}.talking`)); await push(); await quiet(); heard('Κλειδωμένο είναι. Μάλλον πρέπει να ρίξω πρώτα ένα κέρμα.'); await coin(); await push(); await quiet(); ok('he is through', await past()); await p.wait(.5); await wants('Μίλα στη γιαγιά, στην πλατεία');
+    await push(); await quiet(); heard('Δεν ανοίγει από αυτή τη μεριά. Θα βγω'); await p.go(-26, 0, { near: 1.5 }); await p.go(-49, 0, { near: 1.5 }); await p.wait(1); await wants('Μίλα στον Αργύρη, στην πόρτα του φάρου', true); await to('light', { state: 'low' }); await p.wait(.5); ok('no arrow comes along before he knows what it is', !await p.use('light-low-a').then(() => get(`!!${P}.F.light.held`), () => false));
+    await p.use('up'); await p.wait(1); await p.shot('s03-lever'); await knows(1); await quiet(); heard('Γεια σου! Μήπως ξέρεις από φάρους; Είμαι στο πόδι από χθες με αυτόν εδώ και δεν ξέρω τι άλλο να κάνω.'); heard('Είδες; Τα ίδια κάνει και σε μένα. Για'); heard('Έχει ένα τέτοιο σχέδιο και στο πορτάκι'); await p.shot('s04-asked'); await wants('Γύρνα στη γιαγιά');
     await p.go(-16, 1, { near: 1 }); await p.go(-9, 2, { near: .6 }); await paper(); await wants('Γύρνα στη γιαγιά');
-    await p.go(-6, 0, { near: 1.5 }); await p.wait(1.5); await p.shot('s06-back'); await until(`game.mem.hands > 3 || ${P}.talking`, 12); await quiet(); heard('Έχει δύο κύκλους'); heard('Ρίξε κέρμα και κοίτα πού θα πάει το φανάρι'); ok('the lesson goes on where it was', (await mem()).hands === 4); ok('and nobody stops him before a bar he has been through', !said.some(t => /Στάσου λίγο/.test(t)));
+    await p.go(-6, 0, { near: 1.5 }); await p.wait(1.5); await p.shot('s06-back'); await until(`game.mem.hands > 3 || ${P}.talking`, 12); await quiet(); heard('Ο ένας κύκλος είναι για όταν το πορτάκι'); heard('Για ρίξε ένα κέρμα, και κοίτα σε ποιον'); ok('the lesson goes on where it was', (await mem()).hands === 4); ok('and nobody stops him before a bar he has been through', !said.some(t => /Στάσου λίγο/.test(t)));
     await tries();
     await p.go(3.4, -38.6, { near: 1 }); await p.wait(1); await wants('Γύρνα στη γιαγιά, στην αρχή του μόλου', true); await p.go(3, 0, { near: 1 }); await p.wait(1); await quiet();
     await walking(); await light(); await wish(); await to(F, { state: 'open' }); await until(`${P}.talking`, 8); await settle();
     await grab(F, 'locked', 'a'); await p.wait(.4); await p.shot('s08-held'); ok('«Άφησέ το» is there', await get(`document.getElementById('ui').innerText.includes('Άφησέ το')`));
     await p.go(8.8, -24, { near: 1.5 }); await p.wait(.6); ok('the arrow stayed at the tolls', !await get(`${P}.F.tolls.held`)); await p.shot('s09-away'); await wants('Γύρνα στα διόδια', true);
-    await p.go(4.8, -39.2, { near: 1 }); await p.use('fani'); await quiet(); heard('Πληρώνεις στο σπιτάκι, σηκώνεται η μπάρα, περνάς');
+    await p.go(4.8, -39.2, { near: 1 }); await p.use('fani'); await quiet(); heard('Να σου το ξαναπώ: θέλω να πληρώνει ο');
   };
 
   /** From the start screen: the yard, grandma's bag, the class, his chair, the lecture. */
@@ -254,33 +254,33 @@ export default async p => {
   /** Somebody who runs straight to the bridge and can read a drawing. */
   const fast = async () => {
     await paper(); await p.go(8.5, -24, { near: 1 }); await p.wait(.6); await wants('Ρώτα τη γιαγιά πώς πάμε στον φάρο', true);
-    await p.go(-6, 0, { near: 1.5 }); await push(); await quiet(); heard('Είναι κλειδωμένο. Θέλει κέρμα.'); await coin(); await push(); await quiet(); ok('he is through', await get(`game.hero.x < ${P}.P.bar.x`));
-    await p.go(-47, 0, { near: 1 }); await p.use('argyris'); await knows(2); await quiet(); heard('Κόλλησε στα χαμηλά'); await light();
+    await p.go(-6, 0, { near: 1.5 }); await push(); await quiet(); heard('Κλειδωμένο είναι. Μάλλον πρέπει να ρίξω πρώτα ένα κέρμα.'); await coin(); await push(); await quiet(); ok('he is through', await get(`game.hero.x < ${P}.P.bar.x`));
+    await p.go(-47, 0, { near: 1 }); await p.use('argyris'); await knows(2); await quiet(); heard('Βλέπεις πόσο λίγο φέγγει; Τραβάω τον'); await light();
   };
   /** Who began with the tolls finds the lighthouse afterwards, and grandma is there as well. */
   const late = async () => {
-    await p.go(3, -2, { near: 1 }); await p.wait(.8); await p.shot('l1-pier'); await wants('Ρίξε ένα κέρμα στη σχισμή', true); await push(); await quiet(); heard('Θέλει κέρμα'); await coin(); await quiet(); await wants('Σπρώξε την μπάρα και πέρνα'); await push(); await quiet(); ok('he is through', await get(`game.hero.x < ${P}.P.bar.x`));
+    await p.go(3, -2, { near: 1 }); await p.wait(.8); await p.shot('l1-pier'); await wants('Για να περάσεις, ρίξε πρώτα ένα κέρμα', true); await push(); await quiet(); heard('Κλειδωμένο είναι. Μάλλον πρέπει να ρίξω'); await coin(); await quiet(); await wants('Σπρώξε την μπάρα και πέρνα'); await push(); await quiet(); ok('he is through', await get(`game.hero.x < ${P}.P.bar.x`));
     await light(); await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά');
   };
   /** The little gate that he has walked past, because he can read a drawing, he said: the lesson waits there, whenever he comes back. Nobody sends him there any more, now that the road goes on behind the bridge. */
   const left = async () => {
     if (((await mem()).walked ?? 0) > 5) return;
-    await p.shot('g0-told'); await p.go(6, 2.4, { near: 1 }); await p.go(-2.5, 2.6, { near: .8 }); await until(`${P}.talking`, 10); await p.wait(.8); await p.shot('g1-comes'); await quiet(); heard('Είναι το σχέδιο για το πορτάκι'); heard('Εδώ θα δεις και τις λέξεις');
+    await p.shot('g0-told'); await p.go(6, 2.4, { near: 1 }); await p.go(-2.5, 2.6, { near: .8 }); await until(`${P}.talking`, 10); await p.wait(.8); await p.shot('g1-comes'); await quiet(); heard('Βλέπεις αυτό που είναι ζωγραφισμένο'); heard('Αφού έφτιαξες τον φάρο, αυτό θα σου');
     for (let i = 0; i < 9 && (await arrows()).length < 4; i++) {
       if (await past()) { await p.go(-9, 2, { near: 1 }); await p.wait(.4); } let g = await goal(); for (let k = 0; k < 13 && !/^(Ρίξε|Τώρα σπρώξε|Σπρώξε χωρίς)/.test(g); k++) { await p.wait(.2); g = await goal(); }
       await (/^Ρίξε/.test(g) ? coin : push)(); await quiet();
     }
-    await quiet(); heard('λέγεται αυτόματο'); await p.shot('g2-letters'); if (await past()) await p.go(-9, 2, { near: 1 }); await walking(); await p.shot('g3-done'); await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά');
+    await quiet(); heard('Όταν μια μηχανή δουλεύει έτσι, με'); await p.shot('g2-letters'); if (await past()) await p.go(-9, 2, { near: 1 }); await walking(); await p.shot('g3-done'); await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά');
   };
   /** And back again: who has been found sits in the class. Whoever sleeps again finds the road over the bridge, and the way back over it. */
   const back = async () => {
     if (p.phone) await p.click('.halt'); else await p.key('Escape'); await p.wait(.6); ok('the menu says «Ξύπνα»', await get(`document.querySelector('[data-room=leave]').textContent.includes('Ξύπνα')`)); await p.shot('38-menu'); await p.click('[data-room=leave]'); await until(`game.name === 'k25' && game.mode === 'play'`, 20); await p.wait(2.5);
     ok('he is in the class', (await p.state()).place === 'k25'); await p.shot('39-class'); console.log(await p.state()); await read(); await p.walk(0, 1, .5); await p.wait(.5); await p.shot('40-class-up');
     /* whoever has not been over the bridge yet: the class and the yard tell him that the road goes on. A run that began before the sheet has been there once (tolls) */
-    const been = await get(`import('/src/game/save.js').then(({ save }) => Object.keys(save.course('k25').places['k25/plain'] ?? {}).length > 0)`), sleeps = 'Στο χωριό πας όταν σε παίρνει ο ύπνος.';
-    const news = async where => { const g = p.goals.at(-1); ok(`${where}: it says ${been ? 'where he goes when he sleeps' : 'that the road goes on'}`, been ? g?.want === sleeps : g?.want === 'Άνοιξε ο δρόμος μετά τη γέφυρα!' && g.why === sleeps, JSON.stringify(g)); await p.shot(`42-news-${where}`); };
-    await wants('Κάθισε στο θρανίο σου'); await news('class'); await p.use('seat-argyris'); await quiet(); await p.use('seat-arrow'); await quiet(); heard('Και είχε και συναγερμό'); await p.use('professor'); await quiet(); heard('Αν νυστάζεις ακόμα, κάθισε στο θρανίο σου');
-    await p.travel('yard'); await wants('Μπες στο μάθημα της Κ25'); await news('yard'); for (let i = 0; i < 6; i++) { await p.use('granny'); await quiet(); } if (!been) heard('Άνοιξε ο δρόμος μετά τη γέφυρα! Κάθισε στο θρανίο σου.'); heard('θα σε ξαναπάρει ο ύπνος');
+    const been = await get(`import('/src/game/save.js').then(({ save }) => Object.keys(save.course('k25').places['k25/plain'] ?? {}).length > 0)`), sleeps = 'Αν ξανακοιμηθείς στο θρανίο σου, θα γυρίσεις στο χωριό.';
+    const news = async where => { const g = p.goals.at(-1); ok(`${where}: it says ${been ? 'where he goes when he sleeps' : 'that the road goes on'}`, been ? g?.want === sleeps : g?.want === 'Η γέφυρα στο χωριό κατέβηκε, και τώρα μπορείς να περάσεις απέναντι.' && g.why === sleeps, JSON.stringify(g)); await p.shot(`42-news-${where}`); };
+    await wants('Θες να ξαναπάς εκεί που ήσουν πριν;'); await news('class'); await p.use('seat-argyris'); await quiet(); await p.use('seat-arrow'); await quiet(); heard('Είδα στον ύπνο μου ότι δούλευα σε'); await p.use('professor'); await quiet(); heard('Αν νυστάζεις ακόμα, κάτσε λίγο στο');
+    await p.travel('yard'); await wants('Μπες στο μάθημα της Κ25'); await news('yard'); for (let i = 0; i < 6; i++) { await p.use('granny'); await quiet(); } if (!been) heard('Θυμάσαι τη γέφυρα στο χωριό; Τώρα μπορούμε να περάσουμε απέναντι. Αν θες να πάμε, κάθισε στο θρανίο σου και κοιμήσου λίγο.'); heard('Θες να ξαναπάς εκεί που ήσουν πριν;');
     await p.travel('k25', 'k25/coast'); await p.wait(2.5); await quiet(); await p.wait(1.2); await p.key('KeyE'); await p.wait(.8); ok('E at his desk lets him get up, and not fall asleep again', !await get(`['sat', 'doze', 'nap'].includes(game.hero.doing)`)); await p.wait(3); await p.use('chair'); await until(`game.name === 'k25/coast'`, 40);
     await p.wait(2); ok('he sat down again, and is where he was', (await p.state()).place === 'k25/coast'); await until('!!game.ui.aim.text', 15); if (/^Σήκω/.test(await goal())) { await p.walk(0, 1, .4); await p.wait(1); }   /* an older save: he opens his eyes on the hill, once */
     await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά'); await p.shot('43-again'); await p.use('granny'); await quiet(); heard('Πάμε απέναντι, στον σταθμό');

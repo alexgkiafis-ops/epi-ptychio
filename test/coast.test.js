@@ -66,7 +66,7 @@ test('at the tolls one pays and passes: nothing of the little gate is said, writ
   walk([LINES.TOLL, LINES.ARROWS, LINES.SHEET, LINES.IDLE.tolls, LINES.IDLE.toTolls, LINES.IDLE.sheet, ['fani', 'tolls', 'start', 'finals', 'free', 'freeLast', 'pay', 'payLast', 'sheet'].map(k => LINES.TASK[k]), TOLLS.states.map(q => q.name), TOLLS.words, TOLLS.sign, PAPER.states.map(q => q.name), JUNE_1A.same, JUNE_1A.end]);
   assert.ok(every.length > 90);
   for (const t of every) assert.ok(!/κέρμα|σχισμ|σπρώ|σπρωξ|κλειδ[ώω]|ξεκλείδ|μοχλ|κουδούν|κουμπ|δοκιμή/i.test(t), t);
-  assert.deepEqual(TOLLS.states.map(q => [q.id, q.name]), [['locked', 'Μπάρα κάτω'], ['open', 'Μπάρα πάνω'], ['alarm', 'Συναγερμός']]);
+  assert.deepEqual(TOLLS.states.map(q => [q.id, q.name]), [['locked', 'Μπάρα κάτω'], ['open', 'Μπάρα πάνω'], ['alarm', 'Μόνο όταν χτυπάει ο συναγερμός έχει']]);
   assert.deepEqual([TOLLS.words, TOLLS.sign.letters], [{ a: 'κάποιος περνάει', b: 'κάποιος πληρώνει' }, 'a: περνάει · b: πληρώνει']);
 });
 

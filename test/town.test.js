@@ -176,7 +176,7 @@ test('the neighbours, plate and first errand, in both directions against the scr
 test('the telescope of the square has a line for every thing at every point of the story, and none says what is not so', async () => {
   const { sights } = await import('../src/courses/k25/town/play.js'), { WHEEL } = await import('../src/courses/k25/land/far/mill.js');
   const table = readFileSync(new URL('../docs/script-town.md', import.meta.url), 'utf8').split('### Το κιάλι της πλατείας')[1].split('\n**')[0];
-  const all = Object.values(TELESCOPE).flat(), NAMES = { wheel: 'Ο Τροχός', train: 'Το τρένο του Κάμπου', station: 'Ο σταθμός', light: 'Ο φάρος του χωριού', tower: 'Ο πύργος του Παντογνώστη' };
+  const all = Object.values(TELESCOPE).flat(), NAMES = { wheel: 'Ο Τροχός', train: 'Να και το τρένο του Κάμπου, ακόμα', station: 'Να ο σταθμός. Πρέπει να κατέβω να τους', light: 'Ο φάρος του χωριού', tower: 'Ο πύργος του Παντογνώστη' };
   assert.deepEqual(table.split('\n').filter(l => l.startsWith('| ')).slice(1).map(l => l.split(' | ').at(-1).replace(/ \|$/, '')), all, 'the table of the script, row for row');
   /* first what it is, and as short as on the hill of the village: one line of the box */
   for (const [at, name] of Object.entries(NAMES)) for (const l of [TELESCOPE[at]].flat()) { assert.ok(l.startsWith(name), l); assert.ok(l.length <= 50 && l.split(/\s+/).length <= 14, l); }

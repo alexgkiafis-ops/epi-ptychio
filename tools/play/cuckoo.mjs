@@ -147,7 +147,7 @@ export default async function cuckoo(p, visiting = false) {
       }
       await ask(first); await shot('help-' + i);
       await yes('back to the same tray with one answer', 'game.mem.called===' + first + ' && document.querySelectorAll(".cuckoo-tray button").length===1');
-      p.ok('grandma helps', p.heard.some(l => l.text?.includes('Πάμε μαζί')));
+      p.ok('grandma helps', p.heard.some(l => l.text?.includes('Έλα, θα το γράψουμε μαζί. Πάτα b, μετά')));
     }
     return;
   }
