@@ -1,6 +1,6 @@
 /* When the maker has the train. The same wheels, stops, passengers and loads answer a step on a tile and a lamp on the drawing. */
 import * as THREE from 'three';
-import { RAIL, WAIT, centre, rear, stop } from './line.js';
+import { RAIL, centre, rear, start as departure, stop } from './line.js';
 import { arc, unit } from './station.js';
 import { CALL, HAND } from './words.js';
 
@@ -22,6 +22,16 @@ export function passing(s) {
     phase = 'in'; t = 0; hand = push;
     if (hand) s.maker.pose('point');
   }
+  /* If this train is coming back for a correction, put its loads back too.
+     The player must see the same stones when pointing out the wrong arrow. */
+  function out(refill) {
+    phase = 'out';
+    if (!refill) return;
+    flights = yard.all.filter(v => v.rail && v.load && !v.stones).map(v => ({
+      v, fly:arc(s.group,v.load,new THREE.Vector3(centre(v),.234,RAIL),1.76)
+    }));
+    if (flights.length) { phase = 'refill'; t = 0; }
+  }
   /** Pack the back one first. The same path backwards puts the engine down first. */
   function pack(out,list = yard.all) {
     release();
@@ -35,7 +45,7 @@ export function passing(s) {
   }
   function carry(dt) {
     const out = phase === 'box';
-    if (dt && !out && wait(WAIT,rear(yard.all))) return;
+    if (dt && !out && wait(yard.all[0].x,rear(yard.all))) return;
     t += dt;
     for (const { v,delay,fly } of flights) {
       const k = unit((t - delay) / .64), u = out ? k : 1 - k;
@@ -47,11 +57,19 @@ export function passing(s) {
   }
   function tick(dt, rate, seconds) {
     const cars = yard.all.filter(v => v.rail).sort((a,b) => a.x - b.x), v = cars[0];
-    if (phase === 'recall') {
+    if (phase === 'refill') {
+      const { v,fly } = flights[0];
+      fly(unit(t += dt * 2));
+      if (t >= 1) {
+        v.car.add(v.load); v.load.position.set(0,.234,0); v.stones = true; delete v.heap;
+        sound('stone'); t = 0; flights.shift();
+        if (!flights.length) phase = 'out';
+      }
+    } else if (phase === 'recall') {
       yard.tick(dt,seconds,false);
       if (!yard.busy()) pack(true);
     } else if (phase === 'in' || phase === 'out') {
-      const back = phase === 'out', to = back ? WAIT : stop(cars), dx = to - v.x;
+      const back = phase === 'out', to = back ? departure(cars.length - 1) : stop(cars), dx = to - v.x;
       if (wait(Math.min(v.x,to),rear(cars) + Math.max(0,dx))) return;
       if (back && yard.recall(cars)) { yard.tick(dt,seconds,false); return; }
       yard.move(v,Math.sign(dx) * Math.min(Math.abs(dx),dt * rate));
@@ -70,5 +88,5 @@ export function passing(s) {
   const guard = { id:'station-mine',get x() { return game.hero.x; },get z() { return game.hero.z; },verb:HAND.grip,title:() => yard.name(near()),when:() => s.on && !s.box() && !s.automatic() && !!near(),do() { call(CALL.mine); sound('tock'); } };
   function near() { return yard.all.find(v => v.car.visible && !v.flying && Math.hypot(centre(v) - pos().x,RAIL - pos().z) < 1.05); }
   reset();
-  return { tick, start, pack, reset, blocks, fast, guard, get phase() { return phase; }, fastFor(seen) { quick = seen; }, get speed() { return quick ? 3 : speed; }, out() { phase = 'out'; } };
+  return { tick, start, out, pack, reset, blocks, fast, guard, get phase() { return phase; }, fastFor(seen) { quick = seen; }, get speed() { return quick ? 3 : speed; } };
 }

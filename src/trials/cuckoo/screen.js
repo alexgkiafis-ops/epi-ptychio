@@ -1,7 +1,7 @@
 /* A conversation uses the game's own box and history. The caller waits for it in game time, so that pausing,
    reading backwards or walking off cannot leave a timer behind. A shout follows the maker while he works. */
 import { Vector3 } from 'three';
-import { KEYS } from './words.js';
+import { KEYS, NAMES } from './words.js';
 import './cuckoo.css';
 
 const el = (parent, tag, name) => { const e = document.createElement(tag); e.className = name; parent.append(e); return e; };
@@ -10,6 +10,17 @@ export function screen(game, maker, press) {
   root.className = 'cuckoo';
   const shade = el(root, 'div', 'cuckoo-shade'), door = el(shade, 'div', 'door'), line = el(root, 'div', 'reply'), action = el(root, 'button', 'do');
   const key = el(action, 'kbd', ''), label = el(action, 'span', ''), head = new Vector3(), queue = [];
+  /* The sign outside is hidden by the close view. Fill its three squares here too.
+     The tray can start again at zero while the lantern is still on the last circle. */
+  const strip = el(root, 'div', 'strip'), squares = [0, 1, 2].map(() => el(strip, 'i', '')), tray = el(strip, 'span', '');
+  let filled = 0, count;
+  function score(dark, wins, clacks) {
+    strip.hidden = dark;
+    while (wins > filled) squares[filled++].classList.add('full');
+    if (count === clacks) return;
+    count = clacks; tray.textContent = NAMES[count] ?? '';
+    tray.classList.toggle('fresh', count === 0);
+  }
   let left = 0, mode = '', open = 1, jump = 0, text = '', delay = 0;
   action.addEventListener('pointerdown', e => { if (!e.button) { e.preventDefault(); press(mode); } });
   action.addEventListener('click', e => { if (!e.detail) press(mode); });
@@ -59,13 +70,14 @@ export function screen(game, maker, press) {
     if (line.dataset.side !== side) line.dataset.side = side;
   }
   action.hidden = true;
-  return { say, shout, reading, button, get line() { return text || line.textContent; },
+  return { say, shout, reading, button, score, get line() { return text || line.textContent; },
     get talking() { return !!(text || queue.length); }, get calling() { return left > 0; },
     /* The menu hides the heads-up display. Keep the clock shut underneath it. */
     enter() { ui.prepend(shade); hud.append(root); },
     clack() { jump = .2; },
     leave() { root.remove(); shade.remove(); text = ''; queue.length = 0; shout(); open = 1; shade.hidden = true; button(''); },
     update(dt, dark, ajar, smoke, part) {
+      root.classList.toggle('arrow', /-(take|a)$/.test(game.spot?.id));
       if (root.dataset.part !== part) root.dataset.part = part;
       if (jump > 0) {
         jump = Math.max(0, jump - dt);

@@ -189,7 +189,7 @@ export function goal(mem, now) {
 
 /* The same destinations lead back to unfinished explanations, without the next exercise. */
 export const VISIT = {
-  gate: { text: 'Πήγαινε στο πορτάκι του μόλου, ή ξύπνα (μενού)' }, light: { text: 'Πήγαινε στον φάρο, στην άκρη του μόλου' },
+  gate: { text: 'Πήγαινε στο πορτάκι του μόλου, ή άνοιξε το μενού και πάτα «Ξύπνα»' }, light: { text: 'Πήγαινε στον φάρο, στην άκρη του μόλου' },
   tolls: { text: 'Πήγαινε στο σχέδιο των διοδίων' }
 };
 const ROAD = VISIT.light.text, MAN = ['argyris', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', ['argyris']];

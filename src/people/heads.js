@@ -1,11 +1,12 @@
-/* Heads: one recipe for each animal, all made of the same pieces, so that all of them can blink, frown, talk and look at you.
+/* Heads: one recipe for each animal, and one for the only human, all made of the same pieces, so that all of them can blink, frown, talk and look at you.
      SPECIES            the names
      head(kind, o)      builds it. o: { S: metres for one head, C: colours, look, add(joint, shape, picture, matrix), base: where the head
-                        joint is, seen from the chest }. Returns { joints, eyes, earK, open, tail, hands, feet, body }
+                        joint is, seen from the chest }. Returns { joints, eyes, earK, open, tail, hands, feet, body, most }
    A recipe counts in heads: the skull is 1 high, stands on the head joint, and looks along +z. Its left is +x.
-   The face is a picture of 96 × 48 wrapped round the skull, most of it in front (form.js, spread). */
+   The face is a picture of 96 × 48 wrapped round the skull, most of it in front (form.js, spread).
+   A joint of a head hangs on the head: [x, y, z]. One that hangs on another joint of it says so: ['hair', x, y, z] (people.js). */
 import { fill } from '../engine/paint.js';
-import { pose } from '../engine/shapes.js';
+import { pose, shape } from '../engine/shapes.js';
 import { INK } from '../engine/ink.js';
 import { mix, paint, tones } from '../world/kit.js';
 import { RAD, TAU, disc, lens, slab, spread, stick, tube } from './form.js';
@@ -19,16 +20,17 @@ export const MARKS = ['bags', 'blush', 'freckles', 'scar', 'patch'];
 /* What every recipe starts from. fur, alt: the coat and the paler part of it. eye: the ball. nose. beak: for birds.
    tail, hands, feet: what the body grows (people.js). hands 'wing': a bird, whose whole body is made by bird.js, where each has its own
    outline. lids, frown: the face at rest. open: how far the jaw drops, in degrees.
-   perch: for a long face with its eyes at its sides, how many heads along the muzzle its glasses sit (wear.js). */
-const BASE = { fur: '#c98a4b', alt: '#f1e6d2', eye: '#fbf8ee', nose: '#2a1c18', tail: null, hands: 'paw', feet: 'paw', lids: .16, frown: 0, open: 24, body: null, perch: 0 };
+   perch: for a long face with its eyes at its sides, how many heads along the muzzle its glasses sit (wear.js).
+   most: how many triangles it may have with all it wears (people.js). */
+const BASE = { fur: '#c98a4b', alt: '#f1e6d2', eye: '#fbf8ee', nose: '#2a1c18', tail: null, hands: 'paw', feet: 'paw', lids: .16, frown: 0, open: 24, body: null, perch: 0, most: 700 };
 
 function kit(o, R) {
   const { S, C, add } = o, u = v => v * S, scaled = rings => rings.map(r => r.map(u));
   const k = { C, S, eyes: [], joints: {}, earK: [0, 0], draw: [], skin: null, perch: R.perch };
   const fx = a => spread(.5 + a) * W, fy = v => (1 - v) * H;
 
-  /** rings: [y, rx, rz, cx, cz]. The face is painted when everything else is known. */
-  k.skull = (rings, { sides = 10, warp, shut = false } = {}) => { k.skin = tube(scaled(rings), sides, { face: true, spin: .5, ends: [shut, true], warp }); k.top = rings[rings.length - 1][0]; };
+  /** rings: [y, rx, rz, cx, cz]. The face is painted when everything else is known. spin 0: an edge runs down the middle of the face, and not a flat panel. */
+  k.skull = (rings, { sides = 10, warp, shut = false, spin = .5 } = {}) => { k.skin = tube(scaled(rings), sides, { face: true, spin, ends: [shut, true], warp }); k.top = rings[rings.length - 1][0]; };
   k.face = draw => k.draw.push(draw);
 
   /** A muzzle or a beak: rings [z, rx, ry, cx, cy] forwards from (y, z), tipped down by pitch degrees.
@@ -129,11 +131,11 @@ function kit(o, R) {
 
   k.finish = () => {
     const f = C.fur, marks = [o.look.marks ?? []].flat();
-    const pic = paint(W, H, [...f, ...C.alt, INK, '#ffffff', '#e8799b', '#6a5a78', ...(R.colours ?? [])], (g, w, h) => {
+    const pic = paint(W, H, [...f, ...C.alt, INK, '#ffffff', '#e8799b', '#6a5a78', ...(R.colours ?? []), ...(k.colours ?? [])], (g, w, h) => {
       fill(g, w, h, f[3], f[2], f[2], f[1]);
       for (const d of k.draw) d(g, fx, fy, w, h);
-      /* a shadow where each eye sits, so that it is set into the head and not stuck on it */
-      for (const e of k.eyes) if (e.a !== null) { g.fillStyle = f[0]; g.globalAlpha = .55; g.beginPath(); g.ellipse(fx(e.a), fy(e.v) + 1, e.r / S * 62, e.r / S * 50, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      /* a shadow where each eye sits, so that it is set into the head and not stuck on it. clean: a face of flat paint, where every shade is put on purpose */
+      if (!k.clean) for (const e of k.eyes) if (e.a !== null) { g.fillStyle = f[0]; g.globalAlpha = .55; g.beginPath(); g.ellipse(fx(e.a), fy(e.v) + 1, e.r / S * 62, e.r / S * 50, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
       const eyes = k.eyes.filter(e => e.a !== null);
       for (const e of eyes) {
         const x = fx(e.a), y = fy(e.v), r = e.r / S * 48;
@@ -154,6 +156,34 @@ function kit(o, R) {
 const stripes = (g, fx, fy, colour, list) => { g.fillStyle = colour; for (const [a, v, len, wide = 1.6] of list) { g.beginPath(); g.moveTo(fx(a) - wide, fy(v)); g.lineTo(fx(a) + wide, fy(v)); g.lineTo(fx(a), fy(v) + len); g.fill(); } };
 const whiskers = (g, fx, fy, v, colour = '#ffffff') => { g.strokeStyle = colour; g.lineWidth = .8; for (const s of [-1, 1]) for (const d of [-3, 0, 3]) { g.beginPath(); g.moveTo(fx(s * .07), fy(v)); g.lineTo(fx(s * .2), fy(v) + d); g.stroke(); } };
 const muzzle = (g, fx, fy, colour, v = .3, rx = 15, ry = 9) => { g.fillStyle = colour; g.beginPath(); g.ellipse(fx(0), fy(v), rx, ry, 0, 0, TAU); g.fill(); };
+
+/* A patch of the lower face for a head whose face is two planes: from the line of the mouth down, `wide` of the way round to each side. on(a, v): a point of the skin, seen from the jaw. */
+const chin = (on, top, wide) => shape(tri => {   /* two faces, as the skin under it has */
+  const row = v => [-wide, 0, wide].map((a, i) => [...on(a, v), i / 2, v === top ? 1 : 0]), [a, b, c] = row(top), [d, e, f] = row(top - .12);
+  tri(d, e, b); tri(d, b, a); tri(e, f, c); tri(e, c, b);
+});
+
+/* Hair as a drawing has it: a shell over the skull whose lower edge is cut into locks, all one piece. rim, top: two rings of points round the head, [x, y, z], the lower one first, both from the back of
+   the head round by its right. tip: the top of the shell. locks[i]: where the lock that hangs between rim[i] and rim[i + 1] ends, or nothing where the hair is drawn back and lies close. under(p): that
+   point of the rim on the skin, where a lock begins beneath the shell: so each lock is a wedge, closed, with a black line round it. */
+const shell = (rim, top, tip, locks, under) => shape(tri => {
+  const n = rim.length, at = (p, i, v) => [...p, i / n, v];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = at(rim[i], i, .4), b = at(rim[j], i + 1, .4), c = at(top[j], i + 1, .8), d = at(top[i], i, .8);
+    tri(a, b, c); tri(a, c, d); tri(d, c, at(tip, i + .5, 1));
+    if (!locks[i]) continue;
+    const t = at(locks[i], i + .5, 0), qa = at(under(rim[i]), i, .4), qb = at(under(rim[j]), i + 1, .4);
+    tri(b, a, t); tri(qa, qb, t); tri(a, qa, t); tri(qb, b, t);
+  }
+});
+/* One lock by itself: a blade from `from` to its point at `to`, `wide` to each side and `deep` through where it begins, lifted by `bow` half way along. out: the way off the head there. */
+const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+const blade = (from, to, out, wide, deep, bow = 0) => shape(tri => {
+  const d = to.map((v, i) => v - from[i]), t = unit(d), lean = out[0] * t[0] + out[1] * t[1] + out[2] * t[2], o = unit(out.map((v, i) => v - t[i] * lean)), s = [o[1] * t[2] - o[2] * t[1], o[2] * t[0] - o[0] * t[2], o[0] * t[1] - o[1] * t[0]];
+  const ring = (along, w, h, lift, v) => [[w, 0], [0, h], [-w, 0], [0, -h * .5]].map(([a, b], i) => [...from.map((c, n) => c + d[n] * along + s[n] * a + o[n] * (b + lift)), i % 2 ? .5 : i / 2, v]);
+  const A = ring(0, wide, deep, 0, 1), B = ring(.52, wide * .68, deep * .8, bow, .45), end = [...to, .5, 0];
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; tri(A[i], A[j], B[j]); tri(A[i], B[j], B[i]); tri(B[i], B[j], end); }
+});
 
 const ANIMALS = {
   dog: { fur: '#c8894a', alt: '#f3e3c4', tail: 'wag', make(k, C) {
@@ -392,6 +422,59 @@ const ANIMALS = {
     k.eye({ a: .16, v: .62, r: .095, front: .26, pupil: .48, lid: '#9aa2ae', socket: C.alt[1], bulge: .6 });
     k.snout(.4, .34, 10, [[0, .15, .13], [.3, .12, .1], [.5, .1, .09, 0, -.02], [.6, .02, .03, 0, -.09]], { top: bill, nose: 0, draw: (g, w, h) => { g.fillStyle = '#d8321f'; g.fillRect(0, 2, w * .22, 4); g.fillRect(w * .78, 2, w * .22, 4); } });
     k.jaw([[0, .11, .04], [.3, .09, .04], [.5, .02, .02]], { skin: bill });
+  } },
+
+  /* The only human, who makes the game (cast.js). Where the others are round, his face is two planes that meet along his nose, with an eye lying flat in each: a cut stone, as an old game
+     drew its hero. Hair is what the others have fur for, and his is drawn as a comic draws it: painted close on the skull where it is combed back to be tied, and over that a shell that stands off
+     his brow and ends in locks: one before each ear down to his jaw, a short one over each eye, and three by themselves that fall from a parting at his right, the longest between his eyes. No
+     edge of it runs straight round his head. look.hair: its colour. The tail of it is an extra (wear.js, ponytail). Brows that carry the mood, a nose that is one edge, and a mouth that is one
+     line with a corner turned up, which is a piece of its own (`smirk`) and goes when he is sorry: a patch of chin hangs on his jaw before something dark, and lets it show when it drops. */
+  human: { fur: '#efc19a', alt: '#f7d7b4', hands: 'hand', lids: .38, frown: .1, open: 12, most: 900, make(k, C, look) {
+    /* MOUTH_AT, WIDE: where the mouth is, up the skull and round it. k.rim: his glasses (wear.js), in heads: half as wide as the corners of one are apart, how high for that, how far under his
+       eyes, turned out by so many radians, how thin its rim is, and how much of that the rim has below */
+    const hair = ramp(look.hair ?? '#4a3430'), f = C.fur, u = k.u, MOUTH_AT = .19, WIDE = .036, LIP = '#5c2a2c';
+    k.colours = [...hair, MOUTH, TONGUE, LIP]; k.clean = true;
+    k.rim = { wide: .18, high: .72, low: .025, wrap: .16, thin: .42, under: .45 };
+    k.skull([[-.02, .13, .13, 0, .17], [.13, .3, .3, 0, .05], [.36, .42, .4, 0, .01], [.62, .445, .44], [.85, .36, .38, 0, -.01], [1, .1, .1, 0, -.01]], { sides: 8, spin: 0, shut: true });
+    k.face((g, fx, fy, w, h) => {
+      /* skin in flat paint, as a drawing has it: one tone, the shade of his hair on his brow, and of his jaw on his throat */
+      g.fillStyle = f[2]; g.fillRect(0, 0, w, h); g.fillStyle = f[1]; g.fillRect(0, fy(.075), w, h);
+      g.beginPath(); g.moveTo(fx(-.2), fy(.7)); for (const [a, v] of [[-.2, .6], [-.15, .615], [-.11, .59], [-.06, .62], [-.02, .575], [.03, .62], [.09, .6], [.14, .625], [.2, .6], [.2, .7]]) g.lineTo(fx(a), fy(v)); g.fill();
+      /* hair: all of the crown, and behind a line that goes down before each ear and round under it */
+      g.fillStyle = hair[2]; g.fillRect(0, 0, w, fy(.66));
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(fx(s * .11), fy(.66)); g.lineTo(fx(s * .19), fy(.56)); g.lineTo(fx(s * .2), fy(.36)); g.lineTo(fx(s * .245), fy(.32)); g.lineTo(fx(s * .3), fy(.2)); g.lineTo(fx(s * .5), fy(.13)); g.lineTo(fx(s * .5), 0); g.fill(); }
+      /* combed back to where it is tied: strokes that rise towards the back of the head */
+      g.lineWidth = 1; for (const s of [-1, 1]) for (const [v, c] of [[.6, 3], [.52, 0], [.44, 3], [.36, 0], [.27, 1], [.74, 0], [.84, 3], [.92, 0]]) { g.strokeStyle = hair[c]; g.beginPath(); g.moveTo(fx(s * .215), fy(v - .05)); g.lineTo(fx(s * .5), fy(v + .1)); g.stroke(); }
+      /* the mouth: one row of dots above the patch of chin (below), and what is dark behind the patch */
+      const x0 = Math.round(fx(-WIDE)), x1 = Math.round(fx(WIDE)), y = Math.floor(fy(MOUTH_AT));
+      g.fillStyle = MOUTH; g.fillRect(x0, y + 1, x1 - x0, 4); g.fillStyle = TONGUE; g.fillRect(x0 + 2, y + 3, x1 - x0 - 4, 2); g.fillStyle = LIP; g.fillRect(x0, y, x1 - x0, 1);
+    });
+    k.eye({ a: .0625, v: .44, r: .1, ry: .08, front: 0, pupil: .6, px: .92, py: 1.12, slant: 7, bulge: .3, flush: true });
+    k.brow(.066, .548, .135, .023, [hair[0], hair[0], hair[1], hair[1]], -8);
+    k.snout(.355, .372, 28, [[0, .055, .085], [.115, .012, .016, 0, -.012]], { sides: 3, top: [f[0], f[1], f[2], f[3]], nose: 0 });
+    /* the patch of chin: it lies on the two planes of the face, a hair above them. And the corner of his mouth, on the left plane */
+    const skin = (a, v, from) => { const q = k.skin.at(.5 + a, v); return q.p.map((c, i) => c + q.n[i] * u(.006) - from[i]); }, hinge = k.joints.jaw = [0, u(.2), u(-.1)];
+    k.put('jaw', chin((a, v) => skin(a, v, hinge), MOUTH_AT, WIDE * 1.5), k.plain([f[2], f[2], f[2], f[2]], 8, 8));
+    const corner = k.joints.smirk = skin(WIDE, MOUTH_AT + .02, [0, 0, 0]), tick = (a, v) => [...skin(WIDE + a, MOUTH_AT + v, corner), .5, .5];
+    k.put('smirk', shape(tri => { tri(tick(-.012, .014), tick(.007, .014), tick(.01, .042)); tri(tick(-.012, .014), tick(.01, .042), tick(.002, .038)); }), k.plain([LIP, LIP, LIP, LIP], 8, 8));
+    k.both('head', () => lens(u(.04), u(.075), 5, u(.03), u(.01)), k.plain([f[0], f[1], f[1], f[2]], 8, 8), .44, .4, -.04, 0, 1.3);
+    /* The shell of hair. A point of it is `lift` heads off the skull, straight out. Round the back it begins inside the skull, so there is no edge where hair comes out of hair. RIM: [how far round,
+       how far up the skull, lift] for the corners of its lower edge, from the back of the head round by his right: closer together before each ear, where a narrow lock hangs. TOP: the lift of the
+       ring above each of them */
+    const mop = paint(32, 24, hair, (g, w, h) => {
+      fill(g, w, h, hair[2], hair[3], hair[2], hair[2], hair[1]); g.fillStyle = hair[0]; for (let x = 1; x < w; x += 4) g.fillRect(x, h * .5, 1, h);
+      g.strokeStyle = hair[3]; g.lineWidth = 1.4; g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, 7 + (x / 4 % 2 ? 1.5 : -1.5)); g.stroke();
+    }, { grain: 6 });
+    const on = (a, v, lift = 0) => { const p = k.skin.at(a, v).p, r = Math.hypot(p[0], p[2]) || 1, far = 1 + u(lift) / r; return [p[0] * far, p[1], p[2] * far]; }, at = (...p) => p.map(u);
+    const RIM = [[0, .6, -.03], [.125, .6, -.02], [.25, .6, .04], [.31, .62, .06], [.375, .66, .075], [.5, .71, .07], [.625, .66, .075], [.69, .62, .06], [.75, .6, .04], [.875, .6, -.02]], TOP = [.035, .045, .065, .075, .085, .09, .085, .075, .065, .045];
+    const rim = RIM.map(p => on(...p)), top = RIM.map(([a], i) => on(a, .82, TOP[i]));
+    k.put('head', shell(rim, top, at(0, 1.075, -.06), [, , , at(-.42, .18, .21), on(.42, .6, .04), on(.6, .57, .045), at(.42, .15, .21)], p => [p[0] * .86, p[1], p[2] * .86]), mop);
+    /* and the locks that lie on it: three from the parting, the longest first, and one at the crown that would not be tied back. One, and lying back: two that stand are a pair of horns when he bows his head */
+    const lock = k.plain(hair, 8, 12);
+    for (const [from, to, wide, deep, bow] of [[on(.455, .8, .07), on(.515, .5, .05), .11, .045, .03], [on(.44, .79, .06), on(.36, .59, .05), .09, .04, .02], [on(.49, .82, .07), on(.615, .585, .05), .1, .04, .03],
+      [on(.46, .9), at(-.03, 1.1, -.37), .1, .045, .03]]) {
+      const mid = from.map((c, i) => (c + to[i]) / 2); k.put('head', blade(from, to, [mid[0], Math.hypot(mid[0], mid[2]) * .5, mid[2]], u(wide), u(deep), u(bow)), lock);
+    }
   } }
 };
 

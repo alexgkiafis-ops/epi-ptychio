@@ -1,17 +1,29 @@
 /* After the last demonstration the same four pieces belong to the player. Keep their places on the table
    even while they are away, so taking the middle wagon out and coming back later both work. */
 import { Vector3 } from 'three';
-import { LANE, LENGTH, PITCH, RAIL, WAIT, centre, put } from './line.js';
+import { BOX, LANE, LENGTH, PITCH, RAIL, WAIT, centre, put } from './line.js';
 import { arc, ease, unit } from './station.js';
-import { rim } from './wood.js';
+import { ink, milk, rim } from './wood.js';
 import { HAND } from './words.js';
 
 export function box({ yard,group,game,at,sound,pos,byBlock },show) {
   const { hero } = game, rings = [rim(group,false),rim(group,true)];
+  const tally = game.writing({ on:group,at:{ x:4.97,y:.05,z:-4.98 },w:2.06,h:1.55,face:'up',ground:ink });
+  function count(n) {
+    tally.show(n > 0);
+    if (!n) return;
+    const word = BOX[n-1];
+    tally.draw(p => {
+      p.text(n + ' / ' + BOX.length,1.03,.47,{ size:.72,ink:milk });
+      for (let i=0;i<=word.length;i++)
+        p.box(.86 - word.length*.19 + i*.38,1,.34,.36,{ fill:!i ? '#ff6045' : word[i-1] === 'π' ? '#a99b8a' : '#63cbff' });
+    });
+  }
+  count(0);
   let train = [], jobs, time, hop, waiting;
   const place = (v,i) => {
     const n = train.indexOf(v);
-    put(v,n < 0 ? 2.55 + .85 * (i - 1) - LENGTH / 2 : WAIT + PITCH * n,n < 0 ? -1.9 : RAIL);
+    put(v,n < 0 ? -5.25 + .85 * (i - 1) - LENGTH / 2 : WAIT + PITCH * n,n < 0 ? -2.6 : RAIL);
   };
   function hide() { for (const r of rings) r.visible = false; }
   function restore(order = []) {
@@ -77,6 +89,6 @@ export function box({ yard,group,game,at,sound,pos,byBlock },show) {
       if (action.when() && Math.hypot(centre(v) - pos().x,v.z - pos().z) < 1.3) use(v);
     } };
   }
-  return { action,pointed,tick,light,hide,restore,order:() => train.slice(1).map(v => yard.all.indexOf(v)),
+  return { action,pointed,tick,light,hide,restore,count,order:() => train.slice(1).map(v => yard.all.indexOf(v)),
     open() { restore(); move(true); }, empty() { train.length = 1; move(false); } };
 }

@@ -10,6 +10,7 @@ import { createDiscs } from '../src/courses/k25/land/discs.js';
 import { ENTRY } from '../src/courses/k25/land/floor-plain.js';
 import { AGAIN, TASK, CALL, MENU, HAND } from '../src/trials/station/words.js';
 import { answer } from '../src/trials/station/judge.js';
+import { parade } from '../src/trials/station/reader.js';
 import { speech } from '../src/trials/station/speech.js';
 import { blockX, blockZ } from '../src/trials/station/wood.js';
 import { Group } from 'three';
@@ -131,9 +132,14 @@ test('a chain and its loops use all six small plates',async () => {
 test('from the pencil to the four trains with the real lantern and E spots',async () => {
   const { g,p,t,stand } = await visit(); await stand(blockX(2),5.2); await g.act();
   assert.equal(p.part,3); const d = p.play, D = d.D;
-  for (const { id,x,y } of ENTRY.places) {
-    const here = D.where({ state:id });
-    assert.ok(Math.abs(here.x - X - x * 1.1 / 1.4) < .00001 && Math.abs(here.z - Z - 2.2 - y * 1.1 / 1.4) < .00001);
+  /* Measure the most crowded loops with both letters in place. The name above
+     or below that loop stays outside its two tiles and their ink. */
+  for (let j=0;j<6;j++) {
+    const id = 'p'+j, [loop] = D.plan.rails(['κ','π'].map(k => [id,k,id]));
+    for (const tile of Object.values(loop.plates)) {
+      const z = tile.y-Z, r = D.plan.size.plate/2;
+      assert.ok(z-r > -.89 && z+r < 6.65);
+    }
   }
   const wait = async (step,w) => {
     const ok = await g.until(() => { if (g.game.ui.saying) g.game.ui.hush(); return !p.locked && d.step === step && (w === undefined || d.word === w); },60);
@@ -145,9 +151,10 @@ test('from the pencil to the four trains with the real lantern and E spots',asyn
   assert.ok(await g.until(() => p.speaking && g.talking,12));
   assert.equal(g.talking.text,CALL.alone[0]); assert.equal(D.group.visible,false);
   await g.act(); assert.ok(await g.until(() => g.talking?.text === CALL.alone[1],10));
+  assert.ok(!D.group.visible);
+  for (const text of CALL.alone.slice(2,4)) { await g.act(); assert.ok(await g.until(() => g.talking?.text === text,5)); }
   assert.ok(D.group.visible && !D.start && !D.lit && !g.offered());
-  assert.deepEqual(d.talk(),CALL.without);
-  await wait('start'); assert.equal(D.lit,'p0'); await at('p0');
+  await wait('start'); assert.deepEqual(d.talk(),[CALL.begin]); assert.equal(D.lit,null); await at('p0');
   let uniforms;
   D.group.traverse(o => { const u = o.material?.uniforms; if (u?.T && u.H && u.J) uniforms = u; });
   function rim(ring) {
@@ -155,12 +162,22 @@ test('from the pencil to the four trains with the real lantern and E spots',asyn
     assert.ok(pos.x - pos.w > -.04 && pos.z > .95,'the disc still stands above the table under his feet');
     assert.equal(uniforms.H.value[0].w,ring);
   }
-  rim(0); await act(); await wait('edit',''); assert.equal(g.said.at(-1)[1],CALL.first); await act(); assert.equal(p.bubble,'');
+  rim(0); await act(); await wait('edit',''); assert.equal(g.said.at(-1)[1],CALL.first);
+  assert.deepEqual(d.talk(),[CALL.ring]); assert.equal(D.lit,'p0'); await act();
+  assert.ok(d.green && d.step === 'lamp'); assert.equal(p.bubble,'');
   for (const [w,a,b] of [['κ',0,0],['κκπ',0,1],['πκκ',1,2],['πκκ',2,2],['κππ',1,1],['κπκπ',2,2]]) {
-    await wait('stuck',w); if (w === 'κ') rim(1); await at('p'+a); await act(); assert.ok(D.held); await at('p'+b); await act();
-    if (w === 'κκπ') { await wait('edit',w); await act(); }
+    await wait('stuck',w); if (w === 'κ') { rim(1); assert.deepEqual(d.talk(),CALL.without); } await at('p'+a); await act(); assert.ok(D.held); await at('p'+b); await act();
+    if (w === 'κκπ') {
+      await wait('edit',w);
+      const train = p.yard.all;
+      assert.ok(!d.green && train.at(-1).stones && train.every(v => !v.out));
+      await act(); assert.ok(d.green); await wait('there',w);
+      assert.equal(p.yard.all,train);
+      assert.ok(train[1].out && train[2].out && !train[3].stones);
+    }
   }
   assert.ok(await g.until(() => d.step === 'end' || (p.speaking && (g.game.ui.hush(),false)),60)); assert.ok(t.won()[2]); assert.equal(D.machine.moves.length,6);
+  assert.equal(d.count,19); assert.deepEqual([...d.meaning.values()],[0,1,2]);
   assert.equal(g.talking.text,CALL.end[0]); await g.run(12); assert.equal(d.step,'end'); assert.ok(!t.goal() && !g.offered());
   await wait('box'); assert.deepEqual(g.said.slice(-4).map(l => l[1]),[...CALL.end,...CALL.box]); assert.equal(g.goal.text,TASK.box);
   const piece = async v => {
@@ -235,10 +252,10 @@ test('from every edge, through the yard, and a fresh start by the menu',async ()
   }
   await pick(2); await g.run(.5); await stand(1.05,-1.95); await g.run(1.3); await g.read(); await g.run(2.6); assert.equal(p.play.shown,1);
   g.leave(); clear(); await g.back({ from:'yard' }); await g.read(); await stand(1.05,-1.95); await g.run(1.45); assert.equal(p.play.shown,0);
-  await pick(3); assert.deepEqual(p.play.talk(),CALL.circle);
+  await pick(3); assert.deepEqual(p.play.talk(),[]);
   assert.ok(await g.until(() => { if (g.game.ui.saying) g.game.ui.hush(); return p.play.step === 'start'; },18));
   const D = p.play.D;
-  await stand(-4.33,.63); await g.act(); await g.run(2); await g.read(); await g.act();
+  await stand(-4.1,1.54); await g.act(); await g.run(2.6); await g.read(); await g.act();
   assert.ok(await g.until(() => p.play.step === 'stuck',15)); await g.run(.8); await g.act(); assert.ok(D.held && g.panel);
   g.leave(); clear(); assert.ok(!D.held);
   await g.back({ from:'yard' }); await g.read(); await stand(0,5); assert.ok(await g.until(() => p.play.step === 'stuck',5));
@@ -246,14 +263,14 @@ test('from every edge, through the yard, and a fresh start by the menu',async ()
   g.leave(); g.place.restart(); await g.back(); assert.equal(p.part,1); assert.equal(p.play.step,'wait'); assert.equal(wordOf(p.yard.all),'Επκκ');
 });
 
-test('pushing from the end without a grip, standing on the roof and stepping down to take it',async () => {
+test('taking hold by pushing from the end, standing on the roof and stepping down to take it',async () => {
   const { g,p,push,stand } = await visit(), cars = p.yard.all;
   await stand(5.1,-3.6); await push(-1,0,1.3);
-  assert.ok(cars[0].x < 0 && !p.play.hand);
+  assert.ok(cars[0].x < 1.6); assert.equal(p.play.hand,cars.at(-1)); await g.act();
   await stand(centre(cars[2]),-3.6); assert.ok(g.hero.y > .5);
   await g.act(); await g.run(3.2);
   assert.equal(p.play.hand,cars[2]); assert.ok(Math.abs(p.pos().z - LANE) < .08);
-  await push(-1,0,2.4); await g.run(2); assert.equal(p.play.step,'free'); await g.read();
+  await push(-1,0,3.5); await g.run(2); assert.equal(p.play.step,'free'); await g.read();
   await push(0,1,.48); await g.run(.5); assert.ok(g.hero.carrying);
   await stand(8,0); assert.ok(cars[2].rail && !g.hero.carrying && !g.panel);
   assert.ok(cars[2].x + .72 <= 6.1);
@@ -321,13 +338,13 @@ test('the maker offers help and the way back in every game',async () => {
   }
 });
 
-test('every word in the box unloads the pieces that the rule says, then takes all its passengers back',async () => {
+test('the box and the extra long trains unload as the rule says, then take all their passengers back',async () => {
   const { p } = await visit(), yard = p.yard;
-  for (const w of BOX) {
+  for (const w of [...BOX,...parade(BOX)]) {
     const train = yard.set(w), people = train.filter(v => v.kind === 'κ'), stone = train.filter(v => v.kind === 'π');
     yard.move(train[0],-12); yard.tick(.34);
     assert.ok(people.every(v => !v.hop) && stone.every(v => v.load.parent === v.car));
-    for (let n = 0; n < 135; n++) yard.tick(1/30);
+    for (let n = 0; n < 180; n++) yard.tick(1/30);
     assert.equal(yard.busy(),false);
     assert.equal(people.every(v => v.hop === 1),admits(w),w);
     for (const v of people) {
@@ -359,7 +376,7 @@ test('stepping off during the lantern, the crane and the change of train keeps t
     await stand(x,z);
     assert.ok(!g.place.world.beforeDrive && !g.panel && !keys() && !g.cam.frame && !p.bubble);
     assert.equal(g.hero.speed,1); assert.ok(g.hero.jumps && !g.hero.carrying && !g.hero.frozen);
-    await stand(-4.33,.63);
+    await stand(-4.1,1.54);
     assert.deepEqual(D.machine,before);
     if (D.start) { assert.ok(['read','lamp','rolling'].includes(d.step)); assert.equal(d.word,w); }
   }
@@ -369,7 +386,7 @@ test('stepping off during the lantern, the crane and the change of train keeps t
   await away('pack','κ'); await away('stuck','κ');
   await wait('stuck','κ'); await g.act(); await g.run(.75); await g.act();
   await away('rolling','κ'); await away('read-next','κ'); await away('set','κκ');
-  await wait('stuck','κκπ'); await g.act(); await stand(-.79,.63); await g.run(.5); await g.act();
+  await wait('stuck','κκπ'); await g.act(); await stand(-.28,1.54); await g.run(.5); await g.act();
   await wait('edit','κκπ'); await g.act();
   await wait('in','κκπ'); assert.ok(await g.until(() => p.yard.busy(),6)); await away('in','κκπ');
   await wait('stuck','πκκ'); assert.deepEqual(D.finals,['p0','p1']);
@@ -391,11 +408,11 @@ test('the first wrong arrow is the only repair, including at the rim, and Q rest
   D.put('start','p0'); await wait('edit');
   assert.equal(d.word,'πκκ'); assert.equal(g.goal.text,TASK.astray('π'));
   const before = D.text();
-  await stand(-3.31,.45); assert.equal(g.offered(),'station-p0-take');
+  await stand(-3.2,1.43); assert.equal(g.offered(),'station-p0-take');
   await g.act(); assert.equal(D.held.letter,'π'); assert.equal(g.goal.text,TASK.arrow);
   g.place.papers()[0].open(); q(); await g.run(.1); assert.ok(D.held);
   q(); await g.run(.1); assert.equal(D.text(),before); assert.equal(g.offered(),'station-p0-take');
-  await g.act(); await stand(-.79,.63); await g.act(); await wait('stuck');
+  await g.act(); await stand(-.28,1.54); await g.act(); await wait('stuck');
   assert.equal(D.lit,'p1'); assert.equal(d.i,2);
 });
 

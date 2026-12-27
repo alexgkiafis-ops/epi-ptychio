@@ -850,10 +850,10 @@ export function createUI(root, on) {
       ear.lastChild.textContent = yes ? 'Ήχος κλειστός' : 'Ήχος';
     },
     /** Called every second while the counter is on, so it only touches the page when the number changes. */
-    fps(n, dots = '') {
+    fps(n) {
       if (n === shownRate) return;
       if ((n === null) !== rate.hidden) { rate.hidden = n === null; tick('fps', n !== null); root.toggleAttribute('data-fps', n !== null); }
-      if (n !== null) rate.textContent = n + ' fps' + (dots && ' · ' + dots);
+      if (n !== null) rate.textContent = n + ' fps';
       shownRate = n;
     }
   };

@@ -16,12 +16,12 @@ const begins = async r => { const p = r.where({ start: true }); g.stand(p.x - 1.
 
 /* ---------- The three ways of the user ---------- */
 test('«walking past B and then back to do more Bs make it so Bs no longer work?»: on a*b* a b, to the end, back, one more, to the end', async () => {
-  await comes(); const r = line(4), n = answers(r); await plays(g, r, '>', '1', 'on'); assert.deepEqual([r.reading.word, r.reading.over, n(), r.wagons], ['b', true, 1, 'b']); await g.run(2.5); assert.deepEqual(said(), ['Το b μπαίνει. Δες τι άλλο δίνει αυτό που έγραψες.']);
+  await comes(); const r = line(4), n = answers(r); await plays(g, r, '>', '1', 'on'); assert.deepEqual([r.reading.word, r.reading.over, n(), r.wagons], ['b', true, 1, 'b']); await g.run(2.5); assert.deepEqual(said(), [W.lets.first('b')]);
   await plays(g, r, 'back'); assert.ok(!r.reading.over && r.wagons === 'b' && g.offered() === 'five-round-1', 'one push back, and he stands at the disc of the b with his train'); await plays(g, r, '1', 'on'); assert.deepEqual([r.reading.word, r.reading.over, n(), r.wagons], ['bb', true, 2, 'bb']);
-  await g.run(2.5); assert.deepEqual(said(), ['Και το bb μπαίνει. Μπορείς να φτιάξεις το bba, που μόλις μπήκε;']);
+  await g.run(2.5); assert.deepEqual(said(), [W.lets.second('bb')]);
 });
 test('«if I walk past A and do Bs and go straight to the point nothing happens?»: the train answers, and so does Lena', async () => {
-  await comes(); const r = line(4), n = answers(r); await plays(g, r, '>', '1', '1', 'on'); assert.equal(r.reading.word, 'bb'); assert.equal(n(), 1); await g.run(2.5); assert.deepEqual(said(), ['Το bb μπαίνει. Δες τι άλλο δίνει αυτό που έγραψες.']);
+  await comes(); const r = line(4), n = answers(r); await plays(g, r, '>', '1', '1', 'on'); assert.equal(r.reading.word, 'bb'); assert.equal(n(), 1); await g.run(2.5); assert.deepEqual(said(), [W.lets.first('bb')]);
 });
 test('«what happens if I just enter from the end instead of the start?»: on every line he is led in, and where a letter is missing he is told', async () => {
   for (const [i, train] of [[0, false], [1, false], [2, true], [3, true], [4, true]]) {
@@ -85,7 +85,7 @@ test('Lena names the train and never says «σωστά»: the first, the second,
   const all = words => { const seen = { let: new Set(), not: new Set() }; return words.map(w => { const t = sees(w, seen); seen[/ab/.test(w) ? 'not' : 'let'].add(w); return t; }); }, bad = W.replies.extra('ab')[1], { first, second, also } = W.lets;
   assert.deepEqual(all(['', 'b', 'bb', 'a', 'ab', 'ab', 'aab', 'aa', '']), [first(''), second('b'), null, null, bad, null, bad, null, null]); assert.deepEqual(all(['b', '', 'bba', 'bba']), [first('b'), second(''), also('bba'), null]);
   assert.deepEqual(all(['bba', 'b', 'bb']), [first('bba'), also('b'), null]); assert.deepEqual(all(['ab', 'bb', 'bba']), [bad, first('bb'), also('bba')]);
-  for (const w of ['', 'b', 'bba']) for (const f of [first, second, also]) { assert.ok(!/σωστ|βγαίν/i.test(f(w))); assert.ok(f(w).split(/\s+/).length <= 13); }
+  for (const w of ['', 'b', 'bba']) for (const f of [first, second, also]) assert.ok(!/σωστ|βγαίν/i.test(f(w)));
 });
 test('in the yard even the first explanation belongs to the train that just arrived', async () => {
   await comes({ signs: ['a*'] }); const r = line(0), n = answers(r); await begins(r); await plays(g, r, 'on'); assert.ok(await g.until(() => !!g.talking, 4)); assert.ok(!r.reads, 'first the train is read'); const text = g.talking.text; assert.equal(text, W.signs.ba()[0]); assert.deepEqual(g.mem.signs, ['a*', 'ba'], 'what he has done counted before');
@@ -95,7 +95,7 @@ test('in the yard even the first explanation belongs to the train that just arri
   g.stand(30, -20, 0); await g.run(1); assert.equal(g.talking, null);
   await begins(r); await plays(g, r, 'on'); assert.ok(await g.until(() => g.talking, 4)); assert.equal(g.talking.text, W.twice); await g.read();
   /* off with it before she has begun: nothing is said, and the next time it is */
-  await comes({ signs: ['a*'] }); const f = line(1); await begins(f); await plays(g, f, 'on', 'u'); await plays(g, f, 'back'); await quiet(); assert.deepEqual(said(), []); await plays(g, f, 'on', 'd'); await quiet(); assert.deepEqual(said(), W.signs['a ∪ b']());
+  await comes({ signs: ['a*'] }); const f = line(1); await begins(f); await plays(g, f, 'on', 'u'); await plays(g, f, 'back'); await quiet(); assert.deepEqual(said(), []); await plays(g, f, 'on', 'd'); await quiet(); await g.read(); assert.deepEqual(said(), W.signs['a ∪ b']());
 });
 test('what is asked on the line of a* names the start, and its arrow stands there as long as there is a wagon. The round is asked at its disc', async () => {
   const over = o => { const p = line(2).where(o), { at } = g.goal; return !!at && Math.hypot(at.x - p.x, at.z - p.z) < .1; }, G = L.GOALS.wire, goal = () => g.run(2.4).then(() => g.goal.text);

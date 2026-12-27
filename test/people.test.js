@@ -478,14 +478,15 @@ test('glasses and shades are one pair on every animal: down the nose of a long f
   }
 });
 
-test('the whole cast: two draw calls and at most 700 triangles each, every pose without a crack', async () => {
+test('the whole cast: two draw calls and at most 700 triangles each, 900 the one human, every pose without a crack', async () => {
   painted();
-  const { CAST, cast, role } = await import('../src/people/cast.js'), ids = Object.keys(CAST), kinds = new Set(), m = new THREE.Matrix4();
+  const { CAST, cast, role } = await import('../src/people/cast.js'), { coat } = await import('../src/people/heads.js'), ids = Object.keys(CAST), kinds = new Set(), m = new THREE.Matrix4();
   assert.ok(ids.length >= 20, `${ids.length} characters`);
+  assert.deepEqual(ids.filter(id => coat(CAST[id].look.species).most !== 700), ['maker']); assert.equal(coat('human').most, 900);
   for (const id of ids) {
     const c = CAST[id], p = cast(id);
     assert.ok(c.name && c.voice && c.line, id);
-    assert.ok(p.triangles <= 700, `${id}: ${p.triangles} triangles`);
+    assert.ok(p.triangles <= coat(c.look.species).most, `${id}: ${p.triangles} triangles`);
     assert.equal(p.root.children.filter(o => o.isMesh).length, 2, `${id}: body and outline`);
     for (const name of NAMES) for (const t of [.19, 1.31]) {
       p.strike(name, t, { look: [.8, -.2], talk: true, seat: t > 1 ? .45 : undefined });
@@ -906,4 +907,116 @@ test('the same feet through conversation, changes of pace, a halt, a moving floo
     for (let i = 0; i < hz; i++) frame(0);
     assert.equal(marks.at(-1).pose, 'talk');
   }
+});
+
+/* ---------- The one human (heads.js), and what only he wears (wear.js) ---------- */
+test('the one who makes the game is the only human: tall beside the pigeons, in black, with glasses that catch the light, a pencil, and nothing that says who he is', async () => {
+  painted();
+  const { person, SPECIES } = await import('../src/people/people.js'), { CAST, cast } = await import('../src/people/cast.js'), { coat } = await import('../src/people/heads.js'), { voice } = await import('../src/audio/voice.js');
+  const c = CAST.maker, V = () => new THREE.Vector3(); let m;
+  assert.deepEqual(warnings(() => { m = cast('maker'); }), [], 'nothing to say about his look, his pictures or his triangles');
+  assert.ok(SPECIES.includes('human') && Object.keys(CAST).filter(id => CAST[id].look.species === 'human').join() === 'maker' && coat('human').hands === 'hand' && !coat('human').tail);
+  assert.ok(m.triangles > 700 && m.triangles <= 900 && m.root.children.filter(o => o.isMesh).length === 2, `${m.triangles} triangles in two draw calls`);
+  const { image } = m.body.material.map; assert.ok(image.width <= 256 && image.height <= 1024, 'one sheet of pictures');
+  assert.ok(m.tall > cast('granny').tall * 1.15 && m.tall > person({ species: 'pigeon' }).tall * 1.15 && m.measures.round < .2 && m.measures.hipY > m.tall * .45, 'tall and lean, on long legs');
+  /* he walks and runs as fast as he did when he was a goat: whatever a test asks of him takes as long as it took */
+  assert.ok(Math.abs(m.gait.speed.walk - 1.21) < .02 && Math.abs(m.gait.speed.run - 2.79) < .06 && Number.isInteger(m.gait.walk * RATE) && Number.isInteger(m.gait.run * RATE), JSON.stringify(m.gait));
+  /* black is black: no blue in what he wears, and its tones lie close together, so that no fold of it is a grey patch (the first look at him: «navy with grey rectangles») */
+  const { TOP, BOTTOM } = await import('../src/people/wear.js'), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  for (const [kind, colour] of [c.look.top, c.look.bottom]) {
+    const [r, g, b] = rgb(colour), tones = (TOP[kind] ?? BOTTOM[kind]).tones(colour).map(rgb); assert.ok(Math.max(r, g, b) < 56 && Math.max(r, g, b) - Math.min(r, g, b) < 10, `${kind} in ${colour}`);
+    assert.ok(tones[3][0] - tones[0][0] < 24 && tones[3][0] - tones[2][0] < 14, `${kind}: its tones are ${tones.map(t => t[0])}`);
+  }
+  /* glasses: a pair before his eyes, and with look.glass each has something that shines */
+  const plain = person({ ...c.look, glass: undefined }); assert.equal(m.triangles, plain.triangles + 2, 'one pale face on each glass');
+  assert.ok(c.look.extras.includes('glasses') && c.look.extras.includes('pencil') && m.joints.propR.children.length === 0 && !c.trim && !c.make, 'all of him is one body: nothing is hung on it afterwards');
+  /* what he says with: the pitch of a man, even, in no hurry, and nothing that bleats */
+  const v = voice(c.voice); assert.ok(v.f > 100 && v.f < 150 && v.speed < 1 && v.melody < 1 && !v.shake && !v.gravel && !c.voice.like, JSON.stringify(v));
+  assert.ok(!/[A-ZΑ-Ω][a-zα-ω]+ [A-ZΑ-Ω]/.test(c.name) && c.name === 'Ο Δημιουργός', 'what he is, and no name');
+  /* a look over the rim of his glasses: his head is bowed a little while he stands, and he stands on one leg, with the other foot before him */
+  for (let i = 0; i < 12; i++) m.strike('idle', i / RATE, { look: [0, 0, 0] }); m.root.updateMatrixWorld(true);
+  const at = n => m.joints[n].getWorldPosition(V());
+  assert.ok(m.joints.head.rotation.x > .05 && m.joints.head.rotation.x < .2, `bowed by ${m.joints.head.rotation.x.toFixed(2)}`);
+  assert.ok(at('hips').x < -.05 && at('footL').z > at('footR').z + .05 && Math.abs(at('footR').y - m.measures.ankle) < .01, 'his weight on his right leg, the left foot set out');
+  const knee = at('shinR'), bent = Math.acos(Math.min(1, at('hips').distanceTo(at('footR')) / (m.measures.thigh + m.measures.shin))) * 2 * 180 / Math.PI; assert.ok(knee.y > .3 && bent < 20, `the leg he stands on is straight: bent by ${bent.toFixed(0)} degrees`);
+});
+
+test('a tail of hair hangs on joints of its own: it stands up from its band and falls to his left shoulder, where one sees it from in front, stays behind when he turns, sways when he walks, streams back when he runs, and is never in him', async () => {
+  painted();
+  const { person } = await import('../src/people/people.js'), { cast } = await import('../src/people/cast.js'), { TAIL } = await import('../src/people/wear.js'), V = () => new THREE.Vector3();
+  const m = cast('maker'), j = m.joints, B = m.measures, H = B.S, still = { look: [0, 0, 0] }, run = (pose, secs, extra = still, each) => { for (let i = 0; i < secs * RATE; i++) { m.strike(pose, i / RATE, extra); each?.(i); } m.root.updateMatrixWorld(true); };
+  assert.ok(j.hair.parent === j.head && j.hairEnd.parent === j.hair && !j.tail, 'from his head, and no tail at his hips');
+  /* the piece that falls, as wear.js makes it: where the middle of it is at each of its rings, as his chest and his head see it, and how thick it is there */
+  const fall = () => TAIL.DOWN.slice(1).map(([x, y, z, r]) => { const p = j.hairEnd.localToWorld(V().set(x * H, y * H, z * H)); return { p, chest: j.chest.worldToLocal(p.clone()), head: j.head.worldToLocal(p.clone()), r: r * H }; });
+  const knot = () => j.hair.getWorldPosition(V()), bend = () => j.hairEnd.getWorldPosition(V());
+  run('idle', 3); assert.ok(Math.abs(j.hair.rotation.z) < .08 && Math.abs(j.hair.rotation.x - -j.head.rotation.x) < .12, 'he stands: it hangs');
+  /* one curve: up out of the band, over, and down past his neck. Its end is behind his left shoulder and outside his collar, so whoever stands before him sees it beside his neck */
+  const end = fall().at(-1);
+  assert.ok(bend().y > knot().y && bend().z < knot().z - H * .2 && end.p.y < knot().y - H * .7, 'up, and then down');
+  assert.ok(end.chest.x > H * .235 + .05 && end.chest.x < B.armX + B.ar && end.chest.z < -B.br * .76 - .03 && end.chest.y > B.T * .94, `its end is at ${end.chest.toArray().map(v => v.toFixed(2))} of his chest`);
+  assert.ok(Math.abs(TAIL.DOWN[0][3] - TAIL.UP.at(-1)[3]) < .02 && Math.hypot(...TAIL.DOWN[0].slice(0, 3)) < .03 && TAIL.DOWN[0][3] > TAIL.UP.at(-1)[3], 'the piece that falls begins where the other ends, round it: no corner and no gap between them');
+  /* he turns to his left by a quarter in half a second: it is to his left of where it hangs, as his head sees it, and half a second later it has come after him and gone on to the other side */
+  const sides = []; for (let i = 0; i < 2.5 * RATE; i++) { if (i < 8) m.root.rotation.y += Math.PI / 16; m.strike('idle', 3 + i / RATE, still); sides.push(j.hair.rotation.z); }
+  assert.ok(Math.max(...sides.slice(0, 10)) > .15 && Math.max(...sides) < .65, `it stays behind by ${Math.max(...sides).toFixed(2)}`); assert.ok(Math.min(...sides.slice(8, 24)) < -.03, 'and swings out'); assert.ok(Math.abs(sides.at(-1)) < .08 && Math.abs(sides.at(-2)) < .08, 'and hangs again');
+  /* walking: from side to side with his steps, a little. Running: back, and up and down */
+  let wide = [], high = []; run('walk', 4, still, i => { if (i > 20) wide.push(j.hair.rotation.z); });
+  assert.ok(Math.max(...wide) > .03 && Math.min(...wide) < -.03 && Math.max(...wide.map(Math.abs)) < .3, `between ${Math.min(...wide).toFixed(2)} and ${Math.max(...wide).toFixed(2)}`);
+  run('run', 3, still, i => { if (i > 16) high.push(j.hair.rotation.x); }); assert.ok(Math.min(...high) > .15 && Math.max(...high) - Math.min(...high) > .05, `it streams back by ${Math.min(...high).toFixed(2)} to ${Math.max(...high).toFixed(2)}`);
+  /* in no pose is the middle of it in his trunk, his shoulders, his collar or his skull: it lies behind them, or over them when he bends down. His trunk is as wide as his shoulders with his arms and as
+     deep as his back, and narrows to his neck above them. Hair may lie on hair, so its own thickness counts only at his collar */
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const trunk = c => { const up = clamp((c.y - B.T * .9) / (B.T * .13), 0, 1), w = (B.armX + B.ar) * (1 - up) + B.br * .5 * up, d = B.br * (.76 - .31 * up); return c.y < B.T * 1.03 && Math.hypot(c.x / w, c.z / d) < 1; };
+  const collar = (c, r) => c.y < B.headY + H * .1 && Math.hypot(c.x, c.z + H * .02) < H * .235 + r * .6, skull = h => Math.hypot(h.x / (H * .445), (h.y - H * .5) / (H * .52), h.z / (H * .44)) < 1;
+  m.root.rotation.y = 0;
+  for (const pose of NAMES) for (const seat of pose === 'puff' || pose === 'knit' || pose === 'give' ? [.45] : pose === 'sit' ? [undefined, .45] : [undefined]) {
+    run(pose, 3, { ...still, seat }, i => {
+      if (i < 8) return; m.root.updateMatrixWorld(true);
+      fall().forEach(({ chest, head, r }, n) => {
+        const at = `at pose ${i}, ring ${n + 1}: ${chest.toArray().map(v => v.toFixed(2))}`;
+        assert.ok(!trunk(chest), `${pose}: it is in his back ${at}`); assert.ok(!collar(chest, r), `${pose}: it is in his collar ${at}`); assert.ok(!skull(head), `${pose}: it is in his head ${at}`);
+      });
+      assert.ok(j.head.worldToLocal(bend()).z < -H * .4, `${pose}: its bend is in his head at pose ${i}`);
+    });
+  }
+  /* on anybody: a dog with its hair tied has the two joints too, and whoever has none of it has none of them */
+  const dog = person({ species: 'dog', extras: ['ponytail', 'brush'] }); assert.ok(dog.joints.hair && dog.joints.hairEnd && dog.triangles <= 700); assert.equal(person({ species: 'human' }).joints.hair, undefined);
+  for (let i = 0; i < 20; i++) dog.strike('walk', i / RATE); assert.ok(Number.isFinite(dog.joints.hair.rotation.z));
+});
+
+test('a hand in a pocket: it is at his hip under what he wears while he stands, talks, walks and draws, and comes out for what needs that arm or all of him', async () => {
+  painted();
+  const { cast } = await import('../src/people/cast.js'), m = cast('maker'), j = m.joints, B = m.measures, V = () => new THREE.Vector3();
+  const hand = pose => { for (let i = 0; i < 24; i++) m.strike(pose, i / RATE, { look: [0, 0, 0] }); m.root.updateMatrixWorld(true); return [j.hips.worldToLocal(j.handL.getWorldPosition(V())), j.hips.worldToLocal(j.propL.getWorldPosition(V()))]; };
+  /* under the hem: inside the ring that hangs from his hips, which is rx × rz × 1.12 wide and B.thigh × .3 deep (wear.js, blouson) */
+  const inside = p => (p.x / (B.rx * 1.12)) ** 2 + (p.z / (B.rz * 1.12)) ** 2 < 1 && p.y > -B.thigh * .3 - .02 && p.y < B.T * .25;
+  /* and the hand itself is not drawn there: one that only lay under the cloth came out of it as a point of skin (the first look at him: «a hand that is not in a pocket») */
+  for (const pose of ['idle', 'talk', 'walk', 'write', 'point', 'teach', 'wave', 'stuck']) { const [wrist, palm] = hand(pose); assert.ok(wrist.x > B.rx * .4 && inside(palm), `${pose}: his hand is at ${palm.toArray().map(v => v.toFixed(2))}, his wrist at ${wrist.toArray().map(v => v.toFixed(2))}`); assert.ok(j.armL.rotation.x > .3, `${pose}: the elbow behind him`); assert.ok(j.handL.scale.x < .01 && j.handR.scale.x === 1, `${pose}: the hand in the pocket is seen`); }
+  for (const pose of ['run', 'show', 'sit', 'sleep', 'sad', 'cheer', 'think', 'hold', 'wipe', 'stoop', 'push']) { assert.ok(!inside(hand(pose)[1]), `${pose}: his hand is still in his pocket`); assert.equal(j.handL.scale.x, 1, `${pose}: his hand is out and is not there`); }
+  /* and with something in his arms both of them are under it */
+  for (let i = 0; i < 8; i++) m.strike('idle', i / RATE, { carry: true }); m.root.updateMatrixWorld(true); assert.ok(!inside(j.hips.worldToLocal(j.propL.getWorldPosition(V()))) && j.handL.scale.x === 1);
+});
+
+test('he thinks with a forearm before his belly and not in it, takes his head in his hand where a mower wipes his brow, and is not glad when he is sorry', async () => {
+  painted();
+  const { person } = await import('../src/people/people.js'), { cast } = await import('../src/people/cast.js'), { ACROSS } = await import('../src/people/poses.js'), m = cast('maker'), j = m.joints, B = m.measures, V = () => new THREE.Vector3();
+  const strike = (p, pose, secs, from = 0) => { for (let i = 0; i <= secs * RATE; i++) p.strike(pose, from + i / RATE, { look: [0, 0, 0] }); p.root.updateMatrixWorld(true); }, chest = n => j.chest.worldToLocal(j[n].getWorldPosition(V())), head = p => j.head.worldToLocal(p);
+  /* thinking: the left elbow is out beside him, the forearm goes across before his belly, and its hand ends beyond his middle, under the elbow of the hand at his chin */
+  strike(m, 'think', 2);
+  const elbow = chest('foreL'), wrist = chest('handL'), tips = j.chest.worldToLocal(j.handL.localToWorld(V().set(0, -B.hand, 0)));
+  assert.ok(elbow.x > B.rx && wrist.x < B.rx * .3 && tips.x < -B.rx * .3, `from ${elbow.x.toFixed(2)} across to ${tips.x.toFixed(2)}`);
+  for (let k = 0; k <= 10; k++) { const p = elbow.clone().lerp(tips, k / 10); assert.ok(Math.hypot(p.x / (B.rx + B.ar * .5), p.z / (B.rz + B.ar * .5)) > 1, `his forearm is in his belly ${(k * 10)}% of the way along: ${p.toArray().map(v => v.toFixed(2))}`); }
+  assert.ok(chest('handR').y > B.T * .95 && chest('foreR').y < chest('handR').y && Math.abs(tips.y - chest('foreR').y) < B.T * .3, 'and the other hand is at his chin, its elbow over that hand');
+  /* whoever is round keeps the arm the pose is written with */
+  const rabbit = person({ species: 'rabbit' }); strike(rabbit, 'think', 2); assert.ok(Math.abs(rabbit.joints.armL.rotation.x - -ACROSS[0] * Math.PI / 180) < 1e-9 && Math.abs(rabbit.joints.foreL.rotation.x - -ACROSS[2] * Math.PI / 180) < 1e-9);
+  /* his head in his hand: it comes down, the wrist is before his nose, and the hand lies up his face to his brow, a glass off it. Then all of it is over */
+  strike(m, 'idle', 1); const up = j.head.rotation.x; strike(m, 'wipe', 1.2);
+  const at = head(j.handL.getWorldPosition(V())), far = head(j.handL.localToWorld(V().set(0, -B.hand, 0))), S = B.S;
+  assert.ok(j.head.rotation.x > up + .3, `his head comes down by ${(j.head.rotation.x - up).toFixed(2)}`);
+  assert.ok(Math.abs(at.x) < S * .25 && at.y > S * .1 && at.y < S * .45 && at.z > S * .42 && at.z < S * .75, `his wrist is at ${at.toArray().map(v => (v / S).toFixed(2))} heads of his face`);
+  assert.ok(far.y > at.y + B.hand * .8 && far.y > S * .45 && far.y < S * .85 && far.z > S * .4 && far.z < S * .7 && Math.abs(far.x) < S * .3, `and his fingers at ${far.toArray().map(v => (v / S).toFixed(2))}`);
+  strike(m, 'wipe', 2, 3); assert.ok(j.handL.getWorldPosition(V()).y < j.head.getWorldPosition(V()).y && Math.abs(j.handL.quaternion.w) > .9999 && Math.abs(j.head.rotation.x - up) < .1, 'and down again');
+  /* the corner of his mouth goes when he is sorry, and his brows go as the lids of everybody do: their inner ends down when he is cross, their outer ones when he is sorry */
+  strike(m, 'idle', 1); assert.equal(j.smirk.scale.x, 1); const rest = j.browL.rotation.z;
+  strike(m, 'sad', 1); assert.ok(j.smirk.scale.x < .01 && j.browL.rotation.z < rest - .2 && j.browR.rotation.z > -rest + .2, 'sorry');
+  strike(m, 'angry', 1); assert.ok(j.smirk.scale.x === 1 && j.browL.rotation.z > rest + .2 && j.browR.rotation.z < -rest - .2, 'cross');
 });

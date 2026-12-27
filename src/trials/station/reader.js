@@ -3,7 +3,13 @@ import { BOX, admits, known } from './line.js';
 import { ROUNDS } from './judge.js';
 import { CALL } from './words.js';
 
-export const SCENE = ['', 'κ', 'κκ', 'κκπ', 'πκκ', 'κππ','κπκπ'], FOUR = ROUNDS;
+export const SCENE = ['', 'κ', 'κκ', 'κκπ', 'πκκ', 'κππ','κπκπ'];
+/* For the last run the maker lends a third stone wagon. Never lend a third coach:
+   even in front of the stones it wouldn't fit alongside this platform. */
+export function parade(seen) {
+  const fresh = [...BOX,'πππ','κπππ','πκππ','ππκπ','πππκ'].filter(w => !seen.includes(w) && !ROUNDS.includes(w));
+  return [...fresh.slice(0,3),'κππκπ'];
+}
 export const destination = (m,q,c) => m.moves.find(([p,l]) => q === p && l === c)?.[2];
 export function read(m,w) {
   let q = m.start;
@@ -28,19 +34,13 @@ export function lost(m) {
   return m.states.filter(q => !here.has(q));
 }
 
-/* Give each circle the meaning of its shortest train. At the first disagreement the arrow, not the last ring, needs lifting. */
-const mind = w => known(w) < Infinity ? 2 : w.includes('π') ? 1 : 0;
-export function astray(m,word) {
-  const stands = new Map();
-  for (const w of BOX) {
-    let q = m.start;
-    for (const c of w) q = destination(m,q,c);
-    if (q && !stands.has(q)) stands.set(q,mind(w));
-  }
+/* A sign belongs to its first arrival. A shortcut drawn later cannot rename the circle. */
+export const mind = w => known(w) < Infinity ? 2 : w.includes('π') ? 1 : 0;
+export function astray(m,word,stands) {
   let q = m.start;
   for (let i = 0; i < word.length; i++) {
     const arrow = [q,word[i]];
     q = destination(m,...arrow);
-    if (stands.get(q) !== mind(word.slice(0,i + 1))) return { arrow,i:i + 1 };
+    if (stands.has(q) && stands.get(q) !== mind(word.slice(0,i + 1))) return { arrow,i:i + 1 };
   }
 }

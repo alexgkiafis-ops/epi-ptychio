@@ -39,10 +39,14 @@ export function* outfit(make) {
     after(g, w, h) may add exact pixels on top. `clear: true` keeps transparent pixels, for alphaTest. */
 export function paint(w, h, colours, draw, { grain = 12, over = 8, after, recolour, clear = false, pattern } = {}) {
   const small = sheet(w, h);
+  let whole = false;
+  small.finish = finish;   /* for whoever needs its dots before its turn: pack() */
   if (pending) pending.push(finish); else finish();
   return small;
 
   function finish() {
+    if (whole) return;
+    whole = true;
     const g = desk(small), key = pattern && JSON.stringify([pattern, w, h, over, colours]), kept = key && cloth.get(key);
     let img;
     if (kept) {
@@ -137,8 +141,12 @@ export function atlas(pictures, width = 256, pad = 4) {
   const base = sheet(width, height), g = desk(base);   /* no higher than what is in it: every line of it is there for each figure once more */
   for (const { c, i, x, y } of spots) at[i] = [x / width, 1 - (y + c.height) / height, (x + c.width) / width, 1 - y / height];
   const levels = [base];
+  let whole = false, map = null;
   if (pending) pending.push(pack); else pack();
   function pack() {
+    if (whole) return;
+    whole = true;
+    for (const c of pictures) c.finish?.();
     g.imageSmoothingEnabled = false;
     /* Copy even the corners from the small picture. Copying a canvas onto itself
        costs a snapshot of the growing sheet at each edge. */
@@ -153,10 +161,15 @@ export function atlas(pictures, width = 256, pad = 4) {
       q.drawImage(levels[k - 1], 0, 0, m.width, m.height);
       levels.push(m);
     }
+    if (map) map.needsUpdate = true;   /* it may have been drawn already, with nothing on it */
   }
-  const map = texture(base, { repeat: false });
+  map = texture(base, { repeat: false });
   map.generateMipmaps = false;
   map.mipmaps = levels;
   map.name = 'sheet';
+  /* 27/12/2026. The yard and the test floor share the maker's easel. Whoever left the yard while it was still being
+     put together took its sheet along before anything stood on it, and it stayed black. Whoever sends a sheet to the
+     graphics card (game/next.js, heat) has it finished first, also when somebody else had begun it. */
+  map.userData.paint = () => { pack(); return true; };
   return { map, at };
 }

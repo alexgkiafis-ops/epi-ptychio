@@ -24,7 +24,7 @@ export function station({ group, at, game, sound }) {
   const cable = wire.build(gantry,0,1.04,RAIL), claw = wood();
   claw.bar(0,0,0,.13,.076,.112,ink); claw.bar(0,-.046,0,.08,.063,.078,brass);
   const hook = claw.build(gantry,0,.88,RAIL);
-  const pool = Object.fromEntries(['Ε','κ','π'].map(k => [k, Array.from({ length: k === 'Ε' ? 1 : 2 }, (_, i) => toy(group,k,i))]));
+  const pool = Object.fromEntries(Object.entries({ Ε:1,κ:2,π:3 }).map(([k,n]) => [k,Array.from({ length:n },(_,i) => toy(group,k,i))]));
   let foot, all = [], jobs = [], crane = null, wheels = 0, locked = 0;
   /* One detachable light. Keep it with the moving piece, so the slit hides the light too. */
   const bead = wood();
