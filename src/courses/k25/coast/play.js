@@ -21,7 +21,7 @@
                   its loop sits, degrees clockwise from the north. face: where somebody looks who reads it from left to right. miss: the arrows
                   that are not there, [[from, letter]…]
      goal(mem, now) → { text, want, why, at }     what to do now, from memory and from what holds now (see there), in the words of docs/script.md.
-                  want, why: TASK of lines.js, and none ('hill') where the sentence says it all.
+                  want, why: TASK of lines.js, and none ('greet') where the sentence says it all.
                   at: what the sentence names, which index.js finds in the world: ['granny'], or ['floor', id, …] with what floor.where() takes.
                   The line is about him, and not about what the others do meanwhile: it stays until he has to do something else
      steady()     that a line can be read: one that is gone again at once never comes, and none stands for less than two seconds
@@ -171,7 +171,7 @@ export function untried(mem, lamp) {
 export function goal(mem, now) {
   const to = (t, text, at = null) => ({ ...TASK[t], ...mem.lamp && LATE[t], text, at });
   if (now.lying) return to('hill', HILL.goals.lie);
-  if (mem.hill === 'new') return to('hill', HILL.goals.granny, ['granny']);
+  if (mem.hill === 'new') return to('greet', HILL.goals.granny, ['granny']);
   if (now.film) return to(now.film === 'light' ? 'light' : 'fani', now.film === 'light' ? 'Δες: ο φάρος δυνάμωσε και οι βάρκες γυρίζουν' : 'Δες: η γέφυρα κατεβαίνει');
   if (now.paper) return { want: null, why: null, ...now.paper };   /* the question is on the sheet itself, and nothing may lie over it */
   if (now.takes && unlearnt(mem)) return gate(mem, now, to);
