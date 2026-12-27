@@ -309,12 +309,12 @@ test('the script includes the directions and all the numbers', () => {
   }
 });
 
-test('each second reply is a cut of the first, the third is quiet and a new party starts fresh', () => {
+test('the second time he remembers the first and says something else, the third he is quiet and a new party starts fresh', () => {
   const hear = speaker();
   for (const [full, short] of [
     [NO.empty, 'Πάτα a ή b.'], [NO.full, 'Δεν χωράει άλλο γράμμα.'], [CALL.tried, 'Δώσε της μια άλλη.'],
-    [CALL.short('ab', 3), 'Έτσι δεν με πιάνεις!'], [NO.one, 'Ή βγάλ’ τα ή ξαναγράψ’ τα.'],
-    [CALL.equal, 'Μα έβγαλες ίσα a και b.'], [CALL.other, ''], [CALL.say(4), '4 κύκλους.'],
+    [CALL.short('ab', 3), 'Έτσι δεν με πιάνεις!'], [NO.one, 'Πάλι ίδια την άφησες τη λέξη.'],
+    [CALL.equal, 'Πάλι ίσα a και b έβγαλες, οπότε ίσα έμειναν.'], [CALL.other, ''], [CALL.say(4), 'Βάζω πάλι 4 κύκλους.'],
     [CALL.tries(true)[0], ''], [CALL.tries(true)[1], 'Κάτσε να βάλω άλλον έναν.'],
     [LINE.change[1], 'Έλα λίγο στη θέση μου.'], [CALL.wait, 'Πέρνα στη θέση μου.']
   ]) {
@@ -323,7 +323,7 @@ test('each second reply is a cut of the first, the third is quiet and a new part
     if (short) assert.ok(script.includes('«' + short + '»'), short);
   }
   for (const [, full, short] of script.matchAll(/^\| «(.+)» \| «(.+)» \|$/gm)) {
-    assert.notEqual(full, short); assert.ok(full.toLowerCase().includes(short.slice(0, -1).toLowerCase()), short);
+    assert.notEqual(full, short);
     const say = speaker(), level = full.startsWith('Η aab ') ? 1 : undefined;
     assert.deepEqual([say(full, level), say(full, level), say(full, level)], [full, short, '']);
   }
