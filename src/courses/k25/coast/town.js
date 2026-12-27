@@ -29,7 +29,7 @@
      d door   g the wide door of a store   D the front of a shop   w window, shutters open   s shutters closed   b a tall window with a balcony
      o a small window high up   l a low one, under a sign   a a church window   v bougainvillea   . bare wall
    or a list of [letter, where along the wall (x or z), storey]. */
-import { detail } from '../../../engine/pace.js';
+import { pixel } from '../../../engine/ink.js';
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
 import { dice } from '../../../engine/paint.js';
@@ -409,9 +409,9 @@ export async function createTown({ rest, b: land, solids, casts, mat, T, game, s
     within,
     update(who) {
       const where = within(who);
-      for (const g of groups) { const [x, z, far] = g.userData.near; g.userData.on = !where[UNSEEN[g.name]] && Math.hypot(who.x - x, who.z - z) < far * detail.reach; }
+      for (const g of groups) { const [x, z, far] = g.userData.near; g.userData.on = !where[UNSEEN[g.name]] && Math.hypot(who.x - x, who.z - z) < far * pixel.reach; }
       for (const g of wholes) g.userData.on = !where[UNSEEN[g.name]];
-      for (const m of inks) { const [x, z, , far] = m.userData.near; m.visible = Math.hypot(who.x - x, who.z - z) < far * detail.reach; }
+      for (const m of inks) { const [x, z, , far] = m.userData.near; m.visible = Math.hypot(who.x - x, who.z - z) < far * pixel.reach; }
     }
   };
 }

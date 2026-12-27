@@ -14,8 +14,10 @@ import { steady } from './steady.js';
 export const INK = '#1c1208';
 const AIR = ['.70', '.50', '.36'];   /* what a line fades into: the low sun in the dust between here and there */
 
-/** Size of one drawn pixel at one metre. View updates it when the window or the lens changes. */
-export const pixel = { value: .003 };
+/** One drawn dot at one metre, and how far small details are visible. Only ink uses the width of a CSS pixel on a fine screen.
+    Keep the lens in the calculation: the book and telescope both change it without a resize. */
+export const pixel = { value: .003, weight: 1, further: 1, get reach() { return detail.reach * this.further; } };
+export const stroke = { get value() { return pixel.value * pixel.weight; } };
 
 /** What three.js does to bend a skin, for characters whose every corner hangs on one bone alone (rig.js): it asks for four, sixteen looks into a picture for each corner. */
 const skinned = code => `
@@ -28,11 +30,11 @@ export const BONE = {
   corner: skinned('transformed = (bindMatrixInverse * (boneMatX * (bindMatrix * vec4(transformed, 1.)))).xyz;')
 };
 
-const seen = { get value() { return Math.min(detail.reach, 1 / (460 * pixel.value)); } };   /* how far one sees now (pace.js), for every line that goes */
+const seen = { get value() { return Math.min(pixel.reach, 1 / (460 * pixel.value)); } };
 export function ink({ line = .02, color = INK, whole = false, gone = false } = {}) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { line: { value: line }, color: { value: new THREE.Color(color) }, pixel, ...gone && { seen } },
+    uniforms: { line: { value: line }, color: { value: new THREE.Color(color) }, pixel: stroke, ...gone && { seen } },
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>

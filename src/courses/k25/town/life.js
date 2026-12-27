@@ -7,7 +7,7 @@ import { slices } from '../../../game/next.js';
 import { costume } from '../../../engine/paint.js';
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
-import { ink } from '../../../engine/ink.js';
+import { ink, pixel } from '../../../engine/ink.js';
 import { detail } from '../../../engine/pace.js';
 import { soft } from '../../../engine/samples.js';
 import { block, loft, shape } from '../../../engine/shapes.js';
@@ -70,7 +70,7 @@ function little(scene, all, eye) {
   return () => {
     for (const [j, q] of all.entries()) {
       const { x, y, z, yaw, seat } = q.p, c = Math.cos(yaw), s = Math.sin(yaw);
-      const h = q.full || q.distance > 98 * detail.reach ? 0 : q.a.model.tall;
+      const h = q.full || q.distance > 98 * pixel.reach ? 0 : q.a.model.tall;
       made.box.set(h ? [x - 1, y, z - 1, x + 1, y + 3, z + 1] : [x, -300, z, x, -300, z], j * 6);
       for (let i = list[j].from; i < list[j].to; i++) {
         const a = pos[i * 3] * h, b = pos[i * 3 + 2] * h;
@@ -204,7 +204,7 @@ export async function residents(game, room, spots, story) {
     for (const q of all) {
       const m = q.a.model, full = near.includes(q);
       if (full !== q.full) { q.full = full; wait = 0; }
-      m.root.visible = full; m.line.visible = full && q.distance < lined * detail.reach;
+      m.root.visible = full; m.line.visible = full && q.distance < lined * pixel.reach;
       q.a.distant = q.distance > (TWINS.includes(q.id) ? 60 : 40);
     }
     if ((wait -= dt) <= 0) { small(); wait = .16; }

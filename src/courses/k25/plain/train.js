@@ -31,7 +31,7 @@
    Nothing here plays a sound. room.heard(what, { x, y, z }) is told: 'steam' 'chuff' 'clank' 'brakes' 'jolt' 'rest' 'doors' 'step' and the letter of each wagon that passes. */
 import { costume } from '../../../engine/paint.js';
 import { LINED } from '../../../engine/rig.js';
-import { detail } from '../../../engine/pace.js';
+import { pixel } from '../../../engine/ink.js';
 import * as THREE from 'three';
 import { createEye, sieve } from '../../../engine/sieve.js';
 import { batch } from '../../../engine/batch.js';
@@ -248,7 +248,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   }
   const lookAt = (camera, whole) => {
     if (!root.visible) return;
-    const small = !whole && Math.hypot(camera.position.x - middle, camera.position.z - LINE) > INSIDE;
+    const small = !whole && Math.hypot(camera.position.x - middle, camera.position.z - LINE) > INSIDE * pixel.further;
     for (const body of bodies) body.versions[+small](camera, whole);
   };
   /* The letters: the same plate as on the arrows of the drawings, so that whoever sees the one knows the other. At the stop of the silo, as soon as the flap is open, they are turned away: there a and b
@@ -395,7 +395,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   function update(dt, time, who) {
     clock = time; if (!opened) { opened = true; aboard(); if (!out.includes(riders.lady)) riders.lady.aboard(none); if (!out.includes(riders.man)) lean(false); }
     for (const w of [...waits]) { w.t += dt; const k = Math.min(1, w.t / w.secs); w.each?.(k); if (k >= 1) { waits.splice(waits.indexOf(w), 1); w.done(true); } }
-    const g = going, near = !who || Math.hypot(who.x - middle, who.z - LINE) < 95 * detail.reach, front = { x: chain.x[0] + 2.3, y: RAIL + 4.1, z: LINE };
+    const g = going, near = !who || Math.hypot(who.x - middle, who.z - LINE) < 95 * pixel.reach, front = { x: chain.x[0] + 2.3, y: RAIL + 4.1, z: LINE };
     let moved = 0;
     if (g) {
       const rate = g.fast?.(), was = g.run.x, passed = g.run.tick(dt, rate === true ? 3 : +rate || 1); moved = g.run.x - was; middle = g.run.x; rolled += moved;
@@ -427,8 +427,8 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
     if (near) for (const b of bays) if (b.who.length && (b.next -= dt) < 0) { b.next = 1.6 + (b.i * 37 % 11) / 5; if (b.turned) b.now++; b.turned ^= 1; show(b); }
     /* The open coach can be a whole carriage away from the middle of the train.
        Ask at the bench, or at the passenger himself once he has got off. */
-    const eye = game.view?.camera.position ?? who; for (const o of guests) if (o.g.visible) { o.line.visible = !eye || Math.hypot(eye.x - (o.at ? 0 : chain.x[2]) - o.g.position.x, eye.z - (o.at ? 0 : LINE) - o.g.position.z) < INSIDE * detail.reach; o.g.children[0].visible = !o.at || !game.view || !hides(o.g.position, 2); guest(o, dt, time); }
-    const close = !who || Math.hypot(who.x - chain.x[0], who.z - LINE) < FACES * detail.reach; driver.model.root.visible = root.visible && close;
+    const eye = game.view?.camera.position ?? who; for (const o of guests) if (o.g.visible) { o.line.visible = !eye || Math.hypot(eye.x - (o.at ? 0 : chain.x[2]) - o.g.position.x, eye.z - (o.at ? 0 : LINE) - o.g.position.z) < INSIDE * pixel.reach; o.g.children[0].visible = !o.at || !game.view || !hides(o.g.position, 2); guest(o, dt, time); }
+    const close = !who || Math.hypot(who.x - chain.x[0], who.z - LINE) < FACES * pixel.reach; driver.model.root.visible = root.visible && close;
     if (opened && !out.includes(riders.man) && leans !== (at === 'wait' && close && (!eye || eye.z > LINE))) lean(!leans);   /* from the other side of the train he is one of those on the windows */
   }
 
