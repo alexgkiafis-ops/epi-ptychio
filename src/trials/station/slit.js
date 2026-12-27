@@ -186,6 +186,6 @@ export function slit(s) {
     leave() { const won = step === 'won'; if (step === 'lesson') first = true; close(); if (won) step = 'won'; up = 1; paint(-1,0,null); },
     enter() { paint(up,live,pick); },
     talk:() => [CALL.soon],
-    goal:() => step === 'lesson' ? null : step === 'ready' ? { text:TASK.stand,at:feet } : { text:step === 'pass' ? TASK.judge : TASK.watch }
+    goal:() => step === 'lesson' ? null : step === 'ready' ? { text:first ? TASK.signal : TASK.stand,at:feet } : { text:step === 'pass' ? TASK.judge : TASK.watch }
   };
 }
