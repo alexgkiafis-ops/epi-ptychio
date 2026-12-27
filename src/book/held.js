@@ -151,7 +151,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
       block.className = 'vivlio text'; block.append(article); sc.append(block);
       for (const link of article.querySelectorAll('.sections a')) { const page = pageOf(c, link.dataset.at); link.dataset.page = page; if (wasRead(page)) link.classList.add('seen'); }
       for (const el of article.querySelectorAll('[data-live]')) if (keep.solved(c.id, el.dataset.live) === 2) el.dataset.done = '';
-      for (const g of article.querySelectorAll('.game[data-skills]')) g.querySelector('.label')?.insertAdjacentHTML('beforeend', `<span class="when">${lived(g.dataset.skills) ? 'Το έζησες.' : 'Δεν το έχεις ζήσει ακόμα.'}</span>`);
+      for (const g of article.querySelectorAll('.game[data-skills]')) g.querySelector('.label')?.insertAdjacentHTML('beforeend', `<span class="when">${lived(g.dataset.skills) ? 'Το έπαιξες.' : 'Δεν το έχεις παίξει ακόμα.'}</span>`);
     }
     sc.onscroll = () => { measure(node); picture.stale(); };
     return node;
@@ -180,7 +180,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
     let book = null;
     try { if (c) book = await chapter(c); } catch (e) {
       if (!laid) throw e;
-      if (ticket === revision && !gone) { console.error(e); where(); dialog('Το κεφάλαιο δεν φορτώθηκε', '<p>Μάλλον φταίει το δίκτυο. Ξαναδοκίμασε.</p>'); }
+      if (ticket === revision && !gone) { console.error(e); where(); dialog('Το κεφάλαιο δεν φορτώθηκε', '<p>Μάλλον κόπηκε η σύνδεση. Δοκίμασε ξανά σε λίγο.</p>'); }
       return;
     } finally { clearTimeout(slow); }
     if (ticket !== revision || gone) return;
@@ -297,7 +297,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
         if (normal(c.title).includes(q)) html += item(c.first, maths(c.title), title(c));
         if (q) for (const s of c.sections) if (normal(s.title).includes(q)) html += item(pageOf(c, s.id), maths(s.title), maths(c.short));
       }
-      $('.matches').innerHTML = html || '<p>Δοκίμασε μια πιο σύντομη λέξη.</p>';
+      $('.matches').innerHTML = html || '<p>Δεν βρέθηκε τίποτα. Δοκίμασε με μια πιο σύντομη λέξη.</p>';
     };
     input.oninput(); input.onkeydown = e => { if (e.key === 'Enter') $('.matches button')?.click(); };
   };

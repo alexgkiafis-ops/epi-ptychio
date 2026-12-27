@@ -130,7 +130,7 @@ test('the counter waits for the step, keeps an unfinished word and remembers the
 test('the lantern has its own example and finishing it counts before the explanation', async () => {
   const s = await enter(plain, { mem: { ...before('silo'), atStop: true, tasos: 1, fooled: 2, upto: 3 } });
   const a = s.probe.WHO.tasos; s.stand(a.x + 1, a.z, -Math.PI / 2); await s.run(1.5); await s.act(); await s.read(); await s.run(5); await s.read(); await s.run(6); await s.read(); await s.run(1);
-  assert.ok(has(s, 'Κοίτα πρώτα το φανάρι. Θα ξεγελάσει κι αυτό τη μηχανή.'));
+  assert.ok(has(s, L.ROUNDS.before));
   for (const i of [0, 0, 1]) { s.panel.querySelectorAll('button')[i].click(); await s.run(3); }
   assert.ok(!s.mem.round); assert.ok(await s.until(() => s.mem.round, 8));
   assert.ok(await s.until(() => s.talking)); await s.act(); s.leave(); s.said.length = 0; await s.back(); await s.read();

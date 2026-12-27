@@ -339,7 +339,7 @@
 .vivlio .game{position:relative;padding:.9em 3.4em .95em 1.1em;border:.08em solid var(--sea);border-left-width:.3em;background:var(--paper-2)}
 .vivlio .game>.label{color:var(--sea)}
 .vivlio .ribbon{position:absolute;right:1em;top:-.08em;width:1.5em;height:2.9em;background:radial-gradient(circle at 50% 34%,var(--gold) 0 .3em,transparent .32em),var(--cloth-fill);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);print-color-adjust:exact;-webkit-print-color-adjust:exact}
-/* Not lived yet: a dashed edge, the ribbon only hatched, and the words «Δεν το έχεις ζήσει ακόμα» from the page. Lived: «Το έζησες». */
+/* Not lived yet: a dashed edge, the ribbon only hatched, and the words «Δεν το έχεις παίξει ακόμα» from the page. Lived: «Το έπαιξες». */
 .vivlio .game.waiting{border-style:dashed}
 .vivlio .game.waiting .ribbon{background:repeating-linear-gradient(135deg,var(--rule) 0 .1em,transparent 0 .34em)}
 .vivlio .game .when{display:block;margin:0 0 .2em;font-weight:680}

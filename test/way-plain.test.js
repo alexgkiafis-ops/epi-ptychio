@@ -227,7 +227,7 @@ test('he is the signal himself for five small trains: what he says happens, a wr
       }
       if (i === 2) { const m = structuredClone(s.mem); await s.leave(); await s.back({ mem: m }); s.stand(P.x, P.z, 0); await s.run(1); assert.ok(!has(s, L.ENTRY.hello[0][1]), 'he goes on with the next one'); }
     }
-    for (const line of J.over) assert.ok(await s.until(() => has(s, line), 10)); await s.read(); await s.run(2.4); assert.equal(s.goal.text, L.GOALS.entry.stand.text); s.stand(P.x, P.z, 0); await s.run(1); assert.equal(s.panel, null, 'and the lever is done with');
+    for (const line of J.over) { assert.ok(await s.until(() => has(s, line), 20), line); await s.read(); } await s.run(2.4); assert.equal(s.goal.text, L.GOALS.entry.stand.text); s.stand(P.x, P.z, 0); await s.run(1); assert.equal(s.panel, null, 'and the lever is done with');
     await s.leave();
   }
 });

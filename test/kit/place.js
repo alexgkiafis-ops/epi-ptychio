@@ -196,7 +196,8 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     until: (when, secs = 20) => when() ? Promise.resolve(true) : g.run(secs, when),
     stand(x, z, yaw, y) { observer.reset(); m.body.vx = m.body.vz = 0; hero.place(x, z, yaw ?? m.yaw, y ?? footing(built.world, x, z, m.body.r, 1, m.body.h)); feel(); cam.yaw = m.yaw; track(cam, built.world, who, 0, true); lens.k = 1; aim(0); },
     face(p) { hero.yaw = Math.atan2(p.x - hero.x, p.z - hero.z); cam.yaw = hero.yaw; },
-    async push(x, z, secs, jump = false) { const l = Math.hypot(x, z) || 1; want = { x: x / l, z: z / l, jump }; await g.run(secs); want = { x: 0, z: 0 }; },
+    /* A new walking press gives him the lens back, as walk() of src/main.js. */
+    async push(x, z, secs, jump = false) { if (stage.walk() && fixed) game.frame(null, 0); const l = Math.hypot(x, z) || 1; want = { x: x / l, z: z / l, jump }; await g.run(secs); want = { x: 0, z: 0 }; },
     async go(x, z, { near = .5, secs = 25 } = {}) {
       const there = () => Math.hypot(hero.x - x, hero.z - z) < near; let way = [], again = 0;
       const ok = await g.run(secs, () => {

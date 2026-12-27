@@ -27,7 +27,7 @@ export function dress(root, c) {
   for (const g of root.querySelectorAll('.game[data-skills]')) {
     const was = lived(g.dataset.skills); g.classList.toggle('waiting', !was); g.classList.toggle('lived', was);
     if (!g.querySelector('.when')) g.querySelector('.label')?.insertAdjacentHTML('afterend', '<span class="when"></span>'); const w = g.querySelector('.when'); if (w) w.textContent = was ? 'Το έχεις παίξει.' : 'Δεν έχεις φτάσει ακόμα εκεί.';
-    const h = g.closest('.chapter>section')?.querySelector('h2'); if (was && h && !h.querySelector('.lived')) h.insertAdjacentHTML('beforeend', '<i class="lived" role="img" aria-label="Το έζησες στο παιχνίδι"></i>');
+    const h = g.closest('.chapter>section')?.querySelector('h2'); if (was && h && !h.querySelector('.lived')) h.insertAdjacentHTML('beforeend', '<i class="lived" role="img" aria-label="Το έπαιξες στο παιχνίδι"></i>');
     const m = was && mine(g.dataset.skills); if (m && !g.previousElementSibling?.matches('.mine')) { const f = document.createElement('figure'); f.className = 'mine'; f.innerHTML = `${m.html}<figcaption>${maths(m.caption ?? 'Το δικό σου')}</figcaption>`; g.before(f); }
   }
 }

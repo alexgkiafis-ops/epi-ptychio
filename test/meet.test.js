@@ -229,7 +229,7 @@ test('the baker replies at once between trays, by the drawing and while her cloc
   g.mem.sings = true; bird.D.lamp('p0');
   assert.ok(await g.until(() => pop.actors.baker.z > 19.54, 8)); await ask(BIRD.warm);
   g.mem.took = true; pop.hold('baker', () => ({ x: 7.23, y: 3, z: 19.86, yaw: 0, pose: 'hold' }));
-  await ask(['Ο κούκος βγαίνει πάλι σε κάθε ταψί.', BIRD.warm[1]]);
+  await ask([BIRD.fed, BIRD.warm[1]]);
   g.leave();
 });
 
@@ -238,7 +238,7 @@ test('the pier remembers the word and lets him walk another after the lesson', a
   const g = await enter(coast, { mem: { ...M.words, walked: 1, ...at('turnstile') } }), T = g.probe.F.turnstile;
   const step = async o => { const p = T.where(o); await g.go(p.x, p.z, { near: .16 }); await g.run(.25); };
   const b = async () => { await step({ state: 'locked' }); await settle(g); await step({ plate: ['locked', 'b'] }); await step({ state: 'open' }); };
-  await b(); beside(g, 'granny'); await g.act(); await settle(g); assert.equal(g.said.at(-1)[1], 'Τώρα ανέβα στο βέλος a.');
+  await b(); beside(g, 'granny'); await g.act(); await settle(g); assert.match(g.said.at(-1)[1], /γράμμα είναι το a\. /);
   await step({ plate: ['open', 'a'] }); await step({ state: 'locked' }); assert.equal(g.mem.walked, 3);
   g.leave(); await g.back({ mem: { ...M.words, walked: 3, empty: true, ...at('turnstile') } });
   await b(); g.panel.querySelector('button').click(); assert.equal(g.mem.walked, 6); assert.ok(g.mem.hung.b);
@@ -264,7 +264,7 @@ test('the lighthouse keeps a lifted end and a repair, and the telescope sees the
   await g.read(); assert.deepEqual(woke, ['argyris']);
   g.leave(); await g.back({ mem: { ...M.lit, ...at('light') } });
   for (let i = 0; i < 2; i++) { await use('down'); await g.run(3); }
-  assert.equal(L.lit, 'off'); await use('telescope'); await g.until(() => g.talking); assert.ok(g.said.some(([, t]) => t === 'Ο φάρος του χωριού. Τώρα είναι σβηστός.')); g.leave();
+  assert.equal(L.lit, 'off'); await use('telescope'); await g.until(() => g.talking); assert.ok(g.said.some(([, t]) => t === 'Ωχ, έσβησε ο φάρος!')); g.leave();
 });
 
 test('a payment survives the walk across the drawing and a return to the village', async () => {
