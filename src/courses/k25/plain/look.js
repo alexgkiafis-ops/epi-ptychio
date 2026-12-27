@@ -288,6 +288,9 @@ export function createLook(extra, signs, rest) { return steps(palette(extra, sig
 function* palette(extra = {}, signs = {}) {
   const s = yield* painted({ ...PICTURES, ...extra }, signs), train = yield* painted(ONBOARD), rep = (c, name) => { const m = lean(texture(c)); m.name = `plain ${name}`; return m; };
   const sheetMat = lean(s.map, { alphaTest: .5 }), plain = lean(), none = lean(null, { visible: false });
+  /* The crop shares its sheet with crates, shutters and wheels. Keep the soft patches identifiable after batching. */
+  sheetMat.userData.straw = s.at.straw;
+  sheetMat.userData.soft = [s.at.poppies, s.at.reeds, s.at.tuft, s.at.sail, s.at.linen].filter(Boolean);
   const trainMat = lean(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
   yield;
   const mat = { sheet: sheetMat, train: trainMat, plain, none, ...crop(field()) };

@@ -121,8 +121,10 @@ let kit = null;
 /** Materials and pictures for anything that grows: { leaf, ink, at }. Made once. */
 export function plants() {
   if (kit) return kit;
-  const sheet = pack(pictures());
-  return kit = { at: sheet.at, leaf: veiled(sheet.map), ink: veiledInk() };
+  const { at, map } = pack(pictures()), leaf = veiled(map);
+  /* The bark and the blades of grass use one material. Only the bark stops a foot. */
+  leaf.userData.soft = [at.dark, at.gold, at.dead, at.leaf, at.glossy, at.blade];
+  return kit = { at, leaf, ink: veiledInk() };
 }
 
 /* ---------- Shapes ---------- */
@@ -271,7 +273,7 @@ function pruned(g, t, rnd, which) {
 function round(g, t, rnd) {
   const { x, z, h } = t, r = h * .33, cy = h - r * .92;
   g.limb(x, z, [[0, 0, 0, t.r * .8], [.03, cy - r * .9, .02, t.r * .62], [.05, cy - r * .2, 0, t.r * .4]], { sides: 4 });
-  for (const a of [.6, 2.9, 4.7]) g.limb(x, z, [[.03, cy - r * 1.02, .02, .045], [Math.cos(a) * r * .5, cy - r * .45, Math.sin(a) * r * .5, .02]], { sides: 3, line: false });
+  for (const a of [.6, 2.9, 4.7]) g.limb(x, z, [[.03, cy - r * 1.02, .02, .045], [Math.cos(a) * r * .32, cy - r * .45, Math.sin(a) * r * .32, .02]], { sides: 3, line: false });
   const ball = lump(rnd, g.at.glossy, { n: 7, rx: r, ry: r * .9, jag: .07, keel: .86, peak: .95, rings: BALL, wobble: .12 });
   g.leaves(ball, pose(x, GROUND + cy, z));
   for (let i = 0; i < 3; i++) {
@@ -300,7 +302,7 @@ function bushy(g, t, rnd, which) {
   const { x, z, h } = t, lean = which % 2 ? -1 : 1, top = h * .62;
   g.limb(x, z, [[0, 0, 0, t.r], [.1 * lean, 1, .05, t.r * .8], [.55 * lean, top, .2, t.r * .45]]);
   g.limb(x, z, [[.05 * lean, .75, .02, t.r * .6], [-.35 * lean, 1.6, -.2, t.r * .45], [-.8 * lean, top + .2, -.35, t.r * .25]], { sides: 4, line: false });
-  g.limb(x, z, [[.2 * lean, 1.4, .08, t.r * .4], [.9 * lean, 1.95, .5, t.r * .2]], { sides: 3, line: false });
+  g.limb(x, z, [[.22 * lean, 1.42, .08, t.r * .4], [.9 * lean, 2.26, .5, t.r * .2]], { sides: 3, line: false });
   const R = h * .3;
   for (const [a, b, c, s] of [[.5, top + .5, .15, 1], [-.75, top + .55, -.35, .9], [.95, top - .1, .6, .72], [-.1, top + 1, .1, .8], [-1.2, top - .05, -.1, .62]])
     g.leaves(lump(rnd, g.at.leaf, { n: 6, rx: R * s, ry: R * s * .78, jag: .16, keel: .7 }), pose(x + a * lean * R / 1.1, GROUND + b, z + c * R / 1.1, rnd() * 3), s > .85 ? '#ffffff' : '#eef3e2');

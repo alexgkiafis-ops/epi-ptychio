@@ -124,7 +124,8 @@ export function flight(t, width, length, height, { open = false, wood = false, i
     /* It begins a finger before the first riser: its end and that riser are not in one plane. */
     const x = cope * w, l = Math.hypot(length, height) / WALL, LEAD = .02, P = (out, up, end) => [x + cope * out, (end ? height + dh : dh - LEAD * height / length) + up, end ? -length : LEAD];
     const looks = (q, n) => { const [a, b, c] = q, e = b.map((v, i) => v - a[i]), f = c.map((v, i) => v - a[i]), k = (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2]; return k >= 0 ? q : [q[1], q[0], q[3], q[2]]; };
-    const O = .06, I = -.16, LOW = -.14, TOP = .1;   /* so far out of the cheek and in over the treads, so far under the line of their edges and over it */
+    /* Keep the lip within one step even where it meets the landing. */
+    const O = .06, I = -.16, LOW = -.14, TOP = .003;   /* so far out of the cheek and in over the treads, so far under the line of their edges and over it */
     for (const [q, n, uv] of [[[P(O, LOW, 0), P(O, LOW, 1), P(O, TOP, 1), P(O, TOP, 0)], [cope, 0, 0], [0, 0, l, .15]], [[P(O, TOP, 0), P(O, TOP, 1), P(I, TOP, 1), P(I, TOP, 0)], [0, 1, 0], [0, .1, l, .24]],
       [[P(I, TOP, 0), P(I, TOP, 1), P(I, 0, 1), P(I, 0, 0)], [-cope, 0, 0], [0, 0, l, .06]], [[P(O, LOW, 0), P(I, LOW, 0), P(I, TOP, 0), P(O, TOP, 0)], [0, 0, 1], [0, 0, .14, .15]],
       [[P(O, LOW, 1), P(I, LOW, 1), P(I, TOP, 1), P(O, TOP, 1)], [0, 0, -1], [0, 0, .14, .15]], [[P(O, LOW, 0), P(O, LOW, 1), P(0, LOW, 1), P(0, LOW, 0)], [0, -1, 0], [0, 0, l, .04]]]) t.put(quad(...looks(q, n), uv), PALE, 'stone', false, 0, true, false);

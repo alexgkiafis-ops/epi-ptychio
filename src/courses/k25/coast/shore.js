@@ -75,6 +75,7 @@ export function createShore({ town, b, solids, mat, T, scene, measures }) {
   /* ---------- Rocks: at the foot of the lighthouse, and where the beach ends ---------- */
   const rock = (x, z, size, turn) => b.add(loft([[-.4, size * 1.1, size * .8], [size * .45, size * .8, size * .6], [size * .8, size * .3, size * .22]], 5, true), M.flag, { at: pose(x, 0, z, turn), tint: ['#c9b0b4', '#b9a2b0', '#d6beb8'][Math.floor(r() * 3)] });
   for (const [x, z, s] of [[-74.6, 1.6, 1.5], [-73.4, -2.9, 1.2], [-71.2, 4.6, 1.1], [-69, -4.7, .9], [-12.6, 30.8, 1.2], [-13.4, 33.4, .8]]) rock(x, z, s, x * 2.3);
+  solids.push(circle(-12.6, 30.8, .52, .5, .96, hide));
   /* The pole of the wire to the lighthouse stands beside the pier, on a foot of stone in the water: on the pier it would stand before the lens. */
   for (const x of [-35.5]) b.add(stone(x - .45, x + .45, -.4, G - .05, -4.55, -3.65, 'y'), M.flag, { tint: '#eadfd0', line: true });
 

@@ -62,17 +62,33 @@ export function clock(t) {
   /* Tie the two rows of standards into the masonry. The stair flights themselves carry the diagonal load. */
   for (const y of [14.2, 24, 30.38, 36.72]) {
     /* The ends of the short ones are in the long ones, and those of the long ones a hand beyond the last post: nobody sees either. */
-    for (const z of [-20.86, -15.75]) t.rect(0, y - .18, z, 20.48, .29, .28, OAK, 'plank', false, 0, 'xX');
-    for (const x of [-10, -5, 0, 5, 10]) t.rect(x, y - .24, -18.5, .31, .26, 5.5, tones(OAK, .86)[0], 'plank', false, 0, 'zZ');
+    for (const z of [-20.86, -15.75]) {
+      t.rect(0, y - .18, z, 20.48, .29, .28, OAK, 'plank', false, 0, 'xX');
+      t.solid(0, y - .18, z, 20.48, .29, .28, { cam: false });
+    }
+    for (const x of [-10, -5, 0, 5, 10]) {
+      /* End the tie at the stringer where a flight comes up through it. */
+      const cut = (y === 24 || y === 36.72) && x === 5, back = cut ? -18.64 : -21.25, front = y === 30.38 && x === -5 ? -17.91 : -15.75;
+      t.rect(x, y - .24, (back + front) / 2, .31, .26, front - back, tones(OAK, .86)[0], 'plank', false, 0, 'zZ');
+      t.solid(x, y - .24, (back + front) / 2, .31, .26, front - back, { cam: false });
+    }
   }
-  for (const x of [-10, 10]) for (const [a, b] of [[14, 24], [24, 30.4], [30.4, 36.7]]) {
-    /* One brace on either cheek of the posts. */
-    t.beam([x - .09, a, -15.75], [x - .09, b, -20.86], .18, tones(OAK, .9)[0], 'plank', 0, false, false);
-    t.beam([x + .09, a, -20.86], [x + .09, b, -15.75], .18, tones(OAK, .9)[0], 'plank', 0, false, false);
+  /* A brace crosses the side of a landing, leaving the space below it open.
+     Give the sloping rails the same small steps as the stairs underneath. */
+  for (const x of [-10, 10]) for (const [a, b] of [[14, 24], [24, 30.4], [30.4, 36.7]]) for (const s of [-1, 1]) {
+    const u = x + s * .09, z = -18.305, dz = 5.11 * s;
+    t.beam([u, a, z - dz / 2], [u, b, z + dz / 2], .18, tones(OAK, s < 0 ? .9 : 1)[0], 'plank', 0, false, false);
+    for (let i = 0; i < 12; i++) t.solid(u, a + (b - a) * i / 12, z + dz * ((i + .5) / 12 - .5), .18, (b - a) / 12, .43, { cam: false });
   }
   for (const [a, b, y, end, z] of [[-7.6, 7.6, 14, 24.3, -18.7], [7.6, -7.6, 24.3, 30.65, -15.94], [-7.6, 7.6, 30.65, 37, -18.7]]) {
     t.beam([a, y + .84, z], [b, end + .84, z], .13, GOLD, 'plain', 80);
-    for (const k of [0, .25, .5, .75, 1]) t.rect(a + (b - a) * k, y + k * (end - y) - .16, z, .11, 1.04, .11, OAK, 'plain', false, 75);
+    const n = Math.ceil((end - y) / .2);
+    for (let i = 0; i < n; i++) t.solid(a + (b - a) * (i + .5) / n, y + i * (end - y) / n + .78, z, 15.2 / n, .13 + (end - y) / n, .13, { cam: false });
+    for (const k of [0, .25, .5, .75, 1]) {
+      const x = a + (b - a) * k, h = y + k * (end - y) - .16;
+      t.rect(x, h, z, .11, 1.04, .11, OAK, 'plain', false, 75);
+      t.solid(x, h, z, .11, 1.04, .11, { cam: false });
+    }
   }
   { const [x, y, z, wide, thick, deep] = RUNOUT; t.rect(x, y, z, wide, thick + .03, deep, C.plank, 'plank', true); t.solid(x, y, z, wide, thick, deep, { surface: 'wood' }); }
   for (const s of [-1, 1]) {

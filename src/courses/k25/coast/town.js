@@ -348,9 +348,15 @@ export async function createTown({ rest, b: land, solids, casts, mat, T, game, s
       on(shape(tri => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, u = Math.cos(a) * .035, w = Math.sin(a) * .035, z = face + s * .008, q = (d, m) => [-.1 + Math.sin(a) * d + u * m, .58 + Math.cos(a) * d - w * m, z, 0, 0]; tri(...out(q(.05, 1), q(.5, 1), q(.5, -1))); tri(...out(q(.05, 1), q(.5, -1), q(.05, -1))); } }, { flat: true }), '#b98d68');
       on(bar(-.18, -.02, .5, .66, s > 0 ? face : face - .07, s > 0 ? face + .07 : face), '#57506a'); on(bar(-1.15, 1.15, .74, 1, s * .6 - .03, s * .6 + .03, 'y'), wood); on(placed(bar(0, 1.95, -.04, .04, -.04, .04), pose(1.1, .66, s * .5, 0, 1, 0, -.34)), wood); }
     on(bar(-1.02, -.96, 0, .62, -.05, .05, 'yY'), wood);
-    if (load === 'fish') for (const [cx, cy, cz, t] of [[-.55, .74, -.26, .1], [-.5, .74, .3, -.15], [.4, .74, -.2, .2], [.42, .74, .32, 0], [-.1, 1.24, .05, .6]]) fine.add(placed(crateOf(.22), pose(cx, cy, cz, t)), M.pics, { at: m });
-    else for (const [cx, cz, size] of [[-.7, -.24, .8], [-.62, .32, .7], [.05, .06, .9], [.7, -.26, .7], [.74, .3, .8]]) for (const p of green.jar(size)) fine.add(placed(p.s, pose(cx, .72, cz, cx * 9)), M[p.m], { at: m, tint: p.tint, line: p.line });
-    solids.push(turned(x, z, 2.5, 1.5, turn, G, G + 1.3, hide)); for (const s of [-1, 1]) for (const [along, high] of [[1.6, .66], [2.5, .34]]) solids.push(turned(x + Math.cos(turn) * along + Math.sin(turn) * s * .5, z - Math.sin(turn) * along + Math.cos(turn) * s * .5, .9, .1, turn, G, G + high, hide)); casts.push({ box: [x - 1, x + 1, z - .8, z + .8], h: .9 }); };
+    const at = (u, v) => [x + Math.cos(turn) * u + Math.sin(turn) * v, z - Math.sin(turn) * u + Math.cos(turn) * v];
+    if (load === 'fish') for (const [cx, cy, cz, t] of [[-.55, .74, -.26, .1], [-.5, .74, .3, -.15], [.4, .74, -.2, .2], [.42, .74, .32, 0], [-.1, 1.24, .05, .6]]) {
+      fine.add(placed(crateOf(.22), pose(cx, cy, cz, t)), M.pics, { at: m });
+      if (cy > 1) solids.push(turned(...at(cx, cz), .8, .44, turn + t, G + cy, G + cy + .5, hide));
+    } else for (const [cx, cz, size] of [[-.7, -.24, .8], [-.62, .32, .7], [.05, .06, .9], [.7, -.26, .7], [.74, .3, .8]]) {
+      for (const p of green.jar(size)) fine.add(placed(p.s, pose(cx, .72, cz, cx * 9)), M[p.m], { at: m, tint: p.tint, line: p.line });
+      solids.push(circle(...at(cx, cz), .42 * size, G + .72, G + .72 + 1.17 * size, hide));
+    }
+    solids.push(turned(x, z, 2.3, 1.5, turn, G, G + (load === 'fish' ? 1.24 : 1), hide)); for (const s of [-1, 1]) for (const [along, high] of [[1.6, .66], [2.5, .34]]) solids.push(turned(...at(along, s * .5), .9, .1, turn, G, G + high, hide)); casts.push({ box: [x - 1, x + 1, z - .8, z + .8], h: .9 }); };
   await rest();
   cart(10.9, -9.2, .5, 'fish');
 

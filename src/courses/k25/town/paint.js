@@ -149,7 +149,7 @@ export function paints(look = createLook()) {
       box(g, 11.5, 17, 1, 6, BRASS[2]); dot(g, 12, 24, 2.2, BRASS[2]); dot(g, 11.5, 23.5, 1, BRASS[3]); box(g, 1, h - 4, w - 2, 3, T[1]); box(g, 1, h - 4, w - 2, 1, T[3]);
     }, { grain: 3 }) };
   const a = pack(pics, 256), ink = lean(a.map, { alphaTest: .5 }), cut = lean(a.map, { alphaTest: .5, side: THREE.DoubleSide });
-  ink.name = 'porcelain'; cut.name = 'signs';
+  ink.name = 'porcelain'; cut.name = 'signs'; cut.userData.soft = [a.at.linen, a.at.stripes];
   const whitewash = texture(lime()); whitewash.repeat.set(.5, .5);   /* twice as many metres as every other wall's picture, for the same dots */
   const plaster = flat(whitewash); plaster.name = 'plain plaster';
   /* A wall is whitewash wherever somebody says only `wall`. farm: where the plain's pictures are on its own sheet, for whoever asks with 'sheet'. */
