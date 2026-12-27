@@ -17,7 +17,7 @@
                        room.js. grass, trees (a list), basket: for the scene. seat: what is solid of grandma's place on the bench while she is not there. near: leaves out what is too
                        small to be seen from where he is */
 import { steps } from '../../../engine/steps.js';
-import { detail } from '../../../engine/pace.js';
+import { pixel } from '../../../engine/ink.js';
 import * as THREE from 'three';
 import { batch, lean } from '../../../engine/batch.js';
 import { dice, sheet, texture } from '../../../engine/paint.js';
@@ -337,7 +337,7 @@ function* hillside({ b, thinly, put, thing: alone, solids, mat, at: pics, T, gam
   const basket = wicker.build(); basket.name = 'basket'; basket.visible = false;
   const trees = [garden, east, low].map((k, i) => { const g = k.build(); g.name = ['hill trees', 'hill cypresses', 'hill bushes'][i]; return g; }), lines = trees.map(g => g.children.find(m => m.material.isShaderMaterial)), grown = yield* meadow();
   /** Down in the village nobody sees the black lines of the trees up here, and on the pier not a stalk of the grass. */
-  const near = who => { for (const m of lines) m.visible = who.x > 80 - 40 * detail.reach; grown.grass.visible = who.x > 80 - 90 * detail.reach; };
+  const near = who => { for (const m of lines) m.visible = who.x > 80 - 40 * pixel.reach; grown.grass.visible = who.x > 80 - 90 * pixel.reach; };
   return { ...grown, basket, trees, seat, scope, near };
 }
 const shaded = hex => '#' + [1, 3, 5].map((i, k) => Math.round(parseInt(hex.slice(i, i + 2), 16) * [.6, .58, .72][k]).toString(16).padStart(2, '0')).join('');

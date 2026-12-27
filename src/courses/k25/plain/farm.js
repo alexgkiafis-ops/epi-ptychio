@@ -159,7 +159,7 @@ function* farm({ game, room, speaks }) {
         a.distant = detail.reach > 1 && d > FAR;
         a.model.root.visible = !a.distant || !eye || !room.hides?.(a, a.tall + .4);
         w.job.update(dt);
-        if (eye) a.model.line.visible = near(a, eye, LINED * detail.reach);
+        if (eye) a.model.line.visible = near(a, eye, LINED * pixel.reach);
       }
     },
     probe: { hands }

@@ -25,7 +25,7 @@
      whole(geometry)              the index with everything in it, for whoever asks what stands there and not what is seen (sight.js, ridge.js) */
 import { steps } from './steps.js';
 import * as THREE from 'three';
-import { pixel } from './ink.js';
+import { pixel, stroke } from './ink.js';
 import { detail, trial } from './pace.js';
 
 /* ---------- The eye, and what stands before it ---------- */
@@ -35,7 +35,7 @@ const COLUMNS = 224, WIDE = 1.75, DEEP = [2, 2.5, 3, 3.6, 4.4, 5.4, 6.6, 8, 10, 
 
 export function createEye(blocks = () => []) {
   const P = new Float64Array(24), over = new Float32Array(DEEP.length * COLUMNS), into = new Float64Array(COLUMNS + 1), m = new THREE.Matrix4(), t = new THREE.Matrix4(), last = new THREE.Matrix4();
-  let list = null, fx = 0, fz = 1, flat = false, open = false;
+  let weight, list = null, fx = 0, fz = 1, flat = false, open = false;
   const e = {
     x: 0, y: 0, z: 0, planes: P, whole: false, least: 0, turn: 0, gone: null, far: Infinity,   /* turn: another number whenever it has moved. least: how wide a dot is for every metre away, where what is less than that is left out: nowhere in a sharp picture (pace.js) */
     /** The owner with that bit is drawn itself, as far as `reach` metres from here: his stand-ins nearer than that are left out (userData.of). */
@@ -45,8 +45,8 @@ export function createEye(blocks = () => []) {
     look(camera, off = null) {
       const w = camera.matrixWorld.elements; e.x = w[12] + (off?.x ?? 0); e.y = w[13] + (off?.y ?? 0); e.z = w[14] + (off?.z ?? 0);
       m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (off) m.multiply(t.makeTranslation(-off.x, -off.y, -off.z));
-      const least = detail.step === 'sharp' ? 0 : pixel.value; if (m.equals(last) && open === e.whole && least === e.least) return e;
-      last.copy(m); open = e.whole; e.least = least; e.turn++;
+      const least = detail.step === 'sharp' ? 0 : pixel.value; if (m.equals(last) && open === e.whole && least === e.least && weight === stroke.value) return e;
+      last.copy(m); weight = stroke.value; open = e.whole; e.least = least; e.turn++;
       /* left, right, below, above, and behind the lens */
       const q = m.elements; for (let i = 0; i < 5; i++) { const s = i & 1 ? -1 : 1, r = i >> 1, k = i < 4 ? 1 : 0; let l = 0; for (let j = 0; j < 4; j++) { P[i * 4 + j] = q[j * 4 + 3] + k * s * q[j * 4 + r]; if (j < 3) l += P[i * 4 + j] ** 2; } l = Math.sqrt(l) || 1; for (let j = 0; j < 4; j++) P[i * 4 + j] /= l; }
       raise(-w[8], -w[10]);
@@ -180,12 +180,12 @@ export function* sift(mesh, { cell = 9, large = Infinity, distance, rim = 0, sla
   const inkRange = g.attributes.gone && mesh.material.uniforms?.seen;
   mesh.geometry = g; let count = index.length, asked = -1, reach = 1, tried = false;
   return eye => {
-    const range = distance ? detail.reach * (eye.zoom ?? 1) : inkRange?.value ?? detail.reach;
+    const range = distance ? detail.reach * (eye.zoom ?? 1) : inkRange?.value ?? pixel.reach;
     if (asked === eye.turn && (!away || reach === range && tried === trial)) return count / K;   /* he stands still */
     const { x: ex, y: ey, z: ez, planes: P, whole, gone, far } = eye, short = far < 1e9; let same = true; asked = eye.turn; reach = range;
     /* Keep the last real picture for the four metres of play. During and immediately after a trial
        the index may contain things that were absent from that picture. */
-    const testing = !!away && trial, skip = !testing && !tried; tried = testing;
+    const dot = stroke.value, testing = !!away && trial, skip = !testing && !tried; tried = testing;
     for (let i = 0, k = 0; i < C; i++, k += 6) {
       const x0 = box[k], y0 = box[k + 1], z0 = box[k + 2], x1 = box[k + 3], y1 = box[k + 4], z1 = box[k + 5]; let yes = 1;
       const d = Math.sqrt(Math.max(ex - x0, x1 - ex) ** 2 + Math.max(ey - y0, y1 - ey) ** 2 + Math.max(ez - z0, z1 - ez) ** 2), r = slack + d * rim;
@@ -198,7 +198,7 @@ export function* sift(mesh, { cell = 9, large = Infinity, distance, rim = 0, sla
       if (near > far) yes = 0;
       if (away?.[i] && near > (away[i] + (there[i] ? 4 : 0)) * reach) yes = 0;   /* four metres more once it is there: whoever stands just where it goes sees it come once */
       if (skip && !yes && !there[i]) continue; if (!testing) there[i] = yes;
-      const line = thin ? 1.8 * Math.max(.02, 1.2 * d * pixel.value) : 0;   /* so far a black edge may be from its shape. What is as thin as that may show its back though its shape does not: a pole */
+      const line = thin ? 1.8 * Math.max(.02, 1.2 * d * dot) : 0;   /* so far a black edge may be from its shape. What is as thin as that may show its back though its shape does not: a pole */
       for (let j = first[i], end = first[i + 1], m = j * 6; j < end; j++, m += 6) {
         let see = yes; if (yes && !whole) { if (fine?.[j] && fine[j] < eye.least * near) { if (on[j]) { on[j] = 0; same = false; } continue; } const at = way[m] * ex + way[m + 1] * ey + way[m + 2] * ez, off = (way[m + 5] + (thin ? 2 * line / thin[j] : 0)) * d; if (back ? at - way[m + 4] - off > r : at - way[m + 3] + off < 0) see = 0; else if (one?.[j]) { const far = way[m + 3] - at, fits = k => far * (BANDS[k] - line) > d * line; if (one[j] !== (far * room[j] < WORTH * d ** 3 * pixel.value ** 2 ? 1 : fits(2) ? 2 : fits(3) ? 3 : 1)) see = 0; } }
         if (on[j] !== see) { on[j] = see; same = false; }

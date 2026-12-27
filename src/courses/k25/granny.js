@@ -5,6 +5,7 @@
        lines   one after the other, or a function giving those of the moment. verb, title   for a paper in her hands. may, posts, talks, wanted   as in game/walks.js        decks   as in game/company.js
        start   on foot out of the plain, if she was beside him there. Any other way: if the bridge of the village is down, for from then on she goes with him */
 import { LINED } from '../../engine/rig.js';
+import { pixel } from '../../engine/ink.js';
 import { detail } from '../../engine/pace.js';
 import { fades } from '../../engine/batch.js';
 import { createCompany, elsewhere } from '../../game/company.js';
@@ -28,7 +29,7 @@ export function createGranny(game, { name, scene, world, lines, decks, may, post
   function show() {
     if (who.away) return;
     const e = game.view.camera.position, d = Math.hypot(who.x - e.x, who.y - e.y, who.z - e.z) / detail.reach, { root, line } = who.model;
-    root.visible = d < SEEN; line.visible = d < LINED; who.distant = d > 21;
+    root.visible = d < SEEN * pixel.further; line.visible = d < LINED * pixel.further; who.distant = d > 21;
   }
   return { who, walks, say, get here() { return side.here; }, get waits() { return side.here && walks.waits(who); },
     spot: { ...who.spot({ verb, title: title ?? who.name, do() {

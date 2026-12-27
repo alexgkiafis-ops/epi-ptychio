@@ -431,7 +431,7 @@ export async function createPlace(game) {
       const { root, line } = a.model, metres = 64;
       root.visible = (k !== 'marina' || !!mem.entered) && about(a, Math.max(metres, .13 / pixel.value) + (root.visible ? 4 : 0)) && (his && near(a, he, 8) || k === story.speaker || !room.hides(a, a.tall + .4));
       a.distant = detail.reach > 1 && !near(a, eye, metres) && !near(a, he, metres);
-      line.visible = near(a, eye, LINED * detail.reach);
+      line.visible = near(a, eye, LINED * pixel.reach);
     }
     if (story.speaker !== 'cook') WHO.cook.pose(game.time % 9 < 1.5 ? 'think' : 'wipe');
     fishers.update(he, eye, room.hides);

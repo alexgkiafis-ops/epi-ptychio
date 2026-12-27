@@ -8,7 +8,7 @@
    Only where the processor paints (soft.on, engine/view.js): there every triangle costs more than asking for it here. With a graphics card it is the other way round, and in the heaviest view of the plain it cost 4 ms a frame
    to save the card what it does for nothing (measured 26/12/2026). */
 import * as THREE from 'three';
-import { pixel } from './ink.js';
+import { stroke } from './ink.js';
 
 /** Is there no graphics card? Then the picture is painted by the processor, and it is worth its while to leave out what nobody sees. */
 export const soft = { on: false };
@@ -53,14 +53,14 @@ export function samples(mesh, { far = false, line = false, moving } = {}) {
       if (skin) bones = B.slice();
     }
     let same = version === order.version && start === first && count === n && W === w && H === h && lens.equals(map) && last.equals(mv)
-      && (!line || reach === seen && dot === pixel.value && width === material.uniforms.line.value);
+      && (!line || reach === seen && dot === stroke.value && width === material.uniforms.line.value);
     if (skin && same) for (let i = 0; i < B.length; i++) if (bones[i] !== B[i]) { same = false; break; }
     if (!same) {
       last.copy(mv); lens.copy(map); start = first; count = n; w = W; h = H; turn++;
       const pos = g.attributes.position.array, nor = line && g.attributes.normal.array, ids = skin && g.attributes.skinIndex.array;
       const m = map.elements, sx = w * .5 * m[0], sy = h * .5 * m[5], ox = (w * (1 - m[8]) - 1) * .5, oy = (h * (1 - m[9]) - 1) * .5;
       const side = material.side === THREE.DoubleSide ? 0 : (material.side === THREE.BackSide ? -1 : 1) * (this.matrixWorld.determinant() < 0 ? -1 : 1);
-      reach = seen; dot = pixel.value; width = line && material.uniforms.line.value;
+      reach = seen; dot = stroke.value; width = line && material.uniforms.line.value;
       let matrix = mv.elements, bone = -1;
       if (skin) { bones.set(B); transform.multiplyMatrices(mv, this.bindMatrixInverse); }
       drawn = start;

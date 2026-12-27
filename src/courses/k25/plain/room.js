@@ -58,7 +58,7 @@
        The wire of the telegraph goes over the mast of the signal: that is how the signal asked the Tower, and no pole stands near a drawing. The machine in the store has two poles of its own. */
 import { sampleBatch } from '../../../engine/samples.js';
 import { cover } from '../../../engine/cover.js';
-import { detail } from '../../../engine/pace.js';
+import { pixel } from '../../../engine/ink.js';
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
 import { costume } from '../../../engine/paint.js';
@@ -691,7 +691,7 @@ export async function createRoom(game) {
   /* ---------- Pebbles: five of them, each in the box or beside it ---------- */
   const small5 = edged(T.pebble(), 5, mat.plain, scene, 'pebbles'), pebbles = Array.from({ length: 5 }, (_, i) => ({ i, in: false, k: 1 })); let rolling = true;
   function roll(dt, far) {
-    for (const m of small5) m.visible = far < 30 * detail.reach;
+    for (const m of small5) m.visible = far < 30 * pixel.reach;
     if (!rolling) return; rolling = false;
     for (const p of pebbles) { if (p.k < 1) { p.k = Math.min(1, p.k + dt / .45); rolling = true; } const a = T.PEBBLE(p.i, !p.in), c = T.PEBBLE(p.i, p.in), k = soft(p.k); lie(small5, p.i, TRAY.x + a.x + (c.x - a.x) * k, TRAY.y + a.y + Math.sin(p.k * Math.PI) * .42, TRAY.z + a.z, p.i * 1.3 + (p.in ? k : 1 - k) * 2); }
     for (const m of small5) m.instanceMatrix.needsUpdate = true;
@@ -737,7 +737,7 @@ export async function createRoom(game) {
     walker() { const d = ((Math.floor((now + fieldwork.ahead) * 5) / 5 * PACE) % (2 * walks.long) + 2 * walks.long) % (2 * walks.long), back = d > walks.long; return { at: back ? 2 * walks.long - d : d, back }; },
     from(at, back) { fieldwork.ahead = ((((back ? 2 * walks.long - at : at) / PACE - now) % turn) + turn) % turn; posed = false; } };
   /** The outline of everybody who stands in this place, whoever put him there (engine/rig.js: the second skin of a figure): INKED metres from the lens it is thinner than a dot, and costs as much as he does. The driver sits in the dark: INSIDE. */
-  const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED) * detail.reach; } });
+  const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED) * pixel.reach; } });
 
   await rest();
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL }); wheat.shade(shade.mesh.material.alphaMap, X0, Z0);
@@ -788,10 +788,10 @@ export async function createRoom(game) {
     update(dt, time, who) {
       if (!room.crowd.length) lone[0] = who ?? game.hero; wheat.tick(dt, time, room.crowd.length ? room.crowd : lone, game.view?.camera); far.tick(time); look.wind(time);
       const hx = who?.x ?? game.hero?.x ?? 40, hz = who?.z ?? game.hero?.z ?? 60, tick = Math.floor(time * 4), step = Math.floor(time * 6) / 6, beat = Math.floor(time * 8);
-      const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * detail.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */
+      const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * pixel.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */
       shore.update(time, close); kitchen.update(time, close);
       /* What is written small is there only for whoever is near it. Looked at four times a second. */
-      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 68 : 64) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
+      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 68 : 64) * pixel.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
         const went = !!game.shared?.lit?.train, i = solids.indexOf(goodsSolid); shipped = went; flour.visible = went; if (went === i >= 0) { if (went) solids.splice(i, 1); else solids.push(goodsSolid); world.grid = null; } }
       const was = train.at, standing = !train.moving; train.update(dt, time, who); if (train.moving || standing !== !train.moving || was !== moored) { if (was !== moored && !train.moving) unloaded(was !== 'wait'); moored = train.at; shut(); far.show?.('train', false); if (stones.some(s => s.on === 'wagon')) placeStones(); }
       crane(dt); carry(dt); roll(dt, Math.hypot(hx - TRAY.x, hz - TRAY.z));
@@ -804,7 +804,7 @@ export async function createRoom(game) {
       { const t = Math.floor(time * 2.5) / 2.5; dog.scale.y = 1 + Math.sin(t * 1.9) * .035; dog.visible = close(43.7, 16.5, 26); goods.visible = fish.visible = !shipped && close(50, 9, 90); }
       now = time; if (Math.floor(time * 5) !== Math.floor((time - dt) * 5) || !posed) { posed = true; field.pose(folk.geometry.attributes.position.array, time + fieldwork.ahead, fieldwork.real); folk.geometry.attributes.position.needsUpdate = true; }
       /* Hens: a few steps, then they peck. Only while somebody can see them. */
-      const henSeen = Math.hypot(hx - YARD0.x, hz - YARD0.z) < 46 * detail.reach;
+      const henSeen = Math.hypot(hx - YARD0.x, hz - YARD0.z) < 46 * pixel.reach;
       for (const [i, n] of hens.entries()) {
         n.g.visible = henSeen; if (!henSeen) continue;
         if (n.wait > 0) { n.wait -= dt; n.g.rotation.x = (beat + i) % 4 < 2 && n.wait < 1.6 ? .75 : 0; if (n.wait <= 0) { const a = (n.q += 2.4), r = .4 + (Math.sin(a * 1.7) + 1) * .7; n.tx = YARD0.x + Math.cos(a) * r; n.tz = YARD0.z + Math.sin(a) * r * .7; } continue; }
@@ -812,8 +812,8 @@ export async function createRoom(game) {
         if (d < .08) { n.wait = 1.2 + (Math.sin(n.q) + 1) * 1.4; continue; }
         n.x += dx / d * Math.min(d, dt * .7); n.z += dz / d * Math.min(d, dt * .7); n.g.rotation.y = Math.atan2(-dx, -dz); n.g.position.set(n.x, G + (beat % 2 ? .03 : 0), n.z);
       }
-      ducks.forEach((g, i) => { g.visible = hz > 63 - 35 * detail.reach; if (g.visible) { const t = step * .05 + i * .4, x = 30.5 + i * 1.5 + Math.sin(t) * 4; g.position.set(x, .02 + (beat + i) % 4 * .008, 63.2 + i * .9 + Math.sin(t * 2.3) * .5); g.rotation.y = Math.cos(t) > 0 ? -E : E; } });
-      stork.visible = Math.hypot(hx - TANK.x, hz - TANK.z) < 90 * detail.reach; if (stork.visible) stork.rotation.y = 2.2 + Math.round(Math.sin(time * .23) * 2) * .5;
+      ducks.forEach((g, i) => { g.visible = hz > 63 - 35 * pixel.reach; if (g.visible) { const t = step * .05 + i * .4, x = 30.5 + i * 1.5 + Math.sin(t) * 4; g.position.set(x, .02 + (beat + i) % 4 * .008, 63.2 + i * .9 + Math.sin(t * 2.3) * .5); g.rotation.y = Math.cos(t) > 0 ? -E : E; } });
+      stork.visible = Math.hypot(hx - TANK.x, hz - TANK.z) < 90 * pixel.reach; if (stork.visible) stork.rotation.y = 2.2 + Math.round(Math.sin(time * .23) * 2) * .5;
       for (const s of swallows) { const a = step * .9 + s.q, x = s.x + Math.cos(a) * s.r, z = s.z + Math.sin(a * 2) * s.r * .45; s.g.position.set(x, G + 3.4 + Math.sin(a * 3) * 1.3, z); s.g.rotation.y = Math.atan2(Math.sin(a) * s.r, -Math.cos(a * 2) * s.r * .9); s.g.scale.y = beat % 2 ? 1 : -1.6; }
     }
   };

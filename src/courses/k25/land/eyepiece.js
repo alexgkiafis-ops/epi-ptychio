@@ -21,7 +21,7 @@ const soft = k => k * k * (3 - 2 * k);
 const SIDE = { y: .44, r: .32, from: .142, to: .738 };
 const CLOSE = .32, OPEN = .55;   /* seconds, for whoever blinks */
 export function createEyepiece(game, { rim, scope = null, side = SIDE, blinks = false }) {
-  const sight = { near: 1, shut: 0 }; let tube = null;
+  const sight = { near: 1, shut: 0 }; let tube = null, width, height;
   /* With keys the words lie over its lower edge, and never over the thing. On a phone held upright they stand above it. */
   const round = () => { const { width: w, height: h } = game.view, r = Math.min(.37, .46 * w / h); return w > h && document.getElementById('ui').dataset.hands === 'touch' ? side : { y: .5, r, from: .5 - r * .93, to: Math.min(.77, .5 + r * .93) }; };
   function narrow(near, shut) {
@@ -31,7 +31,7 @@ export function createEyepiece(game, { rim, scope = null, side = SIDE, blinks = 
     if (!tube) { tube = document.createElement('canvas'); tube.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixelated'; }
     const view = document.getElementById('view'), { y, r } = round();
     if (!tube.isConnected) view.after(tube);
-    tube.width = w; tube.height = h; tube.style.width = view.style.width; tube.style.height = view.style.height;
+    width = game.view.cssWidth; height = game.view.cssHeight; tube.width = w; tube.height = h; tube.style.width = view.style.width; tube.style.height = view.style.height;
     rim(tube.getContext('2d'), w, h, y, shut > 1 ? r * h * (2 - shut) : r * h + (Math.hypot(w, h) * .6 - r * h) * (1 - shut));
   }
   async function look(s, eye, sights, at = eye) {
@@ -53,5 +53,5 @@ export function createEyepiece(game, { rim, scope = null, side = SIDE, blinks = 
       s.look(null, { secs: .8 }); await s.wait(.8, k => narrow(near + (1 - near) * soft(k), 1 - soft(k)));
     } finally { narrow(1, 0); }
   }
-  return { look, round, narrow, get shut() { return sight.shut; }, fit() { if (sight.shut && tube && (tube.width !== game.view.width || tube.height !== game.view.height)) narrow(sight.near, sight.shut); } };
+  return { look, round, narrow, get shut() { return sight.shut; }, fit() { if (sight.shut && tube && (tube.width !== game.view.width || tube.height !== game.view.height || width !== game.view.cssWidth || height !== game.view.cssHeight)) narrow(sight.near, sight.shut); } };
 }
