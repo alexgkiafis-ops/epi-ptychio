@@ -95,6 +95,7 @@ test('four rounds, walking away and guessing the right answer before it is knowa
   await stand(0,-1.95); assert.equal(slit.step,'ready');
   await stand(1.05,-1.95); await g.run(6); assert.equal(slit.shown,-1); assert.equal(g.talking.text,CALL.light[0]);
   await g.act(); await g.run(6); assert.equal(g.talking.text,CALL.light[1]); assert.equal(slit.shown,-1);
+  await g.act(); await g.run(6); assert.equal(g.talking.text,CALL.light[2]); assert.equal(slit.shown,-1);   /* what the red light means, before it is needed */
   assert.ok(!g.offered()); await g.act(); await g.run(1.42); assert.equal(slit.shown,0);
   await push(0,1,.28); assert.equal(slit.step,'ready'); assert.ok(p.yard.all.every(v => !v.car.visible));
   for (const [n,side,round,attempt = 1] of [
