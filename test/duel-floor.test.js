@@ -30,13 +30,13 @@ async function visit(size, trials = [DUEL]) {
     assert.equal(d.opening.scene, 'turn');
   };
   /** Until it is the player's turn again: what is said is read. */
-  g.on = async () => { assert.ok(await g.run(90, () => { if (g.game.ui.saying) g.game.ui.hush(); return !d.busy; }) || !d.busy, `stuck at ${d.beat}`); await g.run(.4); };
+  g.on = async () => { assert.ok(await g.run(90, () => { if (g.game.ui.saying) g.game.ui.hush(); if (d.opening?.scene === 'gold') d.keys.KeyE(); return !d.busy; }) || !d.busy, `stuck at ${d.beat}`); await g.run(.4); };
   /** Onto the slab of a level, and what E offers there. */
   g.over = async k => { const l = slab(k - 1); await g.go(l.x, l.z + .3, { near: .3 }); g.face(l); return g.offered(); };
   /** To this level as a player gets there: down on his square, and every level before it won with the keys. */
   g.bare = async () => {
     await g.sit(); await g.on();
-    for (const w of ['aaab', 'aaab']) {
+    for (const w of ['aaab', 'aaaaab']) {
       await g.type(w); await g.key('KeyE'); await g.on();
     }
     assert.equal(d.opening, null); assert.equal(d.floor.now.marks.you, 2);
@@ -54,7 +54,7 @@ async function visit(size, trials = [DUEL]) {
     }
     assert.equal(d.match.level, k); assert.ok(d.match.phase === 'word' && d.seated);
   };
-  g.say = async i => { for (let k = 1; k !== i; k += Math.sign(i - 1)) await g.key(i > 1 ? 'KeyD' : 'KeyA'); await g.key('KeyE'); };
+  g.say = async i => { for (let k = 1; k !== i; k += Math.sign(i - 1)) await g.key(i > 1 ? 'KeyD' : 'KeyA'); if (g.talking) await g.on(); await g.key('KeyE'); };
   return g;
 }
 const slab = k => ({ x: LINE.x + PLACES.levels[k].x, z: LINE.z + PLACES.levels[k].z }), g_ = { keys: null }, on = (g, p) => Math.hypot(g.hero.x - LINE.x - p.x, g.hero.z - LINE.z - p.z) < .1, maker = (g, p) => Math.hypot(g.probe.maker.x - LINE.x - p.x, g.probe.maker.z - LINE.z - p.z) < .3;
@@ -70,8 +70,8 @@ test('stand still on the footprints, leave in the middle of counting, resume the
     await g.key('KeyE'); assert.equal(d.bubble, text);
   }
   await g.key('KeyS', .8); assert.equal(d.match.word, '');
-  await g.type('aabb'); await g.key('KeyE'); await g.on(); await g.key('KeyE'); assert.equal(d.bubble, NO.one);
-  await g.key('KeyD'); const waited = structuredClone(d.floor.now);
+  await g.type('aabb'); await g.key('KeyE'); await g.on(); assert.equal(g.game.card.why, TASK.reason); await g.key('KeyE'); assert.equal(d.bubble, NO.one);
+  await g.key('KeyD'); assert.ok(g.talking); await g.run(1); assert.ok(d.floor.now.machine.tracing); await g.run(4); await g.key('KeyE'); const waited = structuredClone(d.floor.now);
   await g.key('KeyQ'); assert.equal(g_.keys, null); assert.equal(g.panel, null); assert.ok(!g.hero.frozen); assert.equal(g.goal.text, TASK.resume);
   await g.run(1); assert.ok(!d.seated);
   await g.go(7, 2); await g.run(3); assert.equal(g.probe.on, null); await g.sit(); await g.on();
@@ -125,13 +125,18 @@ test('the first tile waits for him, and he checks the win from his own keyboard,
   await g.sit(); await g.listen();
   assert.ok(maker(g, PLACES.north));
   await g.on(); await g.type('aab'); await g.run(.6); await g.key('KeyE'); assert.equal(d.bubble, STARTING.mine); await g.key('KeyS', .8); await g.type('aaab'); await g.key('KeyE');
+  await g.run(.5); assert.equal(d.bubble, STARTING.chalk);
+  await g.run(8); assert.equal(d.opening.scene, 'gold'); assert.equal(g.goal.text, STARTING.score(1));
+  await g.key('KeyE');
   assert.ok(await g.until(() => d.opening.scene === 'check' && d.floor.now.cells.length === 1, 10));
   assert.ok(maker(g, PLACES.keys)); await g.key('KeyQ'); await g.run(1);
   assert.equal(d.floor.now.cells.length, 1); await g.act();
   assert.ok(await g.until(() => d.floor.now.machine.banner, 7));
   await g.run(2.15); assert.equal(d.floor.now.machine.banner.text, BANNER.kept);   /* aaab beats the six as well, so he tries aabb */
   await g.on(); assert.ok(maker(g, PLACES.north));
-  await g.key('KeyE'); await g.run(41); await g.type('aaab'); await g.key('KeyE'); await g.on();
+  await g.key('KeyE'); await g.run(41); await g.type('aaab'); await g.key('KeyE'); await g.run(1);
+  assert.equal(d.bubble, STARTING.used); assert.equal(d.floor.now.marks.you, 1);
+  await g.key('KeyS'); await g.type('aab'); await g.key('KeyE'); await g.on();
   assert.equal(d.opening, null); assert.equal(d.floor.now.marks.you, 2);
 });
 
@@ -141,9 +146,9 @@ test('a rushed game still shows the return, the count cannot be one, and typed l
   assert.equal(g.goal.want, STARTING.want);
   await g.key('KeyS'); await g.type('aaa'); await g.on(); await g.key('KeyS', .8);
   assert.equal(d.floor.now.machine.at, 1); assert.equal(d.floor.now.cells.length, 0);
-  for (const [i, w] of ['aaab','aaab'].entries()) {
+  for (const [i, w] of ['aaab','aaaaab'].entries()) {
     await g.type(w); await g.key('KeyE');
-    if (!i) await g.on();
+    if (!i) await g.on(); else { await g.run(1); await g.key('KeyE'); }
   }
   assert.ok(await g.until(() => d.beat === 'line', 8));
   await g.type('aabb'); await g.on(); assert.equal(d.match.word, 'aabb'); await g.key('KeyE');
@@ -279,5 +284,5 @@ test('the idle clock cannot use up a walk, and the next two brackets each need a
   }
   await g.on();
   assert.equal(d.match.sheet(1).picture.final.times, 2);
-  assert.equal(d.floor.now.n, null); assert.equal(d.floor.now.line, 2);
+  assert.equal(d.floor.now.n, null); assert.equal(d.floor.now.line, null);
 });

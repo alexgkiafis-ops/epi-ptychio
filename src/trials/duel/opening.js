@@ -7,8 +7,13 @@ import { BANNER, BIG, CALL, KEYS, NO, STARTING as S, TASK, verdict } from './wor
 export function checkWord(n, previous) {
   return reads(FIXED[n], previous).yes === has(1, previous) ? previous : n === 6 ? 'aabb' : 'aaabbb';
 }
-/** A word that beats this machine, for whoever cannot find one. On the first it is not the one he has lost with himself. */
-export const model = n => 'a'.repeat(Math.max(3, n / 2)) + 'b';
+/* Another lap on the orange arrows gets a fresh example even if two earlier winners work here too. */
+export function model(n, won = new Set()) {
+  for (let i = Math.max(3, n / 2); i < ROOM; i += n / 2 - 1) {
+    const w = 'a'.repeat(i) + 'b';
+    if (!won.has(w)) return w;
+  }
+}
 export function picture(n, word, answer = false, brief = false) {
   const machine = FIXED[n], { run, loop, yes } = reads(machine, word), at = run.at(-1), good = has(1, word), lost = yes !== good;
   const cells = [...word].map((c, i) => ({ c, id: 'w' + i }));
@@ -31,7 +36,7 @@ export function card(parts, done, skipped = false) {
 export function createOpening(base, { draw, move, sound, call, pose, flash, cheer, blink, end, walk = () => {}, ready = () => true }) {
   let n = 4, word = '', scene = 'invite', wins = 0, parts = 0, misses = 0, idle = 0, touched = false;
   let pending = [], queue = [], time = 0, current = null, heard = 0, step = -1, answered = {}, started = false, seated = false, row, tried = new Set();
-  const showing = () => scene === 'intro' || scene === 'lesson';
+  const won = new Set(), showing = () => scene === 'intro' || scene === 'lesson';
   const playing = () => scene === 'turn' || scene === 'grey';
   const show = (options = {}) => {
     const { ask, brief, key, paint = 1 } = options, p = picture(n, word, ask, brief), m = p.machine;
@@ -94,10 +99,10 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
     after(seconds, () => {
       const mine = scene === 'turn', { lost } = picture(n, word);
       if (mine) {
-        if (lost) { pending = []; scene = 'gold'; wins++; sound('chalk'); }
+        if (lost) { pending = []; scene = 'gold'; wins++; won.add(word); sound('chalk'); }
         else { scene = 'grey'; misses++; tried.add(word); }
       }
-      if (lost) call('');
+      if (lost) call(mine && wins === 1 ? S.chalk : '');
       answered = { ask: true, brief }; show({ ...answered, key: mine ? null : 'big' });
       sound('stamp'); sound(lost ? 'lost' : 'kept');
       if (scene !== 'check') pose(lost ? 'sad' : 'cheer');
@@ -141,6 +146,11 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
       if (seated) { heard++; onward(); }
       return;
     }
+    if (scene === 'gold') {
+      call(''); reset(); grow();
+      if (scene !== 'done') start();
+      return;
+    }
     if (!playing()) {
       if (!current || walking()) { sound('tock'); return blink('big'); }
       do { next(); } while (current && !current.stop && !walking());
@@ -151,9 +161,11 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
     touched = true; idle = 0; call('');
     if (!word) { sound('tock'); show(); return call(NO.empty); }
     if (n === 4 && word === S.own) { misses++; sound('tock'); return call(S.mine); }
+    if (won.has(word)) { misses++; sound('tock'); return call(S.used); }
     if (tried.has(word)) { sound('tock'); return call(CALL.tried); }
     const lost = row.lost;
-    answer(lost ? 2.25 : 1.6); after(0, lost ? grow : () => turn()); start();
+    /* A win waits for Continue. A rejected copy is not an attempt against the new machine. */
+    answer(lost ? Infinity : 1.6); if (!lost) after(0, () => turn()); start();
   }
   function press(way) {
     if (!playing() || way === 'up') { sound('tock'); return blink(way); }
@@ -173,9 +185,9 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
     update(dt) { if (seated && scene !== 'intro') tick(dt); },
     get checking() { return scene === 'paint' || scene === 'check'; },
     get scene() { return scene; }, get started() { return started; }, get busy() { return !!current || seated && scene === 'intro'; }, get row() { return row; },
-    goal() { return { ...card(parts, wins), text: !started ? S.feet : !seated ? TASK.back : showing() ? S.watch : playing() || scene === 'gold' ? S.turn(n) : TASK.wait }; },
-    hint() { return !playing() || misses < 2 ? '' : misses >= 6 ? S.hint(model(n)) : S.hints[+(misses >= 4)]; },
+    goal() { return { ...card(parts, wins), text: !started ? S.feet : !seated ? TASK.back : showing() ? S.watch : scene === 'gold' ? S.score(wins) : playing() ? S.turn(n) : TASK.wait }; },
+    hint() { return !playing() || misses < 2 ? '' : misses >= 6 ? S.hint(model(n, won)) : S.hints[+(misses >= 4)]; },
     move() { return { big: !started ? '' : scene === 'gold' || scene === 'intro' ? KEYS.go : playing() || scene === 'lesson' && row?.key === 'big' ? BIG.give : KEYS.faster,
-      cross: { left: KEYS.a, right: KEYS.b, down: showing() || !started ? '' : KEYS.wipe }, middle: '', swap: '' }; }
+      cross: scene === 'gold' ? null : { left: KEYS.a, right: KEYS.b, down: showing() || !started ? '' : KEYS.wipe }, middle: '', swap: '' }; }
   };
 }

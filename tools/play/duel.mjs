@@ -1,6 +1,9 @@
 /* The complete worked game of docs/script-duel.md. Keys or fingers only, including a refusal and a loss on each board.
    --intro leaves during the third line, comes back and watches the first letter. --fast wins with the first word on six.
+   --later plays through all six boards, keeping the pages where the theorem is named.
+   --review follows the two walks on the same arrows, opens G and reads the first paper.
    --changes checks the full game and photographs its changed moments.
+   --examples with --sizes photographs just the alternate paper examples. --fullrow starts with twelve tiles.
    --sizes wins with an offset power, then starts with one circle and wins by adding twice.
    The probe lets the clock stop on a particular step. It never gives a move. --pages photographs every page as well, --from=60 starts taking pictures at step 60.
      tools/turn.sh node tools/play.mjs tools/play/duel.mjs /tmp/duel --phone --size=390x844 */
@@ -32,7 +35,7 @@ export default async p => {
       const strip = document.querySelector('.duel'), buttons = [...document.querySelectorAll('.duel-key')].filter(b => getComputedStyle(b).visibility !== 'hidden' && b.offsetWidth);
       const box = b => b.getBoundingClientRect(), shown = du.floor.now;
       const bubble = document.querySelector('.duel-bubble'), talk = document.querySelector('.talk.on');
-      const bad = buttons.filter(b => box(b).height < 55.9 || box(b).width < 55.9 || box(b).top < box(strip).bottom && box(b).right > box(strip).left || box(b).left < 0 || box(b).right > innerWidth + 1);
+      const bad = buttons.filter(b => box(b).height < 55.9 || box(b).width < 55.9 || getComputedStyle(strip).visibility === 'visible' && box(b).top < box(strip).bottom && box(b).right > box(strip).left || box(b).left < 0 || box(b).right > innerWidth + 1);
       /* No button over another, whatever was open before. */
       const seen=buttons.filter(b=>getComputedStyle(b).visibility==='visible').map(b=>[b,box(b)]);
       for (const [i,[b,p]] of seen.entries()) if (seen.some(([,q],j)=>j<i && Math.min(p.right,q.right)-Math.max(p.left,q.left)>2 && Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top)>2)) bad.push(b);
@@ -59,6 +62,10 @@ export default async p => {
           if (overlaps(box(e),box(strip)) || lit && overlaps(box(e),lit) || buttons.some(b=>overlaps(box(e),box(b))))bad.push(e);
         }
       }
+      if (game.ui.aim.open && !du.page) {
+        const card = document.querySelector('.goal .card');
+        if (box(card).bottom > innerHeight || card.scrollWidth > card.clientWidth + 1) bad.push(card);
+      }
       if (strip && !du.page) {
         const words = [bubble, talk];
         for(const e of words) if(visible(e)&&e.textContent && !e.closest('.off')) {
@@ -68,13 +75,13 @@ export default async p => {
         }
       }
       if(strip && !du.page && shown.bar && strip.querySelectorAll('.duel-word i u').length !== 2)bad.push(strip);
-      if(strip && shown.line && !du.page && !du.busy){
+      if(visible(strip) && shown.line && !du.page && !du.busy){
         if(!!visible(caption)===!!visible(flag))bad.push(strip);
         if(visible(caption) && (box(caption).left<box(strip).left || box(caption).right>box(strip).right))bad.push(caption);
       }
       if(strip && !du.page && !shown.power && (strip.innerText.includes('n =') || visible(document.querySelector('.duel-key.up'))))bad.push(strip);
       if(strip && !du.page && shown.machine.real && !shown.machine.at && strip.querySelector('.duel-label').textContent)bad.push(strip);
-      if(strip && innerWidth<innerHeight && !du.page && box(strip).bottom>345)bad.push(strip);
+      if(strip && innerWidth<innerHeight && !du.page && !game.ui.aim.open && box(strip).bottom>345)bad.push(strip);
       if(!du.page && visible(flag) && shown.line && !du.busy){
         const row=du.floor.project(), edge=box(flag);
         if(!row || Math.abs(edge.right-(row.x+1)*innerWidth/2)>1.1)bad.push(flag);
@@ -95,6 +102,9 @@ export default async p => {
     if ('middle' in p.options && !(i === 1 || i >= 45 && s.level === 1 || /^(paper-.-1|level-2-word|extra-a|too-many|retry|two|through-the-middle|before|middle-b|repeat-b|remove-b|two-circles|more-b|five-bracket|five-twice|parity|remove-all|stay|extra-b|balanced|level-6|all-a|unbalanced-cut|try-2-4-minus|equal)/.test(name))) return;
     if ('changes' in p.options && i > 47 && !/^(on-square|standing|resumed|aabb|one|wrong|same|unsaid|seven|first-lost|four-lost|equal|retry|try-2-4-(tries|written)|before-opens|first-his|saved|uneven|wrong-side|caught|odd|zero-even|empty-yes|balanced|lost-6|restart|replayed|again-5|again-6|stay|even|extra-a|level-6-opens|north-5|two-cases-0)/.test(name)) return;
     if ('survey' in p.options && !/^(demo-aab|ready-4|miss-6|loop-8|beat-8|erase-0|spring|wrong|after|bracket|first-lost|gift-6|four-lost|equal|extra-a|too-many|fewer|reason-2-2|middle-b|still-mirror|before-b|uneven|wrong-side|unchanged|caught|five-bracket|alternating-1|odd|zero-even|empty-yes|balanced|lost-6|restart|paper-1-4)$/.test(name)) return;
+    if ('later' in p.options && !/^(paper-[1236]-1(-scroll-.*)?|language|resumed|restart)$/.test(name)) return;
+    if ('examples' in p.options && !/^(beat-[468]|size-.-(start|change-.|admit-0)|size-.-paper-1-[234]|walk-.+-end|full-row-.+)$/.test(name)) return;
+    if ('review' in p.options && !/^(intro-.+|ready-4|beat-[468]|ready-[68]|used|bare|wrong-kept|aabb|why-.|bracket|card|walk-.+|still-right|twice|first-lost|late-0|unsaid|one-more-.|power-a|power-both|bracket-4|plus-four|bracket-6|admits-.|sheet-1|paper-1-.+)$/.test(name)) return;
     if (!('quick' in p.options)) await p.shot(label + '.jpg');
   }
   async function line(text, name) {
@@ -117,26 +127,39 @@ export default async p => {
   async function made(name, n, at, tally) {
     await ready(); await shot(name, { n, at, times: 1, big: '', banner: BANNER.kept, tally });
   }
+  async function follow(text) {
+    await beat('line'); await p.wait(.13);
+    if (await run('game.ui.typing')) await go();
+    const prefix = text === LINE.skip ? 'walk-minus-' : 'walk-plus-';
+    const end = await run('du.match.show.machine.at');
+    for (const [j, delay] of (text === LINE.skip ? [.46, .42] : [.46, .84, .72, .54, .33]).entries()) {
+      await p.wait(delay); await shot(prefix + j, { line: text });
+    }
+    await until('!du.floor.now.machine.tracing');
+    await shot(prefix + 'end', { at: end, line: text });
+    await go(); await ready();
+  }
   async function count(name, k, tally, frame = 'out') {
-    await key(k ? 'b' : 'a'); await p.wait(.35);
+    await key(k ? 'b' : 'a'); if (await run('du.beat==="line"')) await follow(k ? LINE.twice : LINE.skip); await p.wait(.35);
     await shot(name, { times: k, frame, tally, big: BIG.give }); await go();
   }
   async function power(name, r, tally, n) {
     await write(r); await shot(name + '-word', { tally }); await go(); await beat('unfold'); await p.wait(.3); await shot(name + '-opens', { n });
   }
-  async function paper(l) {
-    await key('c'); await p.wait(.2); await shot('paper-' + l + '-1', { page: 1 });
-    const last = l === 1 ? 5 : l === 4 || l === 5 ? 3 : 4;
+  async function paper(l, prefix = '') {
+    await key('c'); await p.wait(.2); await shot(prefix + 'paper-' + l + '-1', { page: 1 });
+    const last = l === 1 ? 8 : l === 4 || l === 5 ? 3 : 4;
     if ('pages' in p.options) for (let j = 1; j <= last; j++) {
       if (j > 1) {
         await go();
-        await shot('paper-' + l + '-' + j, { page: j, big: j === last ? KEYS.close : KEYS.next });
+        await shot(prefix + 'paper-' + l + '-' + j, { page: j, big: j === last ? KEYS.close : KEYS.next });
       }
       const rest = `((b)=>b.scrollHeight - b.clientHeight - b.scrollTop)(document.querySelector('.duel-paper.notes section') ?? document.querySelector('.duel-paper'))`;
       if (p.phone && await run('innerHeight>innerWidth && ' + rest + '>1')) {
-        for (let i=0; i<4 && await run(rest + '>1'); i++) {
-          await p.drag([195, 632], [195, 324]); await p.wait(.45);
-          await shot('paper-' + l + '-' + j + '-scroll-' + i);
+        for (let i=0; i<10 && await run(rest + '>1'); i++) {
+          const [x, bottom, top] = await run(`((r)=>[r.x+r.width/2,r.bottom-18,r.top+14])((document.querySelector('.duel-paper.notes section') ?? document.querySelector('.duel-paper')).getBoundingClientRect())`);
+          await p.drag([x, bottom], [x, top]); await p.wait(.45);
+          await shot(prefix + 'paper-' + l + '-' + j + '-scroll-' + i);
         }
         p.ok('the paper scrolls to the end', await run(rest + '<2'));
       }
@@ -202,6 +225,7 @@ export default async p => {
     await p.wait(.34);
     const [word, at, topic, k] = STANDS[j], waiting = { task:S.watch, word, n:4, at, big:KEYS.go, line:text, banner:k && BANNER[k] };
     await shot('intro-' + (j + 1), { ...waiting, topic });
+    if (j === 4) p.ok('the triangle he names is on the strip', await run("document.querySelector('.duel-origin').getBoundingClientRect().width > 8"));
     if (j === 3) {
       await p.wait(1.2); await shot('intro-4-keys', { ...waiting, topic:'keys' });
       if (intro) { await key('a'); await key('b'); await p.wait(5); p.ok('still waiting', await run('du.floor.now.intro===4 && !du.floor.now.cells.length')); }
@@ -232,9 +256,9 @@ export default async p => {
     for (const [i, say] of [CALL.tried, 'Δώσε της μια άλλη.', ''].entries()) { await go(); await shot('repeat-' + i, { say }); }
     for (let k=0;k<12;k++) await key('s');
     await ready();
-    for (const [n,w] of [[4,'aaab'],[6,'aaab']]) {
+    for (const [n,w] of [[4,'aaab'],[6,'aaaaab']]) {
       await stage('turn'); await write(w); await ready(); await shot('first-' + n, { word:w });
-      await go(); await stage('gold'); await p.wait(.4); await shot('win-' + n, { banner:BANNER.lost });
+      await go(); await stage('gold'); await p.wait(.4); await shot('win-' + n, { banner:BANNER.lost }); await go();
       if (n===4) {
         await stage('check'); await until('du.floor.now.cells.length===1'); await p.wait(.2); await shot('his-key');
         await key('q'); await p.wait(.6); await shot('left-check'); await p.act(); await until('du.seated');
@@ -255,9 +279,18 @@ export default async p => {
     await go(); await shot('empty-' + n, { say: n === 4 ? NO.empty : n === 6 ? 'Πάτα a ή b.' : '' });
     if (n === 4) { await write('aab'); await ready(); await go(); await shot('copied', { word:'aab', say:S.mine }); for (let k = 0; k < 3; k++) await key('s'); await ready(); }   /* the word he has lost with himself is no win */
     await write('a'); await go(); await p.wait(.35); await shot('miss-' + n, { banner: BANNER.no });
-    await ready(); await write('a'.repeat(n === 4 ? 2 : n / 2 - 1) + 'b'); await ready(); await shot('loop-' + n);
+    await ready(); await write('a'.repeat(n === 4 ? 2 : n / 2 - 1) + 'b'); await ready();
+    if (n === 6) {
+      await go(); await shot('used', { word:'aaab', say:S.used });
+      if ('fullrow' in p.options) {
+        await go(); await shot('full-row-used', { say: 'Αυτή τη νίκη τη μέτρησα ήδη.' });
+        await go(); await shot('full-row-quiet', { say: '' });
+      }
+      await key('s'); await write('aab'); await ready();
+    }
+    await shot('loop-' + n);
     p.ok('forecast only on four', await run("document.querySelector('.duel-label').textContent") === (n === 4 ? S.caption(true) : ''));
-    await go(); await stage('gold'); await p.wait(.44); await shot('beat-' + n, { banner: BANNER.lost });
+    await go(); await stage('gold'); await p.wait(.44); await shot('beat-' + n, { banner: BANNER.lost, task:S.score(n / 2 - 1), say:n === 4 ? S.chalk : '' }); await go();
     if (n < 8) { await stage('paint'); await p.wait(.5); await shot('paint-' + n); await stage('check');
       for (const k of [1,2,n/2+1]) {
         await until('du.floor.now.cells.length===' + k); await p.wait(.2); await shot('key-' + n + '-' + k);
@@ -269,13 +302,21 @@ export default async p => {
   }
   if ('early' in p.options) return;
   await line(LINE.erase, 'erase'); await ready(); await shot('bare', { task: TASK.bare, at: 1 });
+  if ('fullrow' in p.options) {
+    await write('aaaaaabbbbbb'); await go();
+    await line([LINE.limit, LINE.after, CALL.dare, LINE.tight], 'full-row-why');
+    await ready(); await shot('full-row-remove', { task: TASK.remove });
+    await key('b'); await shot('full-row-over', { say: NO.over });
+    await key('a'); await follow(LINE.skip); await go();
+    await line(LINE.late[0], 'full-row-both'); return;
+  }
   if ('sizes' in p.options) {
     for (const [r, first, keys] of [['aAbB', 3, 'baa'], ['AAaBBb', 1, 'bb']]) {
       const prefix = 'size-' + first + '-';
       await write('aabb'); await go();
-      if (first === 3) await line(LINE.after, prefix + 'bare');
+      if (first === 3) await line([LINE.limit, LINE.after, CALL.dare, LINE.keys], prefix + 'bare');
       await ready(); await shot(prefix + 'start');
-      await key(first === 3 ? 'b' : 'a'); await go();
+      await key(first === 3 ? 'b' : 'a'); if (await run('du.beat==="line"')) await follow(first === 3 ? LINE.twice : LINE.skip); await go();
       if (first === 3) await line([...LINE.late, LINE.wipe], prefix + 'late');
       await ready(); await shot(prefix + 'write', { task: first === 3 ? TASK.wiped : TASK.write });
       await write('ab'); await go();
@@ -287,11 +328,11 @@ export default async p => {
       for (const [index, keyName] of [...keys].entries()) {
         const n = first + index;
         await ready(); await shot(prefix + 'bracket-' + n, { n, times:1 });
-        await key(keyName); await p.wait(.3); await shot(prefix + 'change-' + n, { task:TASK.send, frame:'out' });
+        await key(keyName); if (await run('du.beat==="line"')) await follow(keyName === 'b' ? LINE.twice : LINE.skip); await p.wait(.3); await shot(prefix + 'change-' + n, { task:TASK.submit(n), frame:'out' });
         await go(); await beat('judge'); await shot(prefix + 'gold-' + n, { banner:BANNER.lost });
       }
-      await line(first === 3 ? [LINE.more(6), LINE.hundred, LINE.admit] : LINE.more(3), prefix + 'admit');
-      await ready(); await paper(1);
+      await line(first === 3 ? [LINE.more(6), LINE.hundred, LINE.admit, LINE.terms] : LINE.more(3), prefix + 'admit');
+      await ready(); await paper(1, prefix);
       if (first === 3) {
         await key('q'); await p.go(4.75, -7.65, { near:.16 }); await p.wait(.45); await p.act(); await until('du.seated'); await ready();
       }
@@ -307,7 +348,15 @@ export default async p => {
   await go(); await shot('wrong-quiet', { say: '' });
   await write('b'); await shot('aabb', { tally: 'a: 2 · b: 2', big: BIG.give }); await go();
   await beat('step'); await p.wait(.23); await shot('first-step'); await p.wait(.28); await shot('last-new');
+  await line([LINE.limit, CALL.dare, LINE.keys], 'why');
   await made('bracket', 3, 2, 'a: 2 · b: 2');
+  const card = () => p.phone ? p.click('.goal .now') : p.key('KeyG');
+  /* The shared HUD lets the last line settle for 700 ms of quiet before switching back to the panel. */
+  await p.wait(.85);
+  await card(); await p.wait(.4);
+  await shot('card');
+  p.ok('the reason is on the card', await run('document.querySelector(".goal").innerText.includes(' + JSON.stringify(TASK.reason) + ')'));
+  if (await run('game.ui.aim.open')) await card(); await p.wait(.3);
   /* Measure the projected rim and an ordinary tile at the same camera position. */
   const [ring, tile] = await run(`(() => {
     const camera=game.view.camera, y=(h,z)=>camera.position.clone().set(7,h,-12.5+z).project(camera).y*innerHeight/2;
@@ -323,7 +372,7 @@ export default async p => {
   await shot('dare', { task: TASK.dare });
   await hardware('S');
   await shot('no-letter-here', { say: NO.count });
-  await key('a'); await shot('still-right', { task: TASK.good, times: 0, at: 2 });
+  await key('a'); await follow(LINE.skip); await shot('still-right', { task: TASK.good, times: 0, at: 2 });
   await key('a'); await shot('under', { say: NO.under });
   await key('b'); await shot('back-to-one', { times: 1, at: 2 });
   await count('out-ab', 0, 'a: 1 · b: 1', 'in'); await answer('still-valid', 3, 2, 'kept', 'a: 1 · b: 1'); await ready();
@@ -358,19 +407,19 @@ export default async p => {
     await beat('spring'); await p.wait(.12); await shot('spring-' + n);
     await beat('back'); await p.wait(.16); await shot('return-' + n);
     await made('bracket-' + n, n, n - 1, `a: ${n} · b: ${n}`);
-    p.ok('waits for the player on ' + n, await run('du.match.count===1 && du.floor.now.cue==="both"'));
+    p.ok('waits for the player on ' + n, await run('du.match.count===1 && du.floor.now.cue===' + JSON.stringify(n === 6 ? 'left' : 'both')));
     if (n === 5) {
       await key('q'); await p.wait(.4); await p.act(); await until('du.seated'); await ready(); await p.wait(.8);
       await shot('five-back', { n:null }); await go(); await beat('step'); await go(); await ready(); await shot('five-again', { n:5, times:1 });
     }
     if (n === 6) { await key('b'); await shot('full-six', { say: NO.over }); }
     if (n === 4) {
-      await key('b'); await shot('plus-four', { at:3, task:TASK.send }); await key('a');
+      await key('b'); await shot('plus-four', { at:3, task:TASK.submit(4) }); await key('a');
     }
     const tally = `a: ${n - 2} · b: ${n}`;
     await count('out-' + n, 0, tally); await answer('lost-' + n, n, n - 1, 'lost', tally);
   }
-  await line([LINE.more(7), LINE.hundred, LINE.admit], 'admits'); await ready(); await shot('sheet-1'); await paper(1); await go();
+  await line([LINE.more(7), LINE.hundred, LINE.admit, LINE.terms], 'admits'); await ready(); await shot('sheet-1'); await paper(1); if ('review' in p.options) return; await go();
 
   await line(CALL.next, 'next'); await ready(); await shot('level-2'); await write('AB'); await go(); await shot('equal', { tally: '✗ a: n · b: n' }); await key('s'); await key('s');
   await power('level-2', 'AaB', '✓ για κάθε n · a: n + 1 · b: n', 3); await made('extra-a', 3, 3, 'a: 4 · b: 3');
@@ -420,11 +469,14 @@ export default async p => {
   await count('unbalanced-cut', 0, 'a: 2 · b: 4'); await answer('lost-6', 4, 3, 'lost', 'a: 2 · b: 4');
   await others(6, 4); await shot('finished', { big: BIG.again });
   const heard = await run('spoken'); let j = 0;
-  for (const text of lines) { const i = heard.indexOf(text, j); p.ok('heard ' + text, i >= 0); if (i >= 0) j = i + 1; }
+  for (const text of lines) {
+    /* The worked example starts with a correct word and +. This player tries a wrong word and − first. */
+    if ([LINE.after, LINE.skip, LINE.twice].includes(text)) { p.ok('heard ' + text, heard.includes(text)); continue; }
+    const i = heard.indexOf(text, j); p.ok('heard ' + text, i >= 0); if (i >= 0) j = i + 1; }
   await p.key('Escape'); await p.wait(.2);
   const papers = await run(`[...document.querySelectorAll('.pause .paper-row .name')].map(e=>e.textContent)`);
   p.ok('six papers in the menu', papers.length === 6 && papers.every(name => name === PAPERS));
-  if (!('quick' in p.options || 'changes' in p.options || 'middle' in p.options)) await p.shot('menu.jpg');
+  if (!('quick' in p.options || 'changes' in p.options || 'middle' in p.options || 'later' in p.options)) await p.shot('menu.jpg');
   if (p.phone) await p.click('.pause .paper-row');
   else {
     for (let k = 0; k < 5 && !await run("document.activeElement.matches('.paper-row')"); k++) await p.key('ArrowDown');

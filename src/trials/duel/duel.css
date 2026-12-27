@@ -163,6 +163,7 @@
 @media(orientation:portrait){.duel-pin{padding:0 1px;font-size:14px}}
 
 /* The first machines and their hints are in view before the player needs any notation. */
+.duel:not([data-topic=light]) .duel-origin{display:none}
 .duel[data-topic=circles] circle[stroke],.duel[data-topic=light] circle[fill]:not([fill="#191925"]){filter:drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 2px var(--glow));stroke-width:4}
 .duel-hands[data-topic=keys] .duel-cross{opacity:1}
 #ui .duel-hands[data-topic=keys] .duel-key:is(.left,.right){outline:4px solid var(--glow);box-shadow:0 0 16px var(--glow)}
@@ -275,4 +276,38 @@
   .duel-pin.count{margin-top:22px}
   .duel-pin.count.near{margin-left:-46px}
   .duel-pin.count.far{margin-left:46px}
+}
+
+/* The strokes belong to the player. Keep their meaning beside the count in the strip. */
+.duel-machine>span small{display:block;color:var(--cream);font-size:15px;margin-top:3px}
+#ui:has(.duel-hands) .goal .fold[data-duel]::before{content:attr(data-duel);font-size:14px;color:var(--yellow)}
+.duel-picture.split .duel-word{margin-top:32px}
+.duel-part{position:absolute;bottom:calc(100% + 3px);font-size:17px;font-weight:800;line-height:1.15;text-align:center;border-bottom:2px solid currentColor}
+.duel-part:nth-last-of-type(2){color:#ffe14d}
+.duel-picture.copies .duel-word strong{color:#ffe14d}
+@media(orientation:portrait){
+  #ui:has(.duel-hands) .goal .fold[data-duel]::before{display:none}
+  .duel-paper.notes .duel-picture .bad{grid-column:1/-1}
+  .duel-paper.notes .duel-picture .duel-caption{display:none}
+  .duel-hands.speaking .duel-pin,#ui:has(.goal.open) .duel,#ui:has(.goal.open) .duel-pin{visibility:hidden}
+  .duel-machine:has(svg){flex-wrap:nowrap}
+  .duel.locked:has(.duel-word i) .duel-plain div{display:none}
+  .duel:not(.opening) .duel-machine{margin-top:4px}
+}
+/* On short phones there is room for his words above the hands if only Continue and
+   Stand up remain. While he shows the letter keys, put the words above the row instead. */
+@media(orientation:portrait) and (max-height:730px){
+  #ui[data-framed][data-panel]:has(.duel-hands.speaking .duel-cross) .talk{bottom:104px}
+  .duel-hands.speaking .duel-cross{display:none}
+  /* The first chalk mark must stay above his call, next to the pigeon. */
+  #ui .duel-hands.scored .duel-bubble:not(:empty){bottom:96px}
+  .duel-hands:is(.speaking,.scored) .duel-right{flex-direction:row;align-items:center}
+  .duel-hands:is(.speaking,.scored) .duel-small .none{display:none!important}
+  .duel-hands.speaking:is([data-topic=keys],[data-topic=row]) .duel-cross{display:grid}
+  .duel-hands.speaking:is([data-topic=keys],[data-topic=row]) .duel-right{flex-direction:column;align-items:flex-end}
+  #ui[data-framed][data-panel]:has(.duel-hands.speaking:is([data-topic=keys],[data-topic=row])) .talk{bottom:auto;top:31%}
+  .duel.opening:is([data-topic=keys],[data-topic=row]) .duel-machine{display:none}
+  .duel.locked:has(.duel-word i) .duel-plain{font-size:15px;line-height:1.04}
+  .duel.locked:has(.duel-word i) .duel-machine{margin-top:0}
+  .duel.locked:has(.duel-word i) .duel-machine svg{height:40px}
 }

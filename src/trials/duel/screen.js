@@ -3,7 +3,7 @@
 import { column, depth, path } from './paths.js';
 import { EVEN, RIGHT } from './rules.js';
 import { maths } from '../../ui/maths.js';
-import { BIG, BOARD, DOTS, IN, KEYS, NOPE, OUT, YES, LOOP, MIDDLE, ROUND, PARITY, START, often, plate, flag } from './words.js';
+import { BIG, BOARD, DOTS, IN, KEYS, NOPE, OUT, YES, LOOP, MIDDLE, ROUND, PARITY, START, STARTING, often, plate, flag } from './words.js';
 import './duel.css';
 
 const el = (tag, look, on) => { const e = document.createElement(tag); e.className = look; on?.append(e); return e; };
@@ -37,6 +37,8 @@ function fixedDots(m) {
     rings += `<circle cx="${cx}" cy="${cy}" r="${r}" stroke="${tint}" stroke-width="3" fill="${lamp ? tint : '#191925'}"/>`;
     if (lamp) labels += `<text x="${cx}" y="${cy+4}" font-size="12" stroke="${tint}" stroke-width="3" paint-order="stroke" fill="#161923">${says === 'yes' ? YES : NOPE}</text>`;
     else if (i === at) rings += `<circle class="traveller" cx="${cx}" cy="${cy}" r="${r-2}" fill="#ffe14d"/>`;
+    /* The little triangle beside the start is only a few pixels high on the floor of a phone. */
+    if (i === 1 && at === 1) labels += `<path class="duel-origin" d="M${cx-r-4} ${cy} l-11 -7 v14 Z"/>`;
     if (i === 1 && at !== 1) labels += `<text x="${cx}" y="12">${START}</text>`;
   });
   return `<svg width="${w}" height="99" viewBox="0 0 ${w} 99" fill="none">${strokes}${rings}<g text-anchor="middle" fill="white" font-size="14">${labels}</g></svg>`;
@@ -63,26 +65,28 @@ function dots(m, diagram = false) {
     const text = lamp && n < 8 ? says === 'yes' ? YES : NOPE : real ? DOTS[j] : !j && n === 2 ? START : '';
     if (loop?.circle === j + 1) nodes += `<circle class="return" cx="${u}" cy="22" r="${r + 3}" stroke="white" stroke-width="2"/>`;
     nodes += `<circle cx="${u}" cy="22" r="${r}" fill="${fill}" stroke="${says ? colors[says] : '#f4efe0'}" stroke-width="2"/>`;
-    if (live && !lamp) light = `<circle class="traveller" cx="${u}" cy="22" r="${r - 1}" fill="#ffe14d"/>`;
-    if (text) names += `<text x="${u}" y="22" fill="${live ? '#161923' : '#fff'}" font-size="${lamp ? Math.min(12, r * .93) : 13}" dy=".35em" text-anchor="middle">${text}</text>`;
+    if (live && (!lamp || m.tracing)) light = `<circle class="traveller" cx="${u}" cy="22" r="${r - 1}" fill="#ffe14d"/>`;
+    if (text && !(live && m.tracing)) names += `<text x="${u}" y="22" fill="${live ? '#161923' : '#fff'}" font-size="${lamp ? Math.min(12, r * .93) : 13}" dy=".35em" text-anchor="middle">${text}</text>`;
   });
   if (diagram) paths += `<path d="M${x(real ? 3 : 1)} -7v11m-4 -5 4 5 4 -5" stroke="white" stroke-width="2"/>`;
   if (loop) names += `<text x="${Math.max(20, Math.min(width - 20, x(loop.circle)))}" y="-8" font-size="15" text-anchor="middle" fill="white">${LOOP}</text>`;
   return `<svg style="margin-top:${loop ? 18 : 6}px" width="${width}" height="44" viewBox="0 0 ${width} 44" fill="none">${paths}${nodes}${light}${names}</svg>`;
 }
 const five = { n: 5, real: true, circles: DOTS.map((_, j) => ({ says: j > 0 && j < 4 ? 'yes' : 'no' })) };
-function row(s) {
+function row(s, split = false) {
   let n = 0, inside = false;
   const word = s.cells.map((t, i) => {
     if (t.pow && s.line > n && s.line < n + 2) inside = true;
     n += t.pow ? 2 : 1;
     const read = s.read && !t.empty && s.cells.slice(0, i + 1).filter(t => !t.empty).length === s.read;
-    return `<b class="${t.c}${t.at === 'y' ? ' rim' : ''}${t.pow ? ' pow' : ''}${t.ghost || t.empty ? ' ghost' : ''}${read ? ' read' : ''}">${t.empty ? '' : maths(t.c + (t.pow ? '^n…' : ''))}</b>`;
+    return `<b class="${t.c}${t.at === 'y' ? ' rim' : ''}${t.pow ? ' pow' : ''}${t.ghost || t.empty ? ' ghost' : ''}${read ? ' read' : ''}">${t.empty ? '' : maths(t.c + (t.pow ? '^n' : ''))}</b>`;
   }).join('');
   const bar = s.bar, a = bar && bar.from * 100 / n, w = bar && (bar.to - bar.from) * 100 / n;
+  const names = split ? [[0, a], [a, w], [a + w, 100 - a - w]].map(([left, width], i) =>
+    width ? `<span class="duel-part" style="left:${left}%;width:${width}%">${'xyz'[i]}</span>` : '').join('') : '';
   const mid = s.middle, mark = mid ? `<span class="duel-centre" style="left:${mid.from * 100 / n}%;width:${(mid.to - mid.from) * 100 / n}%">${MIDDLE}</span>` : '';
   const tick = s.line ? `<span class="duel-limit${inside ? ' inside' : ''}" style="left:${s.line * 100 / n}%"></span><span class="duel-caption" style="--at:${s.line * 100 / n}%">${flag(s)}</span>` : '';
-  return `<div class="duel-word">${word}${tick}${mark}${bar ? `<i style="left:${a}%;width:${w}%"><u>−</u><u>+</u></i><strong style="left:clamp(30px,${a + w / 2}%,100% - 30px)">${often(s.times)}</strong>` : ''}</div>`;
+  return `<div class="duel-word">${names}${word}${tick}${mark}${bar ? `<i style="left:${a}%;width:${w}%"><u>−</u><u>+</u></i><strong style="left:clamp(30px,${a + w / 2}%,100% - 30px)">${often(s.times)}</strong>` : ''}</div>`;
 }
 function samples(rows) {
   return rows.map(({ word, good }, i) => `<div><span>${'<i></i>'.repeat(i + 1)}</span><div>${[...word].map(c => `<b class="${c}">${c}</b>`).join('')}</div><strong class="${good ? '' : 'bad'}">${good ? '✓' : '✗'}</strong></div>`).join('');
@@ -92,8 +96,8 @@ function picture({ picture: p }, kind) {
     const even = kind === 'even', m = even ? { ...EVEN, circles: [{ says: 'yes' }, { says: 'no' }] } : { ...five, arrows: RIGHT.arrows };
     return dots(m, true) + `<div><b style="color:${colors.a}">a</b>　<b style="color:${colors.b}">b</b>　<b style="color:${colors.yes}">${YES}</b>　<b style="color:${colors.no}">${NOPE}</b></div>` + (even ? outcomes() : '');
   }
-  const lost = kind === 'lost', s = lost ? p.final : p.original;
-  return `<div>${ROUND(p.n)}</div>` + dots(s.machine) + row(s) + (lost ? `<div class="bad">✗ ${OUT}</div>` : `<em>✓ ${IN}</em>`);
+  const lost = kind === 'lost' || kind === 'copies', s = lost ? p.final : p.original, split = kind === 'split';
+  return `<div>${ROUND(p.n)}</div>` + dots(s.machine) + row(split ? { ...s, line: null } : s, split) + (lost ? `<div class="bad">✗ ${OUT}</div>` : `<em>✓ ${IN}</em>`);
 }
 
 export function createScreen(on) {
@@ -138,7 +142,10 @@ export function createScreen(on) {
       bubble.innerHTML = standing ? '' : maths(text);
       bubble.classList.toggle('wrong', wrong);
     },
-    pulse() {
+    pulse(skipped = false) {
+      /* At zero the two ends of the bracket meet without crossing any of its letters. */
+      if (skipped) for (const tile of word.querySelectorAll?.('.ghost') ?? [])
+        tile.animate?.([{ outline: '3px solid #ffe14d' }, { outline: '0 solid transparent' }], 530);
       const ring = graph.querySelector('.return');
       ring?.animate?.([{ strokeWidth: 2 }, { strokeWidth: 6 }, { strokeWidth: 2 }], 260);
     },
@@ -177,6 +184,8 @@ export function createScreen(on) {
       for (const e of [way === 'big' ? big : ways[way], root.querySelector('.goal')]) if (e) { e.classList.remove('blink'); void e.offsetWidth; e.classList.add('blink'); }
     },
     up(yes) {
+      const fold = root.querySelector('.goal .fold');
+      if (fold) { if (yes) fold.dataset.duel = STARTING.details; else delete fold.dataset.duel; }
       if (yes) hud.append(hands);
       else {
         /* Q removes the button before the finger comes up. */
@@ -204,6 +213,8 @@ export function createScreen(on) {
     show(s, move, { busy, line, beat, walking, book, page = 0 }) {
       const opening = s.opening, acting = opening && !['grey', 'turn', 'gold'].includes(opening);
       hands.classList.toggle('introducing', !!s.intro);
+      hands.classList.toggle('speaking', !!s.intro || !!line);
+      hands.classList.toggle('scored', opening === 'gold');
       strip.classList.toggle('opening', !!opening);
       bubble.classList.toggle('far', s.side === 'south');
       const auto = beat?.do === 'press' || beat?.do === 'send', hurry = walking && !line;
@@ -225,18 +236,19 @@ export function createScreen(on) {
       if (book) {
         const { picture: kind, line, notes, whole } = book.pages[page];
         paper.innerHTML = `<small>${page + 1} / ${book.pages.length}</small><div class="duel-picture ${kind}">${picture(book, kind)}</div><section><p>${maths(tie(line))}</p>${notes.map(t => '<div>' + maths(tie(t)) + '</div>').join('')}</section>${whole ? '<p class="duel-proof">' + maths(tie(whole)) + '</p>' : ''}`;
-        paper.classList.toggle('notes', !whole && kind === 'round');
+        paper.classList.toggle('notes', !whole && (kind === 'round' || book.level === 1));
         paper.scrollTop = 0;
       }
-      const m = s.machine, now = JSON.stringify([m, s.power, s.caption]);
+      const m = s.machine, now = JSON.stringify([m, s.power, s.caption, s.compare, opening === 'gold', s.marks.you]);
       if (now !== shown) {
         shown = now;
-        graph.innerHTML = `<span>${plate(s.n, s.power)}</span>${dots(m)}`;
+        const score = opening && opening !== 'gold' && s.marks.you ? '<small>' + STARTING.score(s.marks.you) + '</small>' : '';
+        graph.innerHTML = `<span>${plate(s.n, s.power)}${score}</span>${dots(m)}`;
         fixed = m.fixed && m.at; n = m.n; spacing = Math.min(m.real ? 52 : 56, 254 / n); light = graph.querySelector('.traveller'); tip = graph.querySelector('path:last-of-type');
         const lit = m.circles[m.at - 1];
         label.style.color = s.caption && m.fixed ? colors[s.yes ? 'yes' : 'no'] : '';
         label.innerHTML = s.caption || (m.parity ? outcomes() : lit?.label ? lit.label + ' · ' + (lit.says === 'yes' ? YES : NOPE) : '');
-        banner.innerHTML = (m.banner?.text ?? '').replace(' · ', '<br>'); banner.dataset.tone = m.banner?.tone ?? '';
+        banner.innerHTML = s.compare ? s.compare.map((w, j) => `<div>${j ? '✗' : '✓'} ${w} → ${YES}</div>`).join('') : (m.banner?.text ?? '').replace(' · ', '<br>'); banner.dataset.tone = m.banner?.tone ?? '';
       }
       strip.classList.toggle('locked', s.locked);
       const cells = JSON.stringify([s.level, s.cells, s.line, s.middle, s.read, s.bar, s.times, s.locked, s.samples, opening]);

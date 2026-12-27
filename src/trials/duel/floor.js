@@ -25,8 +25,8 @@ function face(c, pow, kind) {
   g.fillStyle = (kind === 'ghost' || kind === 'empty') ? '#20242e' : tone; g.fillRect(0, 0, w, 64);
   g.lineWidth = (kind === 'ghost' || kind === 'empty') ? 6 : rim ? 14 : 4; g.strokeStyle = (kind === 'ghost' || kind === 'empty') ? tone : rim ? CREAM : INK[c]; g.strokeRect(g.lineWidth / 2 - 1, g.lineWidth / 2 - 1, w - g.lineWidth + 2, 66 - g.lineWidth);
   if (kind !== 'empty' && kind !== 'plain' && kind !== 'thin') {
-    g.fillStyle = (kind === 'ghost' || kind === 'empty') ? tone : INK[c]; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '800 58px Commissioner, sans-serif'; g.fillText(c, pow ? 42 : 32, c === 'a' ? 47 : 52);
-    if (pow) { g.font = '800 36px Commissioner, sans-serif'; g.fillText('n', 74, 28); for (const x of [98, 108, 118]) g.fillRect(x - 3, 40, 6, 6); }
+    g.fillStyle = (kind === 'ghost' || kind === 'empty') ? tone : INK[c]; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '800 58px Commissioner, sans-serif'; g.fillText(c, pow ? 52 : 32, c === 'a' ? 47 : 52);
+    if (pow) { g.font = '800 36px Commissioner, sans-serif'; g.fillText('n', 84, 28); }
   }
   const t = new THREE.CanvasTexture(canvas); t.anisotropy = 4; return t;
 }
@@ -169,7 +169,7 @@ export async function createFloor({ game, group, rest }) {
     /* The verdict about the word stays in the strip. The whole row celebrates the player's win. */
     const gold = s.machine.banner?.tone === 'gold', frame = gold ? 'gold' : s.frame;
     halves.forEach((h, i) => {
-      h.visible = gold || !s.machine.fixed && (s.level === 1 && s.stage === 5 || s.level === 3);
+      h.visible = gold || !s.machine.fixed && s.level === 3;
       h.material.color.set(gold ? FRAME.gold : i ? B : A); h.material.opacity = gold ? .62 : .13;
     });
     if (changed('board', s.level)) board.draw(sheet(s.level));

@@ -111,7 +111,7 @@ export function createCircles({ group, paint, mesh, glow }) {
       done(lamps, inner);
     }
     back.material.color.set('#ffffff'); back.visible = !!m.loop; if (m.loop) back.position.set(x(m.loop.circle), .081, z(m.loop.circle));
-    light.visible = !!m.at && !m.circles[m.at - 1].lamp;
+    light.visible = !!m.at && (m.tracing || !m.circles[m.at - 1].lamp);
     if (light.visible) { light.position.set(x(m.at), .1, z(m.at)); light.scale.setScalar(m.fixed ? .21 : Math.min(.26, .22 * s)); }
     update(0);
   }
