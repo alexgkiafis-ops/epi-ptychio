@@ -410,3 +410,8 @@ test('what somebody wrote does not stand over his head where it would lie on the
   labels.keep([[x - 30, y - 30, x + 30, y + 30]]); place(); assert.ok(!on(0) && !on(2), 'a button of the phone keeps every label away whose point is on it, as it always did');
   wrote.remove(); sign.remove();
 });
+
+test('whatever stands in the corner with a key on it can be pressed with the mouse too, or the click goes through it into the game and presses E', async () => {
+  const { readFile } = await import('node:fs/promises'), css = async f => (await readFile(new URL('../src/ui/' + f, import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [f, el] of [['chat.css', '.online'], ['bookcard.css', '.tomekey'], ['style.css', ':is(.log,.goal.more .now)']]) assert.ok((await css(f)).includes(`#ui[data-screen=play] ${el}{pointer-events:auto`), `${el} in ${f}`);
+});

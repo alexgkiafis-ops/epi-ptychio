@@ -537,6 +537,7 @@ export function createUI(root, on) {
   press($('.goal .now'), () => ui.task());
   press($('.log'), () => (on.said ?? ui.said)(true));
   /* The count is the way into the chat for a finger, and out of it. It answers when the finger leaves: only then does a phone bring up its keyboard for the field. */
+  for (const el of [flock, $('.log'), $('.tomekey')]) el.addEventListener('mousedown', e => e.preventDefault());   /* or the button has the keys afterwards, and not the game */
   flock.addEventListener('pointerdown', () => flock.classList.add('down'));
   flock.addEventListener('pointerup', () => { if (!flock.classList.contains('down')) return; flock.classList.remove('down'); if (chat.writing) chat.close(); else on.chats?.(); });
   for (const t of ['pointercancel', 'pointerleave']) flock.addEventListener(t, () => flock.classList.remove('down'));
