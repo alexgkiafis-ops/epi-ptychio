@@ -7,12 +7,12 @@ import * as floor from '../src/trials/index.js';
 import { TRIALS } from '../src/trials/list.js';
 import { lay } from '../src/trials/look.js';
 import { PLACES } from '../src/trials/duel/floor.js';
-import { CALL, TASK, NO } from '../src/trials/duel/words.js';
+import { BIG, CALL, TASK, NO, SPOTS } from '../src/trials/duel/words.js';
 
 
 const DUEL = TRIALS.find(t => t.id === 'duel'), LINE = { ...DUEL, ...lay(0) };
-async function visit(size) {
-  const g = await enter({ createPlace: game => { game.keys = map => { g_.keys = map; }; const { writing } = game; game.writing = o => { const w = writing(o); for (const k of ['set', 'tint', 'draw', 'show']) w[k] = () => w; return w; }; return floor.createPlace(game, { trials: [DUEL] }); } }, { course: 'campus', name: 'trials', from: 'yard', size }); g.keysOf = g_;
+async function visit(size, trials = [DUEL]) {
+  const g = await enter({ createPlace: game => { game.keys = map => { g_.keys = map; }; const { writing } = game; game.writing = o => { const w = writing(o); for (const k of ['set', 'tint', 'draw', 'show']) w[k] = () => w; return w; }; return floor.createPlace(game, { trials }); } }, { course: 'campus', name: 'trials', from: 'yard', size }); g.keysOf = g_;
   assert.ok(await g.until(() => g.probe.all[0].trial, 8), 'it arrives on his way'); await g.read(); const d = g.duel = g.probe.all[0].trial.probe;
   g.key = async (code, hold = 0) => { const k = g_.keys?.[code]; assert.ok(k, `${code} is his now`); (k.down ?? k)(); if (hold) await g.run(hold); k.up?.(); await g.run(.05); };
   g.type = async w => { for (const c of w) await g.key({ a: 'KeyA', b: 'KeyB', '^': 'KeyW' }[c]); };
@@ -41,19 +41,19 @@ test('stand still on the footprints, leave in the middle of counting, resume the
   await g.type('aab'); await g.key('KeyE'); assert.match(d.bubble, /Η aab είναι λάθος/); await g.key('KeyS', .8); assert.equal(d.match.word, '');
   await g.type('aabb'); await g.key('KeyE'); await g.on(); await g.key('KeyE'); assert.equal(d.bubble, NO.one);
   await g.key('KeyD'); const waited = structuredClone(d.floor.now);
-  await g.key('KeyQ'); assert.equal(g_.keys, null); assert.equal(g.panel, null); assert.ok(!g.hero.frozen); assert.equal(g.goal.text, TASK.away);
+  await g.key('KeyQ'); assert.equal(g_.keys, null); assert.equal(g.panel, null); assert.ok(!g.hero.frozen); assert.equal(g.goal.text, TASK.resume);
   await g.run(1); assert.ok(!d.seated);
   await g.go(7, 2); await g.run(3); assert.equal(g.probe.on, null); await g.sit(); await g.on();
   assert.deepEqual(d.floor.now, waited); await g.key('KeyE'); await g.on(); assert.equal(d.bubble, CALL.unsaid);
 });
 
-test('a held round blocks slabs, leaving the place keeps only the word, restart changes the number', async () => {
+test('a held round leaves the slabs available, leaving the place keeps only the word, restart changes the number', async () => {
   const g = await visit(), { duel: d } = g; await g.reach(2);
   await g.type('a^ab^'); await g.key('KeyE'); await g.on(); await g.key('KeyQ');
-  for (const k of [1, 2, 3, 4]) assert.equal(await g.over(k), null);
+  for (const k of [1, 2, 3, 4]) assert.equal(await g.over(k), 'duel-level-' + k);
   g.leave(); await g.back({ from: 'yard' }); await g.run(1);
   assert.deepEqual([d.match.level, d.match.phase, d.match.word], [2, 'idle', 'AaB']);
-  assert.equal(await g.over(1), 'duel-level-1'); assert.equal(await g.over(3), null);
+  assert.equal(await g.over(1), 'duel-level-1'); assert.equal(await g.over(3), 'duel-level-3');
   g.leave(); g.place.restart(); await g.back({ from: 'yard' }); await g.run(.5);
   assert.equal(g.place.begun(), null); await g.sit(); await g.on();
   assert.deepEqual([d.match.level, d.match.word, d.floor.now.n], [1, '', 4]);
@@ -71,9 +71,8 @@ test('a rushed game still shows the return, the count cannot be one, and typed l
 test('his trials finish before the next task, and every earned sheet opens and closes without changing the game', async () => {
   const g = await visit([390, 844]), { duel: d } = g; await g.reach(2);
   await g.type('a^ab^'); await g.key('KeyE'); await g.on(); await g.say(0);
-  assert.ok(await g.until(() => d.beat === 'line', 8)); g.game.ui.hush();
-  assert.ok(await g.until(() => d.beat === 'tries', 5)); assert.equal(g.goal.text, TASK.tries(4));
-  await g.key('KeyE'); await g.on(); assert.equal(d.floor.now.n, 5);
+  assert.ok(await g.until(() => d.beat === 'grow', 8)); assert.equal(g.goal.text, TASK.wait); assert.equal(d.bubble, CALL.tries(true));
+  await g.key('KeyE'); await g.on(); assert.equal(d.floor.now.n, 4);
   const old = structuredClone(d.floor.now); await g.key('KeyC'); assert.equal(d.page, 1);
   await g.key('KeyE'); assert.equal(d.page, 2); await g.key('KeyQ'); assert.equal(d.page, 0); assert.deepEqual(d.floor.now, old);
   const papers = g.place.papers(); assert.equal(papers.length, 2); papers[0].open(); assert.equal(d.page, 1); await g.key('KeyQ');
@@ -103,7 +102,7 @@ test('the first word belongs to him, even after standing up, until it has been c
   await g.key('KeyE'); await g.on(); assert.equal(d.bubble, NO.one);
   await g.say(3); await g.on(); assert.equal(g.goal.text, TASK.middle); assert.equal(d.match.number, null);
   await g.type('a^ba^'); await g.key('KeyE'); await g.on(); await g.say(3); await g.on();
-  assert.equal(d.match.sheet(3).picture.final.times, 3); assert.equal(d.floor.now.n, 4);
+  assert.equal(d.match.sheet(3).picture.final.times, 3); assert.equal(d.floor.now.n, 3);
 });
 
 test('parity needs two different words from the north, one wrong, and accepts a wide tile and an empty row', async () => {
@@ -121,7 +120,50 @@ test('parity needs two different words from the north, one wrong, and accepts a 
   await give('a'); assert.equal(d.match.phase, 'over');
   assert.deepEqual(d.floor.now.machine.circles.map(c => c.says), ['yes', 'no']);
   await give(''); await give('b^a^'); await g.say(2); await g.on();
-  assert.equal(d.match.level, 6); assert.equal(d.match.phase, 'over'); assert.equal(d.match.number, 5);
+  assert.equal(d.match.level, 6); assert.equal(d.match.phase, 'over'); assert.equal(d.match.number, 4);
   assert.ok(d.match.all); assert.equal(g.place.papers().length, 6);
   await give(''); assert.equal(d.match.level, 1); assert.equal(d.match.number, 4);
+});
+
+test('the first slabs answer even before sitting, the current one warns and wipes, the square resumes', async () => {
+  const g = await visit(), { duel: d } = g;
+  assert.equal(await g.over(1), 'duel-level-1'); assert.equal(g.here().verb, SPOTS.play);
+  assert.equal(await g.over(3), 'duel-level-3'); assert.equal(g.here().verb, SPOTS.closed);
+  await g.act(); assert.equal(d.bubble, CALL.closed(1));
+  await g.reach(2); await g.type('aa'); await g.key('KeyQ');
+  assert.equal(g.offered(), 'duel-resume'); assert.equal(d.bubble, '');
+  await g.act(); await g.on(); assert.equal(d.match.word, 'aa');
+  await g.key('KeyQ'); await g.over(2);
+  assert.equal(g.here().verb, SPOTS.wipe); assert.equal(g.here().title, SPOTS.reset(2));
+  await g.over(3); await g.act(); assert.equal(d.bubble, CALL.closed(2));
+  await g.over(1); assert.equal(g.here().title, BIG.level(1));
+  await g.act(); await g.on(); assert.equal(d.match.word, ''); assert.equal(d.match.level, 1);
+});
+
+test('the exam paper and the maker belong to the duel, Q with a wagon belongs to the station', async () => {
+  const g = await visit(undefined, [DUEL, TRIALS.find(t => t.id === 'station')]), { duel: d } = g;
+  const trial = g.probe.all[0].trial;
+  await g.reach(2); await g.key('KeyQ'); const [paper] = g.place.papers();
+  paper.open(); assert.equal(d.page, 1); const close = g_.keys.KeyQ;
+  g.stand(7, 2, Math.PI); await g.run(.25);
+  assert.equal(d.page, 0); assert.equal(g_.keys, null); assert.equal(d.bubble, ''); assert.deepEqual(g.place.papers(), []);
+  const { x, z } = lay(1);
+  g.stand(x, z + 5.8, Math.PI);
+  assert.ok(await g.until(() => g.probe.on === 'station', 8)); await g.run(.5);
+  assert.ok(!trial.spots.find(s => s.id === 'duel-maker').when());
+  const station = g.probe.all[1].trial;
+  const push = async (x, z, t) => { await g.push(x, z, t); await g.run(.15); };
+  await push(1, 0, .43); await push(0, -1, 2);
+  assert.equal(g.offered(), 'station-grip'); await g.act(); assert.ok(station.probe.play.hand);
+  const wagon = g_.keys;
+  paper.open(); close(); trial.leave(); assert.equal(d.page, 0); assert.equal(g_.keys, wagon);
+  assert.deepEqual(g.place.papers(), []); await g.key('KeyQ'); assert.ok(!station.probe.play.hand);
+});
+
+test('leaving the place with a paper open and restarting release even a standing reader', async () => {
+  const g = await visit(), { duel: d } = g;
+  await g.reach(2); await g.key('KeyQ'); const [paper] = g.place.papers();
+  paper.open(); await g.key('KeyE'); g.leave();
+  assert.equal(d.page, 0); assert.equal(g_.keys, null); assert.deepEqual(g.place.papers(), []);
+  g.place.restart(); paper.open(); assert.equal(d.page, 0); assert.ok(!d.match.begun);
 });

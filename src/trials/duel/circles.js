@@ -105,11 +105,12 @@ export function createCircles({ group, paint, mesh }) {
     if (age <= birth * .06 + .2 || !dt) {
       age += dt; rings.count = 0;
       const f = smooth(Math.min(1, age / .2));
-      for (let i = 0; i < Math.max(m.n, growth); i++) {
-        const drop = Math.min(1, Math.max(0, (age - i * .06) / .16));
-        const k = growth ? i >= m.n ? 1 - f : i >= growth ? f : 1 : smooth(drop) + .1 * Math.sin(Math.PI * drop);
-        const shift = growth ? (m.n - growth) * s * (1 - f) / 2 : 0;
-        put(rings, x(i + 1) + shift, Z, .052 + (growth && i >= growth ? (1 - f) * .55 : 0), radius * k, height * k, cream);
+      /* The count changes on the very frame the new ring appears. The arrow rides with ring one. */
+      const shift = growth ? (m.n - growth) * s * (1 - f) / 2 : 0;
+      tips.position.x = shift;
+      for (let i = 0; i < m.n; i++) {
+        const left = growth ? i >= growth ? 1 - f : 0 : Math.max(0, 1 - (age - i * .06) / .16);
+        put(rings, x(i + 1) + shift, Z, .052 + .52 * left ** 2, radius, height, cream);
       }
       done(rings);
     }
