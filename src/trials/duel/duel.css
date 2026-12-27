@@ -1,47 +1,42 @@
-/* The strip and the two hands of the duel (screen.js). The strip is the panel of the place and lies beside the task, or under it on a phone held upright. The hands lie in the corners, where the stick and the jump
-   button are otherwise, and the talk box keeps clear of them: while he speaks the cross is there already. --hand: one button of the cross.
-   On a phone the talk box covers none of the four slabs either, since he speaks of them: on its side it stands over the ground at the right, and held upright between the near slabs and the cross. */
-.duel{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;max-width:min(52rem,100%);padding:.4rem .7rem .5rem;background:var(--ink);border:.125rem solid var(--line);font:600 1.1rem/1.25 Commissioner,system-ui,sans-serif;color:var(--cream);pointer-events:none}
-.duel-row{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .9rem;max-width:100%}
-.duel-row.none,.duel-n.none,.duel-plain,.duel-plain.none{display:none}
-[data-hands=touch] .duel-plain:not(.none){display:block}
-.duel-n{color:#ffe14d;font-weight:700}
-.duel-v:not(:empty){padding:.05rem .5rem .12rem;background:#5a6070}
-.duel-v[data-frame=in]{background:#3fbf6f;color:#06240f}.duel-v[data-frame=out]{background:#e0503c;color:#2b0803}
-.duel-word{display:flex;flex-wrap:nowrap;gap:2px;max-width:100%;min-height:1.9rem;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;pointer-events:auto}
-.duel-word.empty{display:none}
-.duel-word b{position:relative;flex:0 1 auto;width:28px;min-width:11px;display:grid;place-items:center;height:1.9rem;font:700 1.2rem/1 Commissioner,system-ui,sans-serif;background:#f08a2e;color:#1b1208}
-.duel-word.many b{width:20px;font-size:1rem}
-.duel-word b.b{background:#3c8fe0;color:#0b1a2b}
-.duel-word b.pow{width:44px}
-/* Under its first letter the name of the piece. */
-.duel-word:has(.y){padding-bottom:1.15rem}
-.duel-word b:not([data-part=''])::after{content:attr(data-part);position:absolute;left:0;right:0;top:100%;text-align:center;font:700 1rem/1.1rem Commissioner,system-ui,sans-serif;color:var(--cream)}
-.duel-word b.y{box-shadow:inset 0 0 0 3px #f4efe0}
-.duel-word b.cut{margin-left:9px}
-.duel-word b.cut::before{content:'';position:absolute;left:-7px;top:0;bottom:0;width:3px;background:var(--cream)}
-.duel-word b.ghost{background:#20242e;color:#f08a2e;box-shadow:inset 0 0 0 2px #f08a2e}.duel-word b.b.ghost{color:#3c8fe0;box-shadow:inset 0 0 0 2px #3c8fe0}
-.duel-i{color:var(--cream);font-weight:700;white-space:nowrap}
-.duel-paper p{margin:.1rem 0}
-/* What stands over the lines is not part of the proof. */
-.duel-paper .head{color:var(--dim)}
-/* What the signs of the newest line say, in half a sentence each. They go with the next line. */
-.duel-paper .notes{display:flex;flex-wrap:wrap;gap:.05rem 1.2rem;margin-top:.35rem;padding-top:.3rem;border-top:.125rem solid var(--line);color:#ffe14d;font-weight:500}
-/* A number that he has not said yet: an empty box, as on his slab. */
-.duel-box{display:inline-block;width:.78em;height:.78em;margin-left:.08em;border:.12em solid currentColor;vertical-align:-.06em}
-
-.duel-hands{--hand:56px;position:absolute;inset:0;pointer-events:none}
+/* The strip is a second view of the floor. Keep the two thumbs below it even with a full row, a banner and a label.
+   A sheet takes the space between the strip and the hands and can scroll to the whole proof. */
+.duel{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:7px 9px;background:var(--ink);border:2px solid var(--line);font:600 clamp(17px,1.1rem,22px)/1.2 Commissioner,system-ui,sans-serif;color:var(--cream);pointer-events:none}
+.duel>div:empty,.duel-plain{display:none}
+.duel-machine{display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;font-weight:800;color:#ffe14d}
+.duel-machine svg,.duel-picture svg{max-width:100%;overflow:visible}
+.duel-machine svg{min-width:0}
+.duel-machine>span{white-space:nowrap}
+.duel-cells{max-width:100%}
+.duel-word{display:flex;position:relative;max-width:100%;width:fit-content;margin:0 auto}
+.duel-word b{flex:1 1 28px;width:28px;display:grid;place-items:center;height:31px;font:800 21px/1 Commissioner,system-ui,sans-serif;background:#f08a2e;color:#1b1208;border:1px solid var(--ink)}
+.duel-word b.b{background:#52a6fa;color:#0b1a2b}
+.duel-word b.pow{width:53px;flex-basis:53px;display:block;padding:4px 2px;text-align:center}
+.duel-word b.ghost{background:#20242e;color:#f08a2e;box-shadow:inset 0 0 0 2px #f08a2e}
+.duel-word b.b.ghost{color:#52a6fa;box-shadow:inset 0 0 0 2px #52a6fa}
+.duel-word b.read{background:#ffe14d;transform:translateY(-3px)}
+.duel-word b.limit{border-right:4px solid #ffe14d}
+.duel-word:has(i){margin-bottom:26px;min-width:64px}
+.duel-word i{position:absolute;top:100%;height:6px;border:2px solid white;border-top:0}
+.duel-word strong{position:absolute;top:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;font-size:16px}
+.duel-tally{text-align:center;overflow-wrap:anywhere;max-width:100%}
+.duel-tally small{font-weight:800;font-size:.86em;color:#71ed9a;margin-right:6px}
+.duel-tally[data-frame=out] small,.duel-picture .bad{color:#ff947a}
+.duel-banner{font-size:clamp(15px,1.2vw,20px);color:#dad7cd;font-weight:800;text-align:center;text-wrap:balance}
+.duel-banner[data-tone=gold]{color:#ffe14d}
+.duel-banner[data-tone=green],.duel-picture em{color:#71ed9a}
+.duel-hands{--hand:clamp(60px,5vw,84px);position:absolute;inset:0;pointer-events:none}
 .duel-cross{position:absolute;left:max(1.2rem,env(safe-area-inset-left) + 8px);bottom:max(1.2rem,env(safe-area-inset-bottom) + 8px);display:grid;grid-template:repeat(3,var(--hand))/repeat(3,var(--hand));gap:6px}
 .duel-cross.none{display:none}
 /* While he speaks: they are there and may be pressed, and what is pressed comes when he has done. */
+.duel-cross:has(.right.long){grid-template-columns:var(--hand) 70px 96px;text-align:center}
 .duel-cross.waits{opacity:.6}
 .duel-cross .up{grid-area:1/2}.duel-cross .left{grid-area:2/1}.duel-cross .right{grid-area:2/3}.duel-cross .down{grid-area:3/2}
 /* An empty place with an n over it: what it does to the letter before. */
 .duel-cross .up:not(.long) span::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.04em;border:.09em dashed currentColor}
-.duel-mid{grid-area:2/2;display:grid;place-items:center;font:700 1.35rem/1 Commissioner,system-ui,sans-serif;color:var(--cream)}
+.duel-mid{grid-area:2/2;display:grid;place-items:center;font:700 16px/1 Commissioner,system-ui,sans-serif;color:var(--cream)}
 .duel-mid:not(:empty){place-self:center;padding:.3rem .45rem;background:var(--ink)}
 #ui .duel-key{position:relative;display:grid;place-items:center;padding:0;background:var(--cream);color:var(--ink);border:.19rem solid var(--ink);box-shadow:0 .22rem 0 #8f7a4c;font:800 1.75rem/1 Commissioner,system-ui,sans-serif;text-align:center;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
-#ui .duel-key.long{font-size:.92rem;line-height:1.05;font-weight:700}
+#ui .duel-key.long{font-size:15px;line-height:1.05;font-weight:700}
 #ui .duel-key.held{transform:translateY(.16rem);box-shadow:none;background:var(--yellow)}
 #ui .duel-key.none{visibility:hidden;pointer-events:none}
 #ui .duel-key.off{background:#8d8674;color:#2b2519}
@@ -49,7 +44,7 @@
 [data-hands=touch] .duel-key kbd{display:none!important}
 .duel-right{position:absolute;right:max(1.2rem,env(safe-area-inset-right) + 8px);bottom:max(1.2rem,env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .duel-small{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-#ui .duel-small .duel-key{height:44px;padding:0 .8rem;font-size:1rem;font-weight:700;background:var(--ink);color:var(--cream);border-color:var(--cream);box-shadow:none}
+#ui .duel-small .duel-key{height:56px;padding:0 .8rem;font-size:1rem;font-weight:700;background:var(--ink);color:var(--cream);border-color:var(--cream);box-shadow:none}
 #ui .duel-right .big{min-width:128px;height:76px;padding:0 .8rem;background:var(--yellow);box-shadow:0 .26rem 0 #b9860c;font-size:1.3rem;font-weight:800}
 #ui .duel-right .big.off{background:#8d8674;box-shadow:0 .26rem 0 #5b5544}
 #ui .duel-key.blink{animation:duel-blink .42s steps(2) 1}
@@ -57,41 +52,98 @@
 @keyframes duel-on{0%,49%{background:var(--red);color:var(--cream)}50%,100%{background:var(--yellow);color:var(--ink)}}
 @keyframes duel-blink{0%,49%{background:var(--red);color:var(--cream)}50%,100%{background:var(--ink)}}
 
-/* With keys the strip lies in the upper right corner, under the two signs there: the board stays free in the middle, and so does his head. */
-@media(min-width:901px){#ui[data-hands=keys] .panel:has(.duel){top:3.4rem;left:auto;right:.6rem;width:min(27rem,31vw);padding:0;justify-content:flex-end}[data-hands=keys] .duel{width:100%}[data-hands=keys] .duel-row{row-gap:.35rem}}
-@media(min-width:901px){#ui[data-hands=keys]:has(.duel-hands) .goal{max-width:25rem}}
-/* While the hands are there, his lines lie between them, in the middle: in the corner, where data-aside would have them, they lie under the buttons. */
-#ui[data-hands=keys]:has(.duel-hands) .talk{top:auto;bottom:1.6rem;left:0;right:0;width:min(40rem,100% - 25rem)}
-@media(max-height:480px){
-  [data-hands=touch] .duel{padding:.2rem .5rem .3rem;font-size:.98rem;gap:.2rem}
-  [data-hands=touch] .duel-word b{height:1.6rem;width:22px}[data-hands=touch] .duel-word.many b{width:16px}[data-hands=touch] .duel-word b.pow{width:40px}
-  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk{top:calc(var(--t) + 1.3rem);bottom:auto;left:auto;right:calc(var(--e) + 52px);width:22rem}
-  /* The strip, on the left, ends before the talk box, and otherwise before the words that hang beside him. The lines of the proof may be long: then those hang elsewhere (index.js). */
-  [data-hands=touch] .duel:not(:has(.duel-paper p)){max-width:46vw}
-  #ui[data-hands=touch][data-framed][data-talk]:has(.duel-hands) .duel{max-width:calc(100vw - 22.6rem - var(--l) - var(--e) - 52px)}
+
+#ui .duel-key.hurry{animation:duel-pulse .9s ease-in-out infinite alternate}
+@keyframes duel-pulse{to{background:#fff3ae;box-shadow:0 0 14px #ffe14dbb}}
+.duel-paper{display:none}
+.reading .duel-paper{display:grid;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(830px,68vw);max-height:81%;grid-template-columns:270px 1fr;align-items:center;gap:18px;padding:38px 20px 22px;background:#1f2332;color:var(--cream);border:3px solid #dfca9e;box-shadow:0 12px 40px #0009;pointer-events:auto;font:600 20px/1.35 Commissioner,system-ui,sans-serif;overflow:auto;touch-action:pan-y;cursor:pointer}
+.duel-paper p{margin:0 0 12px}
+.duel-paper small{position:absolute;top:8px;right:14px}
+.duel-paper section div{color:#ffe14d;font-size:18px;margin:.45em 0}
+.duel-paper .duel-proof{grid-column:1/-1;border-top:1px solid #dfca9e;padding-top:1em;font-size:18px}
+.duel-picture{text-align:center;min-width:0;font-size:18px}
+.duel-picture.board{background:#1e3a34;border:4px solid #6b4a2e;padding:10px}
+.duel-picture.banner,.duel-picture.plate{color:#ffe14d}
+.duel-picture .duel-word b{font-size:16px;height:24px}
+#ui:has(.duel-hands.reading) :is(.talk,.label.speech){visibility:hidden}
+#ui:has(.duel-hands) .talk:not(:has(.text :not(:empty))):has(.text:empty){visibility:hidden}
+@media(min-width:901px){
+  #ui .panel:has(.duel){top:3.4rem;left:auto;right:.6rem;width:min(28rem,32vw);padding:0;justify-content:flex-end}
+  #ui:has(.duel-hands) .goal{max-width:29vw}
+  #ui:has(.duel-hands) .talk{top:auto;bottom:1.6rem;left:0;right:0;width:min(40rem,100% - 35rem)}
 }
 @media(orientation:portrait){
-  [data-hands=touch] .panel:has(.duel){left:0;right:0;padding:0 var(--l)}
-  [data-hands=touch] .duel{width:100%}
-  #ui[data-hands=touch][data-framed][data-panel]:has(.duel-hands) .talk{top:auto;bottom:calc(max(1.2rem,env(safe-area-inset-bottom) + 8px) + 3*56px + 2*6px + 6px);width:calc(100% - 2*var(--l) + 1rem)}
+  #ui .panel:has(.duel){left:0;right:0;padding:0 6px}
+  .duel-plain{display:block;text-align:center;font-size:17px}
+  .duel-hands{--hand:56px}
+  .duel-cross{left:7px;bottom:14px;gap:5px}
+  .duel-right{right:7px;bottom:14px}
+  #ui .duel-right .big{width:min(47vw,178px);font-size:19px;padding:0 4px;line-height:1.12}
+  #ui .duel-small .duel-key{max-width:46vw;font-size:16px}
+  #ui .duel-cross .long{font-size:15px;overflow-wrap:anywhere}
+  #ui .duel-cross .right.long{width:86px;padding:0;font-size:14px;letter-spacing:-.3px;overflow-wrap:normal}
+  #ui .duel-cross:has(.right.long){grid-template-columns:56px 48px 86px;gap:2px}
+  #ui .duel-cross:has(.right.long) .down{min-width:62px}
+  .duel-mid:not(:empty){font-size:15px;text-align:center;padding:2px}
+  #ui[data-framed][data-panel]:has(.duel-hands) .talk{top:auto;bottom:201px;width:calc(100% - 16px);min-height:0!important;padding:.55rem 1rem 32px}
+  #ui[data-framed]:has(.duel-hands) .talk :is(.text,.old){font-size:18px;line-height:1.23}
+  #ui[data-framed]:has(.duel-hands) .talk .who{font-size:18px}
+  #ui[data-framed]:has(.duel-hands) .talk .next{bottom:calc(15px - .5rem)}
+  .reading .duel-paper{display:flex;flex-direction:column;align-items:stretch;left:0;top:58px;bottom:174px;width:100%;transform:none;max-height:none;gap:8px;padding:32px 16px 18px}
+  .duel-paper .duel-picture{flex-shrink:0}
+  .duel-banner{font-size:clamp(12px,4vw,16px)}
 }
-/* No line of his is longer than four lines there, and a short one takes less: otherwise it would lie on the slab of the piece. */
-#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk{min-height:0!important;padding:.55rem 1rem 32px}
-#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk :is(.text,.old){font-size:1.15rem;line-height:1.3}
-#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .who{font-size:1.2rem}
-#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .next{bottom:calc(15px - .5rem)}
-#ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .prev{min-height:32px}
-/* The lowest phones, on their side: smaller letters, and once a word lies there the rule in words is on the board alone. */
-@media(max-height:380px){
-  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk{width:23rem;padding:.4rem .9rem 27px}
-  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk :is(.text,.old){font-size:1.05rem;line-height:1.25}
-  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .next{bottom:calc(12px - .5rem)}
-  #ui[data-hands=touch][data-framed]:has(.duel-hands) .talk .prev{min-height:27px}
-  #ui[data-hands=touch][data-framed][data-talk]:has(.duel-hands) .duel{max-width:calc(100vw - 23.6rem - var(--l) - var(--e) - 52px)}
-  [data-hands=touch] .duel:has(.duel-word:not(.empty)) .duel-plain{display:none}
+@media(max-height:500px){
+  .duel{font-size:15px;max-width:46vw;padding:2px}
+  #ui:has(.duel-hands) .talk{left:auto;right:5%;top:12%;bottom:auto;width:42vw}
+  .reading .duel-paper{width:65vw;left:0;transform:translateY(-50%)}
 }
-/* And held upright there is no room for his words between the slabs and the cross: while he speaks they have the place of the cross. */
-@media(orientation:portrait) and (max-height:700px){
-  #ui[data-hands=touch][data-framed][data-panel]:has(.duel-hands) .talk{bottom:calc(max(1.2rem,env(safe-area-inset-bottom) + 8px) + 76px + 10px)}
-  [data-hands=touch] .duel-cross.waits,[data-hands=touch] .duel-cross.waits~.duel-right .duel-small{visibility:hidden}
+.duel-bubble{display:none}
+@media(orientation:portrait){
+  .duel-plain{text-wrap:balance}
+  .duel-plain div{color:#ffe9a8}
+  .duel.locked{gap:2px;padding-block:4px}
+  .duel.locked .duel-plain div{display:none}
+  .duel-hands:not(.reading) .duel-bubble:not(:empty){display:block;position:absolute;bottom:232px;left:50%;width:max-content;max-width:94%;transform:translateX(-50%);background:var(--cream);color:var(--ink);border:2px solid var(--ink);font:600 17px/1.22 Commissioner,system-ui,sans-serif;text-align:center;padding:8px 12px;text-wrap:balance}
 }
+
+.duel-banner{font-size:17px;white-space:normal;line-height:1.2}
+.duel-tally small{font-size:1em;margin:0}
+.duel-label{font-size:17px;text-align:center}
+.duel-alert{background:#ffe5c7;color:#381317;font-size:18px;text-align:center;padding:6px;max-width:100%;text-wrap:balance}
+.duel-flag{position:absolute;display:none;top:0;left:0;padding:2px 6px;background:#ffe14d;color:#181616;font:700 16px/1.1 Commissioner,sans-serif}
+.duel-ghost{text-align:center;letter-spacing:5px;color:#ffaf60}
+.duel-word:has(.duel-limit,.duel-centre){margin-top:22px}
+.duel-limit,.duel-centre{position:absolute;bottom:100%;font-size:16px;line-height:1.25;color:#ffe14d;transform:translateX(-100%)}
+.duel-centre{color:var(--cream);transform:translateX(-50%);border-bottom:3px solid currentColor}
+.duel-word:has(.duel-centre){margin-top:39px}
+.duel-word:has(.duel-centre) .duel-limit{bottom:calc(100% + 20px)}
+.duel-cross .up.long{min-width:94px;justify-self:center}
+#ui .duel-key.pulse{animation:duel-pulse .62s ease-in-out infinite alternate}
+#ui .duel-key.playing,#ui .duel-right .big.playing{background:#ff9856;transform:translateY(.28rem);box-shadow:none;animation:duel-press .15s ease-out}
+@keyframes duel-press{from{transform:translateY(0)}}
+.duel-hands.reading{background:#090c17d9}
+#ui:has(.duel-hands.reading) :is(.panel,.goal,.duel-flag){visibility:hidden}
+.duel-picture>div:first-child{margin-bottom:10px}
+.duel-picture .duel-word{margin-top:29px}
+@media(orientation:portrait){
+  .duel-flag{visibility:hidden}
+  .duel-machine>span{font-size:16px}
+  .duel-machine:has(svg){flex-wrap:wrap;gap:0 6px}
+  .duel-bubble{font-size:18px}
+  #ui:has(.duel-alert:not(:empty)) .duel-bubble{visibility:hidden}
+
+  .duel-hands.reading .duel-paper{top:48px}
+}
+
+.duel.blink,.duel-alert.blink{animation:duel-answer .65s ease-out}
+@keyframes duel-answer{0%,55%{border-color:#ffe14d;box-shadow:0 0 0 5px #ffe14d}}
+/* Two lines fit between the bottom of the blackboard and the tip of his hat. */
+@media(min-width:901px){
+  #ui:has(.duel-hands) .label.speech>span{max-width:33vw;padding:.22rem .45rem;font-size:clamp(16px,1.3vw,21px);line-height:1.16}
+}
+
+.duel-pin{position:absolute;top:0;left:0;padding:1px 5px;color:#181616;background:var(--cream);border:1px solid #181616;font:800 16px/1.1 Commissioner,sans-serif}
+.duel-pin.hot{background:#ffbf26}
+.reading .duel-pin{visibility:hidden}
+@media(orientation:portrait){.duel-pin{padding:0 1px;font-size:14px}}

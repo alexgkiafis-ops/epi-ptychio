@@ -1,24 +1,73 @@
-/* What of the duel lies on the screen: the strip (the language, n, the word as cells with y under its piece, how often it stands there, and what the frame says; at the end of a level the lines of the exam) and
-   the two hands: a cross of four buttons for the left thumb, the big button and two small ones for the right. What a button does is written on it, and it is the same for a key, a mouse and a finger. Style: duel.css.
-   A sign comes when it is needed, with its half sentence: i beside the word («το y γράφεται 2 φορές: i = 2»), x and z and the rest in the proof, under the line they stand in.
-   While he speaks the cross is there already, and what is pressed on it is kept until it is the player's turn (index.js).
-
-     const h = createScreen({ press(way), lift(way), go(), rise(), swap(), touch(k) })
-       strip                    the element for game.panel(). On a phone it says the language in words too: there the board behind him is too small to read
-       up(yes)                  the hands are there       show(s, move, { busy, line, talks })   match.show, match.move(), he moves, something waits for E, and it is a line of his        blink(on)   on: the big button, he is not through yet. Else «Σήκω»: that key means nothing now
-       remove() */
+/* The strip repeats the floor at reading size. The same small drawings also illustrate the optional exam pages.
+   All the buttons use the very same moves as the keys. A finger acts on the way down, so holding S can wipe the row. */
+import { EVEN, RIGHT } from './rules.js';
 import { maths } from '../../ui/maths.js';
-import { BOARD, BOX, KEYS, OFTEN } from './words.js';
+import { BIG, BOARD, DOTS, IN, KEYS, NOPE, OUT, YES, LOOP, MIDDLE, ROUND, PARITY, START, often, plate, flag } from './words.js';
 import './duel.css';
 
 const el = (tag, look, on) => { const e = document.createElement(tag); e.className = look; on?.append(e); return e; };
 const WAYS = { up: 'W', left: 'A', right: 'D', down: 'S' };
 /** No line ends inside a sum or a comparison, nor between a number and its letter: «n + 1 a» stays together. */
 export const tie = text => text.replace(/ ([≥≤=≠∈∉+−]) /g, '\u00a0$1\u00a0').replace(/(^|\s)(n|\d+n?) ([ab])(?![\p{L}^_])/gu, '$1$2\u00a0$3');
-const set = text => maths(tie(text)).replaceAll(BOX, '<i class="duel-box"></i>');
+
+const outcomes = () => PARITY.map((name, i) => `<div style="color:${i ? colors.no : colors.yes}">${name} · ${i ? NOPE : YES}</div>`).join('');
+const colors = { a: '#f08a2e', b: '#52a6fa', yes: '#60d98d', no: '#ff795f' };
+/* One SVG unit is one pixel at the intended size. Opposite directions take opposite sides of the line. */
+function dots(m, diagram = false) {
+  const { n, real, arrows, at, loop } = m;
+  if (!n) return '';
+  const r = n > 7 ? 7 : real || n === 2 ? 17 : 12, step = Math.min(real ? 52 : 56, 254 / n), width = step * n, x = i => (i - .5) * step;
+  let paths = '', nodes = '', light = '', names = '';
+  for (const a of arrows) {
+    const u = x(a.from), v = x(a.to), d = Math.sign(v - u), color = colors[a.c];
+    const below = (u === v || n === 2 && !arrows.some(b => b.to === a.from && b.from === a.to)) ? a.c === 'b' : d < 0, f = below ? 1 : -1;
+    const h = Math.abs(v - u) > step + 1 ? 30 : 17;
+    const end = v - d * (r + 1), z = 22 + f * 4;
+    const path = d ? `M${u} ${z} Q${(u + end) / 2} ${z + f * h} ${end} ${z}` :
+      `M${u - 3} ${22 + f * (r - 3)} c-15 ${f * 13} 21 ${f * 13} 6 0`;
+    const head = d ? `M${end} ${z} l${-d * 6} ${-f} l${d * 3} ${f * 6}Z` : `M${u + 3} ${22 + f * r} l6 ${f} -4 ${f * 4}Z`;
+    if (a.edge) paths += `<path d="${path}" stroke="white" stroke-width="5"/>`;
+    paths += `<path d="${path}" stroke="${color}" stroke-width="2.6" pathLength="1"/><path d="${head}" fill="${color}"/>`;
+  }
+  m.circles.forEach(({ lamp, says }, j) => {
+    const u = x(j + 1), live = j + 1 === at, fill = lamp ? colors[says] : '#242939';
+    const text = lamp && n < 8 ? says === 'yes' ? YES : NOPE : real ? DOTS[j] : !j && n === 2 ? START : '';
+    if (loop?.circle === j + 1) nodes += `<circle cx="${u}" cy="22" r="${r + 3}" stroke="white" stroke-width="2"/>`;
+    nodes += `<circle cx="${u}" cy="22" r="${r}" fill="${fill}" stroke="${says ? colors[says] : '#f4efe0'}" stroke-width="2"/>`;
+    if (live && !lamp) light = `<circle class="traveller" cx="${u}" cy="22" r="${r - 1}" fill="#ffe14d"/>`;
+    if (text) names += `<text x="${u}" y="22" fill="${live ? '#161923' : '#fff'}" font-size="${lamp ? Math.min(12, r * .93) : 13}" dy=".35em" text-anchor="middle">${text}</text>`;
+  });
+  if (diagram) paths += `<path d="M${x(real ? 3 : 1)} -7v11m-4 -5 4 5 4 -5" stroke="white" stroke-width="2"/>`;
+  if (loop) names += `<text x="${Math.max(20, Math.min(width - 20, x(loop.circle)))}" y="-8" font-size="15" text-anchor="middle" fill="white">${LOOP}</text>`;
+  return `<svg style="margin-top:${loop ? 18 : 6}px" width="${width}" height="44" viewBox="0 0 ${width} 44" fill="none">${paths}${nodes}${light}${names}</svg>`;
+}
+const five = { n: 5, real: true, circles: DOTS.map((_, j) => ({ says: j > 0 && j < 4 ? 'yes' : 'no' })) };
+/* Removed tiles leave holes. Count only the letters when finding the middle. */
+export function centre(cells) {
+  const pos = cells.flatMap((t, i) => t.empty ? [] : [i + .5]);
+  return (pos[Math.floor((pos.length - 1) / 2)] + pos[Math.floor(pos.length / 2)]) / 2;
+}
+function row(s) {
+  const word = s.cells.map((t, i) => {
+    const read = s.read && !t.empty && s.cells.slice(0, i + 1).filter(t => !t.empty).length === s.read;
+    return `<b class="${t.c}${t.pow ? ' pow' : ''}${t.ghost || t.empty ? ' ghost' : ''}${read ? ' read' : ''}${s.line === i + 1 ? ' limit' : ''}">${t.empty ? '' : maths(t.c + (t.pow ? '^n' : ''))}</b>`;
+  }).join('');
+  const n = s.cells.length, bar = s.bar, a = bar && bar.from * 100 / n, w = bar && (bar.to - bar.from) * 100 / n;
+  const mid = s.level === 3 && s.locked, mark = mid ? `<span class="duel-centre" style="left:${centre(s.cells) * 100 / n}%">${MIDDLE}</span>` : '';
+  const tick = s.line ? `<span class="duel-limit" style="left:${s.line * 100 / n}%">${s.line}ο</span>` : '';
+  return `<div class="duel-word">${word}${tick}${mark}${bar ? `<i style="left:${a}%;width:${w}%"></i><strong style="left:clamp(30px,${a + w / 2}%,100% - 30px)">${often(s.times)}</strong>` : ''}</div>`;
+}
+function picture({ picture: p }, kind) {
+  if (kind === 'five' || kind === 'even') {
+    const even = kind === 'even', m = even ? { ...EVEN, circles: [{ says: 'yes' }, { says: 'no' }] } : { ...five, arrows: RIGHT.arrows };
+    return dots(m, true) + `<div><b style="color:${colors.a}">a</b>　<b style="color:${colors.b}">b</b>　<b style="color:${colors.yes}">${YES}</b>　<b style="color:${colors.no}">${NOPE}</b></div>` + (even ? outcomes() : '');
+  }
+  const lost = kind === 'lost', s = lost ? p.final : p.original;
+  return `<div>${ROUND(p.n)}</div>` + dots(s.machine) + row(s) + (lost ? `<div class="bad">✗ ${OUT}</div>` : `<em>✓ ${IN}</em>`);
+}
 
 export function createScreen(on) {
-  const strip = el('div', 'duel'), plain = el('div', 'duel-plain', strip), first = el('div', 'duel-row', strip), lang = el('span', 'duel-l', first), num = el('span', 'duel-n', first), says = el('span', 'duel-v', first), second = el('div', 'duel-row', strip), word = el('div', 'duel-word', second), times = el('span', 'duel-i', second), paper = el('div', 'duel-paper', strip);
+  const strip = el('div', 'duel'), plain = el('div', 'duel-plain', strip), graph = el('div', 'duel-machine', strip), label = el('div', 'duel-label', strip), word = el('div', 'duel-cells', strip), tally = el('div', 'duel-tally', strip), banner = el('div', 'duel-banner', strip);
   const hands = el('div', 'duel-hands'), cross = el('div', 'duel-cross', hands), middle = el('b', 'duel-mid', cross), right = el('div', 'duel-right', hands), small = el('div', 'duel-small', right);
   /* A finger answers when it comes down, and may stay: «Σβήσε ένα» held wipes all of it. */
   const button = (look, key, box, down, up) => { const b = el('button', `duel-key ${look}`, box), t = el('span', '', b), k = el('kbd', '', b); k.textContent = key; b.tabIndex = -1; b.dataset.key = `Key${key}`;
@@ -28,27 +77,96 @@ export function createScreen(on) {
   const ways = Object.fromEntries(Object.entries(WAYS).map(([way, key]) => [way, button(way, key, cross, () => on.press(way), () => on.lift(way))]));
   const swap = button('swap', 'C', small, on.swap), rise = button('rise', 'Q', small, on.rise), big = button('big', 'E', right, on.go); rise.say(KEYS.up);
   const root = document.getElementById('ui'), hud = root.querySelector('.hud') ?? root;
-  let cells = [], told = '';
-  word.addEventListener('pointerdown', e => { const b = e.target.closest?.('b'); if (b) { e.preventDefault(); e.stopPropagation(); on.touch(+b.dataset.k); } });
 
+  const bubble = el('div', 'duel-bubble', hands);
+  const notice = el('div', 'duel-alert', strip), tag = el('div', 'duel-flag', hands);
+  const pins = [];
+  const paper = el('article', 'duel-paper', hands);
+  /* The HUD cancels touches to protect the buttons beneath it. Let the paper keep its own scrolling. */
+  paper.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+  let touch = null;
+  paper.addEventListener('pointerdown', e => { e.stopPropagation(); touch = [e.clientX, e.clientY]; });
+  paper.addEventListener('pointercancel', () => { touch = null; });
+  paper.addEventListener('pointerup', e => {
+    e.stopPropagation();
+    if (touch && Math.hypot(e.clientX - touch[0], e.clientY - touch[1]) < 9) on.go();
+    touch = null;
+  });
+  let shown = '', written = '', told = '', n, spacing, light, tip;
   return {
-    strip, hands,
-    up(yes) { if (yes) hud.append(hands); else hands.remove(); },
-    blink(on = false) { const b = on ? big : rise; b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); },
-    show(s, move, { busy = false, line = false, talks = false } = {}) {
-      const c = busy && !talks ? null : move.cross;
-      for (const way in ways) ways[way].say(c?.[way] ?? ''); cross.classList.toggle('none', !c); cross.classList.toggle('waits', talks); middle.innerHTML = maths(c ? move.middle : '');
-      big.say(line ? KEYS.next : busy ? KEYS.faster : move.big, !busy && move.off); swap.say(busy ? '' : move.swap);
-      const unsaid = s.slabs[0].endsWith(BOX), now = JSON.stringify([s.level, s.board, s.n, unsaid, s.frame, s.note, s.cells, s.times, s.had, s.lines, s.notes, s.locked]); if (now === told) return; told = now;
-      plain.textContent = BOARD[s.board][0].replace(/^\d · /, ''); plain.classList.toggle('none', s.lines.length > 0); lang.innerHTML = maths(BOARD[s.board][1]); num.innerHTML = set(`n = ${s.n ?? BOX}`); num.classList.toggle('none', s.n === null && !unsaid);   /* the empty box is there from «γράψε εσύ πρώτα» until he says it, as on his slab */
-      says.innerHTML = set(s.lines.length && !s.light ? '' : s.note); says.dataset.frame = s.frame;   /* the whole proof stands there alone */
-      /* Only the cells that differ are written: eight presses are eight letters. */
-      while (cells.length > s.cells.length) cells.pop().remove(); while (cells.length < s.cells.length) { const b = el('b', '', word); b.dataset.k = cells.length; cells.push(b); }
-      s.cells.forEach((t, i) => { const b = cells[i], before = s.cells[i - 1], cut = before && before.at !== t.at && t.at ? ' cut' : '', look = `${t.c}${t.pow ? ' pow' : ''}${t.at ? ` ${t.at}` : ''}${t.ghost ? ' ghost' : ''}${cut}`; if (b.className !== look) b.className = look; b.dataset.part = t.at === 'y' && before?.at !== 'y' ? 'y' : ''; const text = t.pow ? `${t.c}^n` : t.c; if (b.dataset.t !== text) { b.dataset.t = text; b.innerHTML = `<span>${maths(text)}</span>`; } });
-      word.classList.toggle('empty', !s.cells.length); word.classList.toggle('many', s.cells.length > 12);
-      times.innerHTML = s.times === null ? '' : set(OFTEN(s.times, s.had));
-      paper.innerHTML = s.lines.map(l => `<p${l.endsWith(':') ? ' class="head"' : ''}>${set(l)}</p>`).join('') + (s.notes.length ? `<p class="notes">${s.notes.map(l => `<span>${set(l)}</span>`).join('')}</p>` : ''); second.classList.toggle('none', s.lines.length > 0);
+    strip, hands, call(text) { bubble.innerHTML = maths(text); },
+    alert(text) {
+      if (!text && !notice.innerHTML) return;
+      notice.innerHTML = maths(text);
+      if (text) { notice.classList.remove('blink'); void notice.offsetWidth; notice.classList.add('blink'); }
     },
-    remove() { hands.remove(); }
+    place(floor) {
+      const point = floor.project(), marks = floor.labels();
+      for (let i = 0; i < Math.max(marks.length, pins.length); i++) {
+        const pin = pins[i] ??= el('span', 'duel-pin', hands), mark = marks[i];
+        if (!mark) { pin.hidden = true; continue; }
+        pin.hidden = false;
+        if (pin.textContent !== mark.text) pin.textContent = mark.text;
+        pin.classList.toggle('hot', mark.hot);
+        const above = mark.text === MIDDLE && point && (mark.u - point.x) * innerWidth / 2 < 27;
+        const pos = `translate(${Math.round((1 + mark.u) * innerWidth / 2)}px,${Math.round((1 - (above ? point.y : mark.v)) * innerHeight / 2)}px) translate(-50%,${above ? '-100%' : '-50%'})`;
+        if (pin.style.transform !== pos) pin.style.transform = pos;
+      }
+      if (!point) { if (tag.style?.display) tag.style.display = ''; return; }
+      const pos = `translate(${Math.floor((1 + point.x) * innerWidth / 2)}px,${Math.round((1 - point.y) * innerHeight / 2)}px) translate(-100%,${tag.dataset.seams === 'true' ? 'calc(-100% - 1px)' : '0%'})`;
+      if (tag.style.transform !== pos || !tag.style.display) { tag.style.transform = pos; tag.style.display = 'block'; }
+    },
+    up(yes) { if (yes) hud.append(hands); else hands.remove(); },
+    blink(on = false) { const b = on && !big.classList.contains('none') ? big : strip; b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); },
+    move(a, t) {
+      if (!light) return;
+      const d = (a.from - a.to) * spacing, u = t * t * (3 - 2 * t);
+      if (a.fresh && tip) {
+        tip.previousElementSibling.setAttribute('stroke-dasharray', u + ' 1');
+        tip.setAttribute('opacity', Math.max(0, 5 * u - 4));
+      }
+      const side = !d || n === 2 ? a.c === 'b' ? 1 : -1 : Math.sign(d);
+      light.setAttribute('transform', `translate(${d ? d * (1 - u) : -6 * Math.sin(u * 2 * Math.PI)} ${side * Math.sin(Math.PI * u) * (d ? 10 : 17)})`);
+    },
+    show(s, move, { busy, line, beat, walking, book, page = 0 }) {
+      const auto = beat?.do === 'press' || beat?.do === 'send', hurry = s.demo || walking;
+      const c = auto ? { left: KEYS.less, right: KEYS.more } : book || s.demo || busy && !line ? null : move.cross;
+      for (const way in ways) {
+        const key = ways[way], peak = way === 'up';
+        key.say(c?.[way] ?? '', !auto && (move.intro && !move.middle || peak && c?.up === KEYS.power('')));
+        key.classList.toggle('pulse', !!c && (peak ? s.gift === 2 : (way === 'left' || way === 'right') && !move.big));
+        key.classList.toggle('playing', auto && beat.do === 'press' && way === (beat.d > 0 ? 'right' : 'left'));
+      }
+      cross.classList.toggle('none', !c); cross.classList.toggle('waits', line && !s.gift); middle.textContent = auto ? often(beat.k) : c ? move.middle : '';
+      const last = book && page + 1 === book.pages.length;
+      big.say(book ? last ? KEYS.close : KEYS.next : auto ? BIG.say(beat.k) : hurry ? KEYS.faster : line ? KEYS.go : busy ? '' : move.big, !busy && !book && move.off);
+      big.classList.toggle('playing', beat?.do === 'send');
+      big.classList.toggle('hurry', !!hurry && !line && !book && !auto); swap.say(book || busy ? '' : move.swap); rise.say(book ? last ? '' : '✕ ' + KEYS.close : KEYS.up);
+      hands.classList.toggle('reading', !!book);
+      if (book) {
+        const { picture: kind, line, notes, whole } = book.pages[page];
+        paper.innerHTML = `<small>${page + 1} / ${book.pages.length}</small><div class="duel-picture ${kind}">${picture(book, kind)}</div><section><p>${maths(tie(line))}</p>${notes.map(t => '<div>' + maths(tie(t)) + '</div>').join('')}</section>${whole ? '<p class="duel-proof">' + maths(tie(whole)) + '</p>' : ''}`;
+        paper.scrollTop = 0;
+      }
+      const m = s.machine, now = JSON.stringify(m);
+      if (now !== shown) {
+        shown = now;
+        graph.innerHTML = `<span>${plate(s.n)}</span>${dots(m)}`;
+        n = m.n; spacing = Math.min(m.real ? 52 : 56, 254 / n); light = graph.querySelector('.traveller'); tip = graph.querySelector('path:last-of-type');
+        const lit = m.circles[(m.at ?? (m.real ? 3 : 1)) - 1];
+        label.innerHTML = m.parity ? outcomes() : lit?.label ? lit.label + ' · ' + (lit.says === 'yes' ? YES : NOPE) : '';
+        banner.innerHTML = (m.banner?.text ?? '').replace(' · ', '<br>'); banner.dataset.tone = m.banner?.tone ?? '';
+      }
+      strip.classList.toggle('locked', s.locked);
+      const cells = JSON.stringify([s.level, s.cells, s.line, s.read, s.times, s.locked, s.gift]);
+      if (written !== cells) { written = cells; plain.innerHTML = BOARD[s.level][0] + '<div>' + BOARD[s.level][1] + '</div>'; tag.dataset.seams = s.level === 4; tag.textContent = s.line ? flag(s.line) : '';
+        word.innerHTML = s.cells.length ? row(s) + (s.gift >= 4 ? `<div class="duel-ghost">${'a'.repeat(s.gift - 3)}</div>` : '') : ''; }
+      const t = s.tally + s.frame;
+      if (told !== t) {
+        told = t; tally.dataset.frame = s.frame;
+        const sign = s.frame === 'in' ? '✓ ' + IN : s.frame === 'out' ? '✗ ' + OUT : '';
+        tally.innerHTML = (sign ? '<small>' + sign + '</small> · ' : '') + maths(s.tally.replace(/^✓ |^✗ /, ''));
+      }
+    }
   };
 }

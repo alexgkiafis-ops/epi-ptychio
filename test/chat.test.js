@@ -464,3 +464,8 @@ test('one passing notice, only the count after three, and the drawer leaves a ye
   assert.ok(p.chat.open()); assert.equal(p.list.children.length, 2); assert.ok(!p.sign.classList.contains('unread'));
   joins(); assert.equal(p.list.children.length, 2);
 });
+
+test('whatever stands in the corner with a key on it can be pressed with the mouse too, or the click goes through it into the game and presses E', async () => {
+  const { readFile } = await import('node:fs/promises'), css = async f => (await readFile(new URL('../src/ui/' + f, import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [f, el] of [['chat.css', '.online'], ['bookcard.css', '.tomekey'], ['style.css', ':is(.log,.goal.more .now)']]) assert.ok((await css(f)).includes(`#ui[data-screen=play] ${el}{pointer-events:auto`), `${el} in ${f}`);
+});

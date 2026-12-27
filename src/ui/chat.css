@@ -103,7 +103,8 @@
 [data-hands=touch] .online .pic{height:20px}
 [data-hands=touch] .online b{font-size:22px}
 [data-hands=touch] .online::after{content:'';position:absolute;inset:-3px}
-#ui[data-hands=touch][data-screen=play] .online{pointer-events:auto}
+/* The mouse too. The click went through it into the game and pressed E: whoever wanted to write talked to grandma instead (a stranger, 27/12/2026). */
+#ui[data-screen=play] .online{pointer-events:auto;cursor:pointer}
 #ui[data-hands=touch] .online.down{background:var(--yellow);color:var(--ink)}
 #ui[data-hands=touch][data-with] .mute{right:var(--e)}
 @media not all and (max-aspect-ratio:1/1){

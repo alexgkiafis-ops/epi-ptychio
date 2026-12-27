@@ -1,87 +1,117 @@
-/* The pumping duel, bare: four languages, his number, his cut, his word, and what is written on paper when he has lost. No picture, no state, no chance: the same question always gets the same answer.
-   Nothing he does is written down beforehand. It is computed from the word with src/theory/pumping.js.
+/* The duel on paper. A written word uses A and B for the wide tiles aⁿ and bⁿ. Plain words use only a and b.
+   Circles and letters start at 1. A bracket includes BOTH p and q. The light is in run[0] before the first letter.
+   Only machine() can invent arrows. reads() checks a walk against the arrows already on the ground. */
+import { pump } from '../../theory/pumping.js';
 
-   A PLAIN WORD is a string of a and b. A WRITTEN WORD is what lies on the row: a, b, and A, B for a^n, b^n. 'aAB' is a·a^n·b^n.
-   A CUT is { p, q }: x = the first p letters, y = letters p + 1 to q, z = the rest. 0 ≤ p < q ≤ min(n, |w|). parts(w, cut) → { x, y, z }
-
-     has(level, w)            is the plain word in the language of this level?
-     tally(level, w)          [['a', 2], ['b', 1]]: what the frame counts there       rowed(w)   first a, then b
-     unroll(r, n)             the plain word for this number     powered(r)   is there an n in it?     room(r)   cells of the row it takes: a letter one, a power two
-     judge(level, r)          { in, n, w }: does it belong, for every n if there is one in it? If not, n: the first number at which it does not, and w: the word then (n null: there is none in it)
-     number(level, r, stands, visit)   his number for this word → { n, how }
-                              stands: the number he has said, or null. how: 'stands' it is that one (a word with an n in it: and it beats every number)   'short' more than the word has letters
-                              'cut' the smallest one that saves him   'show' nothing saves him, so any one will do
-     cut(level, w, n, h, t)   his cut → { p, q, immune, wins, aimed }. h: the last i the player has said on this level, or null. t: rounds finished on it.
-                              immune: it holds for every i. Else wins: which of 0, 2, 3 beat it, and aimed: it was laid against h
-     looks(level, w, n, c)    up to three pieces his bracket halts at before c
-     breaks(level, w, c)      the smallest i that puts the word outside, or null: the cut holds
-     hisWords(n, t)           the other side, on the last level: the three words he writes when the player has said n. against(n, c)   the one word that throws out a cut the others let through by luck, or null
-     proof(level, r, i)       a round won with a written word, as the exam writes it → { w, long, letter, cut, y, out, why }: exponents, not letters
-
-   test/duel.test.js holds every claim that is made here against all words. */
-import { escape, pump, splits } from '../../theory/pumping.js';
-
-export const LEVELS = [1, 2, 3, 4], ROOM = 12, MOST = 13, TIMES = [0, 2, 3];
-/** The number he says before the word, by how often the level has been begun. */
-const NUMBERS = { 1: [3, 4, 2, 5], 2: [4, 3, 5, 2], 3: [4, 3, 5, 2], 4: [3, 2, 4, 5] };
-export const says = (level, visit) => NUMBERS[level][visit % 4];
-
+export const LEVELS = [1, 2, 3, 4, 5, 6], ROOM = 12, MOST = 13, TIMES = [0, 2, 3];
+export const NUMBERS = { 1: [3, 4, 2, 5], 4: [2, 2, 2, 2] };
 export const count = (w, s) => { let n = 0; for (let i = w.indexOf(s); i >= 0; i = w.indexOf(s, i + 1)) n++; return n; };
 export const rowed = w => !w.includes('ba');
 const as = w => count(w, 'a'), bs = w => count(w, 'b');
+
+export const reverse = w => [...w].reverse().join('');
 const LANGUAGES = {
-  1: w => rowed(w) && as(w) === bs(w),
-  2: w => as(w) === bs(w),
-  3: w => rowed(w) && as(w) > bs(w),
-  4: w => count(w, 'ab') === count(w, 'ba')
+  1: w => !!w && rowed(w) && as(w) === bs(w),
+  2: w => rowed(w) && as(w) > bs(w),
+  3: w => !!w && w === reverse(w),
+  4: w => count(w, 'ab') === count(w, 'ba'),
+  5: w => as(w) % 2 === 0,
+  6: w => !!w && as(w) === bs(w)
 };
 export const has = (level, w) => LANGUAGES[level](w);
-export const tally = (level, w) => (level === 4 ? ['ab', 'ba'] : ['a', 'b']).map(s => [s, count(w, s)]);
+export const tally = (level, w) => level === 3 ? [['ανάποδα', reverse(w)]] : (level === 4 ? ['ab', 'ba'] : ['a', 'b']).map(s => [s, count(w, s)]);
 
 export const powered = r => /[AB]/.test(r);
 export const unroll = (r, n) => r.replace(/[AB]/g, c => c.toLowerCase().repeat(n));
 export const room = r => r.length + (r.match(/[AB]/g)?.length ?? 0);
 export function judge(level, r) {
+  /* The parity machine always takes two circles, even when a wide tile was written. */
+  if (level === 5 && powered(r)) { const w = unroll(r, 2); return { in: has(level, w), n: 2, w }; }
   if (!powered(r)) return { in: has(level, r), n: null, w: r };
-  /* The counts grow in a straight line with n, and a word has at most twelve single letters: what holds up to 13 holds for ever. */
+  /* Counts and lengths of matching runs grow in a straight line with n, and a word has at most twelve single letters: what holds up to 13 holds for ever. */
   for (let n = 1; n <= MOST; n++) { const w = unroll(r, n); if (!has(level, w)) return { in: false, n, w }; }
   return { in: true, n: null, w: unroll(r, 1) };
 }
 
-export const parts = (w, { p, q }) => ({ x: w.slice(0, p), y: w.slice(p, q), z: w.slice(q) });
+
+export const parts = (w, { p, q }) => ({ x: w.slice(0, p - 1), y: w.slice(p - 1, q), z: w.slice(q) });
 export const times = (w, c, i) => pump(parts(w, c), i);
-export const breaks = (level, w, c) => escape(v => has(level, v), parts(w, c));
-/** Every legal cut, the leftmost first, and of those the shortest. */
-export const cuts = (w, n) => (splits(w, n) ?? []).map(c => ({ p: c.x.length, q: c.x.length + c.y.length })).sort((a, b) => a.p - b.p || a.q - b.q);
-const saved = (level, w, n) => cuts(w, n).some(c => breaks(level, w, c) === null);
+export const counts = (w, { p, q }) => [0, ...Array.from({ length: Math.floor((ROOM - w.length) / (q - p + 1)) }, (_, j) => j + 2)];
 
-const show = (r, visit) => { const fit = [6, 5, 4, 3, 2].filter(n => unroll(r, n).length <= ROOM); return fit[visit % fit.length]; };
-export function number(level, r, stands, visit = 0) {
-  if (stands !== null && !powered(r)) return { n: stands, how: 'stands' };
-  for (let n = 1; n <= MOST; n++) { const w = unroll(r, n); if (w.length < n) return { n, how: 'short' }; if (saved(level, w, n)) return { n, how: 'cut' }; }
-  /* His own number may stay, unless the word would then not fit on the row. */
-  return stands !== null && unroll(r, stands).length <= ROOM ? { n: stands, how: 'stands' } : { n: show(r, visit), how: 'show' };
+/* From the middle: nothing yet. To the left the word started with a, to the right with b. */
+const edges = table => table.flatMap(([a, b], i) => [a, b].map((to, j) => ({ from: i + 1, to, c: 'ab'[j] })));
+export const RIGHT = { n: 5, start: 3, yes: [2, 3, 4], arrows: edges([[2, 1], [2, 1], [2, 4], [5, 4], [5, 4]]) };
+export const EVEN = { n: 2, start: 1, yes: [1], arrows: edges([[2, 1], [1, 2]]) };
+export const BOTH = { n: 2, start: 1, yes: [1, 2], arrows: edges([[2, 2], [2, 2]]) };
+export const arrow = (arrows, from, c) => arrows.find(a => a.from === from && a.c === c);
+export function first(run) {
+  for (let q = 1; q < run.length; q++) { const p = run.indexOf(run[q]); if (p < q) return { p: p + 1, q }; }
+  return null;
+}
+export function reads(m, w) {
+  const { arrows = m, start = 1, yes } = m, run = [start];
+  for (const c of w) {
+    const a = arrow(arrows, run.at(-1), c);
+    if (!a) throw Error(`No arrow from ${run.at(-1)} for ${c} in ${w}`);
+    run.push(a.to);
+  }
+  return { run, loop: first(run), yes: yes ? yes.includes(run.at(-1)) : true };
+}
+export function machine(w, n, p) {
+  const arrows = [], run = [1];
+  for (const c of w) {
+    const from = run.at(-1), old = arrow(arrows, from, c);
+    const to = old ? old.to : run.length < n ? run.length + 1 : run.length === n ? p : from;
+    if (!old) arrows.push({ from, to, c });
+    run.push(to);
+  }
+  return { arrows, run, loop: first(run) };
 }
 
-const wins = (level, w, c) => TIMES.filter(i => !has(level, times(w, c, i)));
-export function cut(level, w, n, h = null, t = 0) {
-  const all = cuts(w, n), safe = all.filter(c => breaks(level, w, c) === null).sort((a, b) => (a.q - a.p) - (b.q - b.p) || a.p - b.p);
-  if (safe.length) return { ...safe[0], immune: true, wins: [], aimed: false };
-  let pool = all.map(c => ({ ...c, wins: wins(level, w, c) }));
-  const against = h === null ? [] : pool.filter(c => !c.wins.includes(h)), aimed = against.length > 0;
-  if (aimed) pool = against;
-  const least = Math.min(...pool.map(c => c.wins.length)); pool = pool.filter(c => c.wins.length === least);
-  return { ...pool[(t + 1) % pool.length], immune: false, aimed };
+/* Before the line, level 2 has only a's in every legal powered word. On level 3 if xz and xyz are palindromes,
+   adding y again at the same seam keeps the symmetry (cancel the shorter of x and reversed z). On 4 only the ends matter.
+   So a bracket surviving these counts survives them all. Never offer to take out the entire word. */
+export function cut(level, w, n) {
+  if (level === 5) { const c = reads(EVEN, w).loop; return c && { ...c, immune: true, wins: [] }; }
+  if (n > w.length) return null;
+  let best = null;
+  for (let p = n; p >= 1 && (p > 1 || n < w.length); p--) {
+    const c = { p, q: n }, wins = TIMES.filter(k => !has(level, times(w, c, k)));
+    if (!wins.length) return { ...c, immune: true, wins };
+    if (!best || wins.length < best.wins.length || wins.length === best.wins.length && p === n - 1) best = { ...c, immune: false, wins };
+  }
+  return best;
 }
-export function looks(level, w, n, c) {
-  const others = cuts(w, n).filter(o => o.p !== c.p || o.q !== c.q), step = Math.max(1, Math.floor(others.length / 3));
-  return [0, 1, 2].map(k => others[k * step]).filter(Boolean);
+export function number(level, r, stands = null) {
+  if (level === 5) return { n: 2, how: 'stands' };
+  if (level === 4) stands = 2;
+  if (!powered(r) || level === 4) {
+    const n = stands ?? r.length + 1;
+    return { n, how: r.length < n ? 'short' : 'stands' };
+  }
+  /* A saving number still counts even when it would open the word beyond the edge. */
+  let fit;
+  for (let n = 1; n <= MOST; n++) {
+    const w = unroll(r, n), c = cut(level, w, n);
+    if (c?.immune) return { n, how: w.length <= ROOM ? 'cut' : 'long' };
+    if (c && counts(w, c).includes(3)) fit = n;
+  }
+  return { n: fit, how: 'show' };
 }
-
-/** Two with one long run in the middle, and one in which the letters change all the time. From n = 2 on they are three different ones, and the first is another than the last time. */
-export const hisWords = (n, t = 0) => { const [f, o] = t % 2 ? 'ba' : 'ab', run = (f, o) => f + o.repeat(n) + f; return [run(f, o), run(o, f), (f + o).repeat(Math.ceil((n + 1) / 2)) + f]; };
-/** A cut that begins after the second letter and ends at the last one allowed holds in those only by luck. */
-export const against = (n, { p, q }) => p >= 2 && q === n ? 'a'.repeat(p - 1) + 'b' + 'a'.repeat(n - p) : null;
+export function tries(level, r, n, k) {
+  /* One circle changes hands at a time. If adding one is impossible, take one away instead. */
+  function tryAt(m) {
+    if (m < 1) return null;
+    const w = unroll(r, m);
+    if (w.length > ROOM) return null;
+    const c = cut(level, w, m);
+    if (!c || c.immune) return null;
+    const p = counts(w, c).includes(k) ? c.p : m, v = times(w, { p, q: m }, k);
+    return v.length && v.length <= ROOM && !has(level, v) ? { n: m, p, q: m } : null;
+  }
+  const up = tryAt(n + 1);
+  return (up ? [up, tryAt(n + 2)] : [tryAt(n - 1)]).filter(Boolean);
+}
 
 /* ---------- As the exam writes it ---------- */
 /** k·n + s, with r taken away or put on d times: 'n+1−r' */
@@ -96,6 +126,7 @@ export const long = r => { const k = r.match(/[AB]/g)?.length ?? 0, s = r.length
 /** The letters of one kind in a written word: 'n + 1' */
 export const much = (r, c) => long([...r].filter(l => l.toLowerCase() === c).join(''));
 export function proof(level, r, i) {
-  const list = runs(r), [letter] = list[0], other = letter === 'a' ? 'b' : 'a', less = i === 0;
-  return { w: written(list), long: long(r), letter, other, cut: { 0: 'xz', 2: 'xyyz', 3: 'xyyyz' }[i], i, y: `${letter}^r`, out: written(list, i - 1), less, edge: level === 3 };
+  const list = runs(r), [letter, k, s] = list[0];
+  return { w: written(list), long: long(r), letter, plain: !k, i, cut: 'x' + 'y'.repeat(i) + 'z', y: `${letter}^r`, out: written(list, i - 1),
+    before: power(k, s), after: power(k, s, i - 1), why: level === 3 ? 'mirror' : level === 2 ? 'more' : 'equal' };
 }
