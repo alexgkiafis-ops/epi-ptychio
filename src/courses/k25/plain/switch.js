@@ -14,11 +14,11 @@ export function createSwitch(ctx) {
   lessons.add('granny', { mountain: q => T.yes[q], more: T.more, complement: T.done, closure: T.walk });
   lessons.add('driver', { stops: T.stops });
   lessons.add('granny', { junction: T.hello });
-  lessons.moment('stops', { place: () => ({ x: room.train.STANDS.switch + 3, z: 8.2, y: 1, yaw: Math.PI }), views: { junction: views.driver, goods: views.driver, light: LIGHTS } });
+  lessons.moment('stops', { goal: GOALS.switch.there, place: () => ({ x: room.train.STANDS.switch + 3, z: 8.2, y: 1, yaw: Math.PI }), views: { junction: views.driver, goods: views.driver, light: LIGHTS } });
   const silo = lay(createFloor(game, placed(SILO, room.floors.toSilo), { y: 1 }), 'toSilo');
   const M = lay(createFloor(game, placed(MOUNTAIN, room.floors.toMountain), { y: 1, yours: { finals: true }, says: SENTENCES, also: [silo], on: { final: ringed } }), 'mountain'), right = RIGHT.mountain.finals;
   const between = { x: -62.6, y: 1, z: 17.6, yaw: -Math.PI / 2, watch: d => M.inside(h.x, h.z, d) || silo.inside(h.x, h.z, d) };
-  lessons.moment('junction mountain more complement closure', { view: M, place: () => between });
+  lessons.moment('junction mountain more complement closure', { goal: GOALS.switch.there, view: M, place: () => between });
   lessons.moment('junction', { once: true, finish: () => may() });
   lessons.moment('complement', {
     directions: ['stop'], views: { stop: views.driver },

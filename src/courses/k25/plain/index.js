@@ -3,7 +3,7 @@
    and each station is a file of its own: signal.js (createEntry, createExit), wire.js (createWire), hour.js (createHour, up to town and back), switch.js (createSwitch), silo.js (createSilo).
 
    How it hangs together, as in coast/index.js
-     mem          what is remembered (play.js). Results are kept when seen. lessons restores the unread explanation with its cast and camera
+     mem          what is remembered (play.js). Results are kept when seen. lessons points to the unread explanation and restores its cast and camera there
      update()     looks whose turn it is (turn() of play.js), and everything else follows from that and from mem: where everybody stands, where the train is, what the goal line says.
                   So a reload, a way out in the middle and somebody who runs ahead need no case of their own
      tell()       as in ../story.js, shared with the town: one talk after the other, every line waits for E, and the player walks on meanwhile
@@ -275,8 +275,8 @@ export async function createPlace(game) {
     lessons.add(by, { ['sheet-' + name]: sheet.after });
   lessons.add(null, { lena: L.ROAD.lena, arrival: L.ROAD.seen });
   lessons.add('granny', { crossing: L.ROAD.bridge });
-  lessons.moment('sheet-lena lena', { place: () => ({ ...P.lena.platform, x: P.lena.platform.x + 1.8 }) });
-  lessons.moment('sheet-marina offer', { place: () => ({ ...P.marina.signalOut, z: P.marina.signalOut.z + 1.8 }) });
+  lessons.moment('sheet-lena lena', { goal: L.GOALS.wire.back, place: () => ({ ...P.lena.platform, x: P.lena.platform.x + 1.8 }) });
+  lessons.moment('sheet-marina offer', { goal: L.GOALS.exit.there, place: () => ({ ...P.marina.signalOut, z: P.marina.signalOut.z + 1.8 }) });
   lessons.moment('lena', { views: { signal: VIEWS.light, where: room.views.signalIn } });
   lessons.moment('arrival', { views: { train: room.views.stands }, between(key) { h.freeze(key === 'train' ? 'calm' : false); }, finish() { h.freeze(false); } });
   lessons.moment('crossing', { view: room.views.far });
@@ -323,7 +323,7 @@ export async function createPlace(game) {
     for (const { sign } of YARD) lessons.add('granny', { [rail(sign, true)]: W.signs[sign]('a'), [rail(sign, false)]: W.signs[sign]('') });
     lessons.add('lena', { call: W.call, knows: W.yes, learn: W.no });
     lessons.moment('call', { views: { red: ARMS }, directions: ['desk'] });
-    lessons.moment('knows learn', { place: () => ({ ...P.telegraph, z: P.telegraph.z + 2.4, yaw: Math.PI }) });
+    lessons.moment('knows learn', { goal: L.GOALS.wire.go, place: () => ({ ...P.telegraph, z: P.telegraph.z + 2.4, yaw: Math.PI }) });
     lessons.moment('lena call knows learn', { before() {
       if (WHO.lena && !near(WHO.lena, h, 9)) { const p = beside(); walks.halt(WHO.lena); WHO.lena.place(p.x, p.z, p.yaw, p.y); delete posts.lena; }
     } });
@@ -336,7 +336,7 @@ export async function createPlace(game) {
       } });
     YARD.forEach(({ sign }, i) => {
       const t = things['line-' + i]; tracks.add(t);
-      for (const word of ['a', '']) lessons.moment([rail(sign, word)], { place: () => t.where({ end: true }), view: station.probe.views[i],   /* on return the train of which she speaks stands there again */
+      for (const word of ['a', '']) lessons.moment([rail(sign, word)], { goal: L.GOALS.wire.walk, radius: 2.5, place: () => t.where({ end: true }), view: station.probe.views[i],   /* on return the train of which she speaks stands there again */
         before() { besideLesson(); if (lessons.returning) t.train(word && (sign.includes('ba') ? 'ba' : 'a')); }, finish() { station.taught(i, word); if (lessons.returning) t.walk(); } });
     });
     return station;
@@ -552,6 +552,7 @@ export async function createPlace(game) {
     },
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time; breath.tick(dt);
+      lessons.update();
       crowd(who); room.update(dt, time, who); carried(dt); farm.update(dt, h);
       for (const t of laid) {
         t.update(dt, time, (tracks.has(t) || t === things.five) && (room.train.moving || lessons.returning) ? null : who);

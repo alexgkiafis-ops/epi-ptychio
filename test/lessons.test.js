@@ -1,4 +1,4 @@
-/* Watch each lesson through once. Cut at every line in turn, walk back to the same spot and compare the picture,
+/* Check every entrance with each lesson owed, then watch it through once. Cut at every line in turn, walk back to the same spot and compare the picture,
    speaker and goal, then read the rest once. The probes follow what was actually sent to the drawings. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -11,6 +11,7 @@ import { LINES as HALL } from '../src/courses/k25/hall/lines.js';
 import { TOLL, ARROWS, WALK, LANGUAGE, ONWARD, LIGHT as KEEPER, HANDS, SHEET, KNOWS } from '../src/courses/k25/coast/lines.js';
 import { TURNSTILE, LIGHT, TOLLS } from '../src/courses/k25/coast/play.js';
 import { ROAD, ENTRY, EXIT, HOUR, ROUNDS, SILO, LETTER, LENA_SHEET, MARINA_SHEET, BOX_SHEET, PEBBLES_SAID, SWITCH, WIRE } from '../src/courses/k25/plain/lines.js';
+import { YARD, rail } from '../src/courses/k25/plain/wire.js';
 import { before, WHOLE } from '../src/courses/k25/plain/play.js';
 import { BIRD, PLATE } from '../src/courses/k25/town/lines.js';
 
@@ -43,6 +44,38 @@ function picture(g) {
     tape: S && ribbon(g), wagons: S?.wire.probe.yard.map(r => r.wagons).join(), ramp: S?.silo.probe.ramp.count, zero: f?.counter.lit, goal: g.goal?.text, speaker: who?.name,
     near: Number.isFinite(distance) ? distance <= 9 : null, view: typeof shown === 'function' ? shown.name || eye?.from : eye?.from ?? eye?.at });
 }
+/* Each distinct lesson from each door. On foot the motor enters at the seam, bypassing spawn().
+   Walk the last stretch by the arrow, and the whole bridge route for the four reported stalls. */
+const checked = new Set(), failures = [];
+async function entrances(g, mem, word) {
+  const id = mem.owed[0].split('#')[0], p = g.probe, book = p.lessons ?? p.story?.lessons;
+  const place = p.F ? 'coast' : p.S ? 'plain' : p.bird ? 'town' : p.her ? 'hall' : 'class';
+  const key = place + '/' + id;
+  if (checked.has(key)) return;
+  checked.add(key);
+  const foot = (from, x, z, y = 1) => ({ from: 'k25/' + from, how: { seamless: true }, at: { x, z, y } });
+  const doors = {
+    plain: [{}, foot('coast', 40, 62), foot('town', 50, -61), foot('wheel', 70, 36)],
+    // Before the bridge opens only the dry shore is walkable.
+    coast: [{}, { from: 'k25', how: { asleep: true } }, foot('plain', 6, mem.bridge && !mem.owed.includes('lower') ? -52 : -45.5)],
+    town: [{}, foot('plain', 64, 95)], hall: [{ from: 'yard' }, { from: 'yard', how: { door: 'down' } }],
+    class: [{ from: 'yard' }, { from: 'k25/hall' }, { from: 'k25/coast' }]
+  };
+  for (const door of doors[place]) {
+    const label = key + ' via ' + (door.from ?? 'menu');
+    await g.back({ ...door, mem: structuredClone(mem), met: { places: { 'k25/coast': { bridge: true } } } });
+    const speaking = () => id === 'lower' ? p.film === 'bridge' : g.talking?.text === word;
+    if (await g.until(speaking, 2.9)) continue;
+    const a = g.goal?.at, b = book?.place();
+    if (!g.goal?.text || !a || p.busy || p.story?.busy() || p.acting || book?.returning || !b || Math.hypot(a.x - b.x, a.z - b.z) > .1 || g.goal.want || g.goal.why) {
+      failures.push([label, g.goal?.text, !!a, !!book?.returning]); continue;
+    }
+    const far = door.from === 'k25/coast' && ['learn', 'rail-ba-word', 'telegram', 'complete'].includes(id);
+    if (!far) g.stand(a.x, a.z + 1.5, 0, b.y);
+    await g.go(a.x, a.z, { near: 1, secs: far ? 40 : 1 });
+    if (!await g.until(speaking, 3)) failures.push([label, 'missed', g.talking?.text, g.hero.x, g.hero.z]);
+  }
+}
 async function check(g, lines, back = {}) {
   const words = [lines].flat().map(l => Array.isArray(l) ? l[1] : l), cuts = [];
   for (const word of words) {
@@ -54,6 +87,7 @@ async function check(g, lines, back = {}) {
     cuts.push({ mem: structuredClone(g.mem), x, y, z, yaw, seen: picture(g) });
     await g.act();
   }
+  for (const [i, cut] of cuts.entries()) await entrances(g, cut.mem, words[i]);
   for (const [i, { mem, x, y, z, yaw, seen }] of cuts.entries()) {
     g.leave(); await g.back({ met: { places: { 'k25/coast': { bridge: true } } }, ...back, mem,
       at: g.probe.F || g.probe.bird ? { x, y, z, yaw } : undefined });
@@ -80,7 +114,7 @@ async function moments(g, mem, talks) {
   }
 }
 const at = (g, p) => g.stand(p.x, p.z);
-test('each place finishes the lesson once, including the names that only come at the end', async () => {
+test('each entrance gives the lesson or a free walk to it, and each place finishes it once', async () => {
   const room = await import('../src/courses/k25/class/index.js');
   const c = await enter(room, { name: 'k25', from: 'yard', mem: { slept: true, end: true, twelve: true, text: '[]' } });
   await check(c, [END.done.parts.impossible, END.done.parts.unknown], { from: 'yard' });
@@ -132,6 +166,7 @@ test('each place finishes the lesson once, including the names that only come at
     start: TOLL.start.yes, 'final:open': TOLL.finals.yes.open, 'final:locked': TOLL.finals.yes.locked,
     trap: TOLL.finals.trap, rings: TOLL.rings, twice: TOLL.twice
   });
+  await entrances(g, { ...ready, bridge: true, owed: ['lower'] });
   await moments(g, { ...ready, bridge: true }, { works: TOLL.works, bridge: TOLL.after });
   await g.back({ mem: { ...ready, owed: ['final:open', 'trap', 'try'] } });
   g.place.restart(); g.leave(); await g.back(); assert.deepEqual(g.mem.owed, []); assert.deepEqual(B.finals, []); g.leave();
@@ -171,12 +206,21 @@ test('each place finishes the lesson once, including the names that only come at
     assert.ok(await s.until(() => s.talking, 30)); assert.equal(s.talking.text, text); await s.act();
   }
   await check(s, [ENTRY.comes.parts.complete, WIRE.call.parts.red]);
-  for (const i of [0,1,2,3]) {
+  for (const [i, steps] of [[0, ['on']], [1, ['on', 'u']], [2, ['on', 'on']], [3, ['0', 'on']], [2, ['0', 'on']], [3, ['on', 'on']]]) {
     await s.back({ mem: { ...before('wire'), lena: 2 } });
     const track = s.probe.S.wire.probe.yard[i];
-    await plays(s, track, '>', ...[['on'], ['on', 'u'], ['on', 'on'], ['0', 'on']][i]); assert.ok(track.reading.over);
-    await check(s, [WIRE.signs.ba(), WIRE.signs['a ∪ b'](), WIRE.signs['a*'](''), WIRE.signs['(ba)*']('ba')][i]);
+    await plays(s, track, '>', ...steps); assert.ok(track.reading.over);
+    await check(s, WIRE.signs[YARD[i].sign](track.reading.word));
   }
+  /* The two lines without a star cannot make ε, but the registry knows both forms. */
+  for (const { sign } of YARD.slice(0, 2)) {
+    const [word] = WIRE.signs[sign]('');
+    await entrances(s, { ...before('wire'), lena: 2, owed: [rail(sign, '')] }, word);
+  }
+  await s.back({ from: 'k25/coast', mem: { ...before('hour'), sheets: {}, owed: ['telegram'] } });
+  at(s, s.probe.P.lever); await s.run(.6); assert.equal(s.offered(), 'lever');
+  await s.act(); await s.run(.5); assert.ok(s.probe.doing && !s.probe.lessons.returning);
+  at(s, s.probe.lessons.place()); await s.run(.8); assert.equal(s.talking?.text, WIRE.replies.right()[1]);
   await s.back({ mem: { ...before('hour'), sent: false, sheets: {} } });
   at(s, s.probe.P.telegraph); await s.run(1.5); await s.act(); await s.run(1); s.probe.S.wire.probe.send();
   await check(s, [WIRE.replies.right()[1], ...WIRE.right]);
@@ -245,7 +289,7 @@ test('each place finishes the lesson once, including the names that only come at
     await t.back({ mem: { baker, called }, at: { x: 4.65, y: 3, z: 20.6 }, start: () => t.probe.story.lessons.say(id) });
     await check(t, lines);
   }
-  assert.deepEqual(differences, []);
+  assert.deepEqual(failures, []); assert.deepEqual(differences, []);
 });
 
 test('rewriting, moving and dropping lines between visits never assigns a debt to another line', async () => {

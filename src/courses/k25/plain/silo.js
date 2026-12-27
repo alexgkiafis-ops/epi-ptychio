@@ -97,7 +97,7 @@ export function createSilo(ctx) {
     chip.set(w, null); chip.look(r.yes ? 'good' : 'bad'); pile.put(r.real); pile.look('hot'); hang();
     if (marks) chalk(true, w);
   };
-  lessons.moment('floor verdict fooled never three four', { place: () => ({ x: -84, y: 1, z: 15, yaw: Math.PI }), view: C });
+  lessons.moment('floor verdict fooled never three four', { goal: L.GOALS.silo.floor, place: () => ({ x: -84, y: 1, z: 15, yaw: Math.PI }), view: C });
   lessons.moment('verdict', { before: () => showWord(false), picture: () => small() ? RAMP : C });
   lessons.moment('fooled never', {
     before: () => showWord(true), view: (w, h) => under() ?? C.frame,
@@ -143,9 +143,9 @@ export function createSilo(ctx) {
   lessons.add(null, { floor: SAY.floor });
   lessons.add('tasos', { putStone: L.PEBBLES_SAID.in, takeStone: L.PEBBLES_SAID.out });
   lessons.moment('floor putStone takeStone', { once: true });
-  lessons.moment('putStone takeStone mills sheet-tasos sheet-letter', { place: () => P.pebbles, picture: () => innerWidth < innerHeight ? HAND : null });
+  lessons.moment('putStone takeStone mills sheet-tasos sheet-letter', { goal: L.GOALS.silo.go, place: () => P.pebbles, picture: () => innerWidth < innerHeight ? HAND : null });
   lessons.moment('load', {
-    place: () => ({ x: -75.4, y: 1, z: 10, yaw: Math.PI }), near: () => near(WHO.tasos, h, HEARS),
+    goal: L.GOALS.silo.talk, place: () => ({ x: -75.4, y: 1, z: 10, yaw: Math.PI }), near: () => near(WHO.tasos, h, HEARS),
     views: { verdict: SAYS, sack: HAND, help: HAND },
     between(key) { does(key === 'sack' ? 'point' : null); if (key === 'help') sack('b'); },
     finish() { does(null); ctx.did('tasos', 1); blank(); }

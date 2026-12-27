@@ -20,7 +20,7 @@ export function createRound({ game, room, lessons, mem, act, tell, panel, word, 
   const box = (name, ...inside) => { const e = document.createElement('div'); e.className = name; e.append(...inside); return e; };
   /* The same decomposition, even when he has come back halfway through the proof. */
   lessons.moment('pump', {
-    place: () => ({ x: -81, y: 1, z: 12, yaw: Math.PI }), picture: view,
+    goal: L.GOALS.silo.floor, place: () => ({ x: -81, y: 1, z: 12, yaw: Math.PI }), picture: view,
     before(arg) {
       const n = C.upto, k = Number(arg), ramp = sacks('Ράμπα'), style = document.createElement('style'); style.textContent = LOOK;
       room.ramp.put(k); C.lamp('0'); C.light('yes'); ramp.put(k); ramp.look('hot');

@@ -63,6 +63,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     post = p;
   }
   function carry(what) { lady.carry(what); lady.pose(what ? 'hold' : 'idle'); }
+  lessons.moment('bun burnt offer listen drawing gold parcel sheet-cuckoo', { near, place: () => at(AT.under), goal: G.under });
   lessons.moment('bun', { holds: true, views: { bun: basket, black: bun, clock: closed }, between(key) { if (key === 'black') carry(oven.bun); }, finish() { carry(null); } });
   lessons.moment('listen drawing', { before() { stand(BASKET); } });
   lessons.moment('sheet-cuckoo', { before() { stand(EDGE); } });
@@ -306,8 +307,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     const here = near(), free = !story.busy() && !story.talking && !game.ui?.saying;
     stood = game.input?.ahead || game.input?.right ? 0 : stood + dt;
     if (!here && (post || waiting || work || design.open)) away();
-    if (here && free && !work && lessons.pending && !lessons.has('master')) { lessons.resume(); return; }
-    if (lessons.returning || lessons.has('master')) return;
+    if (lessons.returning) return;
     if (!mem.baker && here && free && door() <= 9 && h.y < 3.6 && h.z >= 19.3 && h.z < 24.7 && granny.near(4)) first();
     if (work) {
       if (leaves(dt)) { gone = true; return away(); }

@@ -176,7 +176,7 @@ export function goal(mem, now) {
   if (now.paper) return { want: null, why: null, ...now.paper };   /* the question is on the sheet itself, and nothing may lie over it */
   if (now.takes && unlearnt(mem)) return gate(mem, now, to);
   if (mem.sheet && mem.lamp && now.goesOn && !now.ended) return { ...OVER.goal, at: ['across'] };   /* over there, and not on the bridge: whoever stands in the middle of it has it before him, and not over his head */
-  if (mem.sheet && mem.lamp && unlearnt(mem)) return to('left', 'Πήγαινε στο πορτάκι του μόλου, ή ξύπνα (μενού)', ['bar']);
+  if (mem.sheet && mem.lamp && unlearnt(mem)) return to('left', VISIT.gate.text, ['bar']);
   if (now.ended && mem.sheet && mem.lamp) return { text: SOFAR.goal, want: SOFAR.want, why: SOFAR.why, at: null };   /* whoever has left something here on his way is still sent to it */
   if (mem.sheet && mem.lamp) return to('end', `Ξύπνα: άνοιξε το μενού${now.touch ? '' : ' (Esc)'} και πάτα «Ξύπνα»`);
   /* The tolls before the lighthouse is bright: a paper, and then the lighthouse, but for whoever has left grandma in the middle of her lesson. */
@@ -187,7 +187,12 @@ export function goal(mem, now) {
   return mem.lamp ? tolls(mem, now, to) : light(mem, now, to);
 }
 
-const ROAD = 'Πήγαινε στον φάρο, στην άκρη του μόλου', MAN = ['argyris', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', ['argyris']];
+/* The same destinations lead back to unfinished explanations, without the next exercise. */
+export const VISIT = {
+  gate: { text: 'Πήγαινε στο πορτάκι του μόλου, ή ξύπνα (μενού)' }, light: { text: 'Πήγαινε στον φάρο, στην άκρη του μόλου' },
+  tolls: { text: 'Πήγαινε στο σχέδιο των διοδίων' }
+};
+const ROAD = VISIT.light.text, MAN = ['argyris', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', ['argyris']];
 /** The bar of the pier, whoever wants to get past it. */
 const pass = (lamp, to) => lamp === 'open' ? to('gate', 'Σπρώξε την μπάρα και πέρνα', ['bar']) : to('gate', 'Ρίξε ένα κέρμα στη σχισμή', ['slot']);
 /* What he does next at the little gate, from where the lantern stands. */
@@ -242,7 +247,7 @@ function tolls(mem, { area, floor: f, asks, help, waits, comes, up }, to) {
     if (up) return to(tried.alarm ? 'payLast' : 'pay', 'Πέρνα, η μπάρα σηκώθηκε', ['tollBar']);
     return tried.alarm ? to('payLast', 'Πλήρωσε στο σπιτάκι', ['tollTray']) : to(tried.pass ? 'freeLast' : 'free', 'Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις', ['tollBar']);
   }
-  if (!mem.told) return asks ? listen('tolls', to) : waits ? to('tolls', 'Περίμενε τη γιαγιά: πάει στην μπάρα', ['granny']) : to('tolls', 'Πήγαινε στο σχέδιο των διοδίων', at());
+  if (!mem.told) return asks ? listen('tolls', to) : waits ? to('tolls', 'Περίμενε τη γιαγιά: πάει στην μπάρα', ['granny']) : to('tolls', VISIT.tolls.text, at());
   if (asks) return to('tolls', 'Δες τι κάνει η γιαγιά', ['granny']);   /* as long as she acts it out nothing answers his E, and no goal names what he will do then */
   if (f.held) return help ? to('tolls', `Βάλε το βέλος ${circle(TOLLS, help)}`, at({ state: help })) : to('tolls', 'Βάλε το βέλος στον κύκλο όπου πρέπει να πάει');   /* which one that is, is the question on the screen */
   if (s.arrow) return to('tolls', `Πιάσε το βέλος ${s.arrow[1]}, δίπλα ${circle(TOLLS, s.arrow[0])}`, at({ socket: s.arrow }));

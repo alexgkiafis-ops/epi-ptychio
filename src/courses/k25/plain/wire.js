@@ -183,7 +183,7 @@ export function createWire(ctx) {
   /** The answer comes in the place of what Lena had sent, and with it the bell rings: seconds until it stands there. */
   const prints = t => { room.bell(); game.sound('bell', { ...P.telegraph, far: 20 }); room.tape([SAY.tape[0], t]); desk.print(t); return t.length / 34 + .3; };
 
-  ctx.lessons.moment('telegram expression simpler', { view: room.views.talk, place: () => ({ ...P.telegraph, z: P.telegraph.z + 2.4, yaw: Math.PI }) });
+  ctx.lessons.moment('telegram expression simpler', { goal: L.GOALS.wire.go, view: room.views.talk, place: () => ({ ...P.telegraph, z: P.telegraph.z + 2.4, yaw: Math.PI }) });
   ctx.lessons.add('lena', { telegram: SAY.replies.right()[1] });
   ctx.lessons.add('granny', { expression: SAY.right, simpler: SAY.simpler });
   function send() {

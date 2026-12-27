@@ -41,7 +41,7 @@ export function createEntry(ctx) {
 
   lessons.add(null, { platform: T.hello });
   lessons.add('granny', { doubles: T.finals.say, arrows: T.first });
-  lessons.moment('platform entry judge trap ring doubles complete', { place: () => ({ x: 14, y: 1, z: -8.5, yaw: -Math.PI / 2 }) });
+  lessons.moment('platform entry judge arrows trap ring doubles complete', { goal: GOALS.entry.go, place: () => ({ x: 14, y: 1, z: -8.5, yaw: -Math.PI / 2 }) });
   lessons.moment('complete', { place: () => P.lever, before() { ctx.beside(); } });
   lessons.moment('platform', { once: true, views: { crane: room.views.crane, lever: room.views.lever } });
   lessons.moment('arrows', {
@@ -233,7 +233,7 @@ export function createEntry(ctx) {
       if (!hello.on && !talking() && !lessons.pending && !told && here && (close || waited > 5)) { hello.on = true; lessons.say('platform').then(() => { hello.said = true; }); }
       if (hello.said && judged() < 5) return void judges();
       if (hello.said && !told && !hello.first && !doing && !talking() && D.over === 'p0') first();
-      if (told && !thinks && !talking() && (here || now().ready)) next();
+      if (told && !thinks && !talking() && !lessons.pending && (here || now().ready)) next();
       if (!busy()) asks();
     },
     load() {
@@ -264,10 +264,10 @@ export function createExit(ctx) {
     ends: T.ends, trial: T.trial, split: T.run.two, out: T.run.a, yes: T.run.yes, name: T.name });
   lessons.add(null, { backwards: T.hello });
   lessons.add('marina', { offer: T.offer });
-  lessons.moment('backwards copy reverse from start ends trial split out yes name', { place: () => ({ x: 18, y: 1, z: 18, yaw: -Math.PI / 2 }) });
+  lessons.moment('backwards copy reverse from start ends trial split out yes name', { goal: GOALS.exit.there, place: () => ({ x: 18, y: 1, z: 18, yaw: -Math.PI / 2 }) });
   lessons.moment('backwards', { once: true, views: { train: VIEWS.other, reverse: VIEWS.hers, copy: things.entry } });
   lessons.moment('offer', { once: true, view: VIEWS.hers, near: () => near(WHO.marina, h, 8.5) });
-  lessons.moment('red', { view: views.driver,
+  lessons.moment('red', { goal: GOALS.exit.there, view: views.driver,
     place: () => ({ x: room.train.STANDS.red + 3, z: 8.2, y: 1.2, yaw: Math.PI }) });
   lessons.moment('copy reverse from start ends', { picture: () => X });
   lessons.moment('ends', { before() { X.hint({ state: 'clear' }); }, finish() { X.hint(null); } });
@@ -318,9 +318,12 @@ export function createExit(ctx) {
   function demonstrate() {
     const run = trial.on = {}; may(); room.signal('out', false);
     return act(GOALS.exit.trial, async s => {
-      const v = word('abb', { at: 0, name: 'Λέξη' }), fast = () => s.skipped; panel('trial', () => row(v));
+      /* Rebuild the part he has already seen at speed. Pause at the first unread caption. */
+      let catchUp = lessons.returning && !lessons.has('trial');
+      const v = word('abb', { at: 0, name: 'Λέξη' }), fast = () => catchUp || s.skipped; panel('trial', () => row(v));
       await lessons.read('trial');
-      const r = await X.run('abb', { fast, split: () => trial.on === run && lessons.read('split'), out: ({ i }) => i || trial.on !== run ? null : lessons.read('out'), each: (l, i) => { v.at(i + 1); } });
+      const caption = id => { if (trial.on === run && lessons.has(id)) { catchUp = false; return lessons.read(id); } };
+      const r = await X.run('abb', { fast, split: () => caption('split'), out: ({ i }) => !i && caption('out'), each: (l, i) => { v.at(i + 1); } });
       if (trial.on !== run) return;
       v.look(r.yes ? 'good' : 'bad'); X.shine(r.way); await lessons.read('yes');
       X.shine(null); X.hint({ state: 'cargo', arrow: ['cargo', 'a'] }); await lessons.read('name'); X.hint(null); panel(null);   /* it has its name while one looks at it */

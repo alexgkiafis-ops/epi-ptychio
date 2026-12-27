@@ -141,7 +141,7 @@ export async function createPlace(game, more) {
   return {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
     start(from, how) {
-      story.clear(); spoken = -9; looks = false; game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start();
+      story.clear(); spoken = -9; looks = false; game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start(); story.lessons.resume();
       if (game.shared.plate === 2) h.carry(room.sign, HELD);
       else if (game.shared.plate !== 3) stack(room, PILE);
       else room.sign.removeFromParent();
@@ -154,11 +154,11 @@ export async function createPlace(game, more) {
     stop() { bird.stop(); if (seat || framed) game.frame(null); stand(); inside = framed = shopView = null; if (h.carrying === room.sign) h.carry(null); },
     update(dt, time, who) {
       alive(dt, time, who, true); granny.update(dt); breath.tick(dt);
-      if (story.lessons.has('master') && story.lessons.ready() && !story.busy() && !story.talking) story.lessons.resume();
+      if (!bird.blocked && !looks && !pop.speaking) story.lessons.update();
       if (story.talking) spoken = game.time;
       /* The open goal would hide his hands on a small screen while the camera is at the bench. */
       const taking = story.busy() && h.carrying === room.sign;
-      glass.fit(); bird.update(dt); story.goal(dt, () => !taking && !looks && (bird.goal() ?? goal(story.lessons.has('master') ? {} : game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
+      glass.fit(); bird.update(dt); story.goal(dt, () => !taking && !looks && (bird.goal() ?? goal(game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);
