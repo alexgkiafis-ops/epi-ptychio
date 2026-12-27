@@ -3,7 +3,7 @@
 
      const h = createScreen({ press(way), lift(way), go(), rise(), swap(), touch(k) })
        strip                    the element for game.panel(). On a phone it says the language in words too: there the board behind him is too small to read
-       up(yes)                  the hands are there       show(s, move, { busy, line })   match.show, match.move(), he moves, a line waits        blink()   «Σήκω» once: that key means nothing now
+       up(yes)                  the hands are there       show(s, move, { busy, line })   match.show, match.move(), he moves, a line waits        blink(on)   on: the big button, he is not through yet. Else «Σήκω»: that key means nothing now
        remove() */
 import { maths } from '../../ui/maths.js';
 import { BOARD, KEYS } from './words.js';
@@ -21,7 +21,7 @@ export function createScreen(on) {
     b.click = () => { down(); up?.(); };
     let was = null; b.say = (text, off = false) => { if (was !== (was = `${text}${off}`)) { t.innerHTML = maths(text); b.classList.toggle('none', !text); b.classList.toggle('off', off); b.classList.toggle('long', [...text].length > 2); b.setAttribute('aria-label', text); } }; return b; };
   const ways = Object.fromEntries(Object.entries(WAYS).map(([way, key]) => [way, button(way, key, cross, () => on.press(way), () => on.lift(way))]));
-  const swap = button('swap', 'C', small, on.swap), rise = button('rise', 'Q', small, on.rise), big = button('big', 'E', right, on.go); rise.say(KEYS.up); swap.say(KEYS.swap);
+  const swap = button('swap', 'C', small, on.swap), rise = button('rise', 'Q', small, on.rise), big = button('big', 'E', right, on.go); rise.say(KEYS.up);
   const root = document.getElementById('ui'), hud = root.querySelector('.hud') ?? root;
   let cells = [], told = '';
   word.addEventListener('pointerdown', e => { const b = e.target.closest?.('b'); if (b) { e.preventDefault(); e.stopPropagation(); on.touch(+b.dataset.k); } });
@@ -29,17 +29,17 @@ export function createScreen(on) {
   return {
     strip, hands,
     up(yes) { if (yes) hud.append(hands); else hands.remove(); },
-    blink() { rise.classList.remove('blink'); void rise.offsetWidth; rise.classList.add('blink'); },
+    blink(on = false) { const b = on ? big : rise; b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); },
     show(s, move, { busy = false, line = false } = {}) {
       const c = busy ? null : move.cross;
       for (const way in ways) ways[way].say(c?.[way] ?? ''); cross.classList.toggle('none', !c); middle.innerHTML = maths(busy ? '' : move.middle);
-      big.say(line ? KEYS.next : busy ? KEYS.faster : move.big, !busy && move.off); swap.say(move.swap && !busy ? KEYS.swap : '');
+      big.say(line ? KEYS.next : busy ? KEYS.faster : move.big, !busy && move.off); swap.say(busy ? '' : move.swap);
       const now = JSON.stringify([s.level, s.board, s.n, s.frame, s.note, s.cells, s.times, s.lines, s.locked]); if (now === told) return; told = now;
       plain.textContent = BOARD[s.board][0].replace(/^\d · /, ''); plain.classList.toggle('none', s.lines.length > 0); lang.innerHTML = maths(BOARD[s.board][1]); num.innerHTML = maths(s.n === null ? 'n = ;' : `n = ${s.n}`); num.classList.toggle('none', !s.locked && s.n === null && !s.cells.length && s.light !== 1);
       says.innerHTML = maths(s.note); says.dataset.frame = s.frame;
       /* Only the cells that differ are written: eight presses are eight letters. */
       while (cells.length > s.cells.length) cells.pop().remove(); while (cells.length < s.cells.length) { const b = el('b', '', word); b.dataset.k = cells.length; cells.push(b); }
-      s.cells.forEach((t, i) => { const b = cells[i], before = s.cells[i - 1], cut = before && before.at !== t.at && t.at ? ' cut' : '', look = `${t.c}${t.pow ? ' pow' : ''}${t.at ? ` ${t.at}` : ''}${t.ghost ? ' ghost' : ''}${cut}`; if (b.className !== look) b.className = look; const text = t.pow ? `${t.c}^n` : t.c; if (b.dataset.t !== text) { b.dataset.t = text; b.innerHTML = `<span>${maths(text)}</span>`; } });
+      s.cells.forEach((t, i) => { const b = cells[i], before = s.cells[i - 1], cut = before && before.at !== t.at && t.at ? ' cut' : '', look = `${t.c}${t.pow ? ' pow' : ''}${t.at ? ` ${t.at}` : ''}${t.ghost ? ' ghost' : ''}${cut}`; if (b.className !== look) b.className = look; b.dataset.part = t.at && before?.at !== t.at ? t.at : ''; const text = t.pow ? `${t.c}^n` : t.c; if (b.dataset.t !== text) { b.dataset.t = text; b.innerHTML = `<span>${maths(text)}</span>`; } });
       word.classList.toggle('empty', !s.cells.length); word.classList.toggle('many', s.cells.length > 12);
       times.innerHTML = s.times === null ? '' : maths(`i = ${s.times} · ${s.times === 0 ? 'xz' : s.times === 1 ? 'xyz' : `x${POW[s.times]}z`}`);
       paper.innerHTML = s.lines.map(l => `<p>${maths(l.replace(/ ([≥≤=≠∈∉]) /g, '\u00a0$1\u00a0'))}</p>`).join(''); second.classList.toggle('none', s.lines.length > 0);

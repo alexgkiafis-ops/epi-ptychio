@@ -15,7 +15,7 @@
                               immune: it holds for every i. Else wins: which of 0, 2, 3 beat it, and aimed: it was laid against h
      looks(level, w, n, c)    up to three pieces his bracket halts at before c
      breaks(level, w, c)      the smallest i that puts the word outside, or null: the cut holds
-     hisWord(level, n, stand, t)   the other side: what he writes when the player has said n. stand: the cut the player left standing, or null
+     hisWords(n, t)           the other side, on the last level: the three words he writes when the player has said n. against(n, c)   the one word that throws out a cut the others let through by luck, or null
      proof(level, r, i)       a round won with a written word, as the exam writes it → { w, long, letter, cut, y, out, why }: exponents, not letters
 
    test/duel.test.js holds every claim that is made here against all words. */
@@ -78,12 +78,10 @@ export function looks(level, w, n, c) {
   return [0, 1, 2].map(k => others[k * step]).filter(Boolean);
 }
 
-export function hisWord(level, n, stand = null, t = 0) {
-  if (level < 4) return 'a'.repeat(level === 3 ? n + 1 : n) + 'b'.repeat(n);
-  /* A cut that begins after the second letter and ends at the last one allowed holds only by luck: this is the word that breaks it. */
-  if (stand && stand.p >= 2 && stand.q === n) return 'a'.repeat(stand.p - 1) + 'b' + 'a'.repeat(n - stand.p);
-  const [f, o] = t % 2 ? 'ba' : 'ab'; return f + o.repeat(n) + f;
-}
+/** Two with one long run in the middle, and one in which the letters change all the time. From n = 2 on they are three different ones, and the first is another than the last time. */
+export const hisWords = (n, t = 0) => { const [f, o] = t % 2 ? 'ba' : 'ab', run = (f, o) => f + o.repeat(n) + f; return [run(f, o), run(o, f), (f + o).repeat(Math.ceil((n + 1) / 2)) + f]; };
+/** A cut that begins after the second letter and ends at the last one allowed holds in those only by luck. */
+export const against = (n, { p, q }) => p >= 2 && q === n ? 'a'.repeat(p - 1) + 'b' + 'a'.repeat(n - p) : null;
 
 /* ---------- As the exam writes it ---------- */
 /** k·n + s, with r taken away or put on d times: 'n+1−r' */

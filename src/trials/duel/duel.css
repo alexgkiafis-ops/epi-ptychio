@@ -13,6 +13,9 @@
 .duel-word.many b{width:20px;font-size:1rem}
 .duel-word b.b{background:#3c8fe0;color:#0b1a2b}
 .duel-word b.pow{width:44px}
+/* Under the first letter of each part its name, so that xyyz beside it says something. */
+.duel-word:has(.x,.y,.z){padding-bottom:1.15rem}
+.duel-word b:not([data-part=''])::after{content:attr(data-part);position:absolute;left:0;right:0;top:100%;text-align:center;font:700 1rem/1.1rem Commissioner,system-ui,sans-serif;color:var(--cream)}
 .duel-word b.y{box-shadow:inset 0 0 0 3px #f4efe0}
 .duel-word b.cut{margin-left:9px}
 .duel-word b.cut::before{content:'';position:absolute;left:-7px;top:0;bottom:0;width:3px;background:var(--cream)}
@@ -41,13 +44,16 @@
 #ui .duel-right .big{min-width:128px;height:76px;padding:0 .8rem;background:var(--yellow);box-shadow:0 .26rem 0 #b9860c;font-size:1.3rem;font-weight:800}
 #ui .duel-right .big.off{background:#8d8674;box-shadow:0 .26rem 0 #5b5544}
 #ui .duel-key.blink{animation:duel-blink .42s steps(2) 1}
+#ui .duel-right .big.blink{animation-name:duel-on}
+@keyframes duel-on{0%,49%{background:var(--red);color:var(--cream)}50%,100%{background:var(--yellow);color:var(--ink)}}
 @keyframes duel-blink{0%,49%{background:var(--red);color:var(--cream)}50%,100%{background:var(--ink)}}
 
 /* With keys the strip lies in the upper right corner, under the two signs there: the board stays free in the middle, and so does his head. */
 @media(min-width:901px){#ui[data-hands=keys] .panel:has(.duel){top:3.4rem;left:auto;right:.6rem;width:min(27rem,31vw);padding:0;justify-content:flex-end}[data-hands=keys] .duel{width:100%}[data-hands=keys] .duel-row{row-gap:.35rem}}
 @media(min-width:901px){#ui[data-hands=keys]:has(.duel-hands) .goal{max-width:25rem}}
 /* While the hands are there, his lines lie between them: the cross is away as long as he speaks. */
-#ui[data-hands=keys]:has(.duel-hands) .talk{bottom:1.6rem;width:min(40rem,100% - 25rem)}
+/* It stays in the middle: in the corner, where data-aside would have it, it lies under the buttons. */
+#ui[data-hands=keys]:has(.duel-hands) .talk{top:auto;bottom:1.6rem;left:0;right:0;width:min(40rem,100% - 25rem)}
 @media(max-height:480px){
   [data-hands=touch] .duel{padding:.2rem .5rem .3rem;font-size:.98rem;gap:.2rem}
   [data-hands=touch] .duel-word b{height:1.6rem;width:22px}[data-hands=touch] .duel-word.many b{width:16px}[data-hands=touch] .duel-word b.pow{width:40px}

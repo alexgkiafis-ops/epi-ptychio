@@ -4,7 +4,7 @@
      const f = await createFloor({ game, group, rest })
        show(s, snap)       this is how it is now. snap: at once, without a step between
        line(cells)         the yellow line on its way, anywhere between two cells      bracket(cut | null)   his bracket looks at this piece { p, q }, or is where it belongs again
-       flash()             the wedges on the seams light up in turn
+       flash()             the ab and ba on the seams light up in turn
        update(dt)          every frame
      PLACES                where things are: south and north, the two squares, and levels, the four slabs */
 import * as THREE from 'three';
@@ -67,7 +67,7 @@ export async function createFloor({ game, group, rest }) {
   lies(-1.3, 2.7, .6, .6, { ground: A, ink: INK.a, text: 'a' }); lies(1.3, 2.7, .6, .6, { ground: B, ink: INK.b, text: 'b' }); const power = lies(0, 1.75, .6, .6, { ground: '#cdb98f', ink: '#1c1208', text: 'ⁿ' }); await rest();
   const moves = SLABS.map(([x, z]) => lies(x, z, 2.9, 1.14, { draw: () => {} })), digits = PLACES.levels.map((p, k) => lies(p.x, p.z, 1, 1, { ground: '#4a546e', text: `${k + 1}` }));
   const chalk = { south: lies(0, 3.75, 2.6, .5, { draw: () => {} }), north: lies(1.25, -2.7, .9, .9, { draw: () => {} }) }, called = new THREE.Group(); group.add(called);
-  const name = game.writing({ on: called, at: { x: 0, y: .055, z: -1.02 }, face: 'up', lift: 0, w: 1.9, h: .72, draw: () => {} });
+  const name = game.writing({ on: called, at: { x: 0, y: .055, z: 1.02 }, face: 'up', lift: 0, w: 1.9, h: .72, draw: () => {} });
   const signs = { idle: slab(1.5, 1, .05, paint('#3a4050'), 5.37), ...Object.fromEntries([['in', '✓', [IN], '#06240f'], ['out', '✗', ['ΔΕΝ', IN], '#2b0803']].map(([k, sign, say, ink]) => [k, lies(5.37, 0, 1.5, 1, { ground: FRAME[k], draw: pen => {
     pen.text(sign, .75, say.length > 1 ? .2 : .32, { size: say.length > 1 ? .42 : .64, ink }); say.forEach((l, i) => { const { g } = pen; g.fillStyle = ink; g.font = '800 .3px Commissioner, sans-serif'; g.textAlign = 'center'; g.fillText(l, .75, 1.86 - say.length * .48 + i * .29 - (say.length > 1 ? .22 : .5)); }); } })])) };
   const board = write({ at: { x: 0, y: 3.1, z: -4.9 }, w: 6.4, h: 1.6, ground: '#1e3a34', draw: () => {} }), sheet = k => pen => { const [a, l, c] = BOARD[k]; pen.text(a, 3.2, .3, { size: .4, wide: 6.1 }); pen.text(l, 3.2, .82, { size: .5, wide: 6.1, ink: '#ffe9a8' }); pen.text(c, 3.2, 1.33, { size: .38, wide: 6.1 }); }; await rest();
@@ -78,8 +78,9 @@ export async function createFloor({ game, group, rest }) {
   const cream = paint(CREAM), posts = [0, 1].map(() => mesh(new THREE.BoxGeometry(.08, .8, .08), cream, 0, .4, -.46)), bar = mesh(new THREE.BoxGeometry(1, .1, .08), cream, 0, .8, -.46), over = new THREE.Group(); group.add(over);
   const often = game.writing({ on: over, at: { x: 0, y: 1.02, z: -.44 }, w: .8, h: .4, ground: '#1c1208', draw: () => {} });
   const faces = new Map(), body = plate(), dress = (c, pow, kind) => { const key = c + pow + kind; if (!faces.has(key)) faces.set(key, flat(face(c, pow, kind))); return faces.get(key); }, tiles = new Map(), spare = [];
-  const arrow = new THREE.BufferGeometry(); arrow.setAttribute('position', new THREE.Float32BufferAttribute([-.15, 0, .13, .15, 0, .13, 0, 0, -.15], 3)); const wedges = new THREE.InstancedMesh(arrow, paint(CREAM, { side: THREE.DoubleSide }), 24), M = new THREE.Matrix4(), dim = new THREE.Color(CREAM), hot = new THREE.Color('#ffc42b'); wedges.frustumCulled = false; group.add(wedges);
-  for (let i = 0; i < 24; i++) wedges.setColorAt(i, dim);
+  /* On the last level a small plate stands on every seam and says what is counted there: ab or ba. */
+  const plates = ['ab', 'ba'].map(s => { const c = Object.assign(document.createElement('canvas'), { width: 128, height: 72 }), g = c.getContext('2d'); g.fillStyle = CREAM; g.fillRect(0, 0, 128, 72); g.lineWidth = 8; g.strokeStyle = '#1c1208'; g.strokeRect(4, 4, 120, 64); g.fillStyle = '#1c1208'; g.textAlign = 'center'; g.font = '800 58px Commissioner, sans-serif'; g.fillText(s, 64, 55); const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(.6, .34), paint('#ffffff', { map: new THREE.CanvasTexture(c) }), 12); m.frustumCulled = false; group.add(m); return m; });
+  const M = new THREE.Matrix4(), dim = new THREE.Color('#ffffff'), hot = new THREE.Color('#ffc42b'); for (const m of plates) for (let i = 0; i < 12; i++) m.setColorAt(i, dim);
   for (const c of 'ab') for (const k of ['full', 'rim', 'ghost']) dress(c, false, k); await rest();
 
   let now = null, looked = null, lineAt = null, seams = [], lights = Infinity;
@@ -114,21 +115,22 @@ export async function createFloor({ game, group, rest }) {
       x += w;
     });
     for (const [id, t] of tiles) if (!here.has(id)) { t.mesh.visible = false; tiles.delete(id); spare.push(t); }
-    wedges.count = seams.length; seams.forEach(([x, up], i) => { M.makeRotationY(up ? 0 : Math.PI).setPosition(x, .24, -.02); wedges.setMatrixAt(i, M); }); wedges.instanceMatrix.needsUpdate = true;
+    /* They change all the time, so the one with number i is number i >> 1 of its kind. */
+    plates.forEach((m, k) => { const mine = seams.filter(([, ab]) => ab === !k), wide = Math.min(1, one / STEP); m.count = mine.length; mine.forEach(([x], i) => m.setMatrixAt(i, M.makeScale(wide, wide, 1).setPosition(x, .36, -.33))); m.instanceMatrix.needsUpdate = true; });
     if (snap) update(0);
   }
   function update(dt) {
     if (!now) return;
     const ease = k => 1 - Math.exp(-dt * k), e = ease(14), f = ease(20);
     for (const t of tiles.values()) { const p = t.mesh.position; p.x += (t.x - p.x) * e; p.y += (.07 + t.y - p.y) * f; t.k = Math.min(1, t.k + dt * 7); const k = t.k < 1 ? .3 + .7 * t.k + .25 * Math.sin(t.k * Math.PI) : 1; t.mesh.scale.x += (t.w * k - t.mesh.scale.x) * (t.k < 1 ? 1 : e); t.mesh.scale.z = .6 * k; }
-    const r = lineAt ?? want.rule; ruler.visible = r !== null; name.show(r !== null && lineAt === null); if (r !== null) { at.rule += (r - at.rule) * (lineAt === null ? e : 1); ruler.position.x = at.rule; called.position.x = Math.min(at.rule + .85, 5.1); }
+    const r = lineAt ?? want.rule; ruler.visible = r !== null; name.show(r !== null && lineAt === null); if (r !== null) { at.rule += (r - at.rule) * (lineAt === null ? e : 1); ruler.position.x = at.rule; /* Before the row, where no bracket stands, and beside the head of whoever stands in the middle. */ called.position.x = at.rule + (at.rule < -.4 ? -1 : 1.2); }
     const { from, to, high } = looked ?? want; at.from += (from - at.from) * f; at.to += (to - at.to) * f; at.high += (high - at.high) * ease(high > at.high ? 24 : 16);
     const up = at.high > .02, y = (1 - at.high) * 1.4, a = at.from + .02, z = Math.max(a + .1, at.to - .02); for (const [i, p] of posts.entries()) { p.visible = up; p.position.set(i ? z : a, .4 + y, -.46); } bar.visible = up; bar.position.set((a + z) / 2, .8 + y, -.46); bar.scale.x = z - a + .08;
     over.position.set((a + z) / 2, y, 0); often.show(up && !looked && !!now.bar);
-    if (lights < seams.length + 6) { lights += dt * 4; for (let i = 0; i < seams.length; i++) wedges.setColorAt(i, Math.floor(lights) % Math.max(2, seams.length) === i ? hot : dim); if (wedges.instanceColor) wedges.instanceColor.needsUpdate = true; }
+    if (lights < 12) { lights += dt * 2.5; const on = lights < 12 && seams.length ? Math.floor(lights) % seams.length : -1; seams.forEach(([, ab], i) => plates[ab ? 0 : 1].setColorAt(i >> 1, i === on ? hot : dim)); for (const m of plates) m.instanceColor.needsUpdate = true; }
   }
   return {
-    show, update,
+    show, update, get now() { return now; },
     line(cells) { lineAt = LEFT + STEP * cells; },
     bracket(c) { const one = now ? step(now) : STEP; looked = c && { from: LEFT + one * c.p, to: LEFT + one * c.q, high: .62 }; },
     flash() { lights = 0; }
