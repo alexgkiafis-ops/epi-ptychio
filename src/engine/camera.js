@@ -15,19 +15,22 @@ export const SIDE = Math.tan(LENS.fov * Math.PI / 360) * 16 / 9;
 export const fit = (reach, across, wide) => Math.max(1, across / 2 * wide / SIDE / reach);
 
 /** wide: how much further away a frame has to be on this screen, see wide() in shot.js. */
-export const follow = (yaw = 0) => ({ yaw, pitch: PITCH.start, reach: FAR, tilt: PITCH.start, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, spinX: 0, spinY: 0, idle: 9, settled: false, frame: null, wide: 1 });
+export const follow = (yaw = 0) => ({ yaw, pitch: PITCH.start, reach: FAR, tilt: PITCH.start, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, spinX: 0, spinY: 0, idle: 9, settled: false, frame: null, rest: null, over: null, aside: 0, wide: 1 });
 
 /** Follow from another distance and height: { reach, pitch, yaw, up, across, about }, whichever matter. The player still turns the camera,
     but it no longer drifts behind him: whoever asks for a frame wants what lies on the ground to keep still. null: as before.
     across: metres from side to side round the player that every screen has to show. Without it, as many as it stands away: on a phone
     held upright it is then as near him as anywhere else, and he is not a dot.
+    then: afterwards it looks down on him at least so steeply, until he has walked on for a while: whoever comes down from above still has the ground before him, and sees himself over a low wall.
+    through: put there by hand, so that nothing that stands between holds it back, neither here nor on its way (shot.js).
     about: { x, z, k } looks at a point between the player (k 0) and this one (1), so that what he walks on stays in the picture.
     It is there at the next track(). Getting there smoothly is the lens's work (shot.js). */
 export function reframe(c, f) {
-  const was = c.frame ? c.frame.was : c.pitch;
-  c.frame = f ? { reach: f.reach ?? FAR, across: f.across ?? f.reach ?? FAR, up: f.up ?? EYE, about: f.about ?? null, top: Math.min(STEEP, Math.max(PITCH.max, (f.pitch ?? 0) + .2)), was } : null;
-  c.pitch = f?.pitch ?? was;
+  const was = c.frame ? c.frame.was : c.rest ?? c.pitch, then = c.frame?.then ?? 0;
+  c.frame = f ? { reach: f.reach ?? FAR, across: f.across ?? f.reach ?? FAR, up: f.up ?? EYE, about: f.about ?? null, through: !!f.through, then: f.then ?? 0, top: Math.min(STEEP, Math.max(PITCH.max, (f.pitch ?? 0) + .2)), was } : null;
+  c.pitch = f?.pitch ?? Math.max(was, then); c.rest = !f && then > was ? was : null;
   if (f?.yaw !== undefined) c.yaw = f.yaw;
+  if (!f) c.idle = 0;   /* his own picture again: it stays as it looks for a moment, before it drifts behind him */
   c.settled = false;
 }
 
@@ -38,8 +41,10 @@ export const stretch = c => c.frame ? fit(c.frame.reach, c.frame.across, c.wide)
    The ground stops it too, and very steep views stay closer, so it never rises above the roofs. */
 function reach(world, c, pitch, ground, lid) {
   const up = Math.sin(pitch), out = Math.cos(pitch);
-  let max = c.frame ? c.frame.reach * stretch(c) : FAR - 2 * Math.max(0, pitch - .6);
+  let max = c.frame ? c.frame.reach * stretch(c) : c.over ? FAR : FAR - 2 * Math.max(0, pitch - .6);
+  if (c.frame?.through) return max;
   if (up < 0) max = Math.min(max, Math.max(.4, (c.ty - ground - LOW) / -up));
+  if (c.over) { const south = -Math.cos(c.yaw) * out; if (south > 1e-6) max = Math.min(max, (c.over.z - c.tz) / south); }
   return cast(world, c.tx, c.ty, c.tz, -Math.sin(c.yaw) * out, up, -Math.cos(c.yaw) * out, max, MARGIN, lid);
 }
 
@@ -47,8 +52,10 @@ function reach(world, c, pitch, ground, lid) {
    than his BREAST, and does not climb over it: from the other side one saw the wall, and not him. So it comes near, looks over his head (OVER more than
    usual), and as steeply as it takes to have him in the picture from the WAIST up. It never comes nearer to that point than ARM: whoever leans with his
    back on a wall has it over him, and it looks past his HEAD, which is in the lower half of the picture, at what lies before him. TIGHT: with so much
-   room behind him all of that begins. LEVEL: whoever looks higher than this does so on purpose, and then the lens lets him. */
-const BREAST = 1, OVER = .22, WAIST = .8, HEAD = 1.7, ARM = .95, TIGHT = 2.2, LEVEL = .07, HALF = Math.tan((LENS.fov / 2 - 1) * Math.PI / 180);
+   room behind him all of that begins. LEVEL: whoever looks higher than this does so on purpose, and then the lens lets him.
+   { z }: there he walks north of something long in the open, a train at its platform. Beside it the lens would be in his neck, or before a wagon. It never goes further south than that z, however high that thing is and whatever hangs
+   over from it, and rises instead, HIGH metres from him, until it looks straight down on whoever leans there. Then what it looks at lies up to ASIDE metres before that line, so that it has a way up. */
+const BREAST = 1, OVER = .22, WAIST = .8, HEAD = 1.7, ARM = .95, TIGHT = 2.2, LEVEL = .07, HIGH = 4.2, ASIDE = .6, HALF = Math.tan((LENS.fov / 2 - 1) * Math.PI / 180);
 const over = room => Math.sqrt(Math.max(0, ARM * ARM - room * room));
 function steep(room) {
   const b = Math.max(.02, room), m = (EYE + OVER - WAIST) / b, line = m > HALF ? Math.atan((Math.sqrt(m * m * HALF * HALF + 4 * HALF * (m - HALF)) - m * HALF) / 2 / HALF) : 0;
@@ -57,7 +64,7 @@ function steep(room) {
 }
 
 export function look(c, dx, dy) {
-  c.yaw -= dx;
+  c.yaw -= dx; if (dy) c.rest = null;
   c.pitch = Math.max(PITCH.min, Math.min(c.frame ? c.frame.top : PITCH.max, c.pitch + dy));
   c.idle = 0;
 }
@@ -91,16 +98,20 @@ export function track(c, world, who, dt, snap = false) {
     if (Math.abs(d) < 2.5) c.yaw += Math.sin(d) * 1.5 * dt;
   }
 
+  if (c.rest != null && !c.frame && who.moving && c.idle > 2.5) { c.pitch += (c.rest - c.pitch) * (1 - Math.exp(-dt * .8)); if (c.pitch - c.rest < .01) c.rest = null; }
+
   const narrow = !c.frame && world.narrow?.(who.x, who.z) || 0, tight = narrow === true, lid = tight ? who.y + BREAST : Infinity, room = tight ? cast(world, who.x, who.y + EYE, who.z, -Math.sin(c.yaw), 0, -Math.cos(c.yaw), FAR, MARGIN, lid) : FAR;
   const least = room < TIGHT ? steep(room) + Math.min(0, c.pitch - LEVEL) : -Infinity;
+  c.over = narrow?.z === undefined ? null : narrow;
   /* A number: in a room whose walls he can lean on, how many metres behind him the lens may stand at the least. There it comes close and looks from over his head into the
      room, instead of rising until it sees nothing but the floor. k: how much of that. */
   let k = 0;
-  if (narrow && !tight) { const out = Math.cos(c.pitch); k = Math.max(0, Math.min(1, (CLOSE - cast(world, who.x, who.y + EYE, who.z, -Math.sin(c.yaw) * out, Math.sin(c.pitch), -Math.cos(c.yaw) * out, CLOSE, MARGIN)) / 1.6)); }
+  if (narrow && !tight && !c.over) { const out = Math.cos(c.pitch); k = Math.max(0, Math.min(1, (CLOSE - cast(world, who.x, who.y + EYE, who.z, -Math.sin(c.yaw) * out, Math.sin(c.pitch), -Math.cos(c.yaw) * out, CLOSE, MARGIN)) / 1.6)); }
   const up = (c.frame ? c.frame.up : EYE) + OVER * Math.max(0, Math.min(1, (TIGHT - room) / 1.1)) + .42 * k;
-  const close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : k ? CLOSE - (CLOSE - narrow) * k : Math.min(CLOSE, room * .97);
+  const close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : c.over ? HIGH : k ? CLOSE - (CLOSE - narrow) * k : Math.min(CLOSE, room * .97);
   const a = c.frame?.about, lean = a ? a.k ?? .6 : 0;
   c.tx = a ? who.x + (a.x - who.x) * lean : who.x; c.tz = a ? who.z + (a.z - who.z) * lean : who.z;
+  c.aside += ((c.over ? Math.max(0, who.z - c.over.z + ASIDE) : 0) - c.aside) * ease(8); c.tz -= c.aside;
   c.ty += (who.y + up - c.ty) * ease(13);
   const ground = Math.min(who.y, c.ty - up);
 
@@ -128,7 +139,7 @@ export function track(c, world, who, dt, snap = false) {
   c.tilt += (tilt - c.tilt) * (under ? 1 : ease(tilt > c.tilt ? 12 : 5));   /* down under something at once: otherwise the lens would jump at him first, and then go back */
   back = reach(world, c, c.tilt, ground, lid);
   /* In at once, out slowly. Where there is only air over a wall it need not be at once. */
-  c.reach = back > c.reach ? c.reach + (back - c.reach) * ease(4) : tight ? Math.min(reach(world, c, c.tilt, ground), c.reach + (back - c.reach) * ease(14)) : back;
+  c.reach = back > c.reach ? c.reach + (back - c.reach) * ease(c.over ? 8 : 4) : tight ? Math.min(reach(world, c, c.tilt, ground), c.reach + (back - c.reach) * ease(14)) : back;
 
   let out = Math.cos(c.tilt) * c.reach, high = Math.sin(c.tilt) * c.reach;
   if (tight && high < over(out)) { const k = cast(world, c.tx, c.ty, c.tz, -Math.sin(c.yaw) * out / ARM, over(out) / ARM, -Math.cos(c.yaw) * out / ARM, ARM, MARGIN, lid) / ARM; high = Math.max(high, over(out) * k); out *= k; }

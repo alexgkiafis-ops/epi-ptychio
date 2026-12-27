@@ -9,9 +9,14 @@
                        wagon, 'other'. The one without wagons, 'empty', only when nothing else is missing: it is the strangest of all, and 85 of 100 wrong texts lack it
      examples(text)    short trains for the desk after the reply, shortest first. Empty if it cannot be read
      hint(text, n)     what grandma adds when he is wrong for the n-th time: null, or which of L.WIRE.hints: 0 the star of the passengers, unless he has it already, 1 the goods, 2 all of it
+     tells(sign, word, { ended, said, owes })    what grandma says as he comes to the end of a small line with this word: [{ key, text, stays }]. ended: the words that have ended there before, said: the
+                       keys of what she has said there, both until the place is entered again. owes: 'round' or 'straight', what he still has to do. stays: no new train takes it away, it waits for E
+     sees(word, { let, not })    what Lena says of a train of his own expression, or null. let, not: those before it on this text that may come in, and those that may not
      next(text)        the sign that comes next in b*a*, 'back' if the last one has to go first, null when it stands there       tidy(text)   as the exam prints it */
 import { accepts, product, shortest, words } from '../../../theory/automata.js';
 import { parse, print, toNFA } from '../../../theory/regex.js';
+import { WIRE } from './lines.js';
+import { lets } from './play.js';
 
 const AB = ['a', 'b'];
 /** Passengers in front, goods behind: what the drawing of the signal lets in. */
@@ -58,3 +63,23 @@ export const hint = (text, n) => n < 2 ? null : Math.min(2, Math.max(n - 2, sign
 
 export function next(text) { const t = signs(text).join(''); return t === SHORT ? null : SHORT.startsWith(t) ? SHORT[t.length] : 'back'; }
 export const tidy = text => { try { return print(parse(text, AB)); } catch { return SHORT; } };
+
+/* ---------- What is said to a train that has come to the end ---------- */
+/* Trains come every few seconds now, and the train itself has answered already: whoever has nothing new to say says nothing. */
+export function tells(sign, word, { ended, said, owes = null }) {
+  const has = k => said.has(k), line = (key, text, stays = false) => ({ key, text, stays }), first = (key, texts) => has(key) ? [] : texts.map(text => line(key, text, true));
+  if (!sign.includes('*')) {
+    const other = word === 'a' ? 'b' : 'a', out = first('sign', WIRE.signs[sign](word)); if (out.length) return out;
+    if (sign === 'ba') return has('again') ? [] : [line('again', WIRE.twice)];
+    return !ended.has(word) ? has('other') ? [] : [line('other', WIRE.other(word))] : ended.has(other) || has('same') ? [] : [line('same', WIRE.same(word, other))];
+  }
+  const out = first(word ? 'with' : 'without', WIRE.signs[sign](word)), [ask, still] = word ? ['straight', 'full'] : ['round', 'none'];
+  if (owes === ask) out.push(...!has(ask) ? [line(ask, WIRE[ask], true)] : has(still) ? [] : [line(still, WIRE[still])]);
+  if (out.length || owes || ended.has(word)) return out;
+  return !has('more') ? [line('more', WIRE.more(word, sign))] : has('ever') ? [] : [line('ever', WIRE.ever)];
+}
+export function sees(word, { let: ok, not }) {
+  if (!lets(word)) return not.has(word) ? null : WIRE.replies.extra(word)[1];
+  const { first, second, also } = WIRE.lets, bba = word === 'bba';
+  return ok.has(word) ? null : !ok.size ? first(word) : ok.size > 1 ? bba ? also(word) : null : bba || ok.has('bba') ? also(word) : second(word);
+}

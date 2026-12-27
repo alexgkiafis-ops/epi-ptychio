@@ -86,7 +86,7 @@ import { createSilo } from './silo.js';
 import { createSwitch } from './switch.js';
 import { createHour } from './hour.js';
 import { benchView, createWhistle } from './whistle.js';
-import { createWire, YARD, ARMS, FOUR } from './wire.js';
+import { createWire, YARD, ARMS, FOUR, rail } from './wire.js';
 
 const near = (a, b, r) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < r, E = Math.PI / 2;
 /* The three of this region. In class they sit at 'loop', 'union' and 'pump' of class/seats.js, in the same clothes. */
@@ -316,15 +316,11 @@ export async function createPlace(game) {
     }
   };
   const S = { road };
-  /* A small line finishes under his feet. Grandma can still be on her way to the buffer.
-     Give the station the lesson id to say when she arrives, and save it on that step even if she is far away. */
-  const tracks = new Map();
+  /* What a sign of the small lines means is owed from the moment his train has come to the end of one (ended() of wire.js), also while grandma is still on her way there. Here is what is said on return, and where. */
+  const tracks = new Set();
   function telegraph(ctx) {
-    const W = L.WIRE, signs = {}, rail = (sign, word) => 'rail-' + sign + (word ? '-word' : '-empty');
-    for (const { sign } of YARD) {
-      signs[sign] = word => [{ lesson: rail(sign, word) }];
-      lessons.add('granny', { [rail(sign, true)]: W.signs[sign]('a'), [rail(sign, false)]: W.signs[sign]('') });
-    }
+    const W = L.WIRE;
+    for (const { sign } of YARD) lessons.add('granny', { [rail(sign, true)]: W.signs[sign]('a'), [rail(sign, false)]: W.signs[sign]('') });
     lessons.add('lena', { call: W.call, knows: W.yes, learn: W.no });
     lessons.moment('call', { views: { red: ARMS }, directions: ['desk'] });
     lessons.moment('knows learn', { place: () => ({ ...P.telegraph, z: P.telegraph.z + 2.4, yaw: Math.PI }) });
@@ -332,22 +328,16 @@ export async function createPlace(game) {
       if (WHO.lena && !near(WHO.lena, h, 9)) { const p = beside(); walks.halt(WHO.lena); WHO.lena.place(p.x, p.z, p.yaw, p.y); delete posts.lena; }
     } });
     lessons.moment('learn', { view: FOUR });
-    /* wire assembles the answer from the sign and possibly a direction to try the other way.
-       Pass names through that assembly. The words, and how many lines each takes, belong to the script. */
-    const station = createWire({ ...ctx, lines: { ...L, WIRE: { ...W, signs, yes: [{ lesson: 'knows' }], no: [{ lesson: 'learn' }],
-      straight: { lesson: 'straight' }, round: { lesson: 'round' } } },
+    const station = createWire({ ...ctx, lines: { ...L, WIRE: { ...W, yes: [{ lesson: 'knows' }], no: [{ lesson: 'learn' }] } },
       async tell(by, lines, opts) {
         if (lines === W.call) return lessons.read('call', opts);
         if (!Array.isArray(lines) || !lines.every(l => l?.lesson)) return tell(by, lines, opts);
-        const ids = lines.map(l => l.lesson);
-        for (const id of ids) {
-          if (id === 'straight' || id === 'round') await tell(by, W[id]);
-          else await lessons.say(id, opts);
-        }
+        for (const { lesson } of lines) await lessons.say(lesson, opts);
       } });
     YARD.forEach(({ sign }, i) => {
-      const t = things['line-' + i]; tracks.set(t, word => rail(sign, word));
-      lessons.moment([rail(sign, true), rail(sign, false)], { place: () => t.where({ end: true }), before: besideLesson, view: station.probe.views[i] });
+      const t = things['line-' + i]; tracks.add(t);
+      for (const word of ['a', '']) lessons.moment([rail(sign, word)], { place: () => t.where({ end: true }), view: station.probe.views[i],   /* on return the train of which she speaks stands there again */
+        before() { besideLesson(); if (lessons.returning) t.train(word && (sign.includes('ba') ? 'ba' : 'a')); }, finish() { station.taught(i, word); if (lessons.returning) t.walk(); } });
     });
     return station;
   }
@@ -450,22 +440,28 @@ export async function createPlace(game) {
   /* ---------- What is on the screen ---------- */
   let framed = null, cut = false, turned = 0, calm = 0, shape = 0, wasX = 0, wasZ = 0, stood = 0, looks = false;   /* framed: the picture there is now. wasX, wasZ: where he was a frame ago. stood: for so many seconds he has been standing, or nearly.
      looks: he has stopped at the drawing he is on, and sees it from above */
+  /** The picture over a small line is one that he can turn, like that of every other drawing on the ground: the arrow keys are the camera’s there too. And when he walks off it comes down
+      behind him looking the same way, so that he still knows where he is, and the ground with the lines before him. Where the train is at his back it does not turn aside (it stood in his neck then, or before a wagon, 27/12/2026): it rises
+      and looks down on him, as it does for everybody who walks along the train (narrow of room.js). */
+  let level = null, lined = false;
+  const turns = ({ from, at }) => { const x = at.x - from.x, y = from.y - at.y, z = at.z - from.z, flat = Math.hypot(x, z); return level = { reach: Math.hypot(flat, y), across: .1, pitch: Math.atan2(y, flat), yaw: Math.atan2(x, z), up: 0, about: { x: at.x, z: at.z, k: 1 }, through: true, then: .5 }; };
   function camera(dt) {
     stood = Math.hypot(h.x - wasX, h.z - wasZ) > 1.5 * dt || Math.hypot(game.input?.ahead ?? 0, game.input?.right ?? 0) > .1 ? 0 : stood + dt; wasX = h.x; wasZ = h.z;
     /* The picture of a drawing on the ground comes when he stops there, and not for whoever only runs past. It looks from the south: whoever came from the north with his finger on «ahead» was suddenly running back the way he
        had come, out of it, had his own picture again, and ran in once more («the forward I Was pressing now takes the character back leaving … annoying to walk past», the user, 26/12/2026). Once it is there it stays while he
-       walks about on it. Whoever has run into something and still wants on has not stopped. What a scene or somebody who talks has to show comes at once, and so does what he cannot do without (S[…].needs). */
-    const here = bench.on || away ? null : S.wire.desk() ?? S.switch.practice() ?? (mem.loaded && things.counter.reading && on(things.counter) ? things.counter : S[id].view?.() ?? null); looks = !!here && (looks || stood > .25 || !!S[id].needs?.());
-    const v = story.doing?.film ? framed : story.paper ? story.paper.view : story.shown ?? story.doing?.view ?? (looks ? here : null), wide = innerWidth / innerHeight;
+       walks about on it. Whoever has run into something and still wants on has not stopped. What a scene or somebody who talks has to show comes at once, and so does what he cannot do without (S[…].needs). The five small lines have one rule of their own, whichever station has its turn, and nothing waits there: over() of wire.js. */
+    const own = bench.on || away, line = own ? null : S.wire.over(), here = own ? null : S.wire.desk() ?? S.switch.practice() ?? (mem.loaded && things.counter.reading && on(things.counter) ? things.counter : S[id].view?.() ?? null); looks = !!here && (looks || stood > .25 || !!S[id].needs?.());
+    const v = story.doing?.film ? framed : story.paper ? story.paper.view : story.shown ?? story.doing?.view ?? line ?? (looks ? here : null), wide = innerWidth / innerHeight;
     if (v !== framed || typeof v === 'function' && shape !== wide) {
-      const to = picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 45;   /* from one end of the plain to the other nobody flies, nor from the first drawing to the platform, through the engine: there the picture changes at once */
-      framed = v; shape = wide; game.frame(to, far || cut || to?.cut ? .01 : .9); cut = !!to?.cut; lensNear.value = to?.close ? .35 : 1;
+      const to = v && v === line ? turns(picture(v)) : picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 45;   /* from one end of the plain to the other nobody flies, nor from the first drawing to the platform, through the engine: there the picture changes at once */
+      if (!v && lined) { const yaw = game.camera ? game.camera.yaw : level.yaw; game.frame({ yaw: Math.abs(Math.atan2(Math.sin(yaw - level.yaw), Math.cos(yaw - level.yaw))) < .1 ? level.yaw : yaw, pitch: .5, then: .5 }, .9); }   /* what he has turned himself stays */
+      lined = !!v && v === line; framed = v; shape = wide; game.frame(to, far || cut || to?.cut ? .01 : .9); cut = !!to?.cut; lensNear.value = to?.close ? .35 : 1;
     }
     /* What is written on a floor stays upright: if he has turned the picture and leaves it alone for a while, it comes back. */
-    if (!v?.frame) return void (calm = 0);
-    const e = game.view.camera.matrixWorld.elements, yaw = Math.atan2(-e[8], -e[10]), aside = Math.abs(Math.atan2(Math.sin(yaw - v.frame.yaw), Math.cos(yaw - v.frame.yaw)));
+    const upright = v?.frame ?? (v && v === line ? level : null); if (!upright) return void (calm = 0);
+    const e = game.view.camera.matrixWorld.elements, yaw = Math.atan2(-e[8], -e[10]), aside = Math.max(Math.abs(Math.atan2(Math.sin(yaw - upright.yaw), Math.cos(yaw - upright.yaw))), upright === level ? Math.abs(Math.asin(e[9]) - level.pitch) : 0);
     calm = aside > .2 && Math.abs(yaw - turned) < .004 ? calm + dt : 0; turned = yaw;
-    if (calm > 1.4) { calm = 0; game.frame(picture(v), .7); }
+    if (calm > 1.4) { calm = 0; game.frame(upright === level ? level : picture(v), .7); }
   }
 
   /* ---------- What to do now ---------- */
@@ -527,7 +523,7 @@ export async function createPlace(game) {
     start(from, how) {
       seamless = !!how?.seamless; walks.clear(); story.clear(); spoken = -9; calls++; stands(); road.sees = road.on = false; bench.may = bench.haste = false; away = looks = cut = false; framed = null; stood = 0; bench.on = bench.blows = null; bench.leaves = bench.breath = false; left = UNLOAD;
       departed(); counts.clear(); for (const k in posts) delete posts[k];
-      id = turn(mem); load(); for (const t of tracks.keys()) t.board(false);
+      id = turn(mem); load(); for (const t of tracks) t.board(false);
       for (const b of BOOKS) room.book(b, !hasBook(game, b));
       for (const [who, seat] of Object.entries(SEATS)) if (finished(who)) game.rescue(seat);   /* whoever left before they had finished talking. Nothing happens the second time */
       if (mem.entered) room.train.off(null, { now: true });
@@ -558,14 +554,7 @@ export async function createPlace(game) {
       if (game.ui?.saying) spoken = game.time; breath.tick(dt);
       crowd(who); room.update(dt, time, who); carried(dt); farm.update(dt, h);
       for (const t of laid) {
-        const sign = tracks.get(t);
-        if (!sign && t !== things.five) { t.update(dt, time, who); continue; }
-        const counting = sign && mem.lena > 1 && !t.given && !t.reading?.over;
-        t.update(dt, time, room.train.moving || lessons.returning ? null : who);
-        if (counting && t.reading?.over) {
-          const word = t.reading.word;
-          lessons.owe(sign(word));
-        }
+        t.update(dt, time, (tracks.has(t) || t === things.five) && (room.train.moving || lessons.returning) ? null : who);
       }
       if (!lessons.returning && mem.lamp && !mem.atStop && room.train.at === 'stop' && !room.train.moving) did('atStop');
       unloads(dt); if (mem.atSwitch && finished('lena')) leaves('lena', INTO);   /* she stays as long as there is something to see to */

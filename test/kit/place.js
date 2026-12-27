@@ -170,7 +170,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
       const { body: b } = m; for (const k of ['vx', 'vy', 'vz', 'grounded', 'ground']) b[k] = a[k]; b.ground += d.y; m.speed = old.game.motor.speed;
     },
     leave() { stage.cut(); built.stop?.(); trip?.lost?.(); trip = null; hush(); asks = null; paper = null; answers.length = 0; },
-    async back({ from = 'k25', how, at, start, ...now } = {}) { if (now.mem) { for (const k of Object.keys(mem)) delete mem[k]; Object.assign(mem, now.mem); said.length = 0; Math.random = dice(7); remember(now); } begin(from, how, at); start?.(); await g.run(.1); }
+    async back({ from = 'k25', how, at, start, ...now } = {}) { if (now.mem) { g.leave(); for (const k of Object.keys(mem)) delete mem[k]; Object.assign(mem, now.mem); said.length = 0; Math.random = dice(7); remember(now); } begin(from, how, at); start?.(); await g.run(.1); }
   };
   begin(from, how); await g.run(.05);
   return g;

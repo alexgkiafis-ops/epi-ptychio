@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { enter, ribbon } from './kit/place.js';
+import { plays } from './kit/small.js';
 import { named } from '../src/courses/k25/lines.js';
 import { createLessons } from '../src/courses/k25/story.js';
 import { END } from '../src/courses/k25/class/lines.js';
@@ -34,12 +35,12 @@ function observe(g) {
   g.seen = seen;
 }
 function picture(g) {
-  const { F, things: f, tolls, S, shown } = g.probe, who = g.talking.who;
+  const { F, things: f, tolls, S } = g.probe, who = g.talking.who, shown = g.probe.shown ?? S?.wire.over();   /* over a small line he sees it from above, whoever speaks */
   const eye = typeof shown === 'function' ? shown(1280, 720) : shown?.frame ?? shown;
   const distance = who && Math.hypot(who.x - g.hero.x, who.z - g.hero.z);
   return structuredClone({ ...g.seen, gate: F?.turnstile.lit, bar: tolls?.up, alarm: tolls?.rings, lamp: tolls?.lit,
     double: f?.entry.finals, lit: f?.entry.lit, exit: f?.exit.lights, mountain: f?.mountain.finals,
-    tape: S && ribbon(g), ramp: S?.silo.probe.ramp.count, zero: f?.counter.lit, goal: g.goal?.text, speaker: who?.name,
+    tape: S && ribbon(g), wagons: S?.wire.probe.yard.map(r => r.wagons).join(), ramp: S?.silo.probe.ramp.count, zero: f?.counter.lit, goal: g.goal?.text, speaker: who?.name,
     near: Number.isFinite(distance) ? distance <= 9 : null, view: typeof shown === 'function' ? shown.name || eye?.from : eye?.from ?? eye?.at });
 }
 async function check(g, lines, back = {}) {
@@ -173,10 +174,7 @@ test('each place finishes the lesson once, including the names that only come at
   for (const i of [0,1,2,3]) {
     await s.back({ mem: { ...before('wire'), lena: 2 } });
     const track = s.probe.S.wire.probe.yard[i];
-    const steps = i === 0 ? [{ path: '0' }, { path: '1' }] : i === 1 ? [{ path: '1' }] : [{ disc: '' }];
-    for (const point of [{ start: true }, ...steps]) { at(s, track.where(point)); await s.run(.35); }
-    if (i === 3) { s.place.spots.find(p => p.id === 'line-3-round-0').do(); await s.until(() => !track.led, 12); }
-    at(s, track.where({ end: true }));
+    await plays(s, track, '>', ...[['on'], ['on', 'u'], ['on', 'on'], ['0', 'on']][i]); assert.ok(track.reading.over);
     await check(s, [WIRE.signs.ba(), WIRE.signs['a ∪ b'](), WIRE.signs['a*'](''), WIRE.signs['(ba)*']('ba')][i]);
   }
   await s.back({ mem: { ...before('hour'), sent: false, sheets: {} } });
