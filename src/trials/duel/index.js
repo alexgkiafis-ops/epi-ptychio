@@ -7,7 +7,7 @@ import { box } from '../../engine/physics.js';
 import { createFloor, POSTS, PLACES, round } from './floor.js';
 import { createMatch } from './match.js';
 import { createScreen } from './screen.js';
-import { BESIDE, BIG, MENU, PAPERS, SPOTS, TASK } from './words.js';
+import { BESIDE, BIG, CALL, LINE, MENU, PAPERS, SPOTS, TASK } from './words.js';
 
 const HOLD = .6, GAP = .09, WALK = 9;
 export async function createTrial({ game, group, at, maker, rest }) {
@@ -27,46 +27,48 @@ export async function createTrial({ game, group, at, maker, rest }) {
   const line = () => cur?.do === 'line';
   const display = (s, snap = false) => { shown = s; floor.show(s, snap); refresh(); };
   const pace = b => b.pace === 'slow' ? .28 : .14;
-  /* Demonstrations are timed by the same clock as the hands. A slow frame can pass more than one stop.
-     His first try walks both words, later ones show all arrows first and sweep only the changed word. */
-  function move(a, k) { floor.move(a, k); screen.move(a, k); }
-  function tries(b) {
-    const slow = b.show.level === 1, list = b.list, first = list[0], split = first.w.length * .07 + .15, duration = slow ? split + first.v.length * .07 + .85 : 1.2;
-    let last = '', previous = -1;
-    return { secs: duration * list.length, each(f) {
-      const elapsed = f * duration * list.length, index = Math.min(list.length - 1, Math.floor(elapsed / duration)), a = elapsed - index * duration;
-      const ex = list[index], { n, w, v, original, counted, final } = ex;
-      if (previous !== index) {
-        for (const pitch of slow ? [1] : [1, 1.25, 1.5]) sound('pop', { rate: pitch * 2 ** (index / 6), gain: slow ? 1 : .55 });
-        previous = index;
-      }
-      const start = slow ? split + .25 : .45, end = slow ? start + .07 * v.length : .8, changing = a >= (slow ? split : .25);
-      const old = slow && !changing, word = old ? w : v, path = old ? ex.first : ex.run;
-      const d = old ? (a - (a > .07 * n ? Math.min(.15, a - .07 * n) : 0)) / .07 : (a - start) / (end - start) * v.length;
-      const j = Math.min(word.length - 1, Math.floor(d)), done = a >= end, runs = old || a >= start && !done;
-      const key = [index, changing, runs ? j : -1, done].join();
-      if (key !== last) {
-        last = key;
-        const s = structuredClone(done ? final : changing ? counted : original), m = s.machine;
-        if (runs) {
-          m.at = path[j + 1]; s.read = j + 1;
-          if (!j && !old) tune(v, slow ? .07 : .025, .4);
-          if (old) {
-            m.arrows = m.arrows.filter(edge => [...word.slice(0, j + 1)].some((c, k) => path[k] === edge.from && c === edge.c));
-            if (j + 1 < n) { m.loop = s.bar = s.line = s.times = null; for (const e of m.arrows) delete e.edge; for (const t of s.cells) t.at = ''; }
-            if (j + 1 === n) sound('again'); note(word[j], 0, 1, .4);
-          }
-        }
-        if (done) sound('lost');
-        display(s, !changing && !j || !slow && !changing);
-      }
-      if (runs) move({ from: path[j], to: path[j + 1], c: word[j] }, Math.min(1, d - j));
-    } };
+  /* While he explains the gift the player has not written anything. Borrow the empty row once. */
+  function gift(s) {
+    let last = -1;
+    return elapsed => {
+      const i = [1, 1.65, 2.2, 2.7, 3.2, 3.7, 4.7].filter(t => t <= elapsed).length;
+      if (i === last) return;
+      last = i;
+      if (!i || i === 7) return display(s);
+      if (i !== 2) note('a');
+      display({ ...s, gift: i, cells: [{ c: 'a', id: 'gift', pow: i >= 3 }] });
+    };
   }
+  function move(a, k) { floor.move(a, k); screen.move(a, k); }
   const PLAY = {
-    call(b) { call(b.text); return { secs: queue[0]?.do === 'call' ? (b.show.won.includes(b.show.level) ? 3.5 : 1.7) : ['line', 'wipe', 'same', 'set'].includes(queue[0]?.do) ? 1.55 : .12 }; },
-    line(b) { call(''); if (b.seams) floor.flash(); game.say({ who: maker, text: b.text }); return { secs: Infinity }; },
-    no(b) { if (b.text) { if (!left) before = bubble; left = 3.5; call(b.text); } else screen.blink(); sound('tock'); },
+    call(b) {
+      call(b.text);
+      if (b.text === CALL.paper) floor.flash('sheet');
+      if (b.text === CALL.next || b.text === CALL.board) floor.flash('board');
+      const more = queue[0]?.do;
+      return { secs: b.text === CALL.another ? 1 : ['line', 'wipe', 'same', 'set', 'call', 'unmask', 'won'].includes(more) ? 3.5 : .12 };
+    },
+    line(b) {
+      call('');
+      if (b.seams) floor.flash();
+      if (b.text === LINE.intro) floor.flash('board');
+      if (b.drop) { sound('plank'); floor.flash('rule'); }
+      game.say({ who: maker, text: b.text });
+      let blink = b.text === LINE.unmask;
+      return { during: b.text === LINE.gift[1] ? gift(b.show) : elapsed => {
+        if (blink && (elapsed >= 1.6 || !game.ui.typing)) { blink = false; floor.flash('feet'); }
+      } };
+    },
+    no(b) {
+      if (b.text) { if (!left) before = bubble; left = 3.5; call(b.text); screen.alert(b.text); }
+      else screen.blink();
+      sound('tock');
+    },
+    tries() { call(''); maker.pose('point'); return { secs: .2 }; },
+    grow() { sound('pop'); return { secs: .2 }; },
+    press(b) { tune(b.y, .09, .65); return { secs: .65 }; },
+    send() { sound('stamp'); return { secs: .55 }; },
+    lay(b) { note(b.c); maker.pose('point'); return { secs: .32 }; },
     circles({ n }) {
       if (!n) return { secs: .12 };
       let popped = 0; const secs = n * .06 + .15;
@@ -75,7 +77,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
     mine() { maker.pose('point'); floor.mine(); },
     lock() { call(''); sound('stamp'); return { secs: .18 }; },
     solid() { call(''); sound('stamp'); return { secs: .18 }; },
-    unfold(b) { tune(b.show.cells.map(c => c.c).join(''), .04, .5); return { secs: .45 }; },
+    unfold(b) { tune(b.show.cells.map(c => c.c).join(''), .04, .5); return { secs: b.show.demo ? .4 : .45 }; },
     count(b) { tune(b.y, .09, .65); },
     tune() { return { secs: .15 }; },
     step(b) { note(b.c, 0, 1, b.pace === 'fast' ? .6 : .82); return { secs: pace(b), each: k => move(b, k) }; },
@@ -85,9 +87,9 @@ export async function createTrial({ game, group, at, maker, rest }) {
     judge(b) {
       if (b.lost) { sound('lost'); hero.act('cheer'); maker.pose('sad'); }
       else if (!b.real) { sound('kept'); maker.pose('cheer'); }
-      return { secs: .95 };
+      return { secs: 2.25 };
     },
-    same() { return { secs: .25 }; }, tries,
+    same() { return { secs: .25 }; },
     mark() { sound('chalk'); return { secs: .18 }; },
     type(b) { const c = b.c.toLowerCase(); if (b.c === c) note(c); else for (let i = 0; i < 4; i++) note(c, i * .05, 1 + i * .15, .6); },
     wipe() { sound('wipe', { gain: .5 }); },
@@ -107,8 +109,11 @@ export async function createTrial({ game, group, at, maker, rest }) {
   };
   function start(b) {
     cur = b;
-    if (left && b.do !== 'no') { call(before, false); left = 0; }
-    if (b.do !== 'tries' && b.do !== 'real') display(b.show);
+    if (b.do !== 'no') {
+      if (left) { call(before, false); left = 0; }
+      screen.alert('');
+    }
+    if (b.do !== 'real') display(b.show);
     play = PLAY[b.do](b) ?? {};
   }
   function finish() {
@@ -125,7 +130,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
     if (!seated || paused || book) return;
     t += dt;
     while (cur) {
-      if (line()) { if (game.ui.saying) return; t = 0; }
+      if (line()) { play.during?.(t); if (game.ui.saying) return; t = 0; }
       else {
         const { secs = 0 } = play; play.each?.(secs ? Math.min(1, t / secs) : 1);
         if (t + 1e-8 < secs) return;
@@ -137,9 +142,8 @@ export async function createTrial({ game, group, at, maker, rest }) {
   /* A verdict, a line and the last picture of a demonstration are stops. Never rush through an answer into another move. */
   function hasten() {
     if (cur.do === 'walk') return nothing();
-    const trying = cur.do === 'tries';
     finish(); t = 0;
-    while (!trying && queue.length && !['line', 'judge', 'walk', 'tries'].includes(queue[0].do)) {
+    while (queue.length && !['line', 'judge', 'walk', 'tries'].includes(queue[0].do)) {
       const b = queue.shift(); shown = b.show; if (b.do === 'call') call(b.text);
     }
     display(shown, true); next(); flows(0);
@@ -217,6 +221,8 @@ export async function createTrial({ game, group, at, maker, rest }) {
   }
 
   /* ---------- Hands ---------- */
+  const watching = () => cur?.do === 'step' || cur?.do === 'back';
+  const ending = () => cur?.do === 'call' && match.phase === 'over' && shown.won.includes(match.level) && queue.every(b => b.do === 'call');
   function go() {
     if (book) { if (page + 1 === book.pages.length) return close(); page++; sound('paper'); refresh(); return; }
     if (paused) { now = true; return; }
@@ -225,6 +231,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
       if (ui.back) ui.turn(1); else if (ui.typing) ui.finish(); else { ui.hush(); flows(0); }
       return;
     }
+    if (ending()) { queue = []; cur = null; t = 0; }
     if (cur) return hasten();
     if (kept.length) brings(true);
     if (!cur) run(match.go());
@@ -235,6 +242,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
   }
   function press(way) {
     if (book || paused || cur?.do === 'walk') return nothing();
+    if (shown.demo) return nothing();
     if (cur && !line() && !queue.some(b => ['line', 'judge', 'walk', 'tries'].includes(b.do))) hasten();
     if (kept.length || cur) {
       if (!match.move().cross?.[way] || kept.length >= 24) return nothing();
@@ -249,7 +257,6 @@ export async function createTrial({ game, group, at, maker, rest }) {
     if (!book) return nothing();
     if (!seated) { game.keys(KEYS); screen.up(true); }
     sound('paper'); refresh();
-    screen.hands.style?.setProperty?.('--sheet-top', Math.max(60, seated ? screen.strip.getBoundingClientRect().bottom + 6 : 60) + 'px');
   }
   function close() { book = null; sound('paper'); if (!seated) { game.keys(null); screen.up(false); } else refresh(); }
   function swap() {
@@ -263,14 +270,14 @@ export async function createTrial({ game, group, at, maker, rest }) {
   const way = w => ({ down: () => press(w), up: () => lift(w) });
   const KEYS = { KeyA: way('left'), KeyD: way('right'), KeyW: way('up'), KeyS: way('down'), Backspace: way('down'), KeyB: () => match.phase === 'times' ? nothing() : press('right'), KeyE: go, Enter: go, NumpadEnter: go, Space: go, KeyQ: rise, KeyC: swap };
   function refresh() {
-    if (seated || book) screen.show(shown, match.move(), { busy: !!cur || !!walks || paused, line: line(), book, page });
+    if (seated || book) screen.show(shown, match.move(), { busy: !ending() && (!!cur || !!walks || paused), beat: cur, walking: watching(), line: line(), book, page });
   }
 
   /* ---------- What the floor asks ---------- */
   function visit() {
     if (motor === game.motor) return;
     motor = game.motor; queue = []; kept = []; cur = book = held = walks = null; seated = paused = rose = false; t = still = left = 0;
-    screen.up(false); call(''); match.away(); shown = match.show; floor.show(shown, true);
+    screen.up(false); screen.alert(''); call(''); match.away(); shown = match.show; floor.show(shown, true);
   }
   const levels = PLACES.levels.map((p, i) => {
     const k = i + 1;
@@ -280,7 +287,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
   });
   const talk = maker.spot({ id: 'duel-maker', when: () => !seated && !there(hero, where(mine()), 1.3), do: () => { call(''); game.say({ who: maker, text: match.all && match.phase === 'over' ? BESIDE.all : match.begun && match.phase !== 'over' && match.phase !== 'idle' ? BESIDE.round : BESIDE.idle }); } });
   const view = (across, z = -1, pitch = .672) => { const p = at(0, z); return { yaw: Math.PI, pitch, reach: 9.96, across, up: .4, about: { x: p.x, z: p.z, k: 1 } }; };
-  const VIEW = view(11.9), TALL = view(12.5, 1.7, .76);
+  const VIEW = view(11.9), TALL = view(12.5, -1.35, .76);
   return {
     spots: [talk, ...levels], solids: POSTS.map(u => {
       const { x, z } = at(u, -4.97);
@@ -288,8 +295,10 @@ export async function createTrial({ game, group, at, maker, rest }) {
     }),
     view: (w, h) => seated ? w < h ? TALL : VIEW : null,
     goal() {
-      const p = where(mine()), g = match.task(seated && (!!cur || paused), root.dataset.hands === 'touch');
-      return { text: !seated ? g.text : line() ? TASK.hear : cur?.do === 'walk' ? TASK.walks : g.text, at: seated ? null : { x: p.x, y: 1.4, z: p.z } };
+      const p = where(mine()), g = match.task(false, root.dataset.hands === 'touch');
+      return { text: !seated ? rose && there(hero, p, 1.3) ? TASK.away : there(hero, p, 1.3) ? TASK.settle : g.text
+        : shown.demo ? TASK.tries(shown.demo) : line() || ending() ? TASK.hear : cur?.do === 'walk' ? TASK.walks
+        : watching() ? TASK.look : cur || paused ? TASK.wait : g.text, at: seated ? null : { x: p.x, y: 1.4, z: p.z } };
     },
     enter() { visit(); near = true; hurries(); comes(); },
     leave() { if (book) close(); rise(); walks = null; steps++; near = false; call(''); },
@@ -297,22 +306,25 @@ export async function createTrial({ game, group, at, maker, rest }) {
       visit(); if (book) return;
       for (let i = pending.length; i--;) if (pending[i].when()) pending.splice(i, 1)[0].done();
       if (near && !seated) {
-        const close = there(hero, where(mine()), .9);
+        const close = there(hero, where(mine()), 1.3);
         if (!close) rose = false;
         still = close && !rose && !game.ui.saying && game.motor.speed < .12 ? still + dt : 0;
         if (still >= .4) { still = 0; sound('stamp', { rate: .7 }); void sit(() => match.stand()); }
       }
       if (!seated) return;
-      if (left > 0 && (left -= dt) <= 0) { left = 0; call(before, false); }
+      if (left > 0) {
+        left = Math.max(0, left - dt);
+        if (!left) call(before, false);
+      }
       due -= dt; brings();
       if (held !== null && (held += dt) > HOLD) { held = null; if (!cur) run(match.clear()); }
       if (!walks && cur?.do !== 'walk') { const a = where(mine()); if (!there(hero, a, .03)) hero.place(a.x, a.z, mine().yaw); }
-      floor.update(dt); flows(dt);
+      floor.update(dt); flows(dt); screen.place(floor);
     },
     begun: () => match.begun ? MENU : null,
     papers: () => shown.won.map(level => ({ name: PAPERS, sub: BIG.level(level), open: () => open(level) })),
     won: () => [1, 2, 3, 4].map(k => shown.won.includes(k)),
-    restart() { queue = []; kept = []; cur = book = null; call(''); match = createMatch(1); shown = match.show; floor.show(shown, true); },
+    restart() { queue = []; kept = []; cur = book = null; left = 0; screen.alert(''); call(''); match = createMatch(1); shown = match.show; floor.show(shown, true); },
     probe: { get match() { return match; }, get seated() { return seated; }, get busy() { return paused || !!cur || !!queue.length; }, get beat() { return cur?.do ?? null; }, get bubble() { return bubble; }, get page() { return book ? page + 1 : 0; }, keys: KEYS, floor }
   };
 }

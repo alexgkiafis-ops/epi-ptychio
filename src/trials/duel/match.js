@@ -2,20 +2,23 @@
    The player may hurry a walk or stand up in the middle: index.js only has to keep the picture and the beats still to come.
    stand/rise/away are the feet. press/clear/go/swap are the hands. move and task say what is possible next.
    Circles and letters start at 1. Only a bar on the floor uses the gaps between tiles, starting at 0. */
-import { BOTH, LEVELS, NUMBERS, RIGHT, ROOM, arrow, count, counts, cut, has, judge, machine, number, parts, powered, proof, reads, room, times, tries, unroll } from './rules.js';
-import { BANNER, BIG, CALL, KEYS, LABELS, LINE, NO, TASK, bracket, often, pages, verdict } from './words.js';
+import { BOTH, EVEN, LEVELS, NUMBERS, RIGHT, ROOM, arrow, count, counts, cut, has, judge, machine, number, parts, powered, reads, room, times, tries, unroll } from './rules.js';
+import { BANNER, BIG, CALL, KEYS, LABELS, PARITY, LINE, NO, TASK, bracket, often, pages, verdict } from './words.js';
 
 const plain = (r, wide = false) => [...r].map((c, i) => ({ c: c.toLowerCase(), pow: wide && c !== c.toLowerCase(), id: 'w' + i }));
 const blank = { bar: null, times: null, line: null, read: 0 };
 const frame = good => good ? 'in' : 'out';
 const graph = n => ({ n, circles: Array.from({ length: n }, () => ({ says: null, lamp: false, label: '' })), arrows: [], at: null, loop: null, banner: null });
 function reveal(m, model) {
-  m.real = model === RIGHT; m.arrows = model.arrows.map(a => ({ ...a }));
-  m.circles.forEach((s, j) => { s.says = model.yes.includes(j + 1) ? 'yes' : 'no'; s.label = m.real ? LABELS[j] : ''; });
+  m.real = model === RIGHT; m.parity = model === EVEN; m.arrows = model.arrows.map(a => ({ ...a }));
+  m.circles.forEach((s, j) => { s.says = model.yes.includes(j + 1) ? 'yes' : 'no'; s.label = m.real ? LABELS[j] : m.parity ? PARITY[j] : ''; });
+}
+function clearLightKeepLoop(m) {
+  m.at = m.banner = null;
+  for (const s of m.circles) s.lamp = false;
 }
 function clearLight(m) {
-  m.at = m.banner = m.loop = null;
-  for (const s of m.circles) s.lamp = false;
+  clearLightKeepLoop(m); m.loop = null;
   for (const a of m.arrows) delete a.edge;
 }
 /* A removed letter leaves its outline and its space. It is never read, or counted in the seams. */
@@ -37,22 +40,13 @@ function lamp(m, yes) {
 }
 const banner = (key, real) => ({ text: BANNER[key], tone: key === 'lost' ? 'gold' : real ? 'green' : 'grey' });
 
-/* Each demonstration has its own arrows. The short sweep and the longer first demonstration share these pictures. */
-function example(show, r, k, { n, p, q }) {
-  const { level } = show, w = unroll(r, n), { arrows, run, loop } = machine(w, n, p), v = times(w, loop, k), replay = reads(arrows, v);
-  const m = graph(n); m.arrows = arrows; edge(m, w, run, loop);
-  const original = { ...show, n, machine: m, line: n, read: 0, frame: 'in', ...laid(level, w, loop, 1) };
-  const counted = { ...original, frame: 'idle', ...laid(level, w, loop, k) }, final = structuredClone(counted);
-  final.machine.at = replay.run.at(-1); lamp(final.machine, true); final.machine.banner = banner('lost'); final.frame = 'out';
-  return { n, w, loop: { p, q }, k, v, run: replay.run, first: run, tally: counted.tally, original, counted, final };
-}
-
 export function createMatch(visit = 0) {
   let level = 1, side = 'south', phase = 'idle', seated = false, begun = false, stands = NUMBERS[1][visit % 4];
   let r = '', w = '', c = null, k = 1, retry = false, longer = false, gift = false, choice = false, real = false, finished = false, misses = 0;
+  let intro = false, rounds = 0, original;
   let rang = false, changed = false, offered = false, shownPaper = false, seen = new Set(), beats = [];
   const sheets = new Map(), show = { level, side, n: null, machine: graph(null), frame: 'idle', cells: [], ...blank, tally: '', marks: { you: 0, him: 0 }, won: [], power: false, both: false, locked: false };
-  const power = () => gift && !stands, can = () => choice && !real && level === 4 && phase !== 'times';
+  const power = () => gift && (!stands || intro), can = () => choice && !real && !finished && phase !== 'times';
   const put = (what, data = {}, patch = {}) => {
     Object.assign(show, patch, { level, side, power: power() });
     beats.push({ do: what, ...data, show: structuredClone(show) });
@@ -76,9 +70,10 @@ export function createMatch(visit = 0) {
   function ready() {
     c = null; k = 1; retry = longer = false;
     phase = finished ? 'over' : side === 'north' ? 'free' : 'word';
-    clear(); if (!stands) circles(null);
+    clear(); if (!stands && level !== 5) circles(null);
   }
   function edit(way) {
+    if (intro) return no(NO.first);
     if (way === 'down') { if (!r) return no(NO.empty); r = r.slice(0, -1); }
     else {
       const up = way === 'up', last = r.at(-1);
@@ -106,29 +101,45 @@ export function createMatch(visit = 0) {
       put('step', { k: j, from, to, fresh, pace, c: letter }, { read: j });
       if (!replay && j === loop?.q) {
         edge(m, word, run, loop);
-        put('back', { p: to, pace }, { line: real ? null : j, ...laid(level, word, loop, 1) });
-        if (pace === 'slow' && !rang) { rang = true; line(LINE.back(stands)); }
+        const teach = pace === 'slow' && !rang;
+        put('back', { p: to, pace }, { line: real || level === 5 || teach ? null : j, ...laid(level, word, loop, 1) });
+        if (teach) { rang = true; put('line', { text: LINE.back(stands), drop: true }, { line: j }); }
       }
     }
     const good = has(level, word), lost = yes !== good, first = !real && !replay && !!loop && side === 'south';
     lamp(m, yes); put('lamp', { yes }, { frame: frame(good), read: 0 });
-    m.banner = banner(lost ? 'lost' : !yes ? 'no' : first ? 'first' : 'kept', real);
+    m.banner = banner(lost ? 'lost' : !yes ? 'no' : first ? 'first' : 'kept', real || level === 5);
     put('banner', m.banner);
-    if (!first) put('judge', { lost, real });
+    if (!first) put('judge', { lost, real: real || level === 5 });
   }
   function give() {
     const j = judge(level, r);
-    if (!r && level !== 4) return no(NO.empty);
+    if (!r && level !== 4 && level !== 5) return no(NO.empty);
     if (side === 'south' && !j.in) return no(NO.not(level, r, j));
     const { n, how } = real ? { n: 5 } : number(level, r, stands);
     if (how === 'long') return no(NO.long(n));
     w = unroll(r, n); retry = longer = false; k = 1;
-    put('lock', {}, { ...writing(), locked: true });
-    if (!stands) { call(CALL.say(n, powered(r) ? 0 : r.length)); circles(n); }
+    put('lock', {}, { ...writing(), locked: true, tally: verdict(level, r, j) });
+    if (!stands) {
+      call(CALL.say(n, level === 5 || powered(r) ? 0 : r.length));
+      if (level !== 5 || !show.n) circles(n);
+    }
     if (powered(r)) put('unfold', { n }, { cells: plain(w), tally: verdict(level, w) });
     c = real ? reads(RIGHT, w).loop : level === 4 ? (w.length >= 2 ? { p: 2, q: 2 } : null) : cut(level, w, n);
-    const path = real ? reads(RIGHT, w) : machine(w, n, c?.p);
+    const path = real ? reads(RIGHT, w) : level === 5 ? reads(EVEN, w) : machine(w, n, c?.p);
     walk(w, path);
+    if (level === 5) {
+      if (!w) call(CALL.zero);
+      if (side === 'north') {
+        if (seen.has(w)) call(CALL.tried);
+        seen.add(w);
+        if (seen.size >= 2 && [...seen].some(word => !has(5, word))) {
+          reveal(show.machine, EVEN); put('unmask'); line(LINE.even); win();
+        } else ready();
+      } else if (c) phase = 'times';
+      else { mark(false); offer(); }
+      return;
+    }
     if (real) {
       if (seen.has(w)) call(CALL.tried); else seen.add(w);
       if (!c) return answered();
@@ -139,7 +150,7 @@ export function createMatch(visit = 0) {
       else unmask();
       return;
     }
-    if (c) { phase = 'times'; if (level === 1 && stands) call(CALL.loop); return; }
+    if (c) { original = structuredClone(show); phase = 'times'; if (level === 1 && stands) call(CALL.loop); return; }
     mark(false);
     if (level === 4) { if (w) call(CALL.single); offer(); }
     else if (stands) { longer = true; call(CALL.short(w, n)); }
@@ -157,25 +168,29 @@ export function createMatch(visit = 0) {
   function press(way) {
     if (!seated) return;
     if (phase !== 'times') {
-      if (phase === 'over' && !real) return no();
+      if (phase === 'over' && !real) return no(NO.busy);
       return edit(way);
     }
     if (way === 'down' && real) return answered();
-    if (!['left', 'right'].includes(way)) return no();
+    if (!['left', 'right'].includes(way)) return no(NO.count);
     const d = way === 'left' ? -1 : 1;
     if (k + d < 0) return no(NO.under);
     if (k + d > 1 && !counts(w, c).includes(k + d)) return no(NO.over);
-    k += d; show.machine.banner = null; show.machine.at = null;
-    for (const s of show.machine.circles) s.lamp = false;
-    put('count', { d, y: parts(w, c).y }, { ...laid(level, w, c, k, true), read: 0, frame: 'idle' });
+    k += d; clearLightKeepLoop(show.machine);
+    preview('count', w, c, k, d);
+  }
+  function preview(beat, word, loop, i, d) {
+    put(beat, { d, k: i, y: parts(word, loop).y }, { ...laid(level, word, loop, i, true), read: 0, frame: frame(has(level, times(word, loop, i))) });
   }
   function say() {
     if (k === 1) return no(NO.one);
-    const v = times(w, c, k), m = show.machine, model = real ? RIGHT : { arrows: m.arrows, yes: m.circles.flatMap((s, j) => s.says === 'yes' ? [j + 1] : []) };
+    const v = times(w, c, k), m = show.machine, model = real ? RIGHT : level === 5 ? EVEN : { arrows: m.arrows, yes: m.circles.flatMap((s, j) => s.says === 'yes' ? [j + 1] : []) };
     const path = reads(model, v);
     put('solid', {}, laid(level, w, c, k)); walk(v, path, true);
     if (real) { call(CALL.holds); return answered(); }
     const lost = !has(level, v); mark(lost);
+    if (intro) { line(LINE.opening, LINE.yellow); intro = false; stands = null; ready(); call(CALL.yours); return; }
+    if (level === 5) { call(v ? CALL.holds : CALL.zero); return offer(); }
     if (level === 4) { call(k ? CALL.double(w[1]) : count(v, 'ab') < count(w, 'ab') ? CALL.gone : CALL.same); return offer(); }
     if (lost) {
       if (stands) { line(...LINE.first); stands = null; ready(); call(CALL.unsaid); }
@@ -187,34 +202,50 @@ export function createMatch(visit = 0) {
       if (level === 2) {
         if (!w.includes('b')) call(CALL.only);
         else { call(k ? CALL.more : CALL.spare(count(w, 'a') - count(w, 'b'))); call(CALL.fewer); }
-      } else if (!w.includes('a') || !w.includes('b')) call(CALL.alone(w[0]));
+      } else if (level === 6) { call(CALL.equalLoop); call(CALL.safe); }
+      else if (!w.includes('a') || !w.includes('b')) call(CALL.alone(w[0]));
       else { line(r === 'aBa' || r === 'bAb' ? LINE.middle(w[1]) : LINE.safe, LINE.yellow); call(CALL.safe); }
       ready(); hint();
     }
   }
 
-  /* The player's own example survives the maker's demonstrations and later visits to the sheet. */
+  /* The maker uses the same keys and walks as the player. On the way back even he must use the painted arrows. */
+  function demonstrate(n) {
+    const list = tries(level, r, n, k);
+    if (!list.length) call(CALL.none);
+    for (const t of list) {
+      show.demo = t.n;
+      if (t === list[0]) line(LINE.tries(n, t.n > n)); else call(CALL.another);
+      put('tries', {}, { ...blank, cells: plain(r, true), machine: graph(show.n), tally: verdict(level, r, judge(level, r)), frame: 'in' });
+      put('grow', { from: show.n, n: t.n }, { n: t.n, machine: graph(t.n) });
+      const word = unroll(r, t.n), path = machine(word, t.n, t.p), v = times(word, t, k);
+      put('unfold', { n: t.n }, { cells: plain(word), tally: verdict(level, word) });
+      walk(word, path);
+      clearLightKeepLoop(show.machine);
+      const d = k ? 1 : -1;
+      for (let i = 1; i !== k;) { i += d; preview('press', word, t, i, d); }
+      put('send', { k }, laid(level, word, t, k));
+      walk(v, reads(show.machine.arrows, v), true);
+    }
+    show.demo = null;
+    line(...(level === 1 || level === 6 ? LINE.why[1](r) : LINE.why[level]));
+  }
   function win() {
     const n = show.n, record = { level, r, k, n, pages: pages(level, r, k) };
-    if (level !== 4) {
-      record.picture = level === 3 && proof(level, r, k).plain ? example(show, 'AbA', 0, { n: 3, p: 2, q: 3 }) : example(show, r, k, { n, ...c });
-      const list = tries(level, r, n, k).map(t => example(show, r, k, t));
-      if (level !== 1) line(LINE.why[level]);
-      if (list.length) {
-        call(CALL.tries(list));
-        put('tries', { list }, structuredClone(list.at(-1).final));
-        if (level !== 1) call(CALL.any);
-      } else if (level !== 1) call(CALL.none);
-      if (level === 1) line(LINE.why[1](r));
+    if (level !== 4 && level !== 5) {
+      record.picture = { n, original, final: structuredClone(show) };
+      demonstrate(n);
     }
     sheets.set(level, record); phase = 'over'; finished = true; r = ''; c = null;
     put('won', {}, { won: [...sheets.keys()], both: false }); put('sheet', { level });
     if (level === 1) call(CALL.won);
     if (!shownPaper) { shownPaper = true; call(CALL.paper); }
     if (level === 4) CALL.end.forEach(call);
+    if (level === 5) call(CALL.even);
   }
   function offer() {
-    if (!choice) { line(...LINE.change); choice = true; show.both = true; }
+    if (level === 5 && ++rounds < 2) { ready(); return; }
+    if (!choice) { line(level === 5 ? LINE.offer : LINE.change); choice = true; show.both = true; }
     else call(CALL.wait);
     ready();
   }
@@ -224,9 +255,9 @@ export function createMatch(visit = 0) {
     put('walk', {}, { both: true }); put('set', {}, { both: false });
   }
   function unmask() {
-    mark(true); reveal(show.machine, BOTH); put('unmask'); line(...LINE.unmask);
+    mark(true); reveal(show.machine, BOTH); put('unmask'); line(LINE.unmask);
     real = true; stands = 5; clear(); circles(null); call(CALL.real); circles(5);
-    reveal(show.machine, RIGHT); put('real'); call(CALL.five);
+    reveal(show.machine, RIGHT); put('real');
   }
   function answered() {
     if (finished || seen.size < 2) { ready(); return; }
@@ -234,20 +265,23 @@ export function createMatch(visit = 0) {
     if (count(v, 'ab') + count(v, 'ba') < 2) {
       r = w = 'abba'; put('set', {}, writing()); walk(w, reads(RIGHT, w));
     }
-    line(LINE.seams, LINE.end); win();
+    line(LINE.seams); win();
   }
 
   function begin(next) {
     if (side === 'north') { side = 'south'; put('walk', {}, { both: true }); }
     if (next === 1 && begun) visit++;
-    level = next; stands = NUMBERS[level]?.[visit % 4] ?? null;
-    choice = real = finished = offered = changed = rang = false; misses = 0; seen = new Set(); gift = level === 2 || level === 3;
+    level = next; intro = level === 3; rounds = 0; stands = intro ? 2 : NUMBERS[level]?.[visit % 4] ?? null;
+    choice = real = finished = offered = changed = rang = false; misses = 0; seen = new Set(); gift = level !== 1 && level !== 4;
     r = w = ''; c = null; k = 1; phase = 'word'; retry = longer = false;
     put('level', {}, { ...writing(), marks: { you: 0, him: 0 }, both: false, n: null, machine: graph(null) });
     if (stands) circles(stands);
     if (level === 1) { put('mine'); line(...LINE.start); }
     else if (level === 4) line(LINE.four);
-    else call(CALL.next);
+    else if (intro) {
+      for (const c of 'abba') { r += c; put('lay', { c }, writing()); }
+      line(LINE.intro);
+    } else call(level >= 5 ? CALL.board : CALL.next);
     begun = true;
   }
   function stand() {
@@ -266,33 +300,37 @@ export function createMatch(visit = 0) {
     if (phase !== 'over') { phase = 'idle'; c = null; retry = longer = false; k = 1; w = ''; }
     if (phase === 'idle') Object.assign(show, writing(), { n: null, machine: graph(null) });
   }
-  const offers = l => !seated && (phase === 'idle' || phase === 'over') && l !== level && LEVELS.includes(l) && (l === 1 || sheets.has(l - 1));
+  const offers = l => !seated && (phase === 'idle' || phase === 'over') && l !== level && l <= 4 && LEVELS.includes(l) && (l === 1 || sheets.has(l - 1));
   function go() {
     if (!seated) return;
-    if (phase === 'over' && !r) return begin(level % 4 + 1);
+    if (phase === 'over' && !r) return begin(level % LEVELS.length + 1);
     if (phase === 'times') return say();
     give();
   }
   function move() {
     const end = phase === 'over' && !r, times = phase === 'times', up = r && !powered(r.at(-1)) ? r.at(-1) : '';
     return {
-      big: end ? level === 4 ? BIG.again : BIG.level(level + 1) : times ? k === 1 ? BIG.one : BIG.say(k) : BIG.give,
-      off: times && k === 1, middle: times ? often(k) : '', swap: phase === 'over' ? KEYS.sheet : can() ? KEYS.swap[side] : '',
+      big: end ? level === 6 ? BIG.again : level >= 4 ? BIG.another : BIG.level(level + 1) : times ? k === 1 ? '' : BIG.say(k) : BIG.give,
+      intro, off: !!r && !end && !times && side === 'south' && !judge(level, r).in, middle: times ? often(k) : '', swap: phase === 'over' ? KEYS.sheet : can() ? KEYS.swap[side] : '',
       cross: times ? { left: KEYS.less, right: KEYS.more, down: real ? KEYS.other : '' } : end && !real ? null : { left: KEYS.a, right: KEYS.b, up: power() ? KEYS.power(up) : '', down: KEYS.wipe }
     };
   }
   function task(looking, touch) {
-    if (!seated) return { text: phase === 'idle' ? TASK.stand : phase !== 'over' ? TASK.back : level === 4 ? TASK.standAgain : TASK.standNext(level + 1) };
+    if (!seated) return { text: phase === 'idle' ? TASK.stand : phase !== 'over' ? TASK.back : level === 6 ? TASK.standAgain : level >= 4 ? TASK.stand : TASK.standNext(level + 1) };
     if (looking) return { text: TASK.look };
-    if (phase === 'over' && !r) return { text: level === 4 ? touch ? TASK.restartTouch : TASK.restart : (touch ? TASK.nextTouch : TASK.next)(level + 1) };
-    return { text: phase === 'times' ? retry ? TASK.again : TASK.times : real ? TASK.free : side === 'north' ? TASK.wrong : choice ? TASK.choice : !stands ? TASK.hidden : longer ? TASK.longer : TASK.word };
+    if (phase === 'over' && !r) return { text: level === 6 ? touch ? TASK.restartTouch : TASK.restart : level >= 4 ? TASK.more : (touch ? TASK.nextTouch : TASK.next)(level + 1) };
+    if (phase === 'times') return { text: real ? TASK.five : k !== 1 ? show.frame === 'in' ? TASK.good : TASK.bad : retry ? TASK.again : TASK.times };
+    if (real) return { text: seen.size ? TASK.last : TASK.free };
+    if (level === 3) return { text: intro ? TASK.first : TASK.middle };
+    if (level === 5 && side === 'north') return { text: !seen.size ? TASK.even : [...seen].some(s => !has(5, s)) ? TASK.other : TASK.wrong };
+    return { text: side === 'north' ? TASK.wrong : choice ? TASK.choice : !stands ? TASK.hidden : longer ? TASK.longer : TASK.word };
   }
   return {
     stand: act(stand), rise: act(() => { seated = false; }), away, press: act(press), go: act(go), swap: act(swap),
-    clear: act(() => { if (seated && phase !== 'times' && r) clear(); }), offers, choose: act(l => { if (offers(l)) { seated = true; begin(l); } }),
+    clear: act(() => { if (intro) no(NO.first); else if (seated && phase !== 'times' && r) clear(); else no(phase === 'times' ? NO.count : NO.empty); }), offers, choose: act(l => { if (offers(l)) { seated = true; begin(l); } }),
     task, move, show, sheet: l => sheets.get(l),
     get level() { return level; }, get side() { return side; }, get phase() { return phase; }, get seated() { return seated; }, get begun() { return begun; },
-    get won() { return [...sheets.keys()]; }, get all() { return sheets.size === 4; }, get can() { return can(); }, get number() { return show.n; },
+    get won() { return [...sheets.keys()]; }, get all() { return sheets.size >= 4; }, get can() { return can(); }, get number() { return show.n; },
     get plain() { return w; }, get word() { return r; }, get cut() { return c; }, get count() { return k; }
   };
 }
