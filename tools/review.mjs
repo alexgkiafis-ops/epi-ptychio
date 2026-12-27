@@ -8,7 +8,8 @@
      <name>.md      the player's words, untouched
      <name>.json    { of, at, version, knew, points: [{ n, quote, says }], rest }   numbered by somebody who neither built nor summed it up. Every line of the .md stands in a quote or in rest, or the script says that it is missing
    and for all of them
-     state.json     { "<name>": { "<n>": { changed: 'what we did' } | { closed: 'the words', by: 'user' | 'beginner', at } } }
+     state.json     { "<name>": { "<n>": { changed: 'what is there now' } | { still: 'where one sees that it is still so' } | { note: 'why it is no fault of the game' } | { closed: 'the words', by: 'user' | 'beginner', at } } }
+                    the first three by somebody who did not build it, and all three leave the point open
    A point is open until somebody closes it, and «changed» does not close it: only the user can, or a beginner, somebody who does not know the theory and explains it before he plays. Never an agent, a test or the main chat. */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -40,6 +41,7 @@ export function reviews(folder = FOLDER) {
     const points = (r?.points ?? []).map(p => ({ ...p, ...its[p.n], open: !(its[p.n]?.closed && CLOSERS.includes(its[p.n].by)) }));
     return { name, of: r?.of ?? name, at: r?.at ?? '', knew: r?.knew ?? '', points, faults, open: points.filter(p => p.open) };
   });
+  const when = r => r.at.replace(/^(\d+)\/(\d+)\/(\d+)/, '$3$2$1'); list.sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0);   /* as they were written */
   for (const name of Object.keys(state)) if (!names.includes(name)) list.push({ name, of: name, at: '', knew: '', points: [], open: [], faults: ['state.json speaks of a review that is gone'] });
   return list;
 }
@@ -54,12 +56,12 @@ const safe = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '
 /** For the user, in Greek. Nothing is left out: the closed ones stand there too, and the review itself is at the end of each. */
 export function page(list, words = name => readFileSync(join(FOLDER, name + '.md'), 'utf8')) {
   const sum = list.reduce((n, r) => n + r.open.length, 0), all = list.reduce((n, r) => n + r.points.length, 0);
-  const point = p => `<li class="${p.open ? p.changed ? 'changed' : 'open' : 'closed'}"><b>#${p.n}</b><div><p>${safe(p.says)}</p><blockquote>${safe(flat(p.quote))}</blockquote>${p.changed ? `<p class="did">Αλλάξαμε: ${safe(p.changed)}</p>` : ''}${p.open ? '' : `<p class="did">Το έκλεισε ${p.by === 'user' ? 'ο χρήστης' : 'ένας αρχάριος'}: «${safe(p.closed)}»</p>`}</div></li>`;
+  const point = p => `<li class="${p.open ? p.changed ? 'changed' : p.note ? 'note' : 'open' : 'closed'}"><b>#${p.n}</b><div><p>${safe(p.says)}</p><blockquote>${safe(flat(p.quote))}</blockquote>${p.changed ? `<p class="did">Τώρα: ${safe(p.changed)}</p>` : p.still ? `<p class="did">Ισχύει ακόμα: ${safe(p.still)}</p>` : p.note ? `<p class="did">${safe(p.note)}</p>` : ''}${p.open ? '' : `<p class="did">Το έκλεισε ${p.by === 'user' ? 'ο χρήστης' : 'ένας αρχάριος'}: «${safe(p.closed)}»</p>`}</div></li>`;
   return `<!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Τι βρήκαν οι παίκτες</title><style>
 body{margin:0 auto;max-width:46rem;padding:2rem 1.2rem 5rem;background:#fbf7ec;color:#292430;font:1.05rem/1.55 system-ui,sans-serif}h1{font-size:1.9rem;margin:0 0 .4rem}h2{margin:3rem 0 .2rem;font-size:1.35rem}
 nav a{display:inline-block;margin:.2rem .9rem .2rem 0;color:#285998}.at{margin:0;color:#6b6272}.knew{border-left:4px solid #e0503c;padding-left:.8rem}ol{list-style:none;padding:0}li{display:flex;gap:.9rem;padding:.75rem 0;border-top:1px solid #e2d8c2}li p{margin:0}
-li b{flex:0 0 2.6rem;color:#e0503c}li.changed b{color:#b07600}li.closed b{color:#2c8a50}blockquote{margin:.25rem 0 0;color:#5d5566;overflow-wrap:anywhere}.did{margin-top:.3rem;color:#8a5a00}li.closed .did{color:#2c8a50}details{margin-top:.8rem}pre{white-space:pre-wrap;font:.95rem/1.5 system-ui,sans-serif;background:#fff;padding:1rem;border:1px solid #e2d8c2}
-</style><h1>Τι βρήκαν οι παίκτες</h1><p>Ανοιχτά ${sum} από ${all}. Κλείνουν μόνο όταν το πεις εσύ, ή όταν ένας αρχάριος εξηγήσει τι βλέπει. Κόκκινο: δεν έχει αλλάξει τίποτα. Κίτρινο: το αλλάξαμε και περιμένει. Πράσινο: έκλεισε.</p><nav>${list.map(r => `<a href="#${r.name}">${safe(r.of)} (${r.open.length})</a>`).join('')}</nav>
+li b{flex:0 0 2.6rem;color:#e0503c}li.changed b{color:#b07600}li.note b{color:#8d8496}li.open .did{color:#b23a2c}li.note .did{color:#8d8496}li.closed b{color:#2c8a50}blockquote{margin:.25rem 0 0;color:#5d5566;overflow-wrap:anywhere}.did{margin-top:.3rem;color:#8a5a00}li.closed .did{color:#2c8a50}details{margin-top:.8rem}pre{white-space:pre-wrap;font:.95rem/1.5 system-ui,sans-serif;background:#fff;padding:1rem;border:1px solid #e2d8c2}
+</style><h1>Τι βρήκαν οι παίκτες</h1><p>Ανοιχτά ${sum} από ${all}. Κλείνουν μόνο όταν το πεις εσύ, ή όταν ένας αρχάριος εξηγήσει τι βλέπει. Κόκκινο: ισχύει ακόμα. Κίτρινο: έχει αλλάξει και περιμένει εσένα. Γκρίζο: ο παίκτης λέει μόνο τι δεν δοκίμασε. Πράσινο: έκλεισε. Τα αρίθμησε και τα έλεγξε το ChatGPT, όχι ο Claude.</p><nav>${list.map(r => `<a href="#${r.name}">${safe(r.of)} (${r.open.length})</a>`).join('')}</nav>
 ${list.map(r => `<h2 id="${r.name}">${safe(r.of)}</h2><p class="at">${safe(r.at)}</p>${r.knew ? `<p class="knew">Ήξερε από πριν: «${safe(flat(r.knew))}»</p>` : ''}${r.faults.map(f => `<p class="knew">${safe(f)}</p>`).join('')}<ol>${r.points.map(point).join('')}</ol><details><summary>Όλο το κείμενο, όπως το έγραψε</summary><pre>${safe(words(r.name))}</pre></details>`).join('\n')}</html>`;
 }
 
@@ -68,10 +70,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (to) { writeFileSync(to, page(list)); console.log(`${to}: ${list.length} reviews`); process.exit(0); }
   for (const r of list) {
     const changed = r.open.filter(p => p.changed).length;
-    console.log(`\n${r.of}${r.at ? ` · ${r.at}` : ''}  (${r.name})\n  ${r.points.length} points: ${r.open.length} open, of them ${changed} changed since and waiting for the user or a beginner, ${r.points.length - r.open.length} closed`);
+    console.log(`\n${r.of}${r.at ? ` · ${r.at}` : ''}  (${r.name})\n  ${r.points.length} points: ${r.open.length} open (${r.open.filter(p => p.still).length} still so, ${changed} changed and waiting for the user or a beginner), ${r.points.length - r.open.length} closed`);
     if (r.knew) console.log(`  the player knew the subject: «${flat(r.knew)}»`);
     for (const f of r.faults) console.log(`  ✖ ${f}`);
-    if (only) for (const p of r.points) console.log(`  ${p.open ? p.changed ? '◐' : '○' : '●'} #${p.n} ${p.says}\n       «${flat(p.quote)}»${p.changed ? `\n       changed: ${p.changed}` : ''}${p.open ? '' : `\n       closed by the ${p.by}: «${p.closed}»`}`);
+    if (only) for (const p of r.points) console.log(`  ${p.open ? p.changed ? '◐' : '○' : '●'} #${p.n} ${p.says}\n       «${flat(p.quote)}»${p.changed ? `\n       now: ${p.changed}` : p.still ? `\n       still so: ${p.still}` : p.note ? `\n       ${p.note}` : ''}${p.open ? '' : `\n       closed by the ${p.by}: «${p.closed}»`}`);
   }
   const why = blocks(list); console.log(why ? `\nBLOCKED: ${why}` : '\nnothing is open'); process.exit(why ? 1 : 0);
 }
