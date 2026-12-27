@@ -61,7 +61,7 @@ export function slit(s) {
       m.customProgramCacheKey = () => 'station-slit'; m.needsUpdate = true;
     });
   }
-  let i,step,t,up,shown,result,pick,live,behind,walk,opening,first,delay;
+  let played = false, i,step,t,up,shown,result,pick,live,behind,walk,first;
   const seen = new Set();
   const dist = x => Math.hypot(pos().x - x,pos().z - Z);
   function close() {
@@ -70,12 +70,12 @@ export function slit(s) {
     top.lamp(null); run.reset(); shown = -1; t = live = 0; pick = null; walk = null; step = 'ready';
   }
   function start(pack) {
-    first = true; seen.clear(); up = i = live = 0; behind = false; opening = true;
+    first = true; seen.clear(); up = i = live = 0; behind = false;
     if (pack) { step = 'clear'; pick = walk = null; run.pack(true); }
     else close();
   }
   function begin() {
-    run.reset(); delay = first ? 4.5 : START; first = false; shown = -1; step = 'pass'; t = 0; walk = null; if (s.bubble !== CALL.light) call('');
+    run.reset(); shown = -1; step = first ? 'lesson' : 'pass'; t = 0; walk = null; call('');
     yard.set(ROUNDS[i],1.49,true);
     aperture.value = .4;
     for (const v of yard.all) { mask(v.car); v.car.visible = false; }
@@ -92,8 +92,8 @@ export function slit(s) {
     }
     if (dist(X) > .9) { for (const delay of [0,.105,.21]) sound('tock',{ delay }); close(); return; }
     t += dt;
-    if (t < delay) { game.hero.face(feet.x,feet.z - 1); return; }
-    const time = t - delay, n = Math.min(yard.all.length,Math.floor(time / STEP)), k = n === yard.all.length && time > n * STEP + ROLL ? 1 : unit((time - n * STEP) / ROLL);
+    if (t < START) { game.hero.face(feet.x,feet.z - 1); return; }
+    const time = t - START, n = Math.min(yard.all.length,Math.floor(time / STEP)), k = n === yard.all.length && time > n * STEP + ROLL ? 1 : unit((time - n * STEP) / ROLL);
     const first = 1.49 - .8 * (n + ease(k));
     for (const [j,v] of yard.all.entries()) {
       v.x = first + .8 * j;
@@ -102,7 +102,7 @@ export function slit(s) {
     yard.tick(0,1,false);
     if (k === 1 && n !== shown) {
       shown = n;
-      if (!n) sound('switch');
+      if (!n) { played = true; sound('switch'); }
       if (yard.all[n]) sound(!n ? 'whistle' : yard.all[n].kind === 'κ' ? 'wagon-b' : 'wagon-a',{ gain:.65 });
     }
   }
@@ -113,19 +113,38 @@ export function slit(s) {
       if (run.phase === 'done') { close(); s.handBack(); }
     } else if (step === 'ready') {
       if (up < 1 && (Math.abs(z + 3.05) > .46 || x < -3.76 || x > 6.72)) {
-        if (!up) { sound('gate'); if (opening) { call(CALL.light); opening = false; } }
+        if (!up) sound('gate');
         up = unit(up + dt * 2);
       }
-      if (z < -3.38 && !behind) call(CALL.behind); behind = z < -3.38;
+      if (z < -3.38 && !behind) call(CALL.behind);
+      if (z >= -3.38 && behind) call('');
+      behind = z < -3.38;
       if (up === 1 && dist(X) <= .45) begin();
+    } else if (step === 'lesson') {
+      /* Let the lens arrive at the slit before he points. The clock of the engine starts after both pages. */
+      if (!first) { top.lamp(null); step = 'pass'; t = 0; }
+      else if ((t += dt) >= .64 && !s.maker.walking) {
+        first = false;
+        s.tell(CALL.light,text => {
+          const signal = text === CALL.light[0];
+          top.lamp(signal ? 'both' : null);
+          const p = signal ? at(1.15,-4.5) : at(X,-3.05);
+          s.pointAt(p);
+        });
+      }
     } else if (step === 'pass') pass(dt);
     else if (step === 'show') {
       dt *= run.speed; t += dt; up = unit(1 - t * 2);
       aperture.value = .4 + 8 * ease(1 - up);
       if (!run.phase && t >= .9) run.start(true);
       run.tick(dt,2.5,1.35);
-      if (run.phase === 'landed') { step = 'line'; t = 0; call(result.line); sound(result.pass ? 'right' : 'wrong'); }
-    } else if (step === 'line' && (t += dt * run.speed) >= 1.5) { run.pack(true); step = 'pack'; }
+      if (run.phase === 'landed') {
+        step = 'line'; t = 0; sound(result.pass ? 'right' : 'wrong');
+        s.tell(result.line,result.line === CALL.early ? text => {
+          if (text === CALL.early[1]) s.pointAt(at(centre(yard.all.at(-1)),RAIL));
+        } : null);
+      }
+    } else if (step === 'line') { run.pack(true); step = 'pack'; }
     else if (step === 'pack') {
       run.tick(dt * run.speed);
       if (run.phase === 'done') {
@@ -143,7 +162,7 @@ export function slit(s) {
       do() { for (const delay of [0,.105,.21]) sound('tock',{ delay }); begin(); } },run.guard
   ];
   return {
-    start,update,spots,get step() { return step; },get shown() { return shown; },get round() { return i; },get up() { return up; },
+    start,update,spots,get played() { return played; },get step() { return step; },get shown() { return shown; },get round() { return i; },get up() { return up; },
     get solids() { return up > 0 ? solids : []; },
     automatic:() => ['clear','show','line','pack'].includes(step),
     drive(m,w) {
@@ -161,12 +180,12 @@ export function slit(s) {
       return { ...at(x,z),spots:[] };
     },
     view(w,h) {
-      if (step !== 'pass') return null;
-      return { from:{ ...at(w < h ? 1.41 : X,w < h ? -1.23 : -1.58),y:w < h ? 4.85 : 5.42 },at:{ ...at(w < h ? 1.41 : X,w < h ? -3.03 : -3.7),y:.44 },across:w < h ? 3.6 : 5 };
+      if (step !== 'pass' && step !== 'lesson') return null;
+      return { from:{ ...at(w < h ? 1.41 : X,w < h ? -1.23 : -1.58),y:w < h ? 4.85 : h < 485 ? 5.97 : 5.64 },at:{ ...at(w < h ? 1.41 : X,w < h ? -3.03 : h < 485 ? -3.9 : -3.7),y:.44 },across:w < h ? 3.6 : 5 };
     },
-    leave() { const won = step === 'won'; close(); if (won) step = 'won'; up = 1; paint(-1,0,null); },
+    leave() { const won = step === 'won'; if (step === 'lesson') first = true; close(); if (won) step = 'won'; up = 1; paint(-1,0,null); },
     enter() { paint(up,live,pick); },
     talk:() => [CALL.soon],
-    goal:() => step === 'ready' ? { text:TASK.stand,at:feet } : { text:step === 'pass' ? TASK.judge : TASK.watch }
+    goal:() => step === 'lesson' ? null : step === 'ready' ? { text:TASK.stand,at:feet } : { text:step === 'pass' ? TASK.judge : TASK.watch }
   };
 }

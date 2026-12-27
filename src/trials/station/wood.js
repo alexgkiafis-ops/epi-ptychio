@@ -74,7 +74,7 @@ export function table({ group, at, game }) {
     boards.bar(0,y,z,.88,.53,.12,ink,0,-.7);
     return game.writing({ on: head, at: { x: 0, y:y + .052, z:z + .065 }, tilt:.7,w: .8, h: .4, text, ground: i ? '#ed3022' : '#1ab871', ink: '#ffffff' });
   });
-  const lamp = yes => lamps.forEach((m, i) => m.tint(yes === !i ? '#ffffff' : '#877870'));
+  const lamp = yes => lamps.forEach((m, i) => m.tint(yes === 'both' || yes === !i ? '#ffffff' : '#877870'));
   /* The tabletop covers most of the squared paper. Draw it first and spare the software renderer the hidden dots. */
   lamp(null); b.build(group).renderOrder = -1; boards.build(head);
   return { solids, lamp, head, mark(i) { top.position.set(blockX(i),0,blockZ); } };
@@ -111,6 +111,9 @@ export function toy(group, kind, i) {
     for (const s of [-1, 1]) bar(.19,.391,s * .171,.155,.112,.014,milk);
   } else if (kind === 'π') {
     for (const s of [-1,1]) { bar(0,.238,s * .333,.72,.052,.054,red); bar(s * .33,.238,0,.06,.052,.612,red); }
+    /* The load leaves with the crane. The same three stones painted on the bed still identify the wide wagon. */
+    for (const [x,z,c] of [[-.138,-.116,'#70747a'],[.137,-.07,'#535268'],[-.015,.149,'#adb1af']])
+      turn(x,.234,z,[[0,.127],[.002,.127]],c,0,0,6);
     const l = wood(); rock(l,-.138,0,-.116,0); rock(l,.137,0,-.07,1); rock(l,-.015,0,.149,2); load = l.build(car,0,.234,0);
   } else {
     bar(0,.284,.177,.72,.132,.046,colour);
