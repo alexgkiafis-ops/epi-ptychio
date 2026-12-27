@@ -100,6 +100,10 @@
 #ui[data-lap=open][data-hands=touch] .chat .lines{max-height:min(5.6rem,var(--space,100vh))}
 #ui[data-lap=open][data-hands=touch] .chat.open .lines{max-height:min(5.6rem,var(--space,100vh),var(--keyboard,100vh))}
 
+/* 27/12/2026. On a phone on its side the bubble opens the field. The view and its drag hint stay clear. */
+@media(max-height:549px) and (orientation:landscape){
+  #ui[data-lap=open][data-hands=touch] .hud .chat.rest .write{display:none}
+}
 /* The band above an upright page ends at its tabs, even in a short window or with a long chat history. */
 @media(max-width:979px) and (min-height:550px){
   #ui[data-lap=open][data-hands=keys] .chat{top:3.2rem;bottom:auto;width:min(24rem,100% - 1.2rem)}

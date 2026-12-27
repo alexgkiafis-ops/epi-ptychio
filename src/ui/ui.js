@@ -242,9 +242,9 @@ export function createUI(root, on) {
   const flock = $('.online'), told = $('.chat');
   const reads = () => root.dataset.lap === 'open', lowBook = matchMedia('(max-height: 549px) and (orientation: landscape)');
   /* 27/12/2026. Leave the tabs and the binding clear as well as the paper. Measure once on opening or resizing. */
-  let paper = [];
+  let paper = [], band = null, bookUp = false;
   const behind = (x, y, w, h) => paper.some(r => x + w / 2 > r[0] && y > r[1] && x - w / 2 < r[2] && y - h < r[3]);
-  const mates = createMates($('.mates'), { behind, pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
+  const mates = createMates($('.mates'), { behind, space: () => band, pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
   const chat = createChat({
     sign: flock, count: flock.querySelector('b'), box: told, list: told.querySelector('.lines'), write: told.querySelector('.write'), field: told.querySelector('input'), left: told.querySelector('output'), send: told.querySelector('.send'),
     label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes), ask: () => on.chats ? on.chats() : chat.open(), knows: n => on.set?.('chat', n), rests: () => { moved = true; } }, knows: on.settings?.chat, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
@@ -263,7 +263,7 @@ export function createUI(root, on) {
   }); };
   new ResizeObserver(hang).observe($('.toasts'));
   /* The count and field move when the book opens. There need not be a new frame of the world (on the carousel, for instance). */
-  new MutationObserver(() => { stale = moved = true; chat.fit(); }).observe(root, { attributes: true, attributeFilter: ['data-lap'] });
+  new MutationObserver(() => { stale = moved = true; chat.fit(); }).observe(root, { attributes: true, attributeFilter: ['data-lap', 'data-book-drawer'] });
   /* Esc and a caught mouse: the browser keeps that key for itself and lets the mouse go, and the game takes a mouse that got away for «pause» (lost, in
      src/engine/input.js). While he writes, Esc only puts the field away. So when the mouse goes at that moment, the menu the game asks for in the same breath
      does not come, and the game is told to play on (menu(), below). Where the game frees the mouse itself for as long as he writes (on.writes), Esc reaches
@@ -587,17 +587,23 @@ export function createUI(root, on) {
   const fields = () => {
     const keep = [];
     const book = reads() && root.querySelector('.held.on')?.shadowRoot;
-    paper = [];
+    paper = []; band = null;
     if (book) {
       const r = book.querySelector('#binding'), controls = book.querySelector('#controls').getBoundingClientRect();
-      /* Offsets stay put while he drags the view. Never leave a label under the returning book. */
+      /* Offsets stay put while he drags the view. The book returns there as soon as he lets go. */
       const side = r.offsetWidth > 1000 ? 99 : 9;
-      paper.push([r.offsetLeft - side, r.offsetTop - 57, r.offsetLeft + r.offsetWidth + side, r.offsetTop + r.offsetHeight + 14],
+      /* 27/12/2026. A second edge for the arrows, where the binding and tabs begin. */
+      const left = r.offsetLeft + r.offsetWidth + side;
+      band = innerWidth - left >= 165 && r.offsetTop < innerHeight * .26
+        ? { left, right: 0, top: 0, bottom: 0 }
+        : { left: 0, right: 0, top: 0, bottom: innerHeight - r.offsetTop + 57 };
+      if (bookUp) band = { left: 60, right: 0, top: 0, bottom: 0 };
+      else paper.push([r.offsetLeft - side, r.offsetTop - 57, r.offsetLeft + r.offsetWidth + side, r.offsetTop + r.offsetHeight + 14],
         [controls.left - 6, controls.top - 6, controls.right + 6, controls.bottom + 6]);
       /* The name can cross an edge before the spring that keeps the bubble inside catches up.
          Leave the words in the chat until the whole bubble fits, clear of the conversation itself. */
       paper.push([-Infinity, -Infinity, 3, Infinity], [innerWidth - 3, -Infinity, Infinity, Infinity],
-        [0, -Infinity, innerWidth, 3], [0, innerHeight - 3, innerWidth, Infinity]);
+        [0, -Infinity, innerWidth, 14], [0, innerHeight - 3, innerWidth, Infinity]);
     }
     for (const el of [flock.hidden ? null : flock, book ? told : told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed : null]) {
       const r = el?.getBoundingClientRect();
@@ -769,6 +775,8 @@ export function createUI(root, on) {
     label: options => labels.add(options),
     place(camera, width = innerWidth, height = innerHeight, wide = 1, world = null, me = null) {
       if (stale && !held) labels.keep(zones());
+      const up = reads() && !!root.querySelector('.held.on.up');
+      if (up !== bookUp) { bookUp = up; moved = true; }
       if (moved || performance.now() - looked > 1000) { moved = false; looked = performance.now(); labels.clear(fields()); }
       labels.place(camera, width, height, wide, world, me);
       mates.place(camera, width, height, world);

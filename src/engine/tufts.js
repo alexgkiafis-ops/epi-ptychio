@@ -373,12 +373,12 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
       const eased = wake * wake * (3 - 2 * wake), full = level.full * eased;
       /* 27/12/2026. On a weak machine the sheet stays whole. Sitting down he could see its underside
          through the book. Open it for his wings too and lay down the stalks between him and the lens. */
-      const open = Math.max(reading ? 4.5 : 0, level.hole * Math.min(eased, amid * amid * (3 - 2 * amid)));
+      const open = Math.max(reading ? 6 : 0, level.hole * Math.min(eased, amid * amid * (3 - 2 * amid)));
       /* The middle of what is open lies a step from him towards the lens: so its rim is behind the lens, also on a screen that is held upright and sees the ground at its own feet. */
       const ex = camera.position.x - mid.x, ez = camera.position.z - mid.z, el = Math.hypot(ex, ez), step = el > .001 ? Math.min(1.2, el * .22) / el : 0, mx = mid.x + ex * step, mz = mid.z + ez * step;
       hole.value.set(mx, mz, 1 / Math.max(.01, open)); gust.value.set(Math.floor(time * 6) / 6 * wind.a[2], Math.floor(time * 6) / 6 * wind.b[2]);
       U.uMid.value.set(mx, mz, open, wake); U.uGrid.value.set(Math.floor(mid.x / row), Math.floor(mid.z / pace), 1 / across, 1 / across);
-      U.uAir.value.set(gust.value.x, gust.value.y, Math.floor(time * 8) / 8, level.keep); U.uRing.value.set(level.reach, 1 / Math.max(.5, level.reach - full), pixel.value, 1); U.uNear.value.set(reading ? Math.max(level.near, Math.min(6, el + 2.2)) : level.near, 0, level.wide ?? 1, full);
+      U.uAir.value.set(gust.value.x, gust.value.y, Math.floor(time * 8) / 8, level.keep); U.uRing.value.set(level.reach, 1 / Math.max(.5, level.reach - full), pixel.value, 1); U.uNear.value.set(reading ? Math.max(level.near, Math.min(7.5, el + 3.4)) : level.near, 0, level.wide ?? 1, full);
       t.see(camera); fly(dt, time, camera);
     },
     /** What lives in there starts up before him now: for a tool that wants to see it, and not to wait a hundred metres for it. */

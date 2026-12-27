@@ -4,8 +4,8 @@
      hasTheBook()            has he got it?
      openAt(game, station)   he takes it out, open at the page of that station (stations.js). Without one: the very first time at its title, then at the chapter for what he has before
                              him, the first time he opens it there, and after that at the very page where he was reading. The story waits. Where he can he
-                             sits down with it, and the lens goes round behind him and over the pages (lap.js). Where he cannot, he reads as he is, and they come over the last
-                             picture. Out of the menu and the notebook it is the same: they go, and he takes it out where he stands, open where he was reading (the user, 25/12/2026:
+                             sits down with it, and the lens goes round behind him and over the pages (lap.js). On a moving ride he can still drag the view behind the pages.
+                             Out of the menu and the notebook it is the same: they go, and he takes it out where he stands, open where he was reading (the user, 25/12/2026:
                              «the animation should play when I select the book from the menu too»). Esc, B, «Κλείσε» or the back button of a phone puts it away: he gets up, and
                              the game goes on.
                              On the way there and back Esc, Enter, Space, B, a press anywhere and «Παράλειψη ›» go to the end at once.
@@ -95,7 +95,7 @@ function swallow() {
   addEventListener('click', none, true); addEventListener('pointerdown', done, true);
 }
 
-/** Out of the bag, over whatever is there. sit(o) → { sits, skip(), up(canvas) → Promise, paint?(canvas) } of game.read(): where he walks about. It is called at once, before anything is
+/** Out of the bag, over whatever is there. sit(o) → { sits, looks, skip(), up(canvas) → Promise, paint?(canvas) } of game.read(): where he walks about. It is called at once, before anything is
     waited for, so no menu can come in between, and one that is there goes.
     The pages are laid out while he sits down, and appear (show) when the paper of the book in his wings lies exactly where theirs is (held.js, paper()). canvas: a picture of the pages for
     that paper, so that the one goes over into the other. */
@@ -105,7 +105,7 @@ function lay(at, { sound, shut, sit, lost, chat, busy, centre, left = '', start 
   const me = { phase: 'comes', book: null }; let off = null, painted = null, hurry = false;
   const show = () => {
     if (lies !== me || me.phase !== 'comes' || !me.book) return;
-    me.phase = 'open'; off(); ui().dataset.lap = 'open'; ui().removeAttribute('data-tome-comes'); me.book.show(sat.sits); sound('page');
+    me.phase = 'open'; off(); ui().dataset.lap = 'open'; ui().removeAttribute('data-tome-comes'); me.book.show(sat.sits || sat.looks); sound('page');
     place(); addEventListener('resize', place);
   };
   /* The chat starts beyond the page and its arrow. With a low spread it has the column on the left. */

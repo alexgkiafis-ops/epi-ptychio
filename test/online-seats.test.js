@@ -25,3 +25,11 @@ test('a late picture, a turned bench, a reader on the ground and the same place 
   for (const change of [{ doing: null }, { doing: 'sit' }, { y: 3.48 }]) { v.trail.push({ ...sitting(a), ...change }); assert.equal(near(), a); }
   v.trail.push(sitting(a)); v.next = true; assert.equal(near(), a);
 });
+
+test('27/12/2026. A friend at the other end leaves the middle for him', () => {
+  const places = [0, 1, 2].map(x => ({ x, y: 1, z: 2 }));
+  const all = new Map([[1, { s: sitting(places[2]) }]]);
+  assert.equal(free(places, places[0], all), places[1]);
+  all.get(1).next = true;
+  assert.equal(free(places, places[0], all), places[0]);
+});

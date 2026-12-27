@@ -87,8 +87,8 @@ export async function createPlace(game, more) {
         spot: { id: 'stand', ...edge, verb: 'Σήκω', title, do: stand } });
     } });
   }
-  /* The donkey sits at 6.14, the turtle at 7.28 (rounds.js). */
-  for (const [i, pt] of BENCHES.entries()) sit('bench-' + i, 'Παγκάκι', pt, i ? 2.4 : 4.6, i ? [-.5, .5] : [1.13, 2.13, -1.71]);
+  /* 27/12/2026. The donkey and turtle sit at the west end (rounds.js). Friends share the other end. */
+  for (const [i, pt] of BENCHES.entries()) sit('bench-' + i, 'Παγκάκι', pt, i ? 2.4 : 4.6, i ? [-.5, .5] : [.13, 1.13, 2.13]);
   for (const [i, pt] of ROOFS.entries()) sit('roof-' + i, 'Παγκάκι', pt, 1.7, [-.5, .5]);
   sit('plank', 'Μαδέρι', PLANK, RUNOUT[3], [-.5, .5, -1.5, 1.5], 0);
   /* The carousel: on whichever horse is before him, and round with it. The lens goes round as the horse does, so that all that moves is the square, and the mouse still turns it. */
@@ -105,7 +105,7 @@ export async function createPlace(game, more) {
       const free = [on, on + .2, on - .2, on + .4, on - .4].map(round).find(p => Math.hypot(p.x - bear.x, p.z - bear.z) > .8) ?? round(on);
       from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }; to = { ...free, y: FAIR[1] + DECK, yaw: s.yaw }; seat = to; t = 0; game.motor.slung = false; h.act(null); game.frame(null, .7);
     };
-    game.board({ around: room.world, lost() { seat = null; }, spot: { id: 'stand', x: FAIR[0], z: FAIR[2], verb: 'Κατέβα', title: 'Καρουζέλ', do: off },
+    game.board({ around: room.world, carry: () => ({ ...fair.seat(i), under: FAIR[1] + DECK }), lost() { seat = null; }, spot: { id: 'stand', x: FAIR[0], z: FAIR[2], verb: 'Κατέβα', title: 'Καρουζέλ', do: off },
       tick(dt) {
         room.turn(); t += dt;
         if (!to && t > HOP && (game.input?.ahead || game.input?.right)) off();

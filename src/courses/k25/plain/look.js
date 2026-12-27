@@ -291,6 +291,18 @@ function* palette(extra = {}, signs = {}) {
   /* The crop shares its sheet with crates, shutters and wheels. Keep the soft patches identifiable after batching. */
   sheetMat.userData.straw = s.at.straw;
   sheetMat.userData.soft = [s.at.poppies, s.at.reeds, s.at.tuft, s.at.sail, s.at.linen].filter(Boolean);
+  /* 27/12/2026. A flower can grow through the paper even when the wheat is bent.
+     Lower the nearby crosses, using their parts of the atlas so the field stays one batch. */
+  const reader = { value: new THREE.Vector2(1e4, 1e4) }, paint = sheetMat.onBeforeCompile;
+  const beds = [s.at.poppies, s.at.reeds, s.at.tuft].map(([l, t, r, b]) =>
+    `(uv.x >= ${l} && uv.x <= ${r} && uv.y >= ${t} && uv.y <= ${b})`).join(' || ');
+  sheetMat.onBeforeCompile = function (shader, r) {
+    paint.call(this, shader, r); shader.uniforms.reader = reader;
+    shader.vertexShader = 'uniform vec2 reader;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+       if (distance((modelMatrix * vec4(position,1.)).xz, reader) < 2.4 && (${beds})) transformed.y -= 2.;`);
+  };
+  sheetMat.customProgramCacheKey = () => 'meadow ' + beds;
   const trainMat = lean(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
   yield;
   const mat = { sheet: sheetMat, train: trainMat, plain, none, ...crop(field()) };
@@ -302,7 +314,7 @@ function* palette(extra = {}, signs = {}) {
   for (const [key, f] of Object.entries(pictures)) { yield; mat[key] = rep(f(), key); }
   /* What lies on the ground is painted last, and the upper layers of it before the lower ones: a dot that is behind a house, a wagon or a flag is then not painted at all (built.js, renderOrder). */
   ['pave', 'flag', 'track', 'road', 'dust', 'grass', 'field', 'stalk', 'gravel', 'stubble', 'water'].forEach((n, i) => { mat[n].userData.order = 1 + i / 20; }); mat.beyond.userData.order = mat.field.userData.order;
-  return { at: s.at, on: train.at, mat, wind(time) { mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };
+  return { at: s.at, on: train.at, mat, reader: reader.value, wind(time) { mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };
 }
 
 /** The sheet that is the wheat from far: its picture times the light of its corners, and nothing else that three.js would ask (lean() in engine/batch.js: half the price where there is

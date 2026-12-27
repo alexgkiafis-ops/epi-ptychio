@@ -789,6 +789,7 @@ export async function createRoom(game) {
     book(id, there) { if (BOOKS[id]) BOOKS[id].visible = !!there; return room; },
     suitcase(where) { const c = CASE[where]; suitcase.visible = !!c; if (c) { suitcase.position.set(c[0], c[1], c[2]); suitcase.rotation.y = c[3]; } return room; },
     update(dt, time, who) {
+      if (game.lap?.on && who) look.reader.set(who.x, who.z); else look.reader.set(1e4, 1e4);
       if (!room.crowd.length) lone[0] = who ?? game.hero; wheat.tick(dt, time, room.crowd.length ? room.crowd : lone, game.view?.camera, game.lap?.on); far.tick(time); look.wind(time);
       const hx = who?.x ?? game.hero?.x ?? 40, hz = who?.z ?? game.hero?.z ?? 60, tick = Math.floor(time * 4), step = Math.floor(time * 6) / 6, beat = Math.floor(time * 8);
       const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * detail.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */

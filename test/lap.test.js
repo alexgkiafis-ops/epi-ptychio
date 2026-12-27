@@ -98,7 +98,7 @@ test('the lens, horizon and corners of every layout, including both sides of a s
   for (const [w, h, lay, left, top, width, height, pitch, horizon] of [
     [1280,720,'one',41,68,494,577,7.1,274], [1366,650,'one',41,68,494,507,7.1,247],
     [1920,1080,'two',454,392,1012,610,16,243], [1920,900,'two-left',105,141,1012,610,7.1,342],
-    [844,390,'low',105,50,463.5,312,7.1,148], [390,844,'band',24.7,287.44,340.6,481.56,22,178],
+    [844,390,'low',105,50,463.5,312,1.2,187], [390,844,'band',24.7,287.44,340.6,481.56,22,178],
     [2560,1080,'two',774,392,1012,610,16,243], [2560,1440,'two',774,752,1012,610,10.4,466]
   ]) for (const side of lay.startsWith('two') ? [0] : [0, 1]) {
     const span = lay.startsWith('two') ? 2 : 1, s = stage(w, h, { left, top, width, height, span, side, lay }), sides = span === 1 ? [1 - side] : [0, 1];
@@ -151,9 +151,21 @@ test('the picture of the pages lies on the halves as in a book: the left page on
   phone.begin(); phone.lap.paint(canvas); phone.until(); assert.deepEqual(one().map(t => [t.image === canvas, t.offset.x, t.repeat.x]), [[true, 0, 1], [false, 0, .5]]);
 });
 
-test('he fades before the lens is over the pages, is not there while one reads, and comes back', () => {
-  const s = stage(1280, 720, PC), layer = () => s.rig.body.layers.mask + s.rig.line.layers.mask; let mixed = 0; s.begin();
-  while (!s.shown) { s.lap.step(1 / 30); s.lap.draw({}); mixed = s.cleared.length; } assert.equal(layer(), 0); assert.ok(mixed > 16, 'for some pictures there are two of them, one with him and one without');
+test('only his wings remain in the close-up and the world is drawn once', () => {
+  const s = stage(1280, 720, PC), layer = () => s.rig.body.layers.mask + s.rig.line.layers.mask; let mixed = 0, close = 0; s.begin();
+  s.view.draw = () => {
+    if (layer()) return;
+    const hands = s.rig.root.children.filter(o => o.isSkinnedMesh && o.layers.mask);
+    assert.equal(hands.length, 2);
+    for (const hand of hands) {
+      const { index, attributes } = hand.geometry;
+      assert.ok(index.count > 30 && index.count < s.rig.body.geometry.index.count);
+      const bones = new Set(Array.from(index.array, i => hand.skeleton.bones[attributes.skinIndex.getX(i)]));
+      assert.deepEqual([...bones].sort((a, b) => a.id - b.id), [s.rig.joints.wingL, s.rig.joints.wingR]);
+    }
+    close++;
+  };
+  while (!s.shown) { s.lap.step(1 / 30); s.lap.draw({}); mixed = s.cleared.length; } assert.equal(layer(), 0); assert.equal(mixed, 0); assert.ok(close > 20);
   s.lap.up(); for (let i = 0; i < 30; i++) { s.lap.step(1 / 30); s.lap.draw({}); } assert.equal(layer(), 2);
   /* By his layer: before each picture the coast says of everybody whether he is near enough to be seen, and used to bring him back. */
   assert.match(read('src/courses/k25/coast/index.js'), /b\.visible = d < 76 \* z/); assert.doesNotMatch(read('src/book/lap.js'), /(body|line)\.visible/);
@@ -209,13 +221,13 @@ test('the story waits without its menu and nobody can shove a reader', () => {
   for (const [file, what] of [['src/courses/k25/coast/index.js', /alive\(dt, time, who\) \{ room\.update\(dt, time, who\); \}/], ['src/world/spots.js', /alive\(dt, time, who\) \{ yard\.update\(dt, time, who\); \}/], ['src/courses/k25/class/index.js', /alive\(dt, time, who\) \{ sits\(time, who\); \}/]]) assert.match(read(file), what, file);
 });
 
-test('he turns in .28 s, stays whole while sitting and fades before the lens reaches his neck', () => {
+test('he turns in .28 s, stays whole while sitting and changes to his own view before the lens reaches his neck', () => {
   const s = stage(1280, 720, LAP);
   s.m.yaw += 2.3; s.begin(); s.lap.step(.28);
   near([s.rig.root.rotation.y], [s.m.yaw], 1e-8, 'body');
   s.until();
   near([s.camera.rotation.y - Math.PI], [s.m.yaw], 1e-8, 'lens');
-  for (const [t, gone] of [[2.7, 0], [3.03, 1]]) assert.equal(path(t * TIMES.pace, 0, 0, { tilt: .2 }).gone, gone);
+  for (const [t, own] of [[2.7, false], [3.3, true]]) assert.equal(path(t * TIMES.pace, 0, 0, { tilt: .2 }).firstPerson, own);
   s.back();
 });
 
@@ -300,7 +312,7 @@ test('the shift for a right page clears the station wall on the way in and out',
   assert.ok(!s.lap.on);
 });
 
-test('he keeps an open view and turns away from walls and low backrests', () => {
+test('he keeps an open view over a low backrest and turns away from walls', () => {
   const m = motor(0, 0, 0), wall = (z, x = -50) => box(x, 50, z, z + .2, 0, 3);
   const by = (...solids) => towards({ solids, floor: 0 }, m, false);
   assert.equal(by(wall(25.1)), 0);
@@ -308,7 +320,7 @@ test('he keeps an open view and turns away from walls and low backrests', () => 
   assert.equal(by(wall(5)), -1.6);
   assert.equal(by(box(-50, 50, 1, 1.15, 0, .66)), 0, 'he sees the valley over the parapet');
   assert.equal(by({ ...wall(1), cam: false }), 0);
-  assert.equal(towards({ solids: [box(-5, -.8, 3, 3.1, .47, 1, { cam: false, bench: true })], floor: 0 }, m, false), .5);
+  assert.equal(towards({ solids: [box(-5, -.8, 3, 3.1, .47, 1, { cam: false, bench: true })], floor: 0 }, m, false), 0);
   /* A seat facing a long wall, a house to his left, open for 26 m on his right. */
   assert.equal(towards({ solids: [wall(1), box(.8, 4, -10, 4, 0, 5), box(-27, -26, -50, 50, 0, 5)] }, m, true), -1.6);
 });

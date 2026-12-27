@@ -296,21 +296,21 @@ test('the closed field stands there for whoever has never written as soon as som
   p.chat.with(3); assert.ok(has(p, 'rest')); p.chat.with(null); assert.ok(p.box.hidden && p.chat.others === null, 'no line to anybody: nothing of the chat');
 });
 
-test('after his first line he knows: the browser is told, and the field is there only under lines of the others, and goes with them', t => {
+test('after his first line the browser remembers and the field stays while he has company', t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const kept = [], p = page({ on: { write: () => {}, knows: n => kept.push(n) } });
   p.chat.with(1); p.chat.open(); p.key('Enter');
   assert.deepEqual(kept, [], 'an empty Enter is no line'); assert.ok(has(p, 'rest'));
   p.chat.open(); p.type('γεια σας'); p.key('Enter');
-  assert.deepEqual(kept, [WROTE]); assert.ok(has(p, 'known') && !has(p, 'rest'), 'it has done its work');
-  p.chat.line({ id: 'me', name: 'Εγώ', text: 'γεια σας', mine: true }); assert.ok(!has(p, 'rest'), 'his own line does not bring it back');
+  assert.deepEqual(kept, [WROTE]); assert.ok(has(p, 'known') && has(p, 'rest'), 'he can answer again');
+  p.chat.line({ id: 'me', name: 'Εγώ', text: 'γεια σας', mine: true }); assert.ok(has(p, 'rest'), 'his own line leaves it there');
   p.chat.line({ id: 7, name: 'Μαρία', text: 'γεια!' }); assert.ok(has(p, 'rest'), 'a line of somebody else does: here is where he answers');
-  t.mock.timers.tick(10100); assert.ok(has(p, 'fade') && has(p, 'rest'), 'it goes out of sight with the lines (chat.css, «known»)');
-  t.mock.timers.tick(700); assert.ok(!has(p, 'rest') && !has(p, 'fade') && !has(p, 'leaves'), 'and is put away with them, at once');
+  t.mock.timers.tick(10100); assert.ok(has(p, 'fade') && has(p, 'rest'), 'only the lines fade');
+  t.mock.timers.tick(700); assert.ok(has(p, 'rest') && !has(p, 'fade') && !has(p, 'leaves'), 'the field stays');
   p.chat.line({ id: 7, name: 'Μαρία', text: 'εδώ είσαι;' }); p.chat.open(); p.type('ναι'); p.key('Enter');
   assert.deepEqual(kept, [WROTE], 'it is told once');
   /* The next visit: the browser remembers. */
-  const q = page({ knows: WROTE }); q.chat.with(4); assert.ok(!has(q, 'rest') && has(q, 'known'), 'whoever has written once is never shown it for nothing again');
+  const q = page({ knows: WROTE }); q.chat.with(4); assert.ok(has(q, 'rest') && has(q, 'known'), 'it stays on the next visit too');
   q.chat.line({ name: 'Α', text: 'γεια' }); assert.ok(has(q, 'rest'));
   for (const nothing of [8, 'yes', null, undefined, NaN]) { const r = page({ knows: nothing }); r.chat.with(1); assert.ok(has(r, 'rest') && !has(r, 'known'), `${nothing} says nothing about him: a newcomer`); }
   const w = page({ on: { write: () => false } }); w.chat.with(1); w.chat.open(); w.type('πολύ γρήγορα'); w.key('Enter'); w.chat.close(); assert.ok(!has(w, 'known'), 'a line that was not sent is not his first line');
@@ -451,7 +451,8 @@ test('with the book open a line stays in the box even under a bubble, and on tur
 
 test('one passing notice, only the count after three, and the drawer leaves a yellow sign until he reads', t => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
-  const p = page({ blocked: () => true, reads: () => true, most: () => 2 });
+  let drawer = true;
+  const p = page({ blocked: () => drawer, reads: () => true, most: () => 2 });
   p.chat.with(1);
   const joins = () => p.chat.line({ name: 'Α', text: 'μπήκε', came: 'came' });
   for (const text of ['μία', 'δύο']) p.chat.line({ name: 'Β', text });
@@ -461,11 +462,26 @@ test('one passing notice, only the count after three, and the drawer leaves a ye
   joins(); joins(); assert.deepEqual(said(), ['μία', 'δύο']);
   assert.ok(p.sign.classList.contains('unread'));
   t.mock.timers.tick(60001); joins(); assert.equal(p.list.children.length, 3);
-  assert.ok(p.chat.open()); assert.equal(p.list.children.length, 2); assert.ok(!p.sign.classList.contains('unread'));
+  drawer = false; assert.ok(p.chat.open()); assert.equal(p.list.children.length, 2);
+  t.mock.timers.tick(2999); assert.ok(p.sign.classList.contains('unread'));
+  t.mock.timers.tick(1); assert.ok(!p.sign.classList.contains('unread'));
   joins(); assert.equal(p.list.children.length, 2);
 });
 
 test('whatever stands in the corner with a key on it can be pressed with the mouse too, or the click goes through it into the game and presses E', async () => {
   const { readFile } = await import('node:fs/promises'), css = async f => (await readFile(new URL('../src/ui/' + f, import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [f, el] of [['chat.css', '.online'], ['bookcard.css', '.tomekey'], ['style.css', ':is(.log,.goal.more .now)']]) assert.ok((await css(f)).includes(`#ui[data-screen=play] ${el}{pointer-events:auto`), `${el} in ${f}`);
+});
+
+test('27/12/2026. Speech behind the film and a short glimpse before search both stay unread', t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  let movie = true, search = false;
+  const p = page({ can: () => !movie, blocked: () => search });
+  const unread = () => p.sign.classList.contains('unread');
+  p.chat.with(1); p.chat.line({ name: 'Μαρία', text: 'Διαβάζω' });
+  t.mock.timers.tick(4100); assert.ok(unread());
+  movie = false; p.chat.fit(); t.mock.timers.tick(2700);
+  search = true; p.chat.fit(); t.mock.timers.tick(5000); assert.ok(unread());
+  search = false; p.chat.fit(); t.mock.timers.tick(4000); assert.ok(unread());
+  p.chat.open(); t.mock.timers.tick(3000); assert.ok(!unread());
 });

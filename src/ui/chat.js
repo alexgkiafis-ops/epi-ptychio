@@ -24,8 +24,7 @@
    }
    enters(others, busy, quiet)   may Enter open the field now? For src/main.js, which gives it «/» at any time.
    How he finds it (the user, 25/12/2026: «many players do not figure out that they can chat»). The field itself stands there closed, one quiet row with «Γράψε στους άλλους»
-   and its key (box.rest): as soon as somebody else plays, until he has written his first line in this browser. After that he knows, and it is there only under the lines of the
-   others, and goes with them. Whoever is alone does not see it. A free mouse or a finger on it opens it (on.ask), like the key. Twice it draws his eye, for a moment and never
+   and its key (box.rest) while somebody else plays. 27/12/2026. A reader who tapped just as it faded typed B into the game and closed the book. Whoever is alone does not see it. A free mouse or a finger on it opens it (on.ask), like the key. Twice it draws his eye, for a moment and never
    again (box.nudge): the first time somebody stands near him, once it has stood there for SETTLED ms with nothing else going on, and the first time somebody writes.
    knows: what this browser remembers of that, WROTE | MET | HEARD. on.knows(n): it is more now, keep it.
    sign: the count at the top right, and for a finger the way in. box: .chat, with the list of lines and the row of the field.
@@ -63,7 +62,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
   const settle = () => { clearTimeout(quiet); clearTimeout(clear); box.classList.remove('fade'); };
   /* The closed field: is it there? quick: without a motion of its own, for it comes out of the open field or goes into it, or it has gone out of sight with the lines. */
   const rests = (quick = false) => {
-    const yes = n !== null && !writing && (knows & WROTE ? fresh.some(li => !li.classList.contains('mine')) : n > 0);
+    const yes = n > 0 && !writing;
     if (yes === resting) return;
     resting = yes; clearTimeout(leave); box.classList.remove('leaves', 'comes'); on.rests?.(yes);
     if (yes) { rested = Date.now(); box.classList.add('rest'); if (!quick) box.classList.add('comes'); }
@@ -76,7 +75,30 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
   const ask = () => on.ask ? on.ask() : api.open();
   /* Does he see the closed field now? Where it has no room the sheet takes it away (chat.css, «Fingers»): only the page knows, and it is asked at the moment that counts, never in a frame. */
   const sight = () => !scene && can() && seen() && !document.hidden, stands = () => write.getBoundingClientRect().height > 20;
-  /* The box goes: first out of sight, then the lines are put away, so nothing jumps while it can be seen. Whoever knows the field sees it go with them (chat.css, «known»). */
+  /* The box goes: first out of sight, then the lines are put away, so nothing jumps while it can be seen. */
+  /* 27/12/2026. Three seconds in sight count as read. A drawer, the film, a hidden
+     tab or scrolling the line out of its box interrupts those seconds. Watch only new
+     speech, and only until it has been seen or leaves the history. */
+  const unread = new Map();
+  const watchLine = globalThis.IntersectionObserver && new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const row = unread.get(e.target);
+      if (row) row.visible = e.intersectionRatio >= .9;
+    }
+    check();
+  }, { threshold: .9 });
+  function check() {
+    sign.classList.toggle('unread', !!unread.size);
+    for (const [li, row] of unread) {
+      if (!row.visible || blocked() || !sight() || !writing && !li.classList.contains('fresh')) {
+        clearTimeout(row.timer); row.timer = 0;
+      } else row.timer ||= setTimeout(() => {
+        if (sight() && !blocked()) { unread.delete(li); watchLine?.unobserve(li); }
+        row.timer = 0; check();
+      }, 3000);
+    }
+  }
+  document.addEventListener?.('visibilitychange', check);
   const hide = () => { for (const li of fresh.splice(0)) li.classList.remove('fresh'); rests(true); box.classList.remove('fade'); };
   const hush = () => { box.classList.add('fade'); clear = setTimeout(hide, FADE); };
   /* The phone can turn, or the book open, halfway through those seconds. Keep the time of the last line, and the whole history for the open field. */
@@ -143,15 +165,17 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
         return;
       }
       if (one()) forget();
-      if (!mine && blocked()) sign.classList.add('unread');
+      if (!mine) {
+        unread.set(li, { visible: !watchLine, timer: 0 }); watchLine?.observe(li);
+      }
       li.style.order = String(-++laid);   /* the newest is laid first: chat.css */
       /* Whoever reads further up is left there. */
       const end = writing && list.scrollHeight - list.scrollTop - list.clientHeight < 30;
       list.append(li); lines.push(li); last = { id, li, at: Date.now() };
-      if (lines.length > LINES) { const old = lines.shift(), i = fresh.indexOf(old); if (i >= 0) fresh.splice(i, 1); old.remove(); }
+      if (lines.length > LINES) { const old = lines.shift(), i = fresh.indexOf(old); if (i >= 0) fresh.splice(i, 1); clearTimeout(unread.get(old)?.timer); unread.delete(old); watchLine?.unobserve(old); old.remove(); }
       fresh.push(li);
       setTimeout(() => li.classList.remove('new'), 400);
-      preview(); rests();
+      preview(); rests(); check();
       if (end) list.scrollTop = list.scrollHeight;
       const now = Date.now();
       if (!mine && can() && !writing && now - heard > 1500) { heard = now; sound('hover'); }
@@ -159,7 +183,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
     },
     open() {
       if (writing || n === null || scene || !can()) return false;
-      forget(); sign.classList.remove('unread');
+      forget();
       writing = true; rests(true);
       box.classList.add('open');
       field.value = draft; counted();
@@ -177,7 +201,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       field.value = '';
       if (document.activeElement === field) field.blur();
       box.hidden = n === null; rests(true);
-      on.writes?.(false);
+      on.writes?.(false); check();
     },
     get writing() { return writing; }, get others() { return n; },
     met(calm = true) {
@@ -205,13 +229,13 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       if (!reads() && b.li?.classList.contains('told')) { const i = fresh.indexOf(b.li); if (i >= 0) fresh.splice(i, 1); b.li.classList.remove('told', 'fresh'); rests(); }
       b.l.show(false); setTimeout(() => b.l.remove(), 200);   /* it fades first (play.css, «Labels») */
     },
-    speaks: id => heads.has(id),
-    scene(yes) { scene = !!yes; if (scene) api.close(false, true); else busy = Date.now(); },
+    speaks: id => reads() ? !!heads.get(id)?.l.on : heads.has(id),
+    scene(yes) { scene = !!yes; if (scene) api.close(false, true); else busy = Date.now(); check(); },
     /* A phone lays its keyboard over the lower part of the page and tells how much is left: the lines end above it. */
     fit() {
       if (one() && fresh.length) forget();
       if (reads()) for (const li of fresh) li.classList.remove('told');
-      preview(); rests();
+      preview(); rests(); check();
       if (!writing || !view || hands() !== 'touch') return;
       const end = list.scrollHeight - list.scrollTop - list.clientHeight < 30;
       box.style.setProperty('--keyboard', Math.max(44, Math.round(view.offsetTop + view.height - list.getBoundingClientRect().top - 8)) + 'px');

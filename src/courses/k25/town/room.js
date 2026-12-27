@@ -22,7 +22,7 @@ import { createProps } from '../plain/props.js';
 import { plate } from './plate.js';
 import { workshops } from './workshops.js';
 import { square } from './square.js';
-import { FAIR } from './carousel.js';
+import { DECK, EDGE, FAIR } from './carousel.js';
 import { createFair } from './fair.js';
 import { createOven } from './oven.js';
 import { outskirts } from './road.js';
@@ -51,6 +51,17 @@ export async function createRoom(game, { now } = {}) {
   const oven = await createOven({ sound: (name, o) => game.sound?.(name, o), rest }); scene.add(oven.group); await rest();
   /* All that anybody here moves is where it is by now before somebody bumps into it, and a friend sits on the horse of this picture and not on the one of half a second ago */
   let asked = false; const turn = () => { fair.step(); asked = true; };
+  /* 27/12/2026. A reader keeps the same plank under him. Use the actual angle, even
+     when several turns of the game clock fit between two pictures of the book. */
+  world.carrier = b => {
+    const x = b.x - FAIR[0], z = b.z - FAIR[2];
+    if (Math.hypot(x, z) > EDGE + .1 || Math.abs(b.y - FAIR[1] - DECK) > .05) return null;
+    const start = fair.angle;
+    return () => {
+      const by = fair.angle - start, u = Math.cos(by), v = Math.sin(by);
+      return { x: FAIR[0] + x * u + z * v, z: FAIR[2] + z * u - x * v, y: b.y, by };
+    };
+  };
   Object.assign(world, { beforeDrive(m, want) { turn(); return want; }, passenger: fair.friend });
   const passage = bridge(scene, look.mat, solids, true);
   const glow = createGlow(lights.length); lights.forEach(([x, y, z, r], i) => glow.set(i, { x, y, z, r, colour: '#ffd47c' })); scene.add(glow.mesh);

@@ -103,7 +103,7 @@ test('only the open pages share the screen with the others, and only the count a
     assert.match(rule, /visibility:hidden/); assert.match(rule, /pointer-events:none/);
   }
   assert.match(css, /\[data-lap=open\] :is\(\.online,\.chat\)\{z-index:9\}/);
-  assert.match(mates, /\[data-lap\] \.mate:not\(\.tag\)\{display:none\}/);
+  assert.doesNotMatch(mates, /\[data-lap\] \.mate:not\(\.tag\)\{display:none\}/);
   assert.match(css, /\[data-lap=open\]\[data-hands=keys\] \.chat\{left:var\(--world,[^}]*width:min\(24rem,var\(--room,24rem\)\)/);
   assert.match(css, /\[data-lap=open\]\[data-hands=touch\] \.hud \.online\{top:var\(--t\);right:var\(--e\);pointer-events:auto/);
   assert.match(css, /\[data-lap=open\]\[data-hands=touch\] \.chat\{top:calc\(var\(--t\) \+ 50px\);left:var\(--world,var\(--l\)\)/);

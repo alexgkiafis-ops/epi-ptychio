@@ -12,7 +12,9 @@
 .mate[data-side=top] b{bottom:auto;top:36px}
 .mate[data-side=bottom] b{bottom:36px}
 #ui:not([data-screen=play]) .mates,#ui:is([data-bars],[data-exam]) .mates{visibility:hidden}
-/* With the book open only the names over heads stay. */
+/* 27/12/2026. In the strip beside the page the arrow and its name share a single line. */
 #ui[data-lap] :is(.mate,.label.wrote).off{visibility:hidden;transition:none}
-#ui[data-lap] .mate:not(.tag){display:none}
+#ui[data-lap] .mate b{max-width:128px;font-size:16px}
+#ui[data-lap] .mate:not(.tag) b{left:auto;top:auto;bottom:-11px;right:11px;transform:none}
+#ui[data-lap] .mate:not(.tag) i{width:16px;height:18px;left:-8px;top:-9px;transform-origin:center}
 @media(prefers-reduced-motion:reduce){.mate{transition:none}}
