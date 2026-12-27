@@ -3,7 +3,7 @@
    are ordinary gravity. Only the little step across the gap aims for where a bucket WILL be. */
 import { box, poly, raft, turned } from '../../../engine/physics.js';
 import { act, fly, GRAVITY, push } from '../../../player/motor.js';
-import { BOARD, CHANNEL, CISTERN, DECK, GAP, LEVEL, LONG, MOUTH, RATE, SPANS, WATER, WHEEL, bucket, downhill, downstream, flume, here, local, mix, phase, sections, wade } from '../land/far/mill.js';
+import { BOARD, CHANNEL, CISTERN, DECK, GAP, LEVEL, LONG, MOUTH, RATE, SLIDE, SPANS, WATER, WHEEL, bucket, downhill, downstream, flume, here, local, mix, phase, sections, wade } from '../land/far/mill.js';
 import { ground } from './ground.js';
 
 export const trough = sections(CHANNEL), start = trough.at(-2), end = trough.at(-1), run = Math.hypot(end.x - start.x, end.z - start.z);
@@ -42,22 +42,51 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
   beam(-11.5, -3.4, 1.12, 4, 2.27, DECK);
   for (const u of [BOARD - 1.55, BOARD + 1.55]) beam(u - .08, u + .08, 3.9, 14.5, DECK, DECK + .69);
   for (const [u, w] of [[-11.5, BOARD - 1.45], [BOARD + 1.45, -3.4]]) beam(u, w, 1.12, 1.31, DECK, DECK + .69);
+  /* The legs carry on under the boarding deck. The braces lean inwards, so each metre of
+     one stands a little nearer the axle. Leave the water between them open. */
+  for (const sign of [-1, 1]) {
+    const u = BOARD + sign * 1.5;
+    for (const z of [4, 9.2, 14.4]) beam(u - .14, u + .14, z - .14, z + .14, -.4, 2.27);
+    for (const x of [u, sign < 0 ? -11.4 : -3.5]) beam(x - .12, x + .12, 1.21, 1.46, -.3, 2.27);
+    const v = sign * 3.15;
+    beam(-4, 4, v - .55, v + .55, 4.25, 4.72);
+    for (const side of [-1, 1]) for (let i = 0; i < 14; i++) {
+      const a = side * (2.55 + (5.85 - i) * Math.tan(.39));
+      beam(a - .46, a + .46, v - .47, v + .47, i - .5, Math.min(12.95, i + .5));
+    }
+  }
+  for (const y of [6.4, 13.6]) beam(-1.4, 1.7, -4.6, -4.2, y, y + .4);
   const disc = DISC.map(([low, high, half]) => turned(0, 0, 2 * half, 2.5, WHEEL.yaw, low, high, { veil: true, air: true })); solids.push(...disc);
   solids.push(box(...CISTERN, LEVEL - 1.5, LEVEL, hidden));
   beam(1.55, 2.45, -4.85, -3.95, -.3, 18, hidden); beam(-1.95, -1.25, -4.75, -4.05, -.3, 18, hidden);   /* the two posts under the channel stand in the pool */
   beam(MOUTH - .12, MOUTH + .02, -5.79, -3.01, flume(MOUTH) - .68, flume(MOUTH) + .54, hidden);
-  for (let i = 1; i < trough.length; i++) {
-    const p = trough[i - 1], q = trough[i], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), n = Math.ceil((p.y - q.y) / TREAD);
+  /* Both runs use the very corners of the stone and wood in works.js. The lower one has
+     no current unless he sits down. From the bank he can jump onto its rim and walk in it. */
+  const slide = sections(SLIDE);
+  for (const path of [trough, slide]) for (let i = 1; i < path.length; i++) {
+    const lower = path === slide, width = lower ? 1.32 : 1.1, p = path[i - 1], q = path[i], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), n = Math.ceil((p.y - q.y) / (lower ? .18 : TREAD));
     for (let j = 0; j < n; j++) {
       const y = mix(p.y, q.y, (j + .5) / n), k = (j + .5) / n;
       const strip = (a, b, foot, head, edge = w => q.at(w)) => poly([[a, j], [a, j + 1], [b, j + 1], [b, j]].map(([w, e]) => { const [x, , z] = p.at(w), [u, , v] = edge(w); return [mix(x, u, e / n), mix(z, v, e / n)]; }), foot, head, hidden);
-      solids.push(strip(-1.35, 1.35, y - .64, y));
-      for (const s of [-1, 1]) solids.push(strip(s * 1.1, s * 1.35, y - .12, y + .5, w => lip(q, w)));
+      solids.push(strip(-width - .25, width + .25, y - .64, y));
+      for (const s of [-1, 1]) solids.push(strip(s * width, s * (width + .25), y - .12, y + .5, w => lip(q, w)));
+      if (lower) continue;
       const r = raft(mix(p.x, q.x, k), y, mix(p.z, q.z, k), 2.2, d / n + .18, Math.atan2(dx, dz));
       Object.assign(r, { flowX: STREAM * dx / d, flowZ: STREAM * dz / d, surface: 'wet', channel: i }); rafts.push(r);
     }
   }
-  for (let i = 0; i <= SPANS; i++) solids.push(turned(...across(i * run / SPANS), 2.2, 2.4, end.yaw, -.6, 14.1));
+  /* On the high bank one walks straight into the masonry above the capitals. Follow
+     the eight chords of each arch there. Further down only a falling rider gets near it. */
+  const span = run / SPANS, radius = span / 2 - 1.2;
+  for (let i = 0; i <= SPANS; i++) {
+    const t = i * span, under = mix(start.y, end.y, i / SPANS) - .58;
+    solids.push(turned(...across(t), 2.2, 2.4, end.yaw, -.6, under), turned(...across(t), 2.58, 2.74, end.yaw, 13.55, 14.13));
+    if (i === SPANS) break;
+    for (let j = 0; j < 8; j++) {
+      const a = j * Math.PI / 8, b = a + Math.PI / 8, l = radius * Math.cos(a), r = radius * Math.cos(b);
+      solids.push(turned(...across(t + span / 2 - (l + r) / 2), 2.2, l - r, end.yaw, 14.1 + radius * Math.sin((a + b) / 2), under));
+    }
+  }
   const buckets = Array.from({ length: WHEEL.count }, (_, i) => {
     const { x, y, z } = bucket(clock() + i * GAP);
     return Object.assign(raft(x, y, z, 3, 1.8, WHEEL.yaw), { bucket: true, surface: 'wood' });

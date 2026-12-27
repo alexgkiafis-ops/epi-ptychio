@@ -45,8 +45,9 @@ export function house(root, h) {
   if (!tile) {
     /* The roof is a street: the setts of the street lie on it from wall to wall. */
     t.put(paving(-a, a, -d, 0, top, SETTS), '#fff4e2', 'pave');
-    /* Red tiles along its front, as every roof of the plain has them: they hang under the slab, out over the street, and stop nobody's foot. */
+    /* Red tiles along its front, as every roof of the plain has them: two short steps from the edge down to the last tile. */
     const [out, drop] = PENT, x = a + .1, hi = top, lo = hi - drop, len = Math.hypot(out, drop) / WALL, u = x / WALL;
+    for (const f of [.25, .75]) t.solid(0, hi - drop * f - THICK, f * out, 2 * x, THICK, out / 2, { cam: 'foot' });
     const A = [-x, lo, out], B = [x, lo, out], D = [x, hi, 0], E = [-x, hi, 0], F = [-x, lo - THICK, out], G = [x, lo - THICK, out], I = [x, hi - THICK, 0], J = [-x, hi - THICK, 0];
     const pent = sides => shape(tri => { for (const [p0, p1, p2, p3, u0, u1, v] of sides) { tri([...p0, u0, 0], [...p1, u1, 0], [...p2, u1, v]); tri([...p0, u0, 0], [...p2, u1, v], [...p3, u0, v]); } }, { flat: true });
     const cloth = [[A, B, D, E, -u, u, len], [F, G, B, A, -u, u, COURSE], [G, I, D, B, 0, len, COURSE], [J, F, A, E, 0, len, COURSE]], boards = [[G, F, J, I, -u, u, len]];
@@ -62,12 +63,17 @@ export function house(root, h) {
   } else {
     /* Tiles on boards with a ridge: the roof of the station (roof() of the plain), a span thick and without its gutter, which would hide the ends of the tiles from whoever looks up.
        Its upper side is where one climbs (roof()), so the slab hangs its own thickness below that. */
-    t.B.roof(t.K, { x0: -a, x1: a, z0: -d, z1: 0, h: eave - SLAB, top: top - SLAB, over: .5, ends: .3, thick: SLAB, gutter: false, under: C.plank, tint: ['#ffffff', '#fff1e6', '#f6e6dc', '#ffffff'][h.i % 4], line: NEAR });
+    /* Leave headroom at the rail on the two farms with a low second storey. */
+    const over = h.id === 'mulberry' || h.id === 'barn' ? .31 : .5;
+    t.B.roof(t.K, { x0: -a, x1: a, z0: -d, z1: 0, h: eave - SLAB, top: top - SLAB, over, ends: .055, thick: SLAB, gutter: false, under: C.plank, tint: ['#ffffff', '#fff1e6', '#f6e6dc', '#ffffff'][h.i % 4], line: NEAR });
     for (const s of [-1, 1]) t.put(shape(tri => { const p = (z, high) => [s * a, high, z, -s * z / WALL, high / WALL], l = [p(0, eave), p(-d, eave), p(-d / 2, top)]; tri(...(s > 0 ? l : [l[1], l[0], l[2]])); }, { flat: true }), wash, built);
     for (let i = 0; i < 20; i++) {
       const v = -d * (i + .5) / 20;
       t.solid(0, eave - .02, v, w, roof(h, v) - eave + .02, d / 20, { house: h.id });
     }
+    /* A foot over the wall still has half a metre of tiles under it. */
+    t.solid(0, top - .04, -d / 2, w + .19, .13, .32, { house: h.id });
+    for (const v of [over / 2, -d - over / 2]) t.solid(0, eave - SLAB - over * tile / d, v, w, SLAB, over, { cam: 'foot' });
     const f = t.turn(-a - .78, y, .5);
     flight(f, 1.5, d - .9, eave - y, { cope: -1, landing: 1.4 });
     f.rect(0, 0, .2 - d, 1.5, eave - y, 1.4, STONE, 'stone', false, 0, 'y');
@@ -112,7 +118,7 @@ export function scaffold(t) {
   t.rect(-1.28, 36.72, -17.36, 17.76, .28, 2.52, C.plank, 'plank', NEAR);
   t.solid(-1.28, 36.72, -17.36, 17.76, .28, 2.52, { surface: 'wood' });   /* as wide as the boards one sees, and no wider */
   for (const x of [-10, -5, 0, 5, 10]) for (const z of [-20.85, -18.48, -15.75]) {
-    t.rect(x, 14, z, .24, 22.81, .24, C.wood, 'plank', NEAR, 0, 'yY'); t.solid(x, 14, z, .24, 23, .24);
+    t.rect(x, 14, z, .24, 22.81, .24, C.wood, 'plank', NEAR, 0, 'yY'); t.solid(x, 14, z, .24, 22.81, .24);
   }
 }
 
@@ -168,6 +174,7 @@ export function dressHouse(root, h, fires) {
     if (front && shop) {
       /* Posts and a beam of the green of the station, and beside the mouth what he makes, behind glass. */
       for (const s of [-1, 1]) {
+        f.solid(s * 1.86, 0, .11, .22, 3.2, .22, { cam: false });
         f.rect(s * 1.86, 0, .11, .22, 3.2, .22, GREEN, 'plain', CLOSE, 72);
         if (shop !== 'gear' && shop !== 'weights' && !(shop === 'oven' && s < 0)) { f.pic('show', s * 3.04, .95, .03, 1.06, 1.5, '#fff', 72, 'ink'); f.rect(s * 3.04, .83, .09, 1.3, .12, .18, PALE, 'stone', false, 0, 'yz'); }
       }
@@ -187,6 +194,7 @@ export function dressHouse(root, h, fires) {
         f.pic('door', u, 0, .028, 1.3, high, '#fff', 74, 'sheet');
         if (!stair) {
           f.rect(u, high, .035, 1.66, Math.min(.3, dh - high - .02), .07, STONE, 'stone', false, 48, 'z');
+          f.solid(u, 0, .21, 1.7, .16, .42, { cam: false });
           f.rect(u, 0, .21, 1.7, .16, .42, STONE, 'stone', false, 32, 'yz');
         }
         continue;
@@ -196,13 +204,16 @@ export function dressHouse(root, h, fires) {
       const fine = (front || j === doors) && l < 2 && !h.crown, beside = end && !h.crown && (row ? l === 1 : h.garden && !l), open = .12 + (i * 7 + j * 3 + k * 5 + l * 2) % 5 * .1;
       if (front && l === 1 && k === (i % n) && !stair) {
         const high = Math.min(2.3, dh - .41);
-        f.pic('french', u, bottom, .026, 1.1, high, '#fff', 55, 'ink'); leaves(f, u, bottom + .04, bottom + high - .04, .55, open, false);
+        f.pic('french', u, bottom, .026, 1.1, high, '#fff', 55, 'ink'); leaves(f, u, bottom + .04, bottom + high - .04, .55, open, true, false);
         f.rect(u, bottom - .15, .55, 2.32, .16, 1.15, PALE, 'stone', CLOSE, 55, 'z');
-        f.solid(u, bottom - .15, .55, 2.32, .16, 1.15, { veil: true });
+        /* One can drop onto a balcony from the roof. Leave space to jump out again. */
+        f.solid(u, bottom - .15, .55, 2.32, .16, 1.15, { tag: 'balcony' });
+        f.solid(u, bottom, 1.12, 2.3, .78, .045, { cam: false });
+        for (const s of [-1, 1]) f.solid(u + s * 1.12, bottom, .56, .045, .78, 1.13, { cam: false });
         /* Straight bars of iron with air between them, and on two houses in three a box of geraniums hangs on them. */
-        f.pic('bars', u, bottom, 1.12, 2.3, .92, '#fff', 45, 'sign');
-        for (const s of [-1, 1]) f.turn(u + s * 1.12, bottom, .56, s * Math.PI / 2).put(face(0, 0, 0, 1.13, .92, part(f.skin('bars'), 0, 0, .5, 1)), '#fff', 'sign');
-        if (i % 3) f.pic('box', u + (i % 2 ? .4 : -.4), bottom + .44, 1.17, 1.3, .65, '#fff', 34, 'sign');
+        f.pic('bars', u, bottom, 1.12, 2.3, .78, '#fff', 45, 'sign');
+        for (const s of [-1, 1]) f.turn(u + s * 1.12, bottom, .56, s * Math.PI / 2).put(face(0, 0, 0, 1.13, .78, part(f.skin('bars'), 0, 0, .5, 1)), '#fff', 'sign');
+        if (i % 3) f.pic('box', u + (i % 2 ? .4 : -.4), bottom + .32, 1.17, 1.3, .65, '#fff', 34, 'sign');
       } else if (i % 6 === 3 && dh >= 2.6 && !end && k === 0 && !l) {
         /* Somebody is away: both leaves shut. */
         for (const s of [-1, 1]) f.pic('shutter', u + s * wide / 4, sill, .034, wide / 2, tall, '#fff', 60, 'sheet');

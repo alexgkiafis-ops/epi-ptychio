@@ -24,7 +24,7 @@ export function tree(t, T, solids, x, y, z, h, ripe = false) {
   /* The black line of the plain's trees, as far as one stands among them: from the square and the clock one sees a hundred of them. */
   for (const p of items) f.put(p.s, p.tint, p.m, p.line && (ripe ? 22 : 16), 0, true, false);
   /* No foothold halfway up the poplar, in the hollow of its crown. */
-  solids.push(circle(x, z, ripe ? .39 : .19, y, y + h * (ripe ? .5 : 1), { cam: 'foot' }));
+  solids.push(circle(x, z, ripe ? .39 : .19, y, y + h * (ripe ? .44 : 1), { cam: 'foot' }));
   if (ripe) {
     solids.push(circle(x, z, h * .35, y + h * .41, y + h * .8, { veil: true }));
   }
@@ -44,6 +44,7 @@ function engine(t, T, solids, at) {
   for (const s of [-1, 1]) for (const x of [-2.46, 2.56]) {
     const f = m.turn(x, 1.17, s * 1.94, s > 0 ? 0 : Math.PI);
     f.move(pose(0, 0, 0, 0, 1, Math.PI / 2)).round(0, 0, 0, [[-.21, 1.17], [.21, 1.17]], 10, IRON, 40);
+    f.solid(0, -1.17, 0, 2.23, 2.34, .42, { cam: false });
     f.pic('big', 0, -1.02, .24, 2.04, 2.04, GOLD, 70);
   }
   m.pic('cog', -1.33, 1.88, 1.93, 1.21, 1.21, MILK, 70);
@@ -53,6 +54,7 @@ function engine(t, T, solids, at) {
   t.put(quad([a, 3.94, 73.12], [b, hi - .26, 73.12], [b, hi - .26, 70.88], [a, 3.94, 70.88], [0, 0, 5, 1]), C.weathered, 'plank');   /* the belt from below: one walks under it to the stack */
   for (const z of [70.94, 73.08]) {
     t.beam([a, 4.1, z], [b, hi - .1, z], .27, RED, 'plain', 0, 40);
+    t.solid(-1.9, 1, z, .23, hill(-1.9) - 1, .23, { cam: false });
     t.beam([-1.9, 1, z], [-1.9, hill(-1.9), z], .23, IRON, 'plain', 0, 40);
     t.beam([-1.9, 4, z], [2, hill(2), z], .17, OAK, 'plain', 0, CLOSE);
   }
@@ -93,7 +95,7 @@ export function outskirts(t, T, solids, at) {
       tree(t, T, solids, x - a - 2.46, y, z - d + 1, 8.5);
     }
     const a1 = f.turn(a - .8, y, .64, 0, 32);
-    a1.parts(T.pot());
+    a1.parts(T.pot()); a1.solid(0, 0, 0, .23, .17, .23, { cam: false });
   }
   for (const [x, z, h, ripe] of WAYSIDE) tree(t, T, solids, x, ground(x, z), z, h, ripe);
   /* The watered strips and the stubble. Leave room beside the road for the mailman. */

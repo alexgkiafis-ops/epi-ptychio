@@ -268,7 +268,7 @@ function* hillside({ b, thinly, put, thing: alone, solids, mat, at: pics, T, gam
   thing(F - .1, F, 1.25, 1.75, .92, 1.12, '#4b3a4c'); thing(F - .12, F - .1, 1.3, 1.42, .97, 1.07, C.glow); thing(F - .11, F, 3.42, 4.08, -.34, .34, '#7a4a5c');
   b.add(loft([[0, .2], [.12, .17], [.34, .08], [.4, .03]], 7), mat.plain, { at: pose(K.x + F - .12, ky + 3.5, K.z), tint: C.bronze, line: true });
   solids.push(turned(K.x - .1, K.z, 5.6, 3.9, 0, ky - 1, ky + 4.6));
-  for (const [z, turn, size] of [[1.62, .25, 1.25], [-1.62, -.2, 1.1]]) { town.place(town.green.pot('green'), K.x + F - .42, ky, K.z + z, turn, size); solids.push(circle(K.x + F - .42, K.z + z, .2 * size, ky, ky + .75, hide)); }
+  for (const [z, turn, size] of [[1.62, .25, 1.25], [-1.62, -.2, 1.1]]) { town.place(town.green.pot('green'), K.x + F - .42, ky, K.z + z, turn, size); solids.push(turned(K.x + F - .42, K.z + z, .38 * size, .38 * size, turn, ky, ky + .3 * size, hide)); }
   put(T.bench(1.7), K.x + .4, ky, K.z + 2.35); solids.push(turned(K.x + .4, K.z + 2.35, 1.7, .5, 0, ky, ky + .47, hide));
 
   /* The telescope looks over the kerb at the bay. It stands for itself, because it is not in the picture while one looks through it. */
@@ -284,12 +284,12 @@ function* hillside({ b, thinly, put, thing: alone, solids, mat, at: pics, T, gam
     row(X, CUT + .3, X, SOUTH); row(X - .11, SOUTH - .1, 79.55, SOUTH - .1); }
   /* a bush is what the trees of the yard are, only low: flat heaps of leaves over each other on a few stems */
   const f = dice(8);
-  for (const [z, s] of [[1.2, 1], [1.95, .72], [5.2, .95], [7.7, .85]]) { const x = 79 - s * .1, y = ground(x, z); solids.push(circle(x, z, .28 * s, y - .3, y + .5, hide));
+  for (const [z, s] of [[1.2, 1], [1.95, .72], [5.2, .95], [7.7, .85]]) { const x = 79 - s * .1, y = ground(x, z); solids.push(circle(x, z, .18 * s, y - .1, y + .45 * s - .1, hide));
     for (const [dx, dz] of [[-.12, .22], [.1, -.2]]) sow.limb(x, z, [[0, y - TOP, 0, .035 * s], [dx * s, y - TOP + .45 * s, dz * s, .02 * s]], { sides: 3, line: false });
     for (const [dx, up, dz, r, h] of [[.06, .62, 0, .4, .26], [-.14, .42, .32, .34, .22], [-.02, .38, -.32, .32, .2]]) sow.leaves(lump(f, grow.at.leaf, { n: 6, rx: r * s, ry: h * s, jag: .18, keel: .7 }), pose(x + dx * s, y + up * s, z + dz * s, f() * 3), up > .5 ? NEW : OLD); }
   place(green.bloom(2.7, 2.5, 2), 79.52, ground(79, 3.7) - .1, 3.7, west); place(green.bloom(2.3, 3, 5), 79.52, ground(79, 6.8) - .1, 6.8, west);
-  /* nobody walks through flowers: along the wall one goes round them. [x, z, how wide, from, to] */
-  for (const [x, z, w, y0, y1] of [[79.52, 3.7, 2.3, 12.5, 15], [79.52, 6.8, 2, 11.8, 14.8], [71.12, 8.2, 2.4, FOOT, FOOT + 3.5], [73.92, 2.4, 2.6, 10.9, 13.4], [71.12, -3.4, 2.1, 7, 9.1]]) solids.push(turned(x - .2, z, .44, w, 0, y0, y1, hide));
+  /* Only the stems stand out from the wall. The two hanging sprays have none. */
+  for (const [x, z, y, h] of [[79.52, 3.7, ground(79, 3.7), 2.5], [79.52, 6.8, ground(79, 6.8), 3], [71.12, 8.2, FOOT, 3.6]]) solids.push(turned(x - .11, z - .12, .14, .66, 0, y - .1, y + h * .62 - .1, hide));
   /* What one sees from the court at the foot: the store room of the hill behind a blue door, a bougainvillea beside it and one over the wall above. */
   place(green.bloom(2.8, 3.6, 3), 71.12, FOOT - .1, 8.2, west); place(green.bloom(3, 1.9, 7, true), 73.92, LEVEL.B(2.4) + .3, 2.4, west); place(green.bloom(2.4, 1.5, 4, true), 71.12, LEVEL.C(-3.4) + .3, -3.4, west);
   { const X = 71.14, z = 4.7, [u0, v0, u1, v1] = part(pics.door, 3 / 24, 4 / 44, 21 / 24, 42 / 44), y0 = FOOT, y1 = FOOT + 2.1, w = .62;

@@ -74,6 +74,10 @@ export async function garden({ b, trees, scene, ride, look: { mat, at }, quad, g
   casts.push(...hut.casts);
   solids.push(box(x0, x1, z0, z1, .2, 8.25));
   put(T.barrel(), 30.8, 19.8); put(T.tub(), 29.5, 19.6); put(T.pot(), 25, 20.25);
+  solids.push(circle(30.8, 19.8, .39, ground(30.8, 19.8), ground(30.8, 19.8) + .9, { cam: false }),
+    circle(25, 20.25, .13, ground(25, 20.25), ground(25, 20.25) + .17, { cam: false }),
+    box(29.2, 29.8, 19.31, 19.9, ground(29.5, 19.6), ground(29.5, 19.6) + .46, { cam: false }));
+  solids.push(circle(6, 14, .3, .92, 1.39, { cam: false }), circle(6.7, 15, .235, .92, 1.28, { cam: false }));
   put(T.duck(), 6, 14, .92, 1.7); put(T.duck(), 6.7, 15, .92, 1.1, .78);
   await rest();
   /* A row of flowers along each bank, with reed beds at the shallows. */
@@ -133,13 +137,20 @@ export async function garden({ b, trees, scene, ride, look: { mat, at }, quad, g
     const u = 86 + s * 1.86;
     beam(block(u - .17, u + .17, y - .65, y + 1.65, -3.48, -3.1, { skip: 'y' }), '#285389');
     beam(block(u - .22, u + .22, y + 1.63, y + 1.87, -3.51, -3.06, { skip: 'y' }), white);
+    solids.push(box(v - .12, v + .12, z - .14, z + .14, y, y + 3.32, { cam: false }),
+      box(u - .17, u + .17, -3.48, -3.1, y - .65, y + 1.87, { cam: false }),
+      circle(BENCH.x, BENCH.z + s * 1.78, .24, y, y + .35, { cam: false }));
     put(T.pot(), BENCH.x, BENCH.z + s * 1.78, y + .03, 0, 1.9);
   }
   beam(block(x - 1.42, x + 1.42, y + 3.01, y + 3.36, z - .17, z + .17), dark);
   /* The dark frame between the white posts is visible all the way from the bridge. */
   b.add(join(...frame), null, { line: true });
   put(T.bench(2.6), BENCH.x, BENCH.z, y + .02, BENCH.yaw);
+  const { x: bx, z: bz } = BENCH;
+  solids.push(box(bx - .25, bx + .25, bz - 1.3, bz + 1.3, y, y + .49, { cam: false }),
+    box(bx + .24, bx + .3, bz - 1.3, bz + 1.3, y + .47, y + 1.02, { cam: false }));
   /* The pull hangs from the clapper and follows the bell when it swings. */
+  solids.push(circle(x, z, .055, y + 1, y + 2, { cam: false }));
   const brass = batch(bake);
   brass.add(block(-.025, .025, -.86, -.46, -.025, .025), mat.plain, { tint: yellow, line: true });
   for (const p of T.bell()) brass.add(p.s, mat[p.m], p);

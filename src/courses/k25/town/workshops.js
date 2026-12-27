@@ -21,6 +21,7 @@ function workbench(t, x, z, width) {
   for (const s of [-1, 1]) t.rect(x + s * (width / 2 - .16), 0, z, .18, .8, .64, OAK, 'plank', false, 32, 'yY');
 }
 function weights(t, x, y, z) {
+  t.solid(x, y + .12, z + .08, 1.32, 2.26, .28, { cam: false });
   /* Both racks hang off the plaster, even where the chains need extra clearance. */
   t.rect(x, y + 2.24, (z + .1) / 2, 1.52, .14, z + .14, INK);
   for (const [i, h] of [.84, .12, .43].entries()) {
@@ -55,6 +56,7 @@ function bakery(t, q, lights) {
   q.rect(0, 2.28, -3.36, 1.64, .93, 1.2, tones(C.brick, .9)[0], 'brick', CLOSE);
   q.solid(0, 0, -3.32, 3.46, 3.2, 1.35);
   q.rect(0, .83, -2.47, 2.85, .14, .72, PALE, 'stone', CLOSE);
+  q.solid(0, .83, -2.47, 2.85, .14, .72, { cam: false });
   q.put(face(0, .97, -2.595, 2.06, 1.2), INK);
   for (let i = 0; i < 9; i++) {
     const a = i * Math.PI / 8;
@@ -69,9 +71,11 @@ function bakery(t, q, lights) {
   for (const x of [-.66, .66]) lights.push([...t.xyz(x, 1.28, -2), .56]);   /* a glow on each fire, and none over the dark between them, or a tray there is seen through a veil */
   /* The basket at the door. What lies in it changes, and so does all else here that moves: the buns, the trays, the cuckoo and its chains are oven.js. */
   t.round(1.43, 0, .54, [[0, .36], [.61, .49], [.75, .44]], 8, C.wood, CLOSE);
+  t.solid(1.43, 0, .54, .82, .75, .82, { cam: false });
   awning(t, [-2.33, 2.8, 2.45], [2.33, 2.8, 2.45], [2.33, 3.26, .02], [-2.33, 3.26, .02], .32);
   /* Its cloth lies on a rail at either side, with a short brace at the wall, and on one a hand behind its hem, or the black line of the rail comes through the cloth. A strut from below stood right across the cuckoo clock for whoever looks at the shop from the street. */
   for (const s of [-1, 1]) { t.beam([s * 2.25, 3.17, .04], [s * 2.25, 2.72, 2.34], .075, OAK, 'plain', 0, CLOSE); t.beam([s * 2.25, 2.66, .02], [s * 2.25, 3.02, .82], .06, OAK, 'plain', 0, CLOSE, false); }
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) t.solid(s * 2.25, 3.02 - i * .15, .42 + i * .77, .075, .15, .77, { cam: false });
   t.beam([-2.31, 2.7, 2.35], [2.31, 2.7, 2.35], .07, OAK, 'plain', 0, CLOSE);
   t.solid(0, 2.73, 1.2, SHADE.w, .13, SHADE.d, { tag: 'awning', surface: 'wood' });
   /* The cuckoo clock on the wall, left of the mouth of the shop, and the old exam papers on the counter. */
@@ -82,18 +86,25 @@ export function workshops(root, lights, inside = () => root) {
     const t = root.turn(h.x, h.y, h.z, 0, 36), q = inside(h).turn(h.x, h.y, h.z, 0, 36), kind = h.shop;
     /* The hinges of the signs pass straight through the beams. */
     if (kind !== 'oven') {
+      t.solid(-1.91, 3.48, .82, .13, .15, 1.74, { cam: false });
       t.rect(-1.91, 3.48, .82, .13, .15, 1.74, C.iron, 'plain', CLOSE);
       t.rect(-1.91, 3.19, 1.37, .1, .3, .11, C.iron);
+      t.turn(-1.91, 0, 1.24, -.84).solid(0, 2.07, 0, 1.25, 1.25, .04, { cam: false });
       t.turn(-1.91, 0, 1.24, -.84).pic('cog', 0, 2.07, 0, 1.25, 1.25, GOLD, 60, 'sign', false);
     }
     t.rect(1.54, 2.57, .15, .12, .62, .2, C.iron);
+    t.solid(1.54, 2.2, .31, .4, .41, .4, { cam: false });
     t.round(1.54, 2.29, .31, [[0, .23], [.09, .18], [.32, .094]], 7, GOLD, CLOSE);
     t.round(1.54, 2.2, .31, [[0, .07], [.1, .09]], 5, INK);
     t.pic('clock', 0, 3.56, .022, 1.54, 1.54, MILK, 84, 'ink', false);
     for (const s of [-1, 1]) t.pic('shutter', 1.33 * s, 3.69, .034, .42, 1.22, '#fff', 60, 'sheet');
     if (kind === 'oven') { bakery(t, q, lights); workbench(q, .93, -.28, 1.43); continue; }
     workbench(q, .64, -.6, 1.92);
+    /* Both shelves reach half a metre out from the back wall. A clock fills the space
+       between them, but the smaller music boxes leave a gap above their lids. */
     for (const y of [.91, 1.97]) {
+      q.solid(0, y - .12, -3.72, 3.37, .12, .48, { cam: false });
+      q.solid(0, y, -3.76, 2.99, kind === 'music' ? .4 : .82, .42, { cam: false });
       q.rect(0, y - .12, -3.72, 3.37, .12, .48, BOARD, 'plank');
       for (let i = 0; i < 4; i++) {
         const x = -1.17 + i * .78;
@@ -107,13 +118,19 @@ export function workshops(root, lights, inside = () => root) {
         }
       }
     }
-    if (kind === 'weather') weather(q, .6, .91, -.55);
+    if (kind === 'weather') {
+      weather(q, .6, .91, -.55);
+      q.solid(.6, .91, -.35, 1.44, .09, 1.04, { cam: false });
+      q.solid(.6, 1, -.55, 1.26, .81, .56, { cam: false });
+    }
     if (kind === 'gear') {
+      q.solid(.79, .92, -.52, .8, .8, .04, { cam: false });
       q.pic('cog', .79, .92, -.52, .8, .8, GOLD, 46, 'sign');
       for (const [x, y, r] of [[-2.85, 2.6, 1.35], [-3.6, 1.13, .85], [2.9, 3.6, 1.25], [3.58, 2.14, .93]]) t.pic(r > 1 ? 'big' : 'wheel', x, y - r, r > 1 ? .027 : .014, 2 * r, 2 * r, x > 0 ? GOLD : COPPER, 70);
     }
     if (kind === 'weights') { weights(t, 3.08, .17, .19); weights(t, -3.13, .69, .24); }
     if (kind === 'music') for (const s of [-1, 1]) {
+      q.solid(.64 + s * .43, .91, -.57, .6, .39, .5, { cam: false });
       q.rect(.64 + s * .43, .91, -.57, .56, .33, .47, s > 0 ? C.plank : RED, 'plank');
       q.rect(.64 + s * .43, 1.23, -.57, .6, .07, .5, GOLD);
     }

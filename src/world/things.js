@@ -282,12 +282,12 @@ export function addThings(b) {
   const placedAt = (s, x, y, z, ry = 0, rz = 0) => ({ s, m: pose(x, y, z, ry, 1, 0, rz) });
   const word = i => part(at.words, 0, i / 4, 1, (i + .91) / 4);
   const POSTS = [
-    { lean: .035, plates: [plate(at.sign, .5, .61, 2.28, .03), plate(word(0), .5, .14, 1.86, -.05)] },
-    { lean: -.02, plates: [plate(at.sign, .5, .61, 2.3, -.02), plate(at.sign, .42, .51, 1.71, .05), plate(at.sign, .34, .41, 1.22, -.07), plate(word(1), .5, .14, .9, .04)] },
-    { lean: .09, plates: [plate(at.sign, .5, .61, 2.27, .05), plate(word(2), .5, .14, 1.86, .1), plate(word(3), .5, .14, 1.69, -.04)] }
+    { plates: [plate(at.sign, .5, .61, 2.28, .03), plate(word(0), .5, .14, 1.86, -.05)] },
+    { plates: [plate(at.sign, .5, .61, 2.3, -.02), plate(at.sign, .42, .51, 1.71, .05), plate(at.sign, .34, .41, 1.22, -.07), plate(word(1), .5, .14, .9, .04)] },
+    { plates: [plate(at.sign, .5, .61, 2.27, .05), plate(word(2), .5, .14, 1.86, .1), plate(word(3), .5, .14, 1.69, -.04)] }
   ];
-  SIGNS.forEach(({ x, z }, i) => {
-    const post = POSTS[i % POSTS.length], m = pose(x, 0, z, 0, 1, 0, post.lean);
+  SIGNS.forEach(({ x, z, lean }, i) => {
+    const post = POSTS[i % POSTS.length], m = pose(x, 0, z, 0, 1, 0, lean);
     add(pipe([[0, 0, 0, .032], [0, 2.62, 0, .032]], 5, at.steel), { at: m, line: true });
     for (const p of post.plates) add(p.s, { at: m.clone().multiply(p.m), line: true });
   });
@@ -335,7 +335,6 @@ export function addThings(b) {
   const inside = { line: true, lit: false, tint: DIM };
   WET_SIGNS.forEach(({ x, z, turn = 0 }) => add(sign, { ...inside, at: pose(x, 0, z, Math.PI / 2 + turn) }));
   const cx = CLEANER.x, cz = CLEANER.z;
-  for (const [x, z, turn] of [[-.5, -1.25, .3], [-.35, 1.5, -.25], [1.3, -.9, .9]]) add(sign, { ...inside, at: pose(cx + x, 0, cz + z, Math.PI / 2 + turn) });
   add(sign, { ...inside, at: pose(cx + 1.45, .2, cz + 1.75, .6, 1, 0, Math.PI / 2 - .05) });
   add(join(wear(loft([[0, .15], [.3, .19], [.32, .2]], 8), at.bucket), wear(loft([[.3, .175], [.301, .02]], 8), at.suds)), { ...inside, at: pose(cx - .1, 0, cz + .78, 1) });
   add(pipe([[-.19, .3, 0, .012], [-.16, .5, 0, .012], [0, .56, 0, .012], [.16, .5, 0, .012], [.19, .3, 0, .012]], 3, at.steel, { smooth: false }), { lit: false, tint: DIM, at: pose(cx - .1, 0, cz + .78, 1, 1, .5) });

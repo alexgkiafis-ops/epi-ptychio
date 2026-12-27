@@ -154,6 +154,8 @@ function* skin() {
      and nets, and right before the lens it goes away in squares like the trees of the yard. */
   const pics = lean(s.map), cut = dissolves(lean(s.map, { alphaTest: .5, side: THREE.DoubleSide })), veil = dissolves(lean(s.map));
   pics.name = 'town pics'; cut.name = 'town cut'; veil.name = 'town veil';
+  /* The net and plants share this sheet with the iron rails of balconies. */
+  cut.userData.soft = [s.at.vine, s.at.bloom, s.at.net, s.at.spray, s.at.leaves, s.at.wash];
   return { at: s.at, mat: { pics, cut, veil, wall: rep(wash(), 'wall', false) } };
 }
 

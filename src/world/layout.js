@@ -92,7 +92,7 @@ export const PILLARS = [
 /** Free-standing pillars of the arcade: [x, z], .7 m square. */
 export const STOA_PILLARS = [[15.4, 3.5], [20, 3.5], [24.6, 3.5], [29.2, 3.5], [33.8, 3.5]];
 
-export const SIGNS = [{ x: -8.9, z: -8.9 }, { x: -1.6, z: -8.9 }, { x: 2.6, z: -8.9 }];
+export const SIGNS = [{ x: -8.9, z: -8.9, lean: .035, low: 1.79 }, { x: -1.6, z: -8.9, lean: -.02, low: .83 }, { x: 2.6, z: -8.9, lean: .09, low: 1.62 }];
 export const BINS = [{ x: 14.5, z: -2.3, look: 'orange' }, { x: -14.3, z: 11.2, look: 'orange' }, { x: 7.4, z: -11.45, look: 'stone' }];
 export const BOLLARDS = [{ x: 14.5, z: -.1 }, { x: 14.5, z: 2.4 }, { x: 9.3, z: 9.7 }];
 
@@ -108,7 +108,8 @@ export const WET = { x0: 16.6, x1: STOA.x1, z0: STOA.z0, z1: STOA.z1, push: [-1,
 export const CLEANER = { x: 19.4, z: .9 };
 /** Yellow signs where the dry floor ends. turn: radians away from facing the yard.
     Both stand wholly on the wet floor: a sign is something to jump on, and from the top of one a jump goes higher. */
-export const WET_SIGNS = [{ x: 17.12, z: -.15, turn: .22 }, { x: 17.12, z: 2.3, turn: -.3 }];
+export const WET_SIGNS = [{ x: 17.12, z: -.15, turn: .22 }, { x: 17.12, z: 2.3, turn: -.3 },
+  ...[[-.5, -1.25, .3], [-.35, 1.5, -.25], [1.3, -.9, .9]].map(([x, z, turn]) => ({ x: CLEANER.x + x, z: CLEANER.z + z, turn }))];
 /** Orange seats on a beam along the arcade's north wall, .55 m each. gone: the shell that is missing. */
 export const SEATS = { z: STOA.z0, d: .62, h: .84, rows: [{ x0: 17.3, x1: 19.5, gone: 2 }, { x0: 20, x1: 22.2 }] };
 
@@ -184,6 +185,8 @@ export const solids = [
   /* The far side of the van. Only something that got past the van could touch it. */
   box(-20.5, -19.5, PASSAGE.z0, PASSAGE.z1, 0, PASSAGE.top, { tag: 'backstop', cam: false }),
   ...SIGNS.map(s => circle(s.x, s.z, .07, 0, 2.6, { tag: 'sign', cam: false })),
+  /* The plates lean with the pole. The lowest one on the last sign reaches out over his head. */
+  ...SIGNS.map(({ x, z, lean, low }) => box(x - 2.2 * lean - .25, x - 2.2 * lean + .25, z + .03, z + .054, low, 2.6, { tag: 'plate', cam: false })),
   ...BINS.map(b => circle(b.x, b.z, .32, 0, .95, { tag: 'bin', cam: false })),
   circle(GRANNY.x, GRANNY.z, GRANNY.r, 0, GRANNY.h, { tag: 'granny', cam: false }),
   circle(MAKER.easel.x, MAKER.easel.z, MAKER.easel.r, 0, MAKER.easel.h, { tag: 'easel', cam: false }),
@@ -196,6 +199,7 @@ export const solids = [
   ...ON_TOP.map(d => box(d.x0, d.x1, d.z0, d.z1, 0, d.h, { tag: 'desks', veil: true })),
   /* For the feet as high as the heap, or one could jump in among them. For the camera as low as they are. */
   ...FALLEN.on.flatMap(p => [poly(p, 0, DESKS[0].h, { tag: 'desks', barrier: 'desks', cam: false, air: true }), poly(p, 0, FALLEN.h, { tag: 'desks', veil: true })]),
+  circle(CLEANER.x - .1, CLEANER.z + .78, .2, 0, .32, { cam: false }),
   circle(CLEANER.x, CLEANER.z, .5, 0, 1.8, { tag: 'cleaner', barrier: 'cleaner', cam: false }),
   ...WET_SIGNS.map(s => circle(s.x, s.z, .2, 0, .7, { tag: 'wetsign', barrier: 'cleaner', cam: false })),
   ...SEATS.rows.map(r => box(r.x0, r.x1, SEATS.z, SEATS.z + SEATS.d, 0, SEATS.h, { tag: 'seat', cam: false })),

@@ -230,6 +230,7 @@ export async function createRoom(game) {
   /** An awning over a front that looks to the south (s 1) or to the north (−1). The lens of whoever is under it stays there with him: from above one saw stripes, and not him. */
   const awning = (w, d, x, y, z, s) => { put(T.awning(w, d), x, y, z, s > 0 ? 0 : Math.PI); for (let i = 0; i < 3; i++) { const a = z + s * d * i / 3, c = a + s * d / 3; solids.push(box(x - w / 2, x + w / 2, Math.min(a, c), Math.max(a, c), y - .5 * (i + 1) / 3 - .04, y - .5 * i / 3 + .04, { veil: true })); } };
   solids.push(box(OFFICE.x0, OFFICE.x1, OFFICE.z0, OFFICE.z1, 0, OFFICE.y1 + .5));
+  solids.push(box(37.05, 38.95, TERRACE.z0 + .13, TERRACE.z0 + .19, TERRACE.y + .47, TERRACE.y + .95, hide));
   put(T.bench(1.9), 38, TERRACE.y, TERRACE.z0 + .35); solids.push(box(37.05, 38.95, TERRACE.z0, TERRACE.z0 + .6, TERRACE.y, TERRACE.y + .47, hide), box(40.4, 41.6, TERRACE.z0, TERRACE.z0 + .34, TERRACE.y + .9, TERRACE.y + 1.1, hide));   /* and the sill */
   put([T.P(T.bar(-.6, .6, 0, .07, 0, .32), C.wood)], 41, TERRACE.y + 1, TERRACE.z0 + .02);
   { const { x0, x1, z0, z1, h } = WORKSHOP, y1 = G + h;
@@ -397,7 +398,11 @@ export async function createRoom(game) {
   await rest();
   for (const [x, z, turn, heel, tint] of [[5.5, 36.2, .5, .2, '#ffffff'], [14.5, 37.6, -.35, -.16, '#ffe9df'], [22, 35.4, 2.7, .18, '#ffffff']]) {
     for (const p of T.boat(tint, false)) b.add(p.s, mat[p.m], { at: pose(x, beachAt(x, z) - .04, z, turn, 1.15, 0, heel), tint: p.tint, line: p.line });
-    solids.push(turned(x, z, 5.4, 1.9, turn, 0, beachAt(x, z) + .8, hide));
+    /* The dinghies lie on their sides a little. The high end is well above the thwarts. */
+    for (let i = -2; i <= 2; i++) {
+      const u = i * 1.08;
+      solids.push(turned(x + u * Math.cos(turn), z - u * Math.sin(turn), 1.08, Math.abs(i) === 2 ? 1.18 : 1.9, turn, 0, beachAt(x, z) + .8 + u * heel, hide));
+    }
   }
   for (const [x, z, turn, size] of [[9.5, 33.4, .4, 1], [18.6, 34, 2, 1], [-7.6, 18.5, 1, .8], [-8.2, -22.5, 2.2, .9]]) { const y = beachAt(x, z) ?? G; put(T.nets(), x, y, z, turn, size); solids.push(turned(x, z, 1.7 * size, 1.2 * size, turn, y - .3, y + .36 * size, hide)); }
   /* Five more lie at anchor outside since yesterday. way: from there to a berth, late: the part of its way it sets off after the first. In the first one is Φανή, and the picture is hers
@@ -433,9 +438,12 @@ export async function createRoom(game) {
   await rest();
   town.cart(11.5, -25.6, 1.3, 'jars'); town.cart(13.3, -20.6, 1.12, 'fish');
   town.place(town.green.bloom(2.2, 1.2, 9, true), 12.5, G + 1.5, -37.6, -Math.PI / 2);
-  for (const [z, f] of [[-32, 'green'], [-32.7, '#e58a8a']]) { town.small(town.green.pot(f), 12.1, G, z, z, 1.5); solids.push(circle(12.1, z, .3, G, G + 1.1, hide)); }
+  /* The clay stops him, the flowers above its rim do not. */
+  for (const [z, f] of [[-32, 'green'], [-32.7, '#e58a8a']]) { town.small(town.green.pot(f), 12.1, G, z, z, 1.5); solids.push(turned(12.1, z, .57, .57, z, G, G + .45, hide)); }
+  solids.push(box(62.6, 64.6, bz0 + .36, bz0 + .42, by + .47, by + .95, hide),
+    box(2.98, 3.04, 3.6, 5.4, G + .47, G + .95, hide), box(-9.74, -9.68, 10.6, 12.4, G + .47, G + .95, hide));
   put(T.bench(2), 63.6, by, bz0 + .58); solids.push(box(62.6, 64.6, bz0 + .3, bz0 + .85, by, by + .47, hide));
-  for (const [x, z, y, size = 1] of [[bx1 - .5, 5.2, by, 1.4], [39.35, TERRACE.z0 + .3, TERRACE.y], [9.2, 11.86, G], [18.8, 11.95, G], [WORKSHOP.x1 + .3, WORKSHOP.z1 + .4, G]]) { town.small(town.green.pot('green'), x, y, z, size > 1 ? 0 : x, size); solids.push(circle(x, z, .22 * size, y, y + .75 * size, hide)); }
+  for (const [x, z, y, size = 1] of [[bx1 - .5, 5.2, by, 1.4], [39.35, TERRACE.z0 + .3, TERRACE.y], [9.2, 11.86, G], [18.8, 11.95, G], [WORKSHOP.x1 + .3, WORKSHOP.z1 + .4, G]]) { town.small(town.green.pot('green'), x, y, z, size > 1 ? 0 : x, size); solids.push(turned(x, z, .38 * size, .38 * size, size > 1 ? 0 : x, y, y + .3 * size, hide)); }
   put(T.barrel(), -8, G, -6.2); put(T.crateBox(.5), -8.7, G, -6.5, .4); solids.push(circle(-8, -6.2, .32, G, G + .7, hide), turned(-8.7, -6.5, .5, .5, .4, G, G + .5, hide));
   put(T.bench(1.8), 3.2, G, 4.5, Math.PI / 2); solids.push(box(2.95, 3.45, 3.6, 5.4, G, G + .47, hide));
   put(T.bench(1.8), -9.9, G, 11.5, -Math.PI / 2); solids.push(box(-10.15, -9.65, 10.6, 12.4, G, G + .47, hide));
