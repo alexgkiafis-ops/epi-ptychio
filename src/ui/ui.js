@@ -23,7 +23,7 @@
                       quiet(yes): Q belongs to the place now, so the box names PgUp instead.
      said(yes)        open or close the page «Τι ειπώθηκε»: everything that was said on this visit, and what is asked now (said.js).
                       It lies over the menu, like the notebook. listening: it is open. forget(): nothing was ever said.
-                      wrote({ who, text }): what stands on a sheet is written down there too.
+                      wrote({ who, text, voice }): what stands on a sheet is written down there too. With a voice it is said aloud: a call over somebody's head. Without text: that call has gone, and he stops.
                       unsaid(): it is put away, as with its own Esc.
                       keyed(code): a button of the panel has that key now.
      typing           true while letters are still appearing      finish()   show the rest at once
@@ -721,7 +721,7 @@ export function createUI(root, on) {
     get writing() { return root.dataset.exam === 'write'; },
     get exam() { return root.hasAttribute('data-exam'); },
     /** Something that was read and not said, such as an explanation on a sheet: it is written down with the rest. */
-    wrote(line) { record.add(line, { where: on.where?.() ?? '', task: goal.text }); record.rest(); },
+    wrote(line) { if (line.text) { record.add(line, { where: on.where?.() ?? '', task: goal.text }); record.rest(); } speech.aloud(line); },
     forget() { record.clear(); },
     get typing() { return speech.typing; },
     get saying() { return speech.saying; },

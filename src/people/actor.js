@@ -21,6 +21,7 @@
                                     aboard(deck, { now: true }): put there in a cut, no step across the intervening space
        carry(object3D | null) → what it carried before    seat(height | null)  what it sits on while its pose is 'sit'
        sheet({ x, y, z, out, up } | null)   what it draws on in its pose 'write', in the place: a spot of it, the way it looks and its own up, so that its pencil is on the paper and its hand not in it
+       calls(on)                    only the mouth moves, for words over its head
        talk(on)                     the mouth moves       spot(more) → a spot for the place's list: { id, who, title, verb: 'Μίλα', reach, …more }
        stance() → how it holds itself at this moment: its pose and how far into it, where its eyes are, how it sways. stance(that): it holds itself so. For the same character in the next
                                     region, who takes over in the middle of a step (game/walks.js, meet)
@@ -400,6 +401,8 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     target = to ?? null;
     if (target !== null) back = null;
   };
+  /** The mouth alone, for a call in the middle of what he is doing: he does not turn to anybody and makes no room. */
+  a.calls = on => { extra.talk = !!on; };
   a.talk = on => { extra.talk = !!on; if (on) { if (!heed) firm = SEATED.includes(act); heed = true; quiet = 0; } };
   a.seat = h => { seat = h; };
   a.sheet = s => { paper = s ?? null; };

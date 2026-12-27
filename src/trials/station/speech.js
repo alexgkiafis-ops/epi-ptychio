@@ -67,12 +67,12 @@ export function speech({ game,maker }, drawing) {
     return o;
   } });
   function call(line) {
-    bubble = line && said(line);
+    const was = bubble; bubble = line && said(line);
     behind = line === CALL.behind;
     if (style.parentNode) ui.dataset.station = bubble && (line === CALL.mine || behind) ? 'rail' : table();
-    if (!bubble) return;
+    if (!bubble) { if (was) game.ui.wrote?.({ text:'' }); return; }
     left = 1 + .06 * bubble.length;
-    label.set?.(bubble); game.ui.wrote?.({ who:maker.name,voice:maker.voice,text:bubble });
+    label.set?.(bubble); game.ui.wrote?.({ who:maker.name,voice:maker.voice,mouth:maker.calls,text:bubble });
   }
   function advance() {
     if (page === words.length) {

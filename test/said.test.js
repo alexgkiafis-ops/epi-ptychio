@@ -2,6 +2,7 @@
    and whoever talks from far away or out of the picture is pointed at. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { createGoal } from '../src/ui/goal.js';
 import { createRecord, roll } from '../src/ui/said.js';
@@ -212,4 +213,24 @@ test('the mark goes by what the picture shows: small in it or behind something h
   const post = { solids: [circle(0, 4.5, .15, 0, 4)] }, open = { solids: [circle(3, 4.5, .15, 0, 4), circle(0, 2.7, .3, 0, 1.6, { tag: 'actor' })] }, me = { x: 1, y: 0, z: 4 };
   voice.put({ x: 0, y: 2, z: 3 }); voice.place(eye(), 1280, 720, 0, me, open); assert.equal(voice.mark, null, 'near and free: none, and he does not hide himself');
   voice.put({ x: 0, y: 2, z: 3 }); voice.place(eye(), 1280, 720, 0, me, post); assert.equal(voice.mark, 'seen', 'behind a post: the mark says that is him');
+});
+
+test('the words over his head are heard like any other: every letter in his own voice, in the time of the box, his mouth moving as long as he says them', async t => {
+  const { calls } = await import('../src/ui/speech.js'); t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pass = ms => { for (let i = 0; i < ms; i += 4) t.mock.timers.tick(4); };   /* a timer that is set inside another waits for the next tick */
+  const heard = [], mouth = []; let busy = false; const c = calls((l, v) => heard.push([l, v]), () => busy), voice = { like: 'x' };
+  const line = 'Ωχ, το aab είναι λάθος! Πώς;'; c.say({ voice, text: line, mouth: on => mouth.push(on) });
+  assert.deepEqual([heard.length, mouth], [1, [true]]); pass(36 * 3); assert.ok(heard.length > 1 && heard.length < 6, 'not all at once');
+  pass(3000); assert.equal(heard.map(h => h[0]).join(''), line); assert.ok(heard.every(h => h[1] === voice)); assert.deepEqual(mouth, [true, false]);
+  /* Another call takes the place of the first, an empty one ends it, and what the box says goes before both. */
+  heard.length = 0; c.say({ voice, text: 'ααααααααα' }); pass(80); c.say({ voice, text: 'ββ' }); pass(3000); assert.match(heard.map(h => h[0]).join(''), /^α{1,4}ββ$/);
+  heard.length = 0; c.say({ voice, text: 'γγγγγγ' }); c.say({ text: '' }); pass(3000); assert.equal(heard.length, 1);
+  busy = true; heard.length = 0; c.say({ voice, text: 'δδδ' }); busy = false; c.say({ text: 'a sheet that nobody says' }); pass(3000); assert.equal(heard.length, 0);
+});
+
+test('every call of the maker says whose voice it is, in all three puzzles', () => {
+  for (const f of ['duel/index.js', 'station/speech.js', 'cuckoo/screen.js']) {
+    const s = readFileSync(new URL('../src/trials/' + f, import.meta.url), 'utf8'), all = s.match(/ui\.wrote\?\.\(\{[^}]*\}\)/g) ?? [];
+    assert.ok(all.some(w => /voice:\s*maker\.voice/.test(w) && /mouth:\s*maker\.calls/.test(w)), f); assert.ok(all.every(w => /voice:/.test(w) || /text:\s*''/.test(w)), f);
+  }
 });

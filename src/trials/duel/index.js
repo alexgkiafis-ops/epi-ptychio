@@ -26,8 +26,9 @@ export async function createTrial({ game, group, at, maker, rest }) {
   let left = 0;
   function call(raw, wrong = false, level) {
     const text = raw && said(raw, level);
+    if (bubble && !text) game.ui.wrote?.({ text: '' });
     refusal = wrong; left = raw === CALL.write ? Infinity : reading(text); bubble = text; screen.call(text, !seated, wrong);
-    if (text) { label.set?.(text); game.ui.wrote?.({ who: maker.name, voice: maker.voice, text }); }
+    if (text) { label.set?.(text); game.ui.wrote?.({ who: maker.name, voice: maker.voice, mouth: maker.calls, text }); }
     else if (raw && seated && (wrong || opening)) screen.blink();
   }
   const note = (c, delay = 0, rate = 1, gain = 1) => sound('tile-' + c, { delay, rate, gain });

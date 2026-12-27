@@ -23,6 +23,22 @@ const SHARE = { up: [.3, .16], side: [.31, .24] };
     with the talk box can step aside (play.css, «Toasts»).
     change(): called when a line comes onto the screen and when the last one leaves it, however it leaves.
     book(line) → { lines }: writes the line down and gives the conversation it is now the last line of (said.js), or nothing. */
+/** Words that stand somewhere else, over his head on the test floor, and he says them all the same: «any time he speeks its just text without the sound of him speaking like real dialuges do» (the user, 27/12/2026).
+    The same letters in the same time as in the box, and his mouth moves as long as he says them. letter: what the box calls for each. busy(): the box is speaking, and it goes before any call.
+    say({ voice, text, mouth(on)? })   stop() */
+export function calls(letter, busy) {
+  let timer = 0, mouth = null;
+  const stop = () => { clearTimeout(timer); mouth?.(false); mouth = null; };
+  return { stop, say(l) {
+    stop(); if (!l?.voice || !l.text || busy()) return;
+    const all = [...l.text]; let i = 0; mouth = l.mouth ?? null; mouth?.(true);
+    (function next() {
+      if (i >= all.length) return stop();
+      const c = all[i++], gap = /\s/.test(c); letter(c, l.voice);
+      timer = setTimeout(next, gap ? GAP : STEP + (/\s/.test(all[i] ?? '') ? REST[c] ?? 0 : 0));
+    })();
+  } };
+}
 export function createSpeech(box, live, on, page = null, change = null, book = null) {
   const name = box.querySelector('.who b') ?? box.querySelector('.who'), tag = box.querySelector('.who'), text = box.querySelector('.text'), past = box.querySelector('.old'), where = box.querySelector('.prev b');
   let line = null, letters = [], chars = [], due = [], first = new Set(), shown = 0, began = 0, ends = 0, timer = 0, held = null, waits = false, rests = false, whole = null;
@@ -78,12 +94,15 @@ export function createSpeech(box, live, on, page = null, change = null, book = n
     else if (shown < letters.length || ends < Infinity) timer = setTimeout(tick, (shown < letters.length ? due[shown] : ends) - now);
   }
 
+  const over = calls(on.letter, () => !!line);
+
   return {
+    aloud: over.say,
     /** wait: the line stays until hush() or the next line, for a question that waits for its answer.
         heard: more for the screen reader, after the line.
         then: called once when the whole line is on the page, typed to the end or shown by finish(). Never, if it is taken away first. */
     say(l, { wait = false, heard = '', then = null } = {}) {
-      clearTimeout(timer);
+      clearTimeout(timer); over.stop();
       line = l; letters = []; chars = []; due = []; first = new Set(); shown = 0; held = null; waits = wait; whole = then;
       talk = book?.(l) ?? null; mine = talk ? talk.lines.length - 1 : -1; at = -1; stops.delete('back');
       box.classList.remove('back'); box.classList.toggle('prior', mine > 0); if (where) where.textContent = mine > 0 ? 'πίσω' : '';

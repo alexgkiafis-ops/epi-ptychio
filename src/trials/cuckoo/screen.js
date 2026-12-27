@@ -26,8 +26,9 @@ export function screen(game, maker, press) {
   action.addEventListener('click', e => { if (!e.detail) press(mode); });
   line.setAttribute('role', 'status');
   function shout(words = '') {
+    if (!words && line.textContent) game.ui.wrote?.({ text: '' });
     line.textContent = words; left = words ? 1 + .06 * words.length : 0;
-    if (words) game.ui.wrote?.({ who: maker.name, voice: maker.voice, text: words });
+    if (words) game.ui.wrote?.({ who: maker.name, voice: maker.voice, mouth: maker.calls, text: words });
     return left;
   }
   /* The camera can take a moment to find what he means. From then on only E (or the player's automatic reading)

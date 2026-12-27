@@ -19,7 +19,7 @@ const trial = TRIALS.find(t => t.id === 'station'), { x:X,z:Z } = lay(0);
 const later = new Map(AGAIN);
 
 test('a silent turn leaves no page, no call in the log and no wait before the next train',() => {
-  const heard = [], record = ({ text }) => heard.push(text);
+  const heard = [], record = ({ text }) => { if (text) heard.push(text); };   /* an empty one only stops his voice */
   const game = { label:() => ({}),say:record,ui:{ wrote:record } };
   const voice = speech({ game,maker:{} },() => true);
   for (const [first,[second,last]] of AGAIN) {
