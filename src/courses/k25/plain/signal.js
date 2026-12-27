@@ -186,10 +186,12 @@ export function createEntry(ctx) {
     act(null, async s => {
       D.train(null);
       tape = word('', { name: 'Λέξη' });   /* it hangs there from the first wagon on: before that there is no word yet */
-      D.lamp(id('clear')); D.light(null); room.signal('in', true); game.sound('signal', P.signal ?? { x: 25.5, z: 5.6 }); tell('lena', under(T.comes, 'green'));
-      await ctx.ride('platform', { pass(l, i) { if (!i) panel('train', () => row(tape)); steps(l, i, 'bba'); } });
-      await D.passed; if (comes.on !== run) return;   /* he has left while it came: when he is back it stands outside again, and comes once more */
-      D.light('yes'); tape.look('good'); game.sound('yes', { x: 14, z: -3 });
+      D.lamp(id('clear')); D.light(null); panel('train', () => row(tape));
+      /* It looks at the wagons of the train that stands there, one after the other, and only then is it green. It used to light up before it had seen a single one (a player, 27/12/2026). */
+      for (const [i, l] of [...'bba'].entries()) { await steps(l, i, 'bba'); await s.wait(.25); if (comes.on !== run) return; }
+      D.light('yes'); tape.look('good'); game.sound('yes', { x: 14, z: -3 }); await s.wait(.5);
+      room.signal('in', true); game.sound('signal', P.signal ?? { x: 25.5, z: 5.6 }); tell('lena', under(T.comes, 'green'));
+      await ctx.ride('platform', {}); if (comes.on !== run) return;   /* he has left while it came: when he is back it stands outside again, and comes once more */
       mem.entered = true; store(); game.audio.layer('signal', 1, 4); game.won(['dfa-design', 'dfa-state-meaning'], { spot: 'signal', hard: Object.keys(mem.fails ?? {}).some(k => k.startsWith('entry')) ? 1 : 2 }); game.note('dfa-design');
       room.train.off(WHO.marina); room.suitcase?.('platform');
       panel(null);

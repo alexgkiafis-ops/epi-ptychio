@@ -92,7 +92,9 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
   /* ----- a question, and whoever may answer it: a key, a finger, or the feet on the floor ----- */
   let over = null, aims = false;   /* aims: without a floor, he has moved the ring or his mouse to a circle. Before that E chooses nothing */
   const ring = first => { element.classList.toggle('nobody', floor ? !first : !aims); drawing.pick({ among: seen(), first }).then(id => { if (id && live) got = id; }); };
-  const aim = () => { if (aims || floor || ask !== 'circle') return false; aims = true; element.classList.remove('nobody'); return true; };
+  const aim = () => { if (aims || floor || ask !== 'circle') return false; aims = true; element.classList.remove('nobody'); offers(); return true; };
+  /* «E αυτός» stands there only when there is one: before he has gone to a circle E does nothing (a player, 27/12/2026). */
+  const which = el('small'), offers = () => { which.innerHTML = floor ? '<kbd>E</kbd> στον κύκλο που στέκεσαι' : aims ? '<kbd>A</kbd><kbd>D</kbd> άλλος κύκλος <kbd>E</kbd> αυτός' : '<kbd>A</kbd><kbd>D</kbd> διάλεξε κύκλο'; };
   element.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('.dw-can')) aim(); });
   function look() { const now = floor.over ?? null; if (now !== over) { over = now; ring(over); if (over) sound('tick'); } }
   /** A button with the key that does the same: a click is a tap, and never a swipe that began there. */
@@ -106,7 +108,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
     ask = kind; live = aims = false; got = undefined; back = turn;
     element.dataset.ask = kind; element.classList.remove('live');
     asks.innerHTML = maths(caption ?? ''); term.hidden = !what; term.innerHTML = maths(what); turner();
-    does.replaceChildren(...kind === 'circle' ? [el('small', '', floor ? '<kbd>E</kbd> στον κύκλο που στέκεσαι' : '<kbd>A</kbd><kbd>D</kbd> άλλος κύκλος <kbd>E</kbd> αυτός')] : []);
+    offers(); does.replaceChildren(...kind === 'circle' ? [which] : []);
     if (choice) does.append(key(choice));
     const says = () => { goal = goals[touch() ? 1 : floor ? 0 : 2]; };
     says(); more();

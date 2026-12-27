@@ -25,6 +25,8 @@ await inspect(async ({ run, until, press, down, up, size }, ok) => {
   await run('game.mem.old = true; game.mem.master = 1');
   for (const seat of [true, false]) {
     await run(seat => { game.warp(8.13, seat ? 4.2 : 0, 0, .2, 14); game.step(.05, 4); }, seat);
+    /* He sits on the bench himself, as a player does, and only then takes out the book. By itself it never seats him anywhere but where he stands. */
+    if (seat) { await until("game.spots.some(s => s.when?.() !== false && Math.hypot(s.x - game.hero.x, s.z - game.hero.z) < 2)"); await press('KeyE'); await until("game.hero.doing === 'seat'"); await run('game.step(.05, 24)'); }
     await press('KeyB');
     await until('game.lap.on');
     await run('game.lap.skip()');
