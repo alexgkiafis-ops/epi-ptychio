@@ -7,9 +7,9 @@ const el = (parent, tag, name) => { const e = document.createElement(tag); e.cla
 export function screen(game, maker, press) {
   const ui = document.getElementById('ui'), hud = ui.querySelector('.hud') ?? ui, root = document.createElement('div');
   root.className = 'cuckoo';
-  const shade = el(root, 'div', 'case'), door = el(shade, 'div', 'door'), line = el(root, 'div', 'reply'), action = el(root, 'button', 'do');
+  const shade = el(root, 'div', 'cuckoo-shade'), door = el(shade, 'div', 'door'), line = el(root, 'div', 'reply'), action = el(root, 'button', 'do');
   const key = el(action, 'kbd', ''), label = el(action, 'span', '');
-  let left = 0, mode = '', open = 1, locked = false;
+  let left = 0, mode = '', open = 1, jump = 0;
   action.addEventListener('pointerdown', e => { if (!e.button) { e.preventDefault(); press(mode); } });
   action.addEventListener('click', e => { if (!e.detail) press(mode); });
   line.setAttribute('role', 'status');
@@ -17,19 +17,26 @@ export function screen(game, maker, press) {
     line.textContent = text; left = duration;
     if (text) game.ui.wrote?.({ who: maker.name, voice: maker.voice, text });
   }
-  function button(what, dim) {
+  function button(what) {
     if (what !== mode) {
       mode = what; action.hidden = !mode; root.dataset.key = mode;
-      key.textContent = ({ call: 'E', test: 'T', cancel: 'Q', again: 'R' })[mode];
+      key.textContent = ({ call: 'E', pull: 'T', cancel: 'Q', again: 'R' })[mode];
       label.textContent = KEYS[mode] ?? '';
     }
-    if (dim !== locked) { locked = dim; action.classList.toggle('busy', dim); }
+
   }
   action.hidden = true;
   return { say, button, get line() { return line.textContent; },
-    enter() { hud.append(root); },
-    leave() { root.remove(); say(''); open = 1; shade.hidden = true; button('', false); },
-    update(dt, dark, ajar, smoke) {
+    /* The menu hides the heads-up display. Keep the clock shut underneath it. */
+    enter() { ui.prepend(shade); hud.append(root); },
+    clack() { jump = .2; },
+    leave() { root.remove(); shade.remove(); say(''); open = 1; shade.hidden = true; button(''); },
+    update(dt, dark, ajar, smoke, part) {
+      if (root.dataset.part !== part) root.dataset.part = part;
+      if (jump > 0) {
+        jump = Math.max(0, jump - dt);
+        door.style.marginTop = -6 * Math.sin(Math.PI * jump / .2) + 'px';
+      }
       if (left > 0 && (left -= dt) <= 0) say('');
       door.classList.toggle('smoke', dark && smoke);
       const next = dark ? Math.max(ajar ? .067 : 0, open - dt * 3.4) : Math.min(1, open + dt * 5.4);
