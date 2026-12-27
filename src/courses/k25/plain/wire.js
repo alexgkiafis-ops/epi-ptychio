@@ -7,7 +7,7 @@
    How it goes, all of it from mem: the arm for the Mountain has been red from the first picture on, and its question has hung on the wall since yesterday. As soon as the train is in, Lena says so where she
    stands, and runs (mem.lena 1) · at the telegraph she says what the Mountain wants and how far she has got with it, train by train, and asks whether he knows the signs (mem.lena 2, mem.known) · the small
    lines, first the one with a*, because that is the answer to a list that does not end, then the others in any order (mem.signs, mem.star). One may walk them from the first minute on, but nobody explains
-   and nothing counts before · he writes and sends (mem.board, mem.tries) until it is right (mem.sent). The bell rings when an answer comes, and only then. The answer stays beside that telegram alone, and its lesson returns at the desk, with the answer on the wall · Lena goes to the platform with the paper.
+   and nothing counts before · he writes even during a reply (mem.board), and sends each correction once (mem.lastTry, mem.tries) until it is right (mem.sent). The bell rings when an answer comes, and only then. The answer stays beside that telegram alone, and the explanation continues beside the speaker · Lena goes to the platform with the paper.
    The four lines lie two by two, so that each has its train right behind it and nothing of another one before it. While he is on any of the five nobody walks beside him there: apart(), posts(). guide() lets the rails take his feet (land/along.js). Whoever only stops on them is free.
    A train that comes to the end is answered by itself, every time (land/rails.js). Then somebody may say something to it, once: grandma what the sign does (tells() of wire-text.js), and at the fifth line Lena
    what the station says to such a train (sees()). It is said to that train: if he goes back with it, or it rolls off, before she has begun, it is not said, and a remark goes when the next one is there. */
@@ -35,7 +35,7 @@ const KEYS = { KeyA: 'a', KeyB: 'b', KeyU: '∪', Digit8: '*', NumpadMultiply: '
 export function createWire(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: L, keep, tell, ask, act, film, exam, lay, near, panel, busy, talking, pause } = ctx, SAY = L.WIRE;
   const signs = () => mem.signs ?? [], all = () => signs().length === YARD.length, starred = () => signs().some(star), asked = () => (mem.lena ?? 0) > 1;
-  let mine = false, called = false, asking = false, back = false, heard = 0;   /* back: the train was in when he came. called: Lena says, or has said, that he is to come there. heard: how much of what the Mountain wants she has said */
+  let mine = false, called = false, asking = false, heard = 0;   /* called: Lena says, or has said, that he is to come there. heard: how much of what the Mountain wants she has said */
 
   /* ================ The four lines ================ */
   let line = null, last = null;   /* line: the one he is at. last: where she stood when he had tried them all, and has gone on from there by herself (people()) */
@@ -67,17 +67,23 @@ export function createWire(ctx) {
   const views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt, YARD[i].deep));
   /* trains: how many have come to an end so far, on any line. about: the one that somebody speaks to, or is about to, or 0. remark: what is on the screen now goes when the next one comes */
   let trains = 0, about = 0, remark = false;
-  /** She says it to the train that has just come to the end of r, as soon as it has been read and she is there: list as from tells(). far: from further away nobody says anything. lesson: what the list teaches. Once begun it is
-      read to the end, whatever his train does. Has he gone back before that, the next train that comes here gets it. Leaving the plain in between does not cost it: it is said on return, over this line. */
+  ctx.lessons.add('lena', { call: SAY.call });
+  ctx.lessons.moment('call', { views: { red: ARMS }, directions: ['desk'] });
+  /* Only his own example at the buffer can illustrate a sign. Let the train answer first. */
+  for (const [i, r] of yard.entries()) for (const w of ['a', '']) {
+    const sign = YARD[i].sign, id = rail(sign, w);
+    ctx.lessons.add('granny', { [id]: SAY.signs[sign](w) });
+    ctx.lessons.moment(id, { near: () => !about && !r.reads && r.reading?.over && !!w === !!r.wagons && r.inside(h.x, h.z, .8) });
+  }
+  /** She says it to the train that has just come to the end of r, as soon as it has been read and she is there: list as from tells(). far: from further away nobody says anything. lesson: what the list teaches. A new train gets its own words. */
   async function remarks(r, who, list, { far = Infinity, shows, lesson = null } = {}) {
     const mine = ++trains, stands = () => mine === trains && !!r.reading?.over; if (remark) game.ui.hush();
     if (!list.length) return;
     about = mine;
     try {
       for (let t = 0; t < 4 && stands() && (r.reads || !near(WHO[who], h, 6)); t += .1) await pause(.1);   /* she is on her way there */
-      const rest = lesson ? list.filter(l => !TEACHES.includes(l.key)) : list; let begun = false;
-      if (lesson && stands()) await ctx.lessons.read(lesson, { view: null, before: () => arrives(r, WHO[who]), still: () => begun || stands(), between: () => { begun = true; remark = false; for (const l of list) if (!rest.includes(l)) l.said(); } });
-      if (lesson && !begun) ctx.lessons.forget(lesson);
+      const rest = lesson ? list.filter(l => !TEACHES.includes(l.key)) : list;
+      if (lesson && stands()) await ctx.lessons.read(lesson, { view: null, before: () => arrives(r, WHO[who]), still: stands, between: () => { remark = false; for (const l of list) if (!rest.includes(l)) l.said(); } });
       if (rest.length && stands() && near(WHO[who], h, far)) await tell(who, rest.map(l => l.text), { shows, still: stands, between: n => { remark = !rest[n].stays; rest[n].said?.(); } });
     } finally { if (about === mine) { about = 0; remark = false; } }
   }
@@ -89,6 +95,8 @@ export function createWire(ctx) {
     const { sign } = YARD[i], had = signs().includes(sign), how = word ? 'round' : 'straight', half = i === STAR && !had && (mem.star ?? how) === how, { ended, said } = told[i], before = new Set(ended); ended.add(word);
     if (half) mem.star = how; if (!had && (i === STAR ? !half : !star(sign) || !!word)) { mem.signs = [...signs(), sign]; chalks(i); } keep();
     const list = tells(sign, word, { ended: before, said, owes: owes(i) }).map(l => ({ ...l, said: () => said.add(l.key) })), lesson = list.some(l => TEACHES.includes(l.key)) ? rail(sign, word) : null;
+    /* The new example replaces the old one for this sign. Never replace his train. */
+    ctx.lessons.forget(rail(sign, !word));
     if (lesson) ctx.lessons.owe(lesson);
     await remarks(yard[i], 'granny', list, { lesson });
     if (!had && all() && mine && !mem.sent && line === i && signs().includes(sign)) { last = awaits(yard[i]); ctx.walks.send(WHO.granny, P.granny.wire); }   /* that was the last: she goes on to the telegraph, and he sees where */
@@ -110,7 +118,7 @@ export function createWire(ctx) {
   function calls() {
     called = true;
     stays = { x: WHO.lena.x, y: WHO.lena.y, z: WHO.lena.z, yaw: WHO.lena.yaw };
-    tell('lena', SAY.call, { shows: [ARMS, near(WHO.lena, h, 9) ? null : CALLS] }).then(() => { stays = null; });
+    ctx.lessons.read('call', { shows: [ARMS, near(WHO.lena, h, 9) ? null : CALLS] }).then(() => { stays = null; });
   }
   let stays = null;   /* where Lena stands until she has said it */
   const CALLS = { from: { get x() { return WHO.lena.x - 4.4; }, y: 3.3, get z() { return WHO.lena.z - 3.4; } }, at: { get x() { return WHO.lena.x; }, y: 2.1, get z() { return WHO.lena.z; } }, across: 5 };   /* who it is that calls, for somebody who is far away */
@@ -129,7 +137,7 @@ export function createWire(ctx) {
   }
 
   /* ================ Writing ================ */
-  /* After the answer the same desk tries short trains locally. Only the original telegram travels home. */
+  /* After the answer the same desk tries short trains locally, including ε. Only the original telegram travels home. */
   let samples = [], sample = 0;
   const five = lay(createRails(game, null, { id: 'five', ...FIFTH, y: 1, board: room.boards.five, speaks, judge: word => { const i = word.indexOf('ab'); return i < 0 ? -1 : i + 1; }, on: { end: e => made(e) } }), 'five');
   let watches = P.lena.wire, seen = { let: new Set(), not: new Set() };   /* watches: from where Lena sees what he makes of it. seen: what she has seen of the text as it stands now */
@@ -167,8 +175,10 @@ export function createWire(ctx) {
     }
     shows();
   }
-  function type(sign) { if (!writing || sending) return; if (!may(text, sign)) return void game.sound('stuck'); game.sound('tile', P.telegraph); changes(text + sign); }
-  function erase() { if (!writing || sending || !text) return; game.sound('unmark', P.telegraph); changes([...text].slice(0, -1).join('')); }
+  /* The answer still belongs to the old text. Hold the edits in order until it ends. */
+  let edits = [];
+  function type(sign) { if (!writing) return; if (sending) return void edits.push(sign); if (!may(text, sign)) return void game.sound('stuck'); game.sound('tile', P.telegraph); changes(text + sign); }
+  function erase() { if (!writing) return; if (sending) return void edits.push(null); if (!text) return; game.sound('unmark', P.telegraph); changes([...text].slice(0, -1).join('')); }
   /** He sits down to it: his keys are signs now, and one that means walking gets him up again. */
   async function sits() {
     if (writing || busy()) return;
@@ -183,7 +193,8 @@ export function createWire(ctx) {
   /** The answer comes in the place of what Lena had sent, and with it the bell rings: seconds until it stands there. */
   const prints = t => { room.bell(); game.sound('bell', { ...P.telegraph, far: 20 }); room.tape([SAY.tape[0], t]); desk.print(t); return t.length / 34 + .3; };
 
-  ctx.lessons.moment('telegram expression simpler', { goal: L.GOALS.wire.go, view: room.views.talk, place: () => ({ ...P.telegraph, z: P.telegraph.z + 2.4, yaw: Math.PI }) });
+  ctx.lessons.moment('telegram expression simpler', { view: room.views.talk, place: () => ({ ...P.telegraph, z: P.telegraph.z + 2.4, yaw: Math.PI }) });
+  ctx.lessons.moment('telegram', { near: () => near(WHO.lena ?? P.telegraph, h, 9) });
   ctx.lessons.add('lena', { telegram: SAY.replies.right()[1] });
   ctx.lessons.add('granny', { expression: SAY.right, simpler: SAY.simpler });
   function send() {
@@ -191,10 +202,11 @@ export function createWire(ctx) {
     if (mem.sent) {
       if (!samples.length) return;
       sending = true; draws();
-      return act(null, async s => { panel('telegraph', () => desk.element); await five.run(samples[sample++ % samples.length], { fast: () => s.skipped }); }).then(() => { sending = false; draws(); });
+      return act(null, async s => { panel('telegraph', () => desk.element); await five.run(samples[sample++ % samples.length], { fast: () => s.skipped }); }).then(resume);
     }
     const r = reply(text);
-    if (r.kind !== 'unread') { mem.tries = (mem.tries ?? 0) + 1; keep(); }
+    const repeat = mem.lastTry?.text === text;
+    if (!repeat && r.kind !== 'unread') { keepText(mem, 'lastTry', text); mem.tries = (mem.tries ?? 0) + 1; keep(); }
     sending = true; fault = look = ''; draws();
     act(L.GOALS.wire.trial, async s => {
       panel('telegraph', () => desk.element);
@@ -207,12 +219,17 @@ export function createWire(ctx) {
         game.won(['regex-write'], { spot: 'telegraph', hard: mem.tries < 2 ? 2 : 1 }); game.note('regex-write');
         await five.run('bba', { fast }); await s.wait(.3); return true;
       }   /* the train that has just come in comes out of it too */
-      game.lost(['regex-write'], { spot: 'telegraph' });
+      if (!repeat) game.lost(['regex-write'], { spot: 'telegraph' });
       await five.run(r.word, { fast }); await s.wait(.2);
       await tell('lena', answer);
       const more = hint(text, mem.tries); together = more === 2;
       if (more !== null) await tell('granny', [SAY.hints[more], ...!more && lostStar() ? [SAY.star] : []]);
-    }).then(right => right && opens()).then(() => { sending = false; if (writing) { shows(true); panel('telegraph', () => desk.element); } else treads(); });
+    }).then(right => right && opens()).then(resume);
+  }
+  function resume() {
+    sending = false;
+    if (writing) { for (const sign of edits.splice(0)) sign ? type(sign) : erase(); draws(); panel('telegraph', () => desk.element); }
+    else treads();
   }
   /** It is right: the arm that kept the train here goes up. */
   function opens() {
@@ -257,19 +274,17 @@ export function createWire(ctx) {
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
   return {
     goal(now) {
-      if ((!called || stays) && !back) return null;   /* first she says it, and then he is sent there. Whoever comes back has been sent already */
       const r = line === null ? null : yard[line], R = r?.reading, on = R?.ready && !R.over, begin = to => to.where({ start: true });
       const due = r && owes(line), full = on && !!R.word, done = !!r && signs().includes(YARD[line].sign), what = !r || done ? null : due === 'straight' || due === 'round' && !full && !r.led ? due : on ? 'walk' : above.r === r ? 'begin' : null;   /* one that counts already is done with, also while he plays on it: the arrow is over another, and the words say so too. «On the left» is the start only where one sees the line from above. Whoever does not yet is told what he is told in the yard, and may step onto it wherever he likes */
       return GOAL.wire(mem, { ...now, platform: onPlatform(), writes: writing && !lostStar(), lost: lostStar(), line: writing ? null : what,
         /* straight past: as long as there is a wagon on it the train has to go back to the > */
-        mark: writing || !r || done ? begin(toTry()) : what === 'round' ? r.where({ disc: r.net.discs[0].path }) : on && !(what === 'straight' && full) ? r.next() : begin(r) });
+        mark: writing || !r || done ? begin(toTry()) : what === 'round' ? r.where({ disc: r.net.discs[0].path }) : on && !(what === 'straight' && full) ? r.next() ?? r.where({ end: true }) : begin(r) });
     },
     talk: {
       lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, shows: (([side, along]) => { const x = h.x - WHO.lena.x, z = h.z - WHO.lena.z, v = z > Math.abs(x) ? along : x < 0 ? side : null; return v && L.LENA_SHEET.give.map(() => v); })(PAPER), award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call[1]); return; } tell('lena', SAY.again); },
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
     people: () => ({ granny: gran(), lena: stays ?? (mem.sent && !sending ? ROUND : called ? on5() && asked() ? watches : P.lena.wire : P.lena.signal) }),
-    taught(i, word) { told[i]?.said.add(!star(YARD[i].sign) ? 'sign' : word ? 'with' : 'without'); },   /* she has said it on return: his next train does not get it again */
     apart, posts, rides: () => lines.some(r => r.on),   /* his feet are on the rails of a line */
     desk: () => writing ? deskView() : null,
     view: () => writing || sending && !mem.sent ? deskView() : (asking || mem.sent && talking()) && near(h, P.telegraph, 5) ? room.views.talk : null, needs: () => true, over,
@@ -281,7 +296,7 @@ export function createWire(ctx) {
       if (!asking && !talking() && !stays && near(h, P.telegraph, 3.6) && near(WHO.lena, P.lena.wire, 1.6)) asks();
     },
     load() {
-      leaves(true); sending = asking = remark = false; stays = line = last = hers.r = above.r = null; about = 0; trains++; told = YARD.map(() => ({ ended: new Set(), said: new Set() })); seen = { let: new Set(), not: new Set() }; back = !!mem.entered; heard = 0; called = asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
+      edits = []; leaves(true); sending = asking = remark = false; stays = line = last = hers.r = above.r = null; about = 0; trains++; told = YARD.map(() => ({ ended: new Set(), said: new Set() })); seen = { let: new Set(), not: new Set() }; heard = 0; called = !!mem.entered || asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
       yard.forEach((r, i) => { r.walk(); r.gives(signs().includes(YARD[i].sign) ? SAY.gives[YARD[i].sign] : null); }); under = -9; shows(true); treads();
       const t = mem.sent ? SAY.replies.right()[0] : SAY.tape[1]; room.tape([SAY.tape[0], t], true); desk.print(mem.sent ? t : SAY.tape[0], true);   /* it has hung there since yesterday */
     },

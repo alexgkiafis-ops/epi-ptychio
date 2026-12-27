@@ -1,6 +1,6 @@
 # Ο Τροχός
 
-Χώρος: `k25/wheel`. Σχέδιο, 26/12/2026: δεν έχει χτιστεί τίποτα. Ο χρήστης: «even on the side with the big wheel, I would like to be able to travel there and maybe even climb that wheel». Πάνω από αυτό το έγγραφο: `docs/world.md`, `docs/country.md`. Η πόλη: `docs/places/town.md`. Ό,τι δεν γράφει **[χρήστης]** είναι δική μας απόφαση.
+Χώρος: `k25/wheel`. Το βέλος δείχνει τη γέφυρα για τον Κάμπο. Ο χρήστης: «even on the side with the big wheel, I would like to be able to travel there and maybe even climb that wheel». Πάνω από αυτό το έγγραφο: `docs/world.md`, `docs/country.md`. Η πόλη: `docs/places/town.md`. Ό,τι δεν γράφει **[χρήστης]** είναι δική μας απόφαση.
 
 **Δεν διδάσκει τίποτα και δεν το ζητάει η ιστορία.** Είναι εκεί για τη χαρά του: ανεβαίνεις, σε αδειάζει στο νερό, γλιστράς πάνω από τις καμάρες ως τη στέρνα, και από εκεί κατεβαίνεις με το νερό. Με φίλους είναι κούρσα και σπρωξίματα. Γυρίζει ήδη για όποιον φτάνει στον Κάμπο, γιατί γυρίζει μαζί με τη γέφυρα (`lit.tolls`).
 

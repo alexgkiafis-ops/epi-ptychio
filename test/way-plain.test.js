@@ -41,7 +41,7 @@ test('whoever hears from the driver or from the signal that it is red is sent to
 test('whoever has laid an arrow before there were small trains is not sent to the lever, and what he starts again he does not answer again', async () => {
   const half = { up: [], moves: [['p0', 'b', 'p0']], finals: [], names: {} };
   await g.back({ mem: { ...before('entry'), entry: { n: 3, text: JSON.stringify(half) } } }); g.stand(8, -9, 0); await g.run(1.5); await g.read(); assert.equal(g.mem.judged, 5); assert.match(g.goal.text, /^Πιάσε το βέλος a/);
-  for (const [m, t] of [[before('entry'), L.GOALS.entry.go.text], [before('wire'), L.GOALS.wire.go.text]]) { await g.back({ mem: m }); await g.run(.4); if (g.talking) { assert.equal(g.goal, null); await g.read(); } assert.equal(g.goal?.text, t, 'the goal follows the introduction'); }
+  for (const [m, t] of [[before('entry'), L.GOALS.entry.go.text], [before('wire'), L.GOALS.wire.go.text]]) { await g.back({ mem: m }); await g.run(.4); if (g.talking) { assert.ok(g.goal?.text); await g.read(); } assert.equal(g.goal?.text, t, 'the goal follows the introduction'); }
   await g.back({ mem: { ...before('entry'), entry: { n: 3, text: JSON.stringify(half) } } });
   g.place.restart(); await g.leave(); await g.back(); g.stand(8, -9, 0); await g.run(1); await g.read(); assert.equal(g.mem.judged, 5); assert.equal(g.goal.text, L.GOALS.entry.stand.text);
 });
@@ -97,13 +97,13 @@ test('whoever leaves by the menu in the middle of something finds it as if it ha
   await g.leave();
 });
 
-test('the train has come in: the goal sends him to the telegraph after the explanation', async () => {
+test('the train has come in: the goal sends him to the telegraph even during the explanation', async () => {
   for (const [x, z] of [[8.4, -10], [14, -5], [20.4, -2]]) {
     const all = goals(); await g.back({ mem: { ...before('entry'), entry: { n: 7, text: WHOLE.entry } } }); g.stand(x, z, 0);
-    assert.ok(await g.until(() => !!g.mem.entered, 40), 'it comes in'); let early = null; const was = g.watch; g.watch = () => { was(); if (!has(g, words(L.WIRE.call)[0]) && /τηλέγραφο/.test(g.goal?.text)) early = g.goal.text; };
+    assert.ok(await g.until(() => !!g.mem.entered, 40), 'it comes in'); await g.run(.5); assert.equal(g.goal?.text, L.GOALS.wire.go.text);
     await g.run(1); await g.read(60); await g.run(2); await g.read(20);
     for (const line of words(L.WIRE.call)) assert.ok(has(g, line), `from ${x}, ${z}: «${line}» of ${g.said.map(s => s.join(': ')).join(' | ')}`);
-    assert.equal(early, null); assert.match(all.at(-1), /τηλέγραφο/);
+    assert.match(all.at(-1), /τηλέγραφο/);
   }
   for (const [mem, again] of [[{ ...before('wire') }, true], [{ ...before('wire'), lena: 2 }, false]]) { await g.back({ mem }); await g.run(3); await g.read(); assert.ok(!has(g, words(L.WIRE.call)[0]), 'old visits owe nothing'); await g.run(2); assert.match(g.goal.text, again ? /τηλέγραφο/ : /ταμπέλα a\*/); }
 });
@@ -471,6 +471,19 @@ test('Lena still has an untouched paper after unloading and knows when the exit 
   const door = s.probe.room.train.door(); assert.equal(s.goal.at.z, door.z);
 });
 
+test('the telegraph keeps edits typed during a reply and counts a repeated attempt once', async () => {
+  const g = await enter(plain, { mem: { ...before('wire'), lena: 2, known: true, board: { n: 1, text: '(ba)*' } } });
+  const { P, S } = g.probe, desk = S.wire.probe;
+  for (const edit of [false, true]) {
+    g.stand(P.telegraph.x, P.telegraph.z); await g.run(1); await g.act(); await g.run(1);
+    assert.ok(desk.writing); desk.send(); assert.ok(await g.until(() => g.talking, 20));
+    if (edit) { desk.erase(); desk.type('a'); }
+    await g.read(); await g.run(.5); assert.equal(g.mem.tries, 1);
+    if (!edit) { g.leave(); await g.back(); }
+  }
+  assert.equal(desk.text, '(ba)a'); g.leave();
+});
+
 test('finished drawings and desk can be used again without changing the solution', async () => {
   const s = await enter(plain, { mem: { ...before('leave'), gone: true } }), { P, things: D, S } = s.probe;
   const stand = async p => { s.stand(p.x, p.z, 0); await s.run(1.5); };
@@ -526,7 +539,7 @@ test('each pebble counts once even across visits, including the last while Tasos
     assert.equal(f.done, i % 5); assert.equal(f.way, i < 5 ? 'put' : 'take'); await s.act();
   }
   assert.ok(s.mem.loaded && s.game.shared.lit.mills); await s.run(2.5); assert.equal(s.goal, null, 'the letter is over, even while Tasos is talking'); await s.leave(); await s.back(); assert.equal(s.probe.station, 'leave');
-  assert.ok(s.talking?.who && s.talking.who === s.probe.WHO.tasos); await s.read(); assert.deepEqual(s.mem.owed, []); s.leave();
+  s.stand(P.pebbles.x, P.pebbles.z); await s.run(.3); assert.ok(s.talking?.who && s.talking.who === s.probe.WHO.tasos); await s.read(); assert.deepEqual(s.mem.owed, []); s.leave();
 });
 
 test('no restart promises to remove only arrows from the desk or the switch', async () => {
@@ -581,10 +594,10 @@ test('the train coming to rest does not start a word under his feet', async () =
   s.stand(-60,8); await s.run(1); s.stand(p.x,p.z); await s.run(1); assert.ok(M.reading?.ready); s.leave();
 });
 
-test('the second ring retires the question until the passenger and the signal have been heard', async () => {
+test('the second ring retires the question and the train brings the next goal', async () => {
   const entry = JSON.parse(WHOLE.entry); entry.finals = ['p0'];
   const s = await enter(plain, { mem: { ...before('entry'), judged:5, entry: { n:3, text:JSON.stringify(entry) } } });
   const p = s.probe.things.entry.where({ state:'p1' }); s.stand(p.x,p.z); await s.run(3); await s.read(); await s.act();
   assert.doesNotMatch(s.goal?.text ?? '', /Κάνε διπλό/);
-  await s.act(); assert.ok(await s.until(() => s.mem.entered, 40)); await s.run(3); assert.ok(s.talking); assert.equal(s.goal, null); await s.read(); await s.run(2); await s.read(); assert.equal(s.goal?.text, L.GOALS.wire.go.text); s.leave();
+  await s.act(); assert.ok(await s.until(() => s.mem.entered, 40)); await s.run(3); assert.ok(s.talking); assert.equal(s.goal?.text, L.GOALS.wire.go.text); await s.read(); await s.run(2); await s.read(); assert.equal(s.goal?.text, L.GOALS.wire.go.text); s.leave();
 });

@@ -1,25 +1,19 @@
-/* createLessons stages each lesson the same way on success and on return. owes(mem, id) also works before the cast is built. The plain and Ρολογάδες share a queue of lines, the pictures that go with them, an action or a paper at a time, a panel and a goal.
+/* createLessons keeps the unread names and offers the first nearby talk. Only speech reads that list. The plain and Ρολογάδες share a queue of lines, the pictures that go with them, an action or a paper at a time, a panel and a goal.
    tell, ask, act, film, exam, panel: as in plain/index.js. WHO is the cast by name. camera(0) puts the picture up with the very first letter.
    goal(dt, next, ride) asks next() for the goal when nothing else has the screen. point(at) finds its arrow. tag labels an optional goal, including the paper. exam can name its reader (by) separately from its save (id). tell with hideGoal puts it away until the last word. With linger, a gap keeps the last line.
    tell with holds: he stands still for as long as the picture is somewhere else. With the key held down he ran on blindly, and saw himself again at the other end of the square.
    clear() on entering: a scene cut short by leaving has no more lines to say and cannot clear the new scene on return. */
 import { steady } from './coast/play.js';
 
-/* The cast is chosen before the talks are registered. Whoever still owes a line must be there. */
-const owed = mem => Array.isArray(mem.owed) ? mem.owed : [];
-export const owes = (mem, id) => owed(mem).some(k => k === id || typeof k === 'string' && k.startsWith(id + '#'));
-
-/** Register once per place. moment gives a name its picture (before, views by key or view for all, between, finish),
-    its place and existing goal (optional near or radius), or a sequence that runs a demonstration around several readings. Directions play only on the first telling.
-    once remembers an introduction by name. forget drops the named lessons when their machine is reset. owe(...names) at the visible result, read(name) when its turn comes, say(name) for both together.
-    The save holds just the ids still to be read. A name can include the example (pump:3), never the words or a line number.
-    A cut never gets past s.say. Old games owe nothing. resume() on entry, update() while walking. route() points there without holding the player or starting a scene. */
-export function createLessons(game, tell, idle = () => true) {
-  const { mem } = game, book = new Map(), films = new Map(), stage = new Map();
+/* A saved name identifies an example and a passage, never its position in the text. A
+   fresh success can read it in its own time. update() also offers it on a quiet frame or
+   on E at its speaker, skipping distant lessons. Walking away leaves the open line unread. */
+export function createLessons(game, tell, idle = () => true, cast = {}) {
+  const { mem, hero } = game, book = new Map(), films = new Map(), stage = new Map();
+  const owed = () => Array.isArray(mem.owed) ? mem.owed : [];
   const name = key => key.split(/[:#]/)[0], part = key => key.split('#')[1];
   function moment(names, how) { for (const id of Array.isArray(names) ? names : names.split(' ')) stage.set(id, { ...stage.get(id), ...how }); }
-  const current = () => stage.get(name(owed(mem)[0] ?? ''));
-  const place = id => (id ? stage.get(name(id)) : current())?.place?.();
+  const place = id => stage.get(name(id))?.place?.();
   const heard = id => !!mem.intros?.[id];
   /* A call to come over expires as soon as he hears it. No unread explanation is attached to it. */
   function once(id, f) {
@@ -28,12 +22,11 @@ export function createLessons(game, tell, idle = () => true) {
   }
   function forget(names) {
     const ids = names.split(' ');
-    if (mem.owed) mem.owed = owed(mem).filter(k => !ids.includes(name(k)));
+    if (owed().length) mem.owed = owed().filter(k => !ids.includes(name(k)));
     if (mem.intros) for (const id of ids) delete mem.intros[id];
     game.keep();
   }
   const add = (by, talks) => { for (const [id, lines] of Object.entries(talks)) book.set(id, { by, lines }); };
-  const has = id => owes(mem, id);
   function parts(id) {
     const [name, arg] = id.split(':'), entry = book.get(name);
     if (!entry) return [];
@@ -44,82 +37,57 @@ export function createLessons(game, tell, idle = () => true) {
   }
   const keepPart = ([key]) => !stage.get(name(key))?.directions?.includes(part(key));
   function owe(...ids) {
-    const keys = ids.flatMap(id => films.has(id) ? [id] : parts(id).filter(keepPart).map(([key]) => key));
-    mem.owed = [...new Set([...owed(mem), ...keys])]; game.keep();
+    const keys = ids.filter(id => !owed().some(key => typeof key === 'string' && key.split('#')[0] === id)).flatMap(id => films.has(id) ? [id] : parts(id).filter(keepPart).map(([key]) => key));
+    mem.owed = [...new Set([...owed(), ...keys])]; game.keep();
   }
-  function readOne(key) {
-    if (!owed(mem).includes(key)) return;
-    mem.owed = mem.owed.filter(k => k !== key); game.keep();
+  const drop = key => { mem.owed = owed().filter(k => k !== key); game.keep(); };
+  let line;
+  function near(id, by) {
+    const how = stage.get(name(id)), p = how?.place?.() ?? cast[by] ?? by;
+    return how?.near ? how.near() : !p || p.x == null || !hero || Math.hypot(hero.x - p.x, hero.z - p.z) < (how?.radius ?? 9);
   }
-  async function read(id, options) {
-    /* A station can still call for its usual introduction while he is walking back.
-       The entry queue owns those names, in order, until he is there. */
-    if (!has(id) || waiting && !returning && [...waiting].some(k => k.split('#')[0] === id)) return;
-    if (films.has(id)) { await films.get(id)(); readOne(id); return; }
+  async function read(id, options, fresh = true) {
+    if (films.has(id)) { if (owed().includes(id)) { await films.get(id)(); drop(id); } return; }
     const how = { ...stage.get(name(id)), ...options }, arg = id.split(':')[1];
-    const left = parts(id).filter(item => owed(mem).includes(item[0]) || !returning && !keepPart(item));
+    const left = parts(id).filter(item => owed().includes(item[0]) || fresh && !keepPart(item));
     if (!left.length) return;
+    const { by } = book.get(name(id));
+    let interrupted = false;
+    const stop = () => { interrupted = true; line = null; game.ui.hush(); };
     const keys = left.map(([key]) => part(key));
-    await tell(book.get(name(id)).by, left.map(([, line]) => line), {
-      ...how, lesson: id, hideGoal: true, keys,
+    await tell(by, left.map(([, line]) => line), {
+      ...how, lesson: id, keys, still: i => !interrupted && (!how.still || how.still(keys[i])),
       shows: how.views || how.view || how.picture ? keys.map(k => how.views?.[k] ?? how.picture?.() ?? how.view) : how.shows,
-      between(i) { if (!i) how.before?.(arg); how.between?.(keys[i], arg); },
+      between(i) { line = { id, by, stop, x: hero?.x, z: hero?.z }; if (!i) how.before?.(arg); how.between?.(keys[i], arg); },
       after(i) {
-        if (left[i][0] === left[i + 1]?.[0]) return;
-        readOne(left[i][0]);
-        if (how.once && !has(id)) once(id);
+        line = null;
+        if (!interrupted && left[i][0] !== left[i + 1]?.[0]) drop(left[i][0]);
       }
     });
-    if (!has(id)) how.finish?.(arg);
+    if (!interrupted && !left.some(([key]) => owed().includes(key))) { if (how.once) once(id); how.finish?.(arg); }
+    return true;
   }
-  const say = (id, options) => {
+  function say(id, options) {
     if (stage.get(name(id))?.once && heard(id)) return Promise.resolve();
-    if (!has(id)) owe(id);
+    owe(id);
     return read(id, options);
-  };
-  /* Only the names brought through the door may start by themselves. A fresh success owns
-     its timing (the lantern may still be moving). Walking towards an old one owns no scene. dueAt holds back only the next question there. */
-  let returning = false, waiting = null, finished;
-  function clear() { returning = false; waiting = finished = null; }
-  function ready() {
-    const how = current(), p = how?.place?.();
-    return how?.near ? how.near() : !p || Math.hypot(game.hero.x - p.x, game.hero.z - p.z) < (how.radius ?? 9);
   }
-  function route() {
-    if (!waiting || returning || !waiting.has(owed(mem)[0]) || ready()) return null;
-    const how = current();
-    return { text: how.goal.text, at: how.place() };
-  }
-  function update() {
-    if (!waiting || returning || !idle()) return;
-    if (!waiting.has(owed(mem)[0])) { waiting = null; return; }
-    if (ready()) return play(waiting);
-  }
-  async function play(visit) {
-    returning = true;
-    while (visit === waiting && visit.has(owed(mem)[0]) && ready()) {
-      const key = owed(mem)[0], id = key.split('#')[0], how = current();
-      if (how?.sequence) await how.sequence(); else await read(id);
-      if (visit !== waiting) return;
-      if (owed(mem)[0] === key) break;   /* an interrupted demonstration can try again after the action */
-      finished?.(id);
+  function update(speaker) {
+    if (line && !near(line.id, line.by) && Math.hypot(hero.x - line.x, hero.z - line.z) > 2) line.stop();
+    if (line || !owed().length || !idle() || game.stage?.playing || game.ui?.saying) return;
+    for (const key of owed()) {
+      const id = typeof key === 'string' && key.split('#')[0], by = book.get(name(id || ''))?.by;
+      if (!id) { drop(key); continue; }
+      if (speaker !== undefined && speaker !== by) continue;
+      if ((speaker === undefined || stage.get(name(id))?.near) && !near(id, by)) continue;
+      if (!films.has(id) && !parts(id).some(item => item[0] === key && keepPart(item))) { drop(key); continue; }
+      return read(id, null, false);
     }
-    returning = false;
-    if (!visit.has(owed(mem)[0])) waiting = null;
   }
-  async function resume(after) {
-    /* Rewritten passages may have retired a name since the save. */
-    clear();
-    const known = owed(mem).filter(k => typeof k === 'string' && (films.has(k) || parts(k.split('#')[0]).filter(keepPart).some(([key]) => key === k)));
-    if (known.length !== owed(mem).length) { mem.owed = known; game.keep(); }
-    if (!known.length) return;
-    waiting = new Set(known); finished = after;
-    return update();
-  }
-  return { clear, update, route, dueAt: goal => current()?.goal === goal, get returning() { return returning; }, get pending() { return !!owed(mem).length; }, place, moment, heard, once, forget, add, film: (id, f) => films.set(id, f), owe, has, read, say, resume };
+  return { clear() { line = null; }, update, place, moment, heard, once, forget, add, film: (id, f) => films.set(id, f), owe, read, say };
 }
 
-export function createStory(game, WHO, { camera, point, createAnswer, createExam, occupied = () => false, later = () => null, linger = true, always = false }) {
+export function createStory(game, WHO, { camera, point, beside, quiet = () => true, createAnswer, createExam, occupied = () => false, later = () => null, linger = true, always = false }) {
   const { mem } = game, keep = () => game.keep();
   let hung = null;
   /* ---------- Talk: one after the other ---------- */
@@ -127,11 +95,11 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   let talking = false, speaker = null, hide = false, held = false;
   /** On a phone the stick goes with it: it would lie there and do nothing. */
   function hold(yes) { if (held === yes) return; held = yes; game.hero.freeze(yes ? 'calm' : false); game.ui?.keys?.(yes); }
-  const lessons = createLessons(game, tell, () => !busy() && !talking && !game.ui?.saying);
-  function tell(by, lines, { after, between, shows, still, first = false, hideGoal = false, holds = false } = {}) {
+  const lessons = createLessons(game, tell, () => !busy() && !talking && quiet(), WHO);
+  function tell(by, lines, { lesson, after, between, shows, still, first = false, hideGoal = false, holds = false } = {}) {
     const all = [lines].flat().map(l => Array.isArray(l) ? l : [by, l]);
     if (!all.length) return Promise.resolve();
-    return new Promise(done => { line[first ? 'unshift' : 'push']({ all, after, between, shows, still, hideGoal, holds, done }); talk(); });
+    return new Promise(done => { line[first ? 'unshift' : 'push']({ all, lesson, after, between, shows, still, hideGoal, holds, done }); talk(); });
   }
   const ask = (by, text, options) => new Promise(done => { line.push({ all: [[by, text]], options, done }); talk(); });
   function talk() {
@@ -141,7 +109,8 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
       while (line.length) {
         const t = line.shift(); hide = t.hideGoal;
         for (const [i, [by, text]] of t.all.entries()) {
-          if (t.still && !t.still()) break;
+          if (t.still && !t.still(i)) break;
+          if (t.lesson && by === 'granny') beside?.();
           t.between?.(i); shown = t.shows?.[i] ?? null; speaker = by; hold(!!t.holds && !!shown); camera(0);
           if (t.options) t.done(await s.ask(WHO[by] ?? null, text, t.options)); else { await s.say(WHO[by] ?? null, text); t.after?.(i); }
         }
@@ -155,7 +124,7 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   let pauses = 0;
   /* ---------- Something happens, and he looks on ---------- */
   let doing = null, paper = null, shown = null;   /* doing: { goal, view }. shown: a picture, for as long as somebody speaks of it */
-  const busy = () => lessons.returning || !!doing || !!paper || !!occupied();
+  const busy = () => !!doing || !!paper || !!occupied();
   function act(goal, f, view = null) {
     if (doing) return Promise.resolve(null);
     const action = { goal, view }; doing = action; panel(null);
@@ -211,13 +180,12 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   function panel(id_, make) { if (hung === (id_ ?? null)) return; hung = id_ ?? null; game.panel(id_ ? make() : null); }
   const picture = v => !v ? null : typeof v === 'function' ? v(document.documentElement.clientWidth, document.documentElement.clientHeight) : v.frame ?? v;
   let want = null, last = null;
-  const target = { at: () => point(want), want: null, why: null }, card = steady();
+  const aim = () => point(want), target = { at: aim, want: null, why: null }, card = steady();
   function goal(dt, next, ride = null) {
-    const route = lessons.route();
-    const g = paper ? paper.goal && (typeof paper.goal === 'string' ? { text: paper.goal, at: null } : paper.goal) : ride ? { ...ride, at: null } : doing?.goal ? { at: null, ...doing.goal } : route ?? next();
-    if (hide || lessons.pending && !route || g === false || !g && !linger) { last = want = target.want = target.why = null; card.clear(); game.goal?.(null); return; }
+    const g = paper ? paper.goal && (typeof paper.goal === 'string' ? { text: paper.goal, at: null } : paper.goal) : ride ? { ...ride, at: null } : doing?.goal ? { at: null, ...doing.goal } : next();
+    if (hide || g === false || !g && !linger) { last = want = target.want = target.why = null; card.clear(); game.goal?.(null); return; }
     last = g ?? (last && { ...last, at: null }); if (!last) return;
-    const c = card.show(last, dt, !!paper || !!route || !linger); want = c.at; target.want = c.want ?? null; target.why = c.why ?? null; target.tag = paper?.tag ?? c.tag ?? null; game.goal(doing?.film ? null : c.text, target);
+    const c = card.show(last, dt, !!paper || !linger); want = c.at; target.want = c.want ?? null; target.why = c.why ?? null; target.at = want ? aim : null; target.tag = paper?.tag ?? c.tag ?? null; game.goal?.(doing?.film ? null : c.text, target);
   }
 
   return { lessons, tell, ask, pause, act, film, exam, busy, panel, picture, goal,

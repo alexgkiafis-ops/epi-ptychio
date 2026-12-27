@@ -1,4 +1,4 @@
-/* The final explanation returns at the board. The invitation to the exam expires on leaving.
+/* The final explanation continues on a quiet frame. The invitation to the exam expires on leaving.
    Classroom Κ25, Θεωρία Υπολογισμού (docs/world.md, moments 1 and 2). Thirteen desks in rows, each with its chair and a thing or two on it, and the class
    is asleep on twelve of them, each in his own way. The professor goes on in a low voice. You sit down at the empty desk, he draws the country on the
    board without knowing it, and you fall asleep too: that is how one gets to the other country, and the menu's «Ξύπνα» is how one comes back, to the
@@ -738,8 +738,7 @@ export function createPlace(game = {}) {
   lessons.moment('answer', { directions: ['exam'] });
   function closing() {
     staging = true; game.panel?.(null); goal(null);
-    if (!mem.answered) { mem.answered = true; lessons.say('answer'); }
-    else lessons.resume().then(() => { staging = false; });
+    mem.answered = true; lessons.say('answer');
   }
   /** He opens his eyes on the board as it was when they closed. The professor is still in the same sentence, and the whole class is awake:
       they look round at the one who slept longest. */
@@ -783,7 +782,7 @@ export function createPlace(game = {}) {
     exit: EXIT, sounds: new URL('./sounds.js', import.meta.url),
     lightAt: (x, z) => inPatch(x, z) ? 1 : .12 + .5 * warm,
     start(from, how) {
-      gaze = null; staging = rush = dozing = lecturing = lifting = false; says = []; if (dreamt(from)) helped(); refresh(); game.ahead?.(next(), COURSE, { asleep: true });
+      lessons.clear(); gaze = null; staging = rush = dozing = lecturing = lifting = false; says = []; if (dreamt(from)) helped(); refresh(); game.ahead?.(next(), COURSE, { asleep: true });
       if (!mem.slept) { drawn = want = 0; sent = -1; chalkUp(); }
       prof?.place(PROF.left.x, PROF.left.z, PROF.left.yaw);
       game.audio?.bed('room', 1, .5);
@@ -821,7 +820,7 @@ export function createPlace(game = {}) {
       draws(dt);
       if (gaze && prof) { const x = prof.x, to = x > 2.2 ? (x - 2.2) * 1.15 : x < -2.6 ? (x + 2.6) * .8 : 0; gaze.at.x += (to - gaze.at.x) * Math.min(1, dt * 3); }
       answer.update(dt); marks();
-      if (mem.text && (!mem.answered || lessons.has('answer')) && !staging && !dozing) closing();
+      if (mem.text && !staging && !dozing) { if (mem.answered) lessons.update(); else closing(); }
       /* As he comes in and walks to his chair. */
       if (!greeted && !mem.slept && !lecturing && prof) { greeted = true; prof.look('hero'); says = [...TEXT.hello]; }
       if (!greeted && asked() && !staging && prof) { greeted = true; prof.look('hero'); says = [END.come]; }

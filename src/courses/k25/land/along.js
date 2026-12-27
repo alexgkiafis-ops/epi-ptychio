@@ -13,7 +13,7 @@
    Whom it holds: whoever stands on the >, at the end or on a disc, and sets off along the line. Any other push is a way off at once. Whoever has stepped off may step on again as
    long as his train waits. Whoever stands on the straight track for a moment (STAND), or runs along it for so long, is on the line as well, if no letter is missing before that place: «on the line» has to be what everybody would call so, and
    not only its two tips (somebody who had never seen it, 27/12/2026). Along the track it leads him from there. Every other push goes where he pushes, whatever rail is under him, and on a round every push does.
-   Where it stops him, though his key is still down: at both ends, at a fork, at the disc when he comes home from a round, and on the way back at every disc, because one goes back to go round once more.
+   A push beside the straight never boards the return arm behind a missing letter. Where it stops him, though his key is still down: at both ends, at a fork, at the disc when he comes home from a round, and on the way back at every disc, because one goes back to go round once more.
    Without a train it leads back only, and what lies ahead of him rattles. */
 import { DASH, GRIP, RUN } from '../../../player/motor.js';
 import { closest, point, TRACK } from './track.js';
@@ -202,7 +202,9 @@ export function createRunner(walk, { halts = () => false, on = {} } = {}) {
       }
     }
     const ends = v && (q.edge === lead && q.s < .3 && v.x < 0 || q.edge === out && v.x > 0 && (over || q.s > out.length - .3));
-    if (q.d < .51 * foot && !ends && (v ? (mine || fresh && played) && clearly(q.edge, q.s, v) : mine && still)) { board(); return at(); }
+    /* The return arm lies almost on the straight. Off the rails a push across that
+       arm must not board it behind missing letters and then hold him there. */
+    if (q.d < .51 * foot && !ends && (q.edge.ring === null || walk.fits(q.edge, q.s)) && (v ? (mine || fresh && played) && clearly(q.edge, q.s, v) : mine && still)) { board(); return at(); }
     /* He has stopped on a disc: the first push along one of its tracks takes him on. */
     const d = still && discAt(p), bed = q.d < Math.max(.51 * foot, BED * s), runs = !!v && !ends && m.speed > 1 && q.edge.ring === null && bed && clearly(q.edge, q.s, v, q.d < .7 * s ? CLEAR : BESIDE);
     if (runs !== ran) { stood = 0; ran = runs; }   /* standing on a round and then running along the straight are two things */

@@ -78,7 +78,7 @@ test('no grandma, no errand, even with buns waiting or a paper begun', async () 
   for (const mem of [{}, {baker:2,called:1}, drawn(good), {...drawn(good), sings:true}, {...drawn(good), sings:true, took:true}]) {
     g.leave(); await g.back({mem}); assert.ok(!g.probe.granny.here);
     g.stand(-2.1,22.4,Math.PI,3); await g.run(.6); assert.equal(phase(g.mem,false),null);
-    assert.ok(!g.panel && !g.goal && !g.probe.bird.design.open);
+    assert.ok(!g.panel && g.goal?.at?.x === 64 && !g.probe.bird.design.open);
     g.stand(4.62,20.44,Math.PI,3); await g.run(.1); assert.equal(g.offered(),'cuckoo');
     await g.act(); await g.read(); assert.equal(g.said.at(-1)[1],BIRD.alone); assert.ok(!g.probe.bird.task);
   }

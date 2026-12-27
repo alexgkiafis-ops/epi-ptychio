@@ -80,12 +80,12 @@ test('the first talk, two refusals and only then the clock and the whistle', asy
 
 test('the pile is there before he needs it, and he can take one without grandma', async () => {
   const shared = {}, t = await visit(shared, false);
-  assert.equal(t.goal, null); await master(t, LINES.master); await pile(t, [PLATE.look]); assert.ok(!t.mem.master && !shared.plate);
+  assert.equal(t.goal?.at?.x, 64); await master(t, LINES.master); await pile(t, [PLATE.look]); assert.ok(!t.mem.master && !shared.plate);
   t.leave(); shared.plate = 1; await t.back();
   await pile(t, [PLATE.look]); await master(t, PLATE.first.map(pair => pair[1]));
   t.leave(); await t.back(); assert.equal(t.goal.text, TOWN.take.text);
   await pile(t, []); assert.ok(!t.mem.old && !t.probe.granny.here); assert.equal(shared.plate, 2);
-  t.leave(); shared.plate = 3; await t.back(); await master(t, LINES.master); assert.equal(t.goal, null); t.leave();
+  t.leave(); shared.plate = 3; await t.back(); await master(t, LINES.master); assert.equal(t.goal?.at?.x, 64); t.leave();
   /* She came to town this time, but he got to the painter long before her. */
   const fast = await visit({ plate: 1 }, true, { master: 1 });
   await pile(fast, []); assert.ok(fast.probe.granny.here && !fast.mem.old); fast.leave();
@@ -97,7 +97,8 @@ test('he may start again on either bank, before, during and after, or long after
   for (const plate of [undefined, 1, 2, 3]) {
     shared.plate = plate;
     await t.back();
-    assert.equal(t.goal?.text, [undefined, TOWN.ask.text, TOWN.back.text, undefined][plate]);
+    if (plate === 1 || plate === 2) assert.equal(t.goal.text, (plate === 1 ? TOWN.ask : TOWN.back).text);
+    else assert.equal(t.goal?.at?.x, 64);
     assert.equal(!!t.hero.carrying, plate === 2);
     if (plate === 2) {
       const o = t.hero.carrying; o.updateWorldMatrix(true, false);
@@ -158,7 +159,7 @@ test('whoever leaves halfway through the talk about the errand hears it again, a
   assert.ok(!shared.plate); await g.back(); assert.equal(g.talking.text, HOUR.first.parts.sign[1]); await g.read(); assert.equal(shared.plate, 1); assert.equal(g.goal.text, GOALS.hour.go.text); g.leave();
   const t = await visit(shared, false);
   t.stand(11.04, -11.35, Math.PI, 14); await t.run(.1); await t.act();
-  assert.equal(t.talking.text, PLATE.first[0][1]); await t.run(.1); assert.equal(t.goal, null);
+  assert.equal(t.talking.text, PLATE.first[0][1]); await t.run(.1); assert.ok(t.goal?.text);
   const { pop } = t.probe, fox = pop.all.find(q => q.id === 'boxes');
   pop.tick(.1, t.hero, fox.p); assert.ok(!fox.greeted);
   t.leave(); await t.back();

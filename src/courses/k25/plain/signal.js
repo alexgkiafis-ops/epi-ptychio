@@ -7,7 +7,7 @@
                  takes the lantern one step.
    createExit    Lena throws him her whistle once (whistle.js), he sits down in the train and blows the whistle, it backs out, and the same lantern falls into «Λάθος σειρά»: red. On the other side of the line he copies the first drawing and turns it
                  round with his own hands, one thing after each line: two arrows, the trap out, a new circle in, its two arrows ε, one ring less. Two lanterns read abb on it. Then it is green, and
-                 Marina has a paper about just that.
+                 Marina has a paper about just that. A later explanation can light the lanterns without running the trial.
 
    What lies there is told in names (play.js): clear cargo mess, and at the exit fresh. At the entry a circle has its name from the first arrow that led to it, wherever he has put it. */
 import { createDiscs } from '../land/discs.js';
@@ -41,7 +41,7 @@ export function createEntry(ctx) {
 
   lessons.add(null, { platform: T.hello });
   lessons.add('granny', { doubles: T.finals.say, arrows: T.first });
-  lessons.moment('platform entry judge arrows trap ring doubles complete', { goal: GOALS.entry.go, place: () => ({ x: 14, y: 1, z: -8.5, yaw: -Math.PI / 2 }) });
+  lessons.moment('platform entry judge arrows trap ring doubles complete', { place: () => ({ x: 14, y: 1, z: -8.5, yaw: -Math.PI / 2 }) });
   lessons.moment('complete', { place: () => P.lever, before() { ctx.beside(); } });
   lessons.moment('platform', { once: true, views: { crane: room.views.crane, lever: room.views.lever } });
   lessons.moment('arrows', {
@@ -60,7 +60,7 @@ export function createEntry(ctx) {
   /** One arrow is asked for at a time, and he can take that one and no other, anywhere on its circle: so the question, the goal, the wagon on its rails and the answer always speak of the letter that he holds. He lays it where
       he likes, or, once she has said where it goes, only there. A circle that is double stays double. */
   function may() {
-    const { arrow, finals } = now(), free = told && !lessons.pending && !thinks && !comes.on && !mem.entered;
+    const { arrow, finals } = now(), free = told && !thinks && !comes.on && !mem.entered;
     D.may({ arrows: free && !!arrow && [[id(arrow[0]), arrow[1]]], to: arrow ? help && (help === 'fresh' ? D.down : [id(help)]) : D.laid.filter(q => !D.finals.includes(q)), centre: free && finals !== undefined ? 'final' : null });
     D.hint(!free || !arrow ? null : !D.held ? socket(arrow) : help && { state: place(help) }); asks();
   }
@@ -71,7 +71,7 @@ export function createEntry(ctx) {
   }
   /** The question stands there for as long as he thinks, and with an arrow in his beak the way to put it back. */
   const question = document.createElement('p'), back = button('Άκυρο', () => D.drop(), { key: 'KeyQ' }); question.className = 'piece asks';
-  function asks() { const { arrow } = now(), text = (told || hello.first) && !lessons.pending && !thinks && !busy() && arrow && on(D, .4) ? T.arrows[arrow.join(' ')].asks : null; if (!text) return panel(null); question.textContent = text; panel(`entry ${arrow} ${!!D.held}`, () => D.held ? row(question, back) : row(question)); }
+  function asks() { const { arrow } = now(), text = (told || hello.first) && !thinks && !busy() && arrow && on(D, .4) ? T.arrows[arrow.join(' ')].asks : null; if (!text) return panel(null); question.textContent = text; panel(`entry ${arrow} ${!!D.held}`, () => D.held ? row(question, back) : row(question)); }
 
   /** The next question: a wagon rolls past the drawing, and the card asks whether it changes anything from here on. */
   function next() {
@@ -230,10 +230,10 @@ export function createEntry(ctx) {
       if (D.held && !D.inside(who.x, who.z, 3)) D.drop();   /* an arrow does not leave its machine */
       const here = D.inside(who.x, who.z, 3.5), close = near(WHO.lena, h, 9) && near(WHO.granny, h, 9);
       waited = here ? waited + dt : 0;
-      if (!hello.on && !talking() && !lessons.pending && !told && here && (close || waited > 5)) { hello.on = true; lessons.say('platform').then(() => { hello.said = true; }); }
+      if (!hello.on && !talking() && !told && here && (close || waited > 5)) { hello.on = true; lessons.say('platform').then(() => { hello.said = true; }); }
       if (hello.said && judged() < 5) return void judges();
       if (hello.said && !told && !hello.first && !doing && !talking() && D.over === 'p0') first();
-      if (told && !thinks && !talking() && !lessons.pending && (here || now().ready)) next();
+      if (told && !thinks && !talking() && (here || now().ready)) next();
       if (!busy()) asks();
     },
     load() {
@@ -264,10 +264,10 @@ export function createExit(ctx) {
     ends: T.ends, trial: T.trial, split: T.run.two, out: T.run.a, yes: T.run.yes, name: T.name });
   lessons.add(null, { backwards: T.hello });
   lessons.add('marina', { offer: T.offer });
-  lessons.moment('backwards copy reverse from start ends trial split out yes name', { goal: GOALS.exit.there, place: () => ({ x: 18, y: 1, z: 18, yaw: -Math.PI / 2 }) });
+  lessons.moment('backwards copy reverse from start ends trial split out yes name', { place: () => ({ x: 18, y: 1, z: 18, yaw: -Math.PI / 2 }) });
   lessons.moment('backwards', { once: true, views: { train: VIEWS.other, reverse: VIEWS.hers, copy: things.entry } });
   lessons.moment('offer', { once: true, view: VIEWS.hers, near: () => near(WHO.marina, h, 8.5) });
-  lessons.moment('red', { goal: GOALS.exit.there, view: views.driver,
+  lessons.moment('red', { view: views.driver,
     place: () => ({ x: room.train.STANDS.red + 3, z: 8.2, y: 1.2, yaw: Math.PI }) });
   lessons.moment('copy reverse from start ends', { picture: () => X });
   lessons.moment('ends', { before() { X.hint({ state: 'clear' }); }, finish() { X.hint(null); } });
@@ -308,27 +308,27 @@ export function createExit(ctx) {
   }
   /** abb, letter by letter: two arrows ε, so two lanterns. */
   const demonstration = 'trial split out yes name';
-  lessons.moment(demonstration, { sequence: demonstrate });
+  /* The trial runs once. A later conversation may light the lanterns but cannot
+     start a second trial, change the signal or take charge of the drawing. */
+  for (const [id, lights] of Object.entries({ trial: [], split: ['clear', 'cargo'], out: ['cargo'], yes: ['clear'], name: ['clear'] }))
+    lessons.moment(id, { picture: () => X, before() { if (!trial.on) X.lamps(lights); }, finish() { if (!trial.on) X.lamps(null); } });
   function trial() {
     if (trial.on || mem.out) return;
     mem.out = true; store(); lessons.owe(...demonstration.split(' ')); game.won(['rewire-arrows', 'nfa-accepts'], { spot: 'signal-out' });
     demonstrate();
   }
-  /* Run from the start to rebuild the lanterns. Only unread captions stop them. */
   function demonstrate() {
     const run = trial.on = {}; may(); room.signal('out', false);
     return act(GOALS.exit.trial, async s => {
-      /* Rebuild the part he has already seen at speed. Pause at the first unread caption. */
-      let catchUp = lessons.returning && !lessons.has('trial');
-      const v = word('abb', { at: 0, name: 'Λέξη' }), fast = () => catchUp || s.skipped; panel('trial', () => row(v));
-      await lessons.read('trial');
-      const caption = id => { if (trial.on === run && lessons.has(id)) { catchUp = false; return lessons.read(id); } };
+      const v = word('abb', { at: 0, name: 'Λέξη' }), fast = () => s.skipped; panel('trial', () => row(v));
+      const caption = id => trial.on === run && lessons.read(id);
+      await caption('trial');
       const r = await X.run('abb', { fast, split: () => caption('split'), out: ({ i }) => !i && caption('out'), each: (l, i) => { v.at(i + 1); } });
       if (trial.on !== run) return;
       v.look(r.yes ? 'good' : 'bad'); X.shine(r.way); await lessons.read('yes');
       X.shine(null); X.hint({ state: 'cargo', arrow: ['cargo', 'a'] }); await lessons.read('name'); X.hint(null); panel(null);   /* it has its name while one looks at it */
       room.signal('out', true); game.sound('signal', { x: 25.5, z: 5.6 });
-    }, X).then(() => { if (trial.on !== run) return; trial.on = false; may(); X.lamps(null); if (!lessons.returning) tell('driver', T.green, { shows: [views.driver] }); });
+    }, X).then(() => { if (trial.on !== run) return; trial.on = false; may(); X.lamps(null); tell('driver', T.green, { shows: [views.driver] }); });
   }
 
   /* ---------- He sits down, and the train backs out ---------- */

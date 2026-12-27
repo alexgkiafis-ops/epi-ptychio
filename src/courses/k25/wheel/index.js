@@ -1,4 +1,4 @@
-/* Τροχός. No story to advance, no ticket. He keeps the station plate across the bridge. Leave the lens in the player's hands. */
+/* Τροχός. The arrow points back across the bridge. He keeps the station plate across the bridge. Leave the lens in the player's hands. */
 import { slices } from '../../../game/next.js';
 import { costume } from '../../../engine/paint.js';
 import { OPEN } from '../../../game/places.js';
@@ -37,7 +37,7 @@ export async function createPlace(game) {
     passages: [{ x: -91.5, z: 20, w: 1.6, d: 3.4, to: 'k25/plain', twice: room.twice, beside: true, open: () => OPEN.includes('k25/plain'), see: 26 }], leave: { to: 'k25' }, probe: { room, ride, fish, granny },
     spawn: () => ({ x, z, y: 1.15, yaw: Math.PI + WHEEL.yaw, pitch: .12 }),
     start(from, how) {
-      ride.reset(); view.rest(); frame = null; game.goal(null); granny.start(from, how); breath.start();
+      ride.reset(); view.rest(); frame = null; game.goal('Πέρνα τη γέφυρα για τον Κάμπο', { at: { x: -91.5, y: 2, z: 20 } }); granny.start(from, how); breath.start();
       if (game.shared.plate === 2) game.hero.carry(room.sign, HELD);
     },
     stop() { if (game.hero.carrying === room.sign) game.hero.carry(null); game.frame(null); },

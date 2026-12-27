@@ -64,15 +64,15 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   }
   /** Only whoever had something in her hands is told to let them down. As he leaves the town all this is put away, and she walks beside him with nothing: told to stand there she glided into the plain without moving a leg (the user, 27/12/2026). */
   function carry(what) { const held = lady.carry(what); if (what || held) lady.pose(what ? 'hold' : 'idle'); }
-  lessons.moment('bun burnt offer listen drawing gold parcel sheet-cuckoo', { near, place: () => at(AT.under), goal: G.under });
+  lessons.moment('bun burnt offer listen drawing gold parcel sheet-cuckoo', { near, place: () => at(AT.under) });
   lessons.moment('bun', { holds: true, views: { bun: basket, black: bun, clock: closed }, between(key) { if (key === 'black') carry(oven.bun); }, finish() { carry(null); } });
   lessons.moment('listen drawing', { before() { stand(BASKET); } });
   lessons.moment('sheet-cuckoo', { before() { stand(EDGE); } });
   lessons.moment('drawing', { views: { memory: bakery, drawing: D }, between(key) { if (key === 'drawing') send(EDGE); } });
   lessons.moment('burnt offer', { view: bakery, before() { stand(BASKET); } });
   const resumeBaking = () => { if (!work) baker.release(); };
-  lessons.moment('gold', { before() { stand(EDGE); baker.greet(); oven.basket('gold').put('counter', 'gold').steam(true); }, finish: resumeBaking, views: { gold: bakery, memory: D } });
-  lessons.moment('parcel', { before() { stand(BASKET); baker.offer(); baker.carry('parcel'); }, finish: resumeBaking, views: { give: bakery, thanks: bakery, paper: parcel, ask: bakery }, between(key) { if (key !== 'give') { baker.carry(null); carry(oven.parcel); } } });
+  lessons.moment('gold', { before() { stand(EDGE); day = null; baker.greet(); oven.basket('gold').put('counter', 'gold').steam(true); }, finish: resumeBaking, views: { gold: bakery, memory: D } });
+  lessons.moment('parcel', { before() { stand(BASKET); day = null; baker.offer(); baker.carry('parcel'); }, finish: resumeBaking, views: { give: bakery, thanks: bakery, paper: parcel, ask: bakery }, between(key) { if (key !== 'give') { baker.carry(null); carry(oven.parcel); } } });
   const done = () => !story.talking;
   function hurry() { if (story.talking) return false; fast = true; }
   function begin(name, steps) {
@@ -93,7 +93,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
       if (mem.sings) { D.lamp('p0'); oven.basket('gold').put('counter', 'gold').steam(true); }
       else oven.put('counter').steam(false);
     }
-    if (work) end(); else if (lessons.returning && (lessons.has('gold') || lessons.has('parcel'))) baker.release();
+    if (work) end(); else if (!day) baker.release();
     if (design.open) design.update(false);
     carry(null); if (post) send(null);
     if (mem.called && mem.called < 5) { mem.called = beginTray(mem.called); game.keep(); }
@@ -108,7 +108,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   function start() {
     visit++; post = null;
     /* Coming over the bridge can be the middle of a tray, already visible from the plain. */
-    if (day && mem.sings && !lessons.has('parcel') && !lessons.has('gold')) { design.sign(); return; }
+    if (day && mem.sings) { design.sign(); return; }
     if (day) baker.release();
     day = served = null; sound = false; pulls = 0;
     if (mem.called) { mem.hung ??= mem.called; mem.called = beginTray(mem.called); }
@@ -308,7 +308,6 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     const here = near(), free = !story.busy() && !story.talking && !game.ui?.saying;
     stood = game.input?.ahead || game.input?.right ? 0 : stood + dt;
     if (!here && (post || waiting || work || design.open)) away();
-    if (lessons.returning) return;
     if (!mem.baker && here && free && door() <= 9 && h.y < 3.6 && h.z >= 19.3 && h.z < 24.7 && granny.near(4)) first();
     if (work) {
       if (leaves(dt)) { gone = true; return away(); }
@@ -344,6 +343,6 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   return { start, update, goal, stop: away, D, design, get view() { return view ?? (watching ? D : null); },
     get task() { return task; }, get showingTray() { return view === shownTray; }, get asking() { return asking; }, get blocked() { return !!work || opening; },
     line: () => now() === 'tray' ? B.granny.tray : now() === 'drawing' ? design.line() : now() === 'buns' ? LINES.granny : null,
-    alive(dt, time, who, here) { D.update(dt * (fast ? 3 : design.rolling ? 1.85 : 1.55), time, who); if (mem.sings && !work && !lessons.has('parcel') && !lessons.has('gold')) forever(dt, here); }
+    alive(dt, time, who, here) { D.update(dt * (fast ? 3 : design.rolling ? 1.85 : 1.55), time, who); if (mem.sings && !work && !story.talking) forever(dt, here); }
   };
 }

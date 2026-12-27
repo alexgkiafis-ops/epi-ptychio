@@ -20,14 +20,14 @@ export function createRound({ game, room, lessons, mem, act, tell, panel, word, 
   const box = (name, ...inside) => { const e = document.createElement('div'); e.className = name; e.append(...inside); return e; };
   /* The same decomposition, even when he has come back halfway through the proof. */
   lessons.moment('pump', {
-    goal: L.GOALS.silo.floor, place: () => ({ x: -81, y: 1, z: 12, yaw: Math.PI }), picture: view,
+    place: () => ({ x: -81, y: 1, z: 12, yaw: Math.PI }), picture: view,
     before(arg) {
       const n = C.upto, k = Number(arg), ramp = sacks('Ράμπα'), style = document.createElement('style'); style.textContent = LOOK;
       room.ramp.put(k); C.lamp('0'); C.light('yes'); ramp.put(k); ramp.look('hot');
       const xyz = box('xyz', word('a'.repeat(n), { name: 'x' }), word('a'.repeat(k), { name: 'y' }), word('b'.repeat(n), { name: 'z' }), ramp);
       panel('proof', () => box('round', style, xyz));
     },
-    finish() { panel(null); C.light(null); C.rest(); clears(); }
+    finish() { if (!C.reading?.ready) { panel(null); C.light(null); clears(); } }
   });
   return () => { const look = view(); return act(L.GOALS.silo.round, async s => {
     const n = C.upto, X = word('', { name: 'x' }), Y = word('', { name: 'y' }), Z = word('', { name: 'z' }), ramp = sacks('Ράμπα'), style = document.createElement('style'), all = box('round', style, box('xyz', X, Y, Z, ramp), box('acts', more, enough));

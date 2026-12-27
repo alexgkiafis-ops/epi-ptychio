@@ -1,5 +1,5 @@
 /* The amphitheatre: the exam itself (docs/places/hall.md). Here is what happens. How it looks and who sits there: room.js. What is said: lines.js. What is remembered and
-   what the goal says: play.js. A passed exam points to the lower door even after a cut during marking. The papers, the sheet and the examiner: papers/. Try it: ?place=k25/hall. From elsewhere: game.travel('k25/hall', { with: { exam, door } })
+   what the goal says: play.js. The proctor continues an interrupted explanation nearby. A passed exam points to the lower door even after a cut during marking. The papers, the sheet and the examiner: papers/. Try it: ?place=k25/hall. From elsewhere: game.travel('k25/hall', { with: { exam, door } })
      exam   true: the lecture is over, and this is the real one. It stays so. Not told: whether the professor has ended his lecture (`answered` of the classroom)
      door   'up' (if not told) or 'down': where he comes in
    A paper goes with him wherever he walks: Q stands up, and he goes on from any seat. The notebook stays shut while he writes. During marking the desk waits for the correction. Entry clears even an interrupted marking. The rules follow the paper until read. */
@@ -124,8 +124,8 @@ export function createPlace(game) {
   /** The stack he stands before: the panel and the E mean the same one. -1: he is not at the table. */
   const before = () => Math.abs(h.z - P.stacks[0].z) > 2 || Math.abs(h.x - P.stacks[1].x) > 1.6 ? -1 : P.stacks.reduce((a, s, k) => Math.abs(s.x - h.x) < Math.abs(P.stacks[a].x - h.x) ? k : a, 0);
   const spots = [
-    { id: 'proctor', x: P.table.x, z: P.table.z, w: .8, d: .9, reach: 2, verb: 'Μίλα', title: 'Επιτηρήτρια', when: () => idle() && !draft && !mem.met || idle() && exam() && !mem.metExam, do: talk },
-    { id: 'chat', x: P.proctor.x - 2.1, z: P.proctor.z + .6, w: .5, d: .8, reach: 1.5, verb: 'Μίλα', title: 'Επιτηρήτρια', when: () => idle() && !!mem.met, do: talk },
+    { id: 'proctor', x: P.table.x, z: P.table.z, w: .8, d: .9, reach: 2, verb: 'Μίλα', title: 'Επιτηρήτρια', when: () => idle() && !draft && !mem.met || idle() && exam() && !mem.metExam, do: () => lessons.update(her) || talk() },
+    { id: 'chat', x: P.proctor.x - 2.1, z: P.proctor.z + .6, w: .5, d: .8, reach: 1.5, verb: 'Μίλα', title: 'Επιτηρήτρια', when: () => idle() && !!mem.met, do: () => lessons.update(her) || talk() },
     { id: 'hand', x: P.table.x, z: P.table.z, w: 2.4, d: .9, reach: 1.9, verb: 'Παράδωσε', title: 'Φύλλο', when: () => idle() && !!draft, do: give },
     ...PAPERS.map((p, i) => ({ id: `stack-${i}`, x: P.stacks[i].x, z: P.stacks[i].z, w: .4, d: .4, reach: 1.7, verb: 'Πάρε', title: `Φύλλο ${p.of}`, when: () => idle() && !draft && !!mem.met && (!exam() || !!mem.metExam) && [-1, i].includes(before()), do: () => take(p) })),
     { id: 'read', x: P.tray.x + .7, z: P.tray.z, w: .3, d: .6, reach: 1.3, verb: 'Διάβασε', title: 'Διορθωμένο φύλλο', when: () => idle() && !draft && !!mem.done?.length, do: again },
@@ -165,12 +165,12 @@ export function createPlace(game) {
 
   return {
     scene: room.scene, world, spots, mood: 'silence', lightAt: room.lightAt,
-    spawn: (from, w) => lessons.pending ? { x: 0, z: -5, yaw: Math.PI } : room.spawn(w?.door === 'down' ? 'down' : 'up'),
+    spawn: (from, w) => room.spawn(w?.door === 'down' ? 'down' : 'up'),
     exit: { ...doors.up, to: 'yard' }, leave: { to: 'yard' },
     start(from, w) {
       talking = false; here = true; if (w?.exam) { mem.exam = true; game.keep(); }
       draft = draftOf(mem); kept = draft?.secs ?? 0; sat = !!draft && partsOf(paperOf(draft.paper)).some(p => p.pieces.some(x => touched(x, draft.kept)));
-      result = null; second = -1; shown = null; board = ''; dress(); lessons.resume();
+      result = null; second = -1; shown = null; board = ''; dress(); lessons.clear();
     },
     stop() {
       if (draft) save();
@@ -187,7 +187,8 @@ export function createPlace(game) {
       }
       const now = Math.floor(draft?.secs ?? 0); if (now !== second) { second = now; room.clock?.(now); }
       if (!here) return;
-      const [text, at] = aim(); game.goal(talking || lessons.pending ? null : text, at ? { at } : {});
+      if (idle()) lessons.update();
+      const [text, at] = aim(); game.goal(talking ? null : text, at ? { at } : {});
       near();
       if (!sheet && room.out(who) === 'down') { if (has('passed') && exam() && !mem.ended) { mem.ended = true; game.keep(); } here = false; game.travel('yard', { with: { from: 'hall', door: 'down' } }); }
     },

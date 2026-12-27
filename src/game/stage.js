@@ -13,7 +13,7 @@
      skip()       a scene that has been seen before: every `await s.…` is over at once, so the world ends up as if it had been watched.
                   A question stops the hurry, because nobody answers in place of the player. true if there was something to skip
      cut()        the player leaves. Each script stops at the `await` where it is, and its `finally` still runs.
-     holds        a scene has the player     asking   the player has to choose     rushing   being skipped: nobody should hear it */
+     playing      a scene is running, even if he can walk     holds    a scene has the player     asking   the player has to choose     rushing   being skipped: nobody should hear it */
 
 const CUT = Symbol('cut');
 const ENDLESS = 500;   /* waits in one skipped scene. More is a loop, and it would never give the browser back. */
@@ -171,6 +171,7 @@ export function createStage(crew) {
       for (const c of after.splice(0)) drop(c);
       settle(0);
     },
+    get playing() { return !!on.length; },
     get holds() { return !!holder; },
     get asking() { return !!asker; },
     get rushing() { return on.some(c => c.rush); }
