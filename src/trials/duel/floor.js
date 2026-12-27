@@ -12,13 +12,13 @@ import { batch, fades, flat } from '../../engine/batch.js';
 import { block } from '../../engine/shapes.js';
 import { room } from './rules.js';
 import { createCircles } from './circles.js';
-import { BOARD, IN, OUT } from './words.js';
+import { BOARD, MIDDLE } from './words.js';
 
-export const PLACES = { south: { x: 0, z: 2.7, yaw: Math.PI }, north: { x: 0, z: -2.7, yaw: 0 }, levels: [-2.25, -.75, .75, 2.25].map(x => ({ x, z: 4.7 })) };
+export const PLACES = { south: { x: 0, z: 2.7, yaw: Math.PI }, north: { x: 0, z: -3.27, yaw: 0 }, levels: [-2.25, -.75, .75, 2.25].map(x => ({ x, z: 4.7 })) };
 /** The way round the row when they change squares, from the south to the north. d: −1 round its western end. */
-export const round = d => [{ x: d * .9, z: 1.75 }, { x: d * 5.85, z: 1.75 }, { x: d * 5.85, z: -2.1 }, { x: d * .9, z: -2.1 }];
+export const round = d => [{ x: d * .9, z: 1.75 }, { x: d * 5.85, z: 1.75 }, { x: d * 5.85, z: -2.58 }, { x: d * .9, z: -2.58 }];
 const LEFT = -4.2, STEP = .7, WIDE = 8.4, LETTER = .5, UP = .12;
-const GROUND = { 1: '#262b36', 2: '#1f3a3d', 3: '#3a2630', 4: '#2c2a45' }, FRAME = { idle: '#5a6070', in: '#3fbf6f', out: '#e0503c' }, CREAM = '#f4efe0', A = '#f08a2e', B = '#3c8fe0', INK = { a: '#1b1208', b: '#0b1a2b' };
+const GROUND = { 1: '#262b36', 2: '#1f3a3d', 3: '#3a2630', 4: '#2c2a45', 5: '#253d38', 6: '#253d38' }, FRAME = { idle: '#5a6070', in: '#3fbf6f', out: '#e0503c' }, CREAM = '#f4efe0', A = '#f08a2e', B = '#3c8fe0', INK = { a: '#1b1208', b: '#0b1a2b' };
 /** The face of a tile. kind: 'plain' only its colour, 'full', 'rim' it is in y, 'ghost' it is not there yet. */
 function face(c, pow, kind) {
   const w = pow ? 128 : 64, canvas = Object.assign(document.createElement('canvas'), { width: w, height: 64 }), g = canvas.getContext('2d'), tone = c === 'a' ? A : B, rim = kind === 'rim' || kind === 'thin';
@@ -36,9 +36,6 @@ function plate() {
   for (let i = 0; i < uv.count; i++) { const top = n.getY(i) > .5, v = top ? 1 : .62; if (!top) uv.setXY(i, .5, .5 / 64); colour.push(v, v, v); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3)); return g;
 }
-
-/** Words without mathematics, as large as they fit, in the letters of the talk box: those of the boards have an i without a dot and a 3 like an a when they lie on the ground. */
-const words = (text, w, h, ink = CREAM, most = .74) => ({ g }) => { let size = most; const font = () => { g.font = `700 ${size}px Commissioner, sans-serif`; }; font(); size = Math.min(size, size * w * .93 / g.measureText(text).width); font(); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(text, w / 2, h / 2 + size * .34); };
 
 export const POSTS = [-2.6, 2.6];
 export async function createFloor({ game, group, rest }) {
@@ -62,30 +59,27 @@ export async function createFloor({ game, group, rest }) {
 
   /* ---------- What is written ---------- */
   const feet = pen => { pen.box(.03, .03, 1.34, 1.34, { line: .05, ink: '#efe6d0' }); for (const x of [.47, .93]) { for (const [a, l] of [[-.55, .24], [0, .3], [.55, .24]]) pen.line([[x, .84], [x + Math.sin(a) * l, .84 - Math.cos(a) * l]], { line: .055, ink: '#efe6d0' }); pen.line([[x, .84], [x, .98]], { line: .055, ink: '#efe6d0' }); } };
-  lies(PLACES.south.x, PLACES.south.z, 1.4, 1.4, { draw: feet, same: 'duel feet' }); lies(PLACES.north.x, PLACES.north.z, 1.4, 1.4, { draw: feet, same: 'duel feet', look: 0 });
+  lies(PLACES.south.x, PLACES.south.z, 1.4, 1.4, { draw: feet, same: 'duel feet' }); const square = lies(PLACES.north.x, PLACES.north.z, 1.4, 1.4, { draw: feet, same: 'duel feet', look: 0 });
   lies(-1.3, 2.7, .6, .6, { ground: A, ink: INK.a, text: 'a' }); lies(1.3, 2.7, .6, .6, { ground: B, ink: INK.b, text: 'b' }); const power = lies(0, 1.75, .6, .6, { ground: '#cdb98f', ink: '#1c1208', text: 'ⁿ' }); await rest();
   const digits = PLACES.levels.map((p, k) => lies(p.x, p.z, 1, 1, { ground: '#4a546e', text: `${k + 1}` }));
-  const chalk = { south: lies(0, 3.75, 2.6, .5, { draw: () => {} }), north: lies(1.25, -2.7, .9, .9, { draw: () => {} }) };
-  const signs = { idle: slab(1.5, 1, .05, paint('#3a4050'), 5.37), ...Object.fromEntries([['in', '✓', [IN], '#06240f'], ['out', '✗', [OUT], '#2b0803']].map(([k, sign, say, ink]) => [k, lies(5.37, 0, 1.5, 1, { ground: FRAME[k], draw: pen => {
-    pen.text(sign, .75, say.length > 1 ? .2 : .32, { size: say.length > 1 ? .42 : .64, ink }); say.forEach((l, i) => { const { g } = pen; g.fillStyle = ink; g.font = '800 .3px Commissioner, sans-serif'; g.textAlign = 'center'; g.fillText(l, .75, 1.86 - say.length * .48 + i * .29 - (say.length > 1 ? .22 : .5)); }); } })])) };
-  const board = write({ at: { x: 0, y: 3.1, z: -4.9 }, w: 6.4, h: 1.6, ground: '#1e3a34', draw: () => {} }), sheet = k => pen => { const [a, c] = BOARD[k]; const split = [null, ' Όσα', ' Τα a', ' κι από', ' τόσες'][k], i = a.lastIndexOf(split);
+  const chalk = { south: lies(0, 3.75, 2.6, .5, { draw: () => {} }), north: lies(1.25, -3.27, .9, .9, { draw: () => {} }) };
+  const signs = Object.fromEntries(['in', 'out'].map(k => [k, lies(4.99, 0, .86, 1, { ground: FRAME[k], text: k === 'in' ? '✓' : '✗', ink: '#171a22' })]));
+  const board = write({ at: { x: 0, y: 3.1, z: -4.9 }, w: 6.4, h: 1.6, ground: '#1e3a34', draw: () => {} }), sheet = k => pen => { const [a, c] = BOARD[k]; const split = [null, ' Όσα', ' Τα a', ' κι από', ' τόσες', ' Ζυγό', ' Όσα'][k], i = a.lastIndexOf(split);
+    if (portrait) { pen.text(String(k), 3.2, .8, { size: 1.4 }); return; }
     pen.text(a.slice(0, i), 3.2, .32, { size: .36, wide: 6.2 }); pen.text(a.slice(i + 1), 3.2, .76, { size: .39, wide: 6.2 }); pen.text(c, 3.2, 1.22, { size: .4, wide: 6.1, ink: '#ffe9a8' }); }; await rest();
 
   /* ---------- What moves ---------- */
   const edge = batch(), white = flat(); for (const [x0, x1, z0, z1] of [[-4.52, 4.52, -.62, -.5], [-4.52, 4.52, .5, .62], [-4.52, -4.4, -.5, .5], [4.4, 4.52, -.5, .5]]) edge.add(block(x0, x1, 0, .05, z0, z1, { size: 0, skip: 'y' }), white); group.add(edge.build());
-  const sheets = [1, 2, 3, 4].map(k => write({ at: { x: -2.6, y: 2 - .45 * k, z: -4.89 }, w: .3, h: .4, ground: CREAM, text: String(k), ink: '#292430' }));
-  const circles = createCircles({ group, lies, write, paint, mesh }); await rest();
-  const ruler = mesh(new THREE.BoxGeometry(.1, .1, 1.6), paint('#ffe14d'), 0, .06);
+  const sheets = [1, 2, 3, 4].map(k => write({ at: { x: -2.6, y: 2 - .45 * k, z: -4.89 }, w: .3, h: .4, ground: CREAM, text: '✓', ink: '#292430' }));
+  const circles = createCircles({ group, paint, mesh }); await rest();
+  const ruler = mesh(new THREE.BoxGeometry(.08, .1, 1.77), paint('#ffe14d'), 0, .06, -.085);
   /* On the far edge a standing bracket hides the arrows and even the lamp. Lay it over the near lip, like the one under the strip. */
-  const cream = paint(CREAM), posts = [0, 1].map(() => mesh(new THREE.BoxGeometry(.07, .06, .29), cream)), bar = mesh(new THREE.BoxGeometry(1, .06, .07), cream), over = new THREE.Group(); group.add(over);
-  const often = game.writing({ on: over, at: { x: 0, y: .21, z: .83 }, w: 1.55, h: .26, ground: '#1c1208', draw: () => {} });
+  const cream = paint(CREAM), posts = [0, 1].map(() => mesh(new THREE.BoxGeometry(.07, .06, .29), cream)), bar = mesh(new THREE.BoxGeometry(1, .06, .07), cream);
   const faces = new Map(), body = plate(), dress = (c, pow, kind) => { const key = c + pow + kind; if (!faces.has(key)) faces.set(key, flat(face(c, pow, kind))); return faces.get(key); }, tiles = new Map(), spare = [];
-  /* On the last level a small plate stands on every seam and says what is counted there: ab or ba. */
-  const plates = ['ab', 'ba'].map(s => { const c = Object.assign(document.createElement('canvas'), { width: 128, height: 72 }), g = c.getContext('2d'); g.fillStyle = CREAM; g.fillRect(0, 0, 128, 72); g.lineWidth = 8; g.strokeStyle = '#1c1208'; g.strokeRect(4, 4, 120, 64); g.fillStyle = '#1c1208'; g.textAlign = 'center'; g.font = '800 58px Commissioner, sans-serif'; g.fillText(s, 64, 55); const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(.6, .34), paint('#ffffff', { map: new THREE.CanvasTexture(c) }), 12); m.frustumCulled = false; group.add(m); return m; });
-  const M = new THREE.Matrix4(), dim = new THREE.Color('#ffffff'), hot = new THREE.Color('#ffc42b'); for (const m of plates) for (let i = 0; i < 12; i++) m.setColorAt(i, dim);
   for (const c of 'ab') for (const k of ['full', 'rim', 'ghost']) dress(c, false, k); await rest();
 
-  let now = null, seams = [], lights = Infinity;
+  let portrait = globalThis.innerWidth < globalThis.innerHeight, blink = 0, target;
+  let now = null, marks = [], lights = Infinity;
   const at = { rule: 0, from: 0, to: 0, high: 0 }, want = { rule: null, from: 0, to: 0, high: 0 };
   const step = s => { const n = room(s.cells.map(c => c.pow ? 'A' : 'a').join('')); return n > 12 ? WIDE / n : STEP; };
   /* What costs a picture is painted only when it says something else. */
@@ -104,13 +98,13 @@ export async function createFloor({ game, group, rest }) {
       }
     }
     now = s; const one = step(s);
-    ground.material.color.set(GROUND[s.level]); for (const h of halves) h.visible = s.level % 2 === 1;
+    ground.material.color.set(GROUND[s.level]); for (const h of halves) h.visible = s.level === 1 || s.level === 3;
     if (changed('board', s.level)) board.draw(sheet(s.level));
     sheets.forEach((l, j) => l.show(s.won.includes(j + 1))); circles.show(s, snap);
     digits.forEach((w, k) => { w.set(s.won.includes(k + 1) ? `${k + 1} ✓` : `${k + 1}`).tint(s.level === k + 1 ? '#ffffff' : '#a8a8b4'); });
     const strokes = (k, a, b, far, x0, y0) => pen => { for (let i = 0; i < Math.min(k, 15); i++) { const five = Math.floor(i / 5), n = i % 5, x = x0 + n * a + (far ? five * 5.6 * a : 0), y = y0 + (far ? 0 : five * (b + .06)); pen.line(n === 4 ? [[x - 3.7 * a, y + b * .9], [x - .3 * a, y + b * .1]] : [[x, y], [x + .02, y + b]], { line: .045, ink: '#fff' }); } };
     if (changed('south', [s.side, s.marks])) { const you = s.side === 'south'; chalk.south.draw(strokes(you ? s.marks.you : s.marks.him, .15, .36, true, .1, .07)); chalk.north.draw(strokes(you ? s.marks.him : s.marks.you, .16, .22, false, .1, .05)); }
-    white.color.set(FRAME[s.frame]); for (const k of ['idle', 'in', 'out']) if (k === 'idle') signs.idle.visible = s.frame === k; else signs[k].show(s.frame === k);
+    white.color.set(FRAME[s.frame]); for (const k of ['in', 'out']) signs[k].show(s.frame === k);
     power.show(s.power); dashes.visible = s.both;
     want.rule = s.line === null ? null : LEFT + STEP * s.line;
     if (want.rule !== null && want.rule !== at.rule) { at.rule = want.rule; ruler.scale.z = snap ? 1 : .01; }
@@ -118,24 +112,26 @@ export async function createFloor({ game, group, rest }) {
     if (s.bar) {
       want.from = LEFT + one * s.bar.from; want.to = LEFT + one * s.bar.to;
       if (!want.high) { at.from = want.from; at.to = want.to; }
-      want.high = 1; if (changed('bar', s.bar.text)) often.draw(words(s.bar.text, 1.55, .26, CREAM, .21));
+      want.high = 1;
     } else want.high = 0;
     if (snap) Object.assign(at, { from: want.from, to: want.to, high: want.high });
 
     /* The tiles. The same tile stays the same, and goes to where it is now. */
-    const here = new Set(); let x = LEFT, before = ''; seams = [];
+    const here = new Set(); let x = LEFT, before = ''; marks = [];
     s.cells.forEach((c, i) => {
       const w = one * (c.pow ? 2 : 1), kind = c.empty ? 'empty' : c.ghost ? 'ghost' : c.at === 'y' ? one < LETTER ? 'thin' : 'rim' : one < LETTER ? 'plain' : 'full'; let t = tiles.get(c.id); here.add(c.id);
       if (!t) { t = spare.pop() ?? { mesh: mesh(body, null) }; tiles.set(c.id, t); t.new = true; t.k = snap ? 1 : 0; t.mesh.visible = true; }
       t.x = x + w / 2; t.w = w - .1 * Math.min(1, one / STEP); t.y = c.at === 'y' ? UP : s.locked ? 0 : .02; t.mesh.material = dress(c.c, c.pow, kind);
       if (t.new || snap) { t.mesh.position.set(t.x, .075 + t.y + (snap ? 0 : .35), 0); t.mesh.scale.set(t.w, 1, .6); t.new = false; }
       if (spans[i]) { t.k = 1; t.mesh.position.set(spans[i].x, .075, 0); t.mesh.scale.set(spans[i].w, 1, .6); }
-      if (!c.empty) { if (s.level === 4 && before && before !== c.c) seams.push([x, c.c === 'b']); before = c.c; }
+      if (!c.empty) { if (s.level === 4 && before && before !== c.c) marks.push({ x, text: before + c.c }); before = c.c; }
       x += w;
     });
+    if (s.level === 3 && s.locked) {
+      const row = s.cells.filter(c => !c.empty).map(c => tiles.get(c.id).x);
+      marks.push({ x: (row[Math.floor((row.length - 1) / 2)] + row[Math.floor(row.length / 2)]) / 2, text: MIDDLE });
+    }
     for (const [id, t] of tiles) if (!here.has(id)) { t.mesh.visible = false; tiles.delete(id); spare.push(t); }
-    /* They change all the time, so the one with number i is number i >> 1 of its kind. */
-    plates.forEach((m, k) => { const mine = seams.filter(([, ab]) => ab === !k), wide = Math.min(1, one / STEP); m.count = mine.length; mine.forEach(([x], i) => m.setMatrixAt(i, M.makeScale(wide, wide, 1).setPosition(x, .36, -.33))); m.instanceMatrix.needsUpdate = true; });
     if (snap) update(0);
   }
   function update(dt) {
@@ -155,12 +151,38 @@ export async function createFloor({ game, group, rest }) {
     const up = at.high > .02, y = (1 - at.high) * .24, a = at.from + .02, z = Math.max(a + .1, at.to - .02);
     for (const [i, p] of posts.entries()) { p.visible = up; p.position.set(i ? z : a, .23 + y, .43); }
     bar.visible = up; bar.position.set((a + z) / 2, .23 + y, .57); bar.scale.x = z - a + .07;
-    over.position.set(Math.max(-3.55, Math.min(3.55, (a + z) / 2)), y, 0); often.show(up && !!now.bar);
-    if (lights < 12) { lights += dt * 2.5; const on = lights < 12 && seams.length ? Math.floor(lights) % seams.length : -1; seams.forEach(([, ab], i) => plates[ab ? 0 : 1].setColorAt(i >> 1, i === on ? hot : dim)); for (const m of plates) m.instanceColor.needsUpdate = true; }
+    if (blink > 0) {
+      blink = Math.max(0, blink - dt);
+      if (target === ruler) ruler.material.color.set(blink % .55 > .28 ? '#ffffff' : '#ffe14d');
+      else target.tint(blink > 0 ? '#ffd233' : '#ffffff');
+    }
+    if (portrait !== (globalThis.innerWidth < globalThis.innerHeight)) {
+      portrait = !portrait; board.draw(sheet(now.level)); show(now);
+    }
+    if (lights < 12) lights += dt * 2.5;
+  }
+  /* The flag is upright on the screen. Its right edge follows the north tip of the line even during a camera move. */
+  const point = new THREE.Vector3(), pin = new THREE.Vector3();
+  function project() {
+    if (!now?.line || portrait || !game.view.camera?.isCamera) return null;
+    return group.localToWorld(point.set(at.rule - .04, .11, -.085 - .885 * ruler.scale.z)).project(game.view.camera);
+  }
+  /* Keeping the small seam plates upright lets the same two letters be read on both screens. */
+  function labels() {
+    if (!game.view.camera?.isCamera) return [];
+    for (const [i, mark] of marks.entries()) {
+      const v = group.localToWorld(pin.set(mark.x, .43, -.32)).project(game.view.camera);
+      mark.u = v.x; mark.v = v.y; mark.hot = lights < 12 && Math.floor(lights) % marks.length === i;
+    }
+    return marks;
   }
   return {
-    show, update, get now() { return now; },
+    show, update, project, labels, get now() { return now; }, get radius() { return circles.depth; },
     move: circles.move, mine: circles.mine,
-    flash() { lights = 0; }
+    flash(what) {
+      if (!what) { lights = 0; return; }
+      if (target === ruler) ruler.material.color.set('#ffe14d'); else target?.tint('#ffffff');
+      target = { rule: ruler, feet: square, sheet: sheets[0], board }[what]; blink = what === 'board' ? .6 : 1.1;
+    }
   };
 }

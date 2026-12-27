@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BOTH, RIGHT, TIMES, counts, cut, first, has, judge, machine, number, powered, proof, reads, room, times, tries, unroll } from '../src/trials/duel/rules.js';
+import { BOTH, EVEN, RIGHT, TIMES, counts, cut, first, has, judge, machine, number, powered, proof, reads, room, times, tries, unroll } from '../src/trials/duel/rules.js';
 import { createMatch } from '../src/trials/duel/match.js';
 import { BANNER, BIG, CALL, KEYS, LINE, NO, TASK, pages, verdict } from '../src/trials/duel/words.js';
 
@@ -12,7 +12,7 @@ function* words(n, letters = 'ab', w = '') {
   for (const c of letters) if (room(c) <= n) yield* words(n - room(c), letters, w + c);
 }
 const mirror = w => [...w].reverse().join('');
-const right = (l, w) => l === 4 ? !w || w[0] === w.at(-1) : l === 3 ? !!w && w === mirror(w) :
+const right = (l, w) => l === 6 ? !!w && 2 * w.replaceAll('b', '').length === w.length : l === 5 ? /^(b|ab*a)*$/.test(w) : l === 4 ? !w || w[0] === w.at(-1) : l === 3 ? !!w && w === mirror(w) :
   !!w && /^a*b*$/.test(w) && (l === 1 ? w === 'a'.repeat(w.length / 2) + 'b'.repeat(w.length / 2) : 2 * w.lastIndexOf('a') + 2 > w.length);
 const change = (w, p, q, i) => w.slice(0, p - 1) + w.slice(p - 1, q).repeat(i) + w.slice(q);
 const last = (m, w) => reads(m, w).run.at(-1);
@@ -52,11 +52,11 @@ test('two circles from either square, five from the north, including the word wi
 });
 test('both tables, including the last letter alone on a crowded row', () => {
   for (const [l, r, n, p, lists] of [
-    [1, 'AB', 4, 3, [[5], [5], [5]]], [1, 'aABb', 3, 2, [[4], [4], [4]]],
-    [2, 'AaB', 3, 2, [[2, 4, 5]]], [2, 'aAB', 3, 2, [[2, 4, 5]]], [2, 'A', 2, 2], [2, 'AaaB', 1, 1],
+    [1, 'AB', 4, 3, [[5, 6], [5], [5]]], [1, 'aABb', 3, 2, [[4, 5], [4], [4]]],
+    [2, 'AaB', 3, 2, [[4, 5]]], [2, 'aAB', 3, 2, [[4, 5]]], [2, 'A', 2, 2], [2, 'AaaB', 1, 1],
     [3, 'aBa', 2, 2], [3, 'bAb', 2, 2], [3, 'A', 2, 2], [3, 'aaBaa', 3, 3], [3, 'abAba', 3, 3],
-    [3, 'AbA', 3, 2, [[2, 4, 5], [2, 4, 5], [2, 4]]], [3, 'BaB', 3, 2, [[2, 4, 5], [2, 4, 5], [2, 4]]],
-    [3, 'AbbA', 3, 2, [[2, 4, 5], [2, 4], [2, 4]]], [3, 'ABA', 2, 1, [[1, 3, 4], [1, 3], [1, 3]]]
+    [3, 'AbA', 3, 2, [[4, 5], [4, 5], [4]]], [3, 'BaB', 3, 2, [[4, 5], [4, 5], [4]]],
+    [3, 'AbbA', 3, 2, [[4, 5], [4], [4]]], [3, 'ABA', 2, 1, [[3, 4], [3], [3]]]
   ]) {
     assert.equal(number(l, r).n, n, r); assert.equal(cut(l, unroll(r, n), n).p, p, r);
     lists?.forEach((list, i) => assert.deepEqual(tries(l, r, n, TIMES[i]).map(a => a.n), list, r));
@@ -124,31 +124,38 @@ const press = (m, s) => [...s].flatMap(c => {
 });
 const said = beats => beats.filter(b => ['no', 'call', 'line'].includes(b.do)).map(b => b.text);
 test('the worked game, every circle, banner, tally, call and line, including the machines he tries himself', () => {
-  const m = createMatch(), lines = [];
+  const m = createMatch(), lines = [], waits = [];
   function see(list) {
     lines.push(...said(list));
     for (const b of list) {
       const s = b.show, a = s.machine;
       assert.equal(s.n, a.n); assert.equal(s.n ?? 0, a.circles.length);
       if (s.level <= 3) assert.ok(a.circles.every(c => c.says !== 'no'));
+      if (b.do === 'line' && s.level === 4) waits.push(b.text);
       if (b.do === 'step') assert.equal(a.at, b.to);
       if (b.do === 'banner') {
         const w = s.cells.filter(t => !t.empty).map(t => t.c).join(''), { run } = reads(a.real ? RIGHT : a.arrows, w);
         assert.equal(run.at(-1), a.at); assert.equal(s.frame, right(s.level, w) ? 'in' : 'out');
-        assert.equal(a.banner.text === BANNER.lost, s.frame === 'out' && !a.real);
+        assert.equal(a.banner.text === BANNER.lost, s.frame === 'out' && !a.real && s.level !== 5);
       }
     }
   }
   function play(r, n, path, text, tally) {
     see(press(m, r)); const b = m.go(); see(b);
-    const steps = b.filter(t => t.do === 'step'), end = b.find(t => t.do === 'banner');
+    const steps = b.filter(t => t.do === 'step' && !t.show.demo), end = b.find(t => t.do === 'banner');
     assert.equal(steps.map(t => t.to).join(''), path); assert.equal(end.show.n, n);
     assert.equal(end.text, BANNER[text]); assert.equal(end.show.tally, tally);
-    assert.equal(b.filter(t => t.do === 'back').length, Number(!/[-+]/.test(r) && !!end.show.bar));
+    assert.equal(b.filter(t => t.do === 'back' && !t.show.demo).length, Number(!/[-+]/.test(r) && !!end.show.bar));
     if (/[-+]/.test(r)) assert.ok(steps.every(t => !t.fresh));
-    if (b.some(t => t.do === 'tries')) for (const ex of b.find(t => t.do === 'tries').list) {
-      assert.equal(ex.k, 0); assert.equal(ex.final.frame, 'out'); assert.equal(ex.final.machine.banner.text, BANNER.lost);
-      assert.deepEqual(ex.run, reads(ex.final.machine.arrows, ex.v).run);
+    for (const [j, beat] of b.entries()) if (beat.do === 'grow') {
+      const row = b[j - 1].show, expanded = b[j + 1].show;
+      assert.equal(Math.abs(beat.n - row.n), 1); assert.equal(row.times, null);
+      const written = row.cells.map(t => t.pow ? t.c.toUpperCase() : t.c).join('');
+      assert.equal(written, m.sheet(row.level).r);
+      assert.equal(expanded.cells.map(t => t.c).join(''), unroll(written, beat.n));
+      assert.equal(Math.abs(expanded.cells.length - unroll(written, row.n).length), row.cells.filter(t => t.pow).length);
+      assert.equal(b.slice(j).find(t => t.do === 'send').k, 0);
+      assert.ok(b.slice(j).find(t => t.do === 'judge').lost);
     }
   }
   see(m.stand()); assert.equal(m.show.n, 3); assert.equal(m.sheet(1), undefined);
@@ -156,24 +163,36 @@ test('the worked game, every circle, banner, tally, call and line, including the
   play('+', 3, '232322', 'lost', 'ένα a μετά από b'); assert.deepEqual(m.won, []);
   play('aaabbb', 7, '234567', 'kept', 'a: 3 · b: 3'); assert.ok(m.show.power);
   play('AB', 4, '23433333', 'first', 'a: 4 · b: 4'); play('-', 4, '233333', 'lost', 'a: 2 · b: 4');
-  assert.equal(m.sheet(1).picture.n, 4); assert.equal(m.show.n, 5); assert.equal(m.move().swap, KEYS.sheet); see(m.go());
+  assert.equal(m.sheet(1).picture.n, 4); assert.equal(m.show.n, 6); assert.equal(m.move().swap, KEYS.sheet); see(m.go());
   play('AaB', 3, '2323333', 'first', 'a: 4 · b: 3'); const a = structuredClone(m.show.machine);
   play('+', 3, '232323333', 'kept', 'a: 6 · b: 3'); assert.deepEqual(m.show.machine, a); assert.equal(m.task().text, TASK.again);
   play('-', 3, '23333', 'lost', 'a: 2 · b: 3'); see(m.go());
-  play('aBa', 2, '2222', 'first', 'ανάποδα: abba'); play('-', 2, '222', 'kept', 'ανάποδα: aba');
+  assert.equal(m.word, 'abba'); assert.equal(m.number, 2);
+  for (const char of 'ab^ ') assert.deepEqual(said(press(m, char)), [NO.first]);
+  assert.deepEqual(said(m.clear()), [NO.first]);
+  play('', 2, '2222', 'first', 'ανάποδα: abba'); play('-', 2, '222', 'kept', 'ανάποδα: aba');
   play('AbA', 3, '2322323', 'first', 'ανάποδα: aaabaaa'); play('-', 3, '22323', 'lost', 'ανάποδα: aaaba'); see(m.go());
   assert.equal(m.move().swap, ''); assert.equal(m.move().cross.up, '');
   play('abba', 2, '2222', 'first', 'ab: 1 · ba: 1'); play('+', 2, '22222', 'kept', 'ab: 1 · ba: 1');
   see(m.swap()); play('ab', 2, '22', 'lost', 'ab: 1 · ba: 0'); assert.equal(m.show.machine.arrows.length, 10);
   play('ab', 5, '21', 'no', 'ab: 1 · ba: 0'); play('abba', 5, '2112', 'kept', 'ab: 1 · ba: 1'); assert.equal(m.show.line, null);
   play('+', 5, '21112', 'kept', 'ab: 1 · ba: 1');
-  assert.equal(m.move().big, BIG.again); assert.deepEqual(m.won, [1, 2, 3, 4]);
+  assert.deepEqual(waits, [LINE.four, LINE.change, LINE.unmask, LINE.seams]);
+  assert.equal(m.move().big, BIG.another); assert.deepEqual(m.won, [1, 2, 3, 4]);
+  see(m.go()); const start = () => [m.task(), m.move(), m.show.power, m.number, m.side], fifth = start();
+  play('aa', 2, '21', 'first', 'a: 2 · b: 0'); play('-', 2, '', 'kept', 'a: 0 · b: 0');
+  play('b', 2, '1', 'first', 'a: 0 · b: 1'); play('+', 2, '11', 'kept', 'a: 0 · b: 2');
+  see(m.swap()); play('ab', 2, '22', 'no', 'a: 1 · b: 1'); play('', 2, '', 'kept', 'a: 0 · b: 0');
+  assert.equal(m.show.machine.arrows.length, 4); assert.equal(m.move().big, BIG.another);
+  see(m.go()); assert.deepEqual(start(), fifth);
+  play('abAB', 2, '212211', 'first', 'a: 3 · b: 3'); play('-', 2, '2211', 'kept', 'a: 2 · b: 2');
+  play('AB', 4, '23433333', 'first', 'a: 4 · b: 4'); play('-', 4, '233333', 'lost', 'a: 2 · b: 4');
+  assert.equal(m.move().big, BIG.again); assert.deepEqual(m.won, [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(lines, script.split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1)));
   for (const level of m.won) {
-    const list = m.sheet(level).pages; assert.equal(list.length, level === 4 ? 3 : 9);
+    const list = m.sheet(level).pages; assert.equal(list.length, level === 4 || level === 5 ? 3 : 4);
     for (const { line, notes } of list) for (const text of [line, ...notes]) assert.ok(script.includes(text), text);
   }
-  press(m, 'ba'); assert.equal(m.move().big, BIG.give); m.go(); assert.equal(m.phase, 'over');
   m.go(); assert.equal(m.level, 1); assert.equal(m.number, 4);
 });
 test('refusals, repetition, overflow and alternate sheets', () => {
@@ -184,9 +203,53 @@ test('refusals, repetition, overflow and alternate sheets', () => {
   assert.deepEqual(said(press(m, '+')), [NO.over]); press(m, '-'); assert.deepEqual(said(press(m, '-')), [NO.under]);
   const saved = structuredClone(m.show); m.rise(); assert.ok(!m.offers(1)); m.stand(); assert.deepEqual(m.show, saved);
   m.go(); press(m, 'ab'); m.go(); assert.deepEqual(said(press(m, '^')), [NO.alone]);
-  for (const text of ['AB', 'aABb']) for (const k of [0, 2, 3, 4]) assert.ok(pages(1, text, k)[8].whole.includes(proof(1, text, k).out));
-  assert.ok(pages(3, 'bAbAb', 2)[3].notes[0].includes('δική σου'));
+  for (const text of ['AB', 'aABb']) for (const k of [0, 2, 3, 4]) assert.ok(pages(1, text, k)[3].whole.includes(proof(1, text, k).out));
+  assert.ok(pages(3, 'bAbAb', 2)[1].notes[0].includes('δική σου'));
   for (const l of [LINE, CALL, NO]) for (const s of Object.values(l).flat().filter(t => typeof t === 'string')) {
     assert.ok(s.length <= 90, s); assert.ok(script.includes(s), s);
   }
+});
+
+test('the bracket previews the answer before the word is given', () => {
+  const m = createMatch(); m.stand(); press(m, 'aab'); assert.ok(m.move().off);
+  press(m, 'b'); m.go(); assert.equal(m.move().big, ''); assert.match(m.task().text, /Κάνε τη λέξη λάθος/);
+  for (const [way, tone, task] of [['-', 'in', TASK.good], ['++', 'out', TASK.bad]]) {
+    press(m, way); assert.equal(m.show.frame, tone); assert.equal(m.show.machine.banner, null); assert.equal(m.task().text, task);
+  }
+  for (const text of Object.values(TASK).concat(Object.values(CALL), Object.values(LINE), Object.values(BANNER)).flat()) {
+    if (typeof text === 'string' && /έχασε|χάσει|χάνει/i.test(text.toLowerCase())) assert.match(text, /μηχανή/i);
+  }
+});
+test('even a, including zero, and every count on the actual return', () => {
+  let total = 0, loops = 0;
+  for (const w of words(14)) {
+    const { run, loop, yes } = reads(EVEN, w); total++;
+    assert.equal(yes, has(5, w)); assert.equal(yes, right(5, w));
+    if (!loop || w.length > 10) continue;
+    loops++;
+    for (const k of [0, 2, 3, 4]) {
+      const v = change(w, loop.p, loop.q, k);
+      assert.equal(last(EVEN, v), run.at(-1)); assert.equal(has(5, v), yes);
+    }
+  }
+  assert.deepEqual([total, loops], [32767, 2045]);
+  assert.deepEqual(reads(EVEN, 'aab').run, [1, 2, 1, 1]);
+});
+test('equal numbers in any order, all the written words and all saving prefixes up to 24', () => {
+  const stats = { cut: 0, long: 0, show: 0 };
+  for (const r of words(12, 'abAB')) {
+    if (!powered(r)) continue;
+    const valid = right(6, unroll(r, 1)) && right(6, unroll(r, 2));
+    assert.equal(judge(6, r).in, valid); if (!valid) continue;
+    const { n, how } = number(6, r), w = unroll(r, n);
+    stats[how]++;
+    /* A balanced piece exists exactly when the prefix changes letter at least once. */
+    for (let i = 1; i <= (how === 'show' ? 24 : n); i++)
+      assert.equal(/ab|ba/.test(unroll(r, i).slice(0, i)), how !== 'show' && i === n);
+    if (how === 'long') { assert.ok(w.length > 12); continue; }
+    const c = cut(6, w, n); check(w, n, c.p);
+    for (const k of TIMES) assert.equal(right(6, times(w, c, k)), how === 'cut');
+    if (!c.immune) assert.ok(!proof(6, r, 0).plain);
+  }
+  assert.deepEqual(stats, { cut: 4294, long: 1552, show: 4506 });
 });
