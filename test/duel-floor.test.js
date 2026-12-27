@@ -140,7 +140,7 @@ test('the first slabs answer even before sitting, the current one warns and wipe
   await g.act(); await g.on(); assert.equal(d.match.word, ''); assert.equal(d.match.level, 1);
 });
 
-test('the exam paper and the maker belong to the duel, Q with a wagon belongs to the station', async () => {
+test('the exam paper and the maker belong to the duel, and a wagon in his hands to the station', async () => {
   const g = await visit(undefined, [DUEL, TRIALS.find(t => t.id === 'station')]), { duel: d } = g;
   const trial = g.probe.all[0].trial;
   await g.reach(2); await g.key('KeyQ'); const [paper] = g.place.papers();
@@ -157,7 +157,7 @@ test('the exam paper and the maker belong to the duel, Q with a wagon belongs to
   assert.equal(g.offered(), 'station-grip'); await g.act(); assert.ok(station.probe.play.hand);
   const wagon = g_.keys;
   paper.open(); close(); trial.leave(); assert.equal(d.page, 0); assert.equal(g_.keys, wagon);
-  assert.deepEqual(g.place.papers(), []); await g.key('KeyQ'); assert.ok(!station.probe.play.hand);
+  assert.deepEqual(g.place.papers(), []); assert.ok(station.probe.play.hand); await g.act(); assert.ok(!station.probe.play.hand);
 });
 
 test('leaving the place with a paper open and restarting release even a standing reader', async () => {

@@ -37,11 +37,12 @@ export function picture(g, fail, tracks) {
       if (pressed && open === pressed) fail('E did not close ' + g.talking?.text);
       pressed = null;
       const { x, y, z } = hero, q = camera.quaternion;
+      const dark = g.probe?.all?.some(t => t.trial?.probe?.state?.dark);   /* inside the clock of the bakery one sees nothing at all */
       if (eye.distanceTo(camera.position) > 1 || turn.angleTo(q) > .3) last.clear();
       eye.copy(camera.position); turn.copy(q);
       for (const a of actors) {
         const { root } = a.model, p = root.position, old = last.get(a);
-        if (!root.visible || a.away || p.y + (a.tall ?? 2) < (g.place.world.floor ?? 0) || !shown(p.x, p.y + .8, p.z)) { last.delete(a); continue; }
+        if (dark || !root.visible || a.away || p.y + (a.tall ?? 2) < (g.place.world.floor ?? 0) || !shown(p.x, p.y + .8, p.z)) { last.delete(a); continue; }
         if (old && old.distanceTo(p) > .5) fail('jump ' + a.id + ' ' + old.distanceTo(p).toFixed(1));
         if (old) old.copy(p); else last.set(a, p.clone());
       }

@@ -276,7 +276,7 @@ export async function createPlace(game) {
   lessons.add('lena', { lena: L.ROAD.lena }); lessons.add(null, { arrival: L.ROAD.seen });
   lessons.add('granny', { crossing: L.ROAD.bridge });
   lessons.moment('lena', { views: { signal: VIEWS.light, where: room.views.signalIn } });
-  lessons.moment('arrival', { views: { train: room.views.stands } });
+  lessons.moment('arrival', { views: { train: room.views.stands }, still: k => k !== 'ask' || near(granny, h, 9) });   /* whoever has run ahead of her is not called from afar: the goal says the same */
   lessons.moment('crossing', { view: room.views.far });
   const road = {
     goal: () => GOAL.road(mem),
