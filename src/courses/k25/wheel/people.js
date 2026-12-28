@@ -75,6 +75,8 @@ export function aside(foot, y, who) {
   if (at > bank.long && a > BOARD + .45) return [-(BERTH + u - a) * k, 0];
   return d < .08 ? [Math.cos(yaw) * (BERTH - d) * k, -Math.sin(yaw) * (BERTH - d) * k] : [(u - a) / d * (BERTH - d) * k, (v - b) / d * (BERTH - d) * k];
 }
+/** The same for all who stand there: two on one side count once, and between two he goes through the middle. */
+export const asides = (foot, y, all) => all.reduce((sum, who) => aside(foot, y, who).map((by, i) => by * sum[i] > 0 ? Math.abs(by) > Math.abs(sum[i]) ? by : sum[i] : by + sum[i]), [0, 0]);
 /** Which tray is his now, and for how long he has had it, or has been out of it. Everybody's clock says the same. */
 export function turnOf(secs) {
   const since = secs - SEAT / RATE, n = Math.floor(since / ROUND), tray = ((-n * LATER) % WHEEL.count + WHEEL.count) % WHEEL.count;
@@ -103,7 +105,7 @@ export function family(game, room) {
   let diving = false, last = 0; const gives = [0, 0];   /* gives: so far he has stepped aside, across and along */
   return { waterman, little, get speaking() { return speaking; }, spots: [talk(waterman, WATERMAN), talk(little, LITTLE)], update(t) {
     const { tray, secs } = turnOf(Date.now() / 1000), q = round(secs, room.ride.buckets[tray]), most = 4 * Math.min(.1, Math.max(0, t - last)); last = t;
-    aside(q.foot, q.y, game.hero).forEach((to, i) => { gives[i] += Math.max(-most, Math.min(most, to - gives[i])); });
+    asides(q.foot, q.y, room.folk?.granny ? [game.hero, room.folk.granny] : [game.hero]).forEach((to, i) => { gives[i] += Math.max(-most, Math.min(most, to - gives[i])); });
     if (q.foot !== undefined) { const [x, z] = here(...gives); q.x += x; q.z += z; }
     if (diving && q.y < .92) room.splash(q);
     diving = q.y > 1 && q.lean > 1;

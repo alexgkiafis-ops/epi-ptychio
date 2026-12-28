@@ -71,7 +71,7 @@ test('a hundred starts by either way down, from a walk or at a run, including tw
 
 /* 28/12/2026, «the little kid climbing the wheel and jumping off can walk through objects like when he falls and when he walks out of the lake». */
 test('the boy goes through nothing on his whole round: not as he falls, not in the water, not up the bank and not on the steps', async () => {
-  const { round, turnOf, aside, FATHER } = await import('../src/courses/k25/wheel/people.js'), g = await enter(await import('../src/courses/k25/wheel/index.js'), { name: 'k25/wheel' });
+  const { round, turnOf, aside, asides, FATHER } = await import('../src/courses/k25/wheel/people.js'), g = await enter(await import('../src/courses/k25/wheel/index.js'), { name: 'k25/wheel' });
   const solids = g.place.world.solids.filter(s => !s.veil && !s.air && s.tag !== 'actor'), RATE = Math.PI * 2 / WHEEL.period, trays = secs => i => ({ a: phase(secs * 1000) + i * Math.PI * 2 / WHEEL.count }), through = new Map(); let was = null, wet = 0, dry = 0;
   const start = 5000 * WHEEL.period;
   for (let secs = 0; secs < 40; secs += 1 / 60) {
@@ -93,6 +93,17 @@ test('the boy goes through nothing on his whole round: not as he falls, not in t
       if (Math.abs(p.y - who.y) < 1.2) assert.ok(d > .55, `${d.toFixed(2)} m from him at ${at}`);
       if (v0 < 18.8 && Math.abs(u0 + 5.58) < .02) assert.ok(Math.abs(u + 6.5) < (v < 14.5 && v > 4 ? 1.36 : 1.56), `in the rail, or beside the steps, at ${at}`);
       if (before) assert.ok(Math.hypot(u - before[0], v - before[1]) < .2, `he jumps aside at ${at}`); before = [u, v];
+    }
+  }
+  /* And when grandma stands behind the player, on that very path of his. */
+  const way = []; for (let t = 0; t < 32; t += 1 / 60) { const p = round(t, { u: 1, y: 23 }); if (p.foot !== undefined) way.push(p); }
+  for (let m = 3; m < 26; m += 1.5) {
+    const pair = [m, m + 1.6].map(at => way.find(p => p.foot >= at)).filter(Boolean); let before = null;
+    for (const p of way) {
+      const [du, dv] = asides(p.foot, p.y, pair), [u0, v0] = local(p.x, p.z), u = u0 + du, v = v0 + dv, at = `${u.toFixed(2)}, ${v.toFixed(1)}, the two from ${m} m on`;
+      for (const who of pair) { const [a, b] = local(who.x, who.z), d = Math.hypot(u - a, v - b); if (Math.abs(p.y - who.y) < 1.2) assert.ok(d > .5, `${d.toFixed(2)} m from one of them at ${at}`); }
+      if (v0 < 18.8 && Math.abs(u0 + 5.58) < .02) assert.ok(Math.abs(u + 6.5) < (v < 14.5 && v > 4 ? 1.36 : 1.56), `in the rail, or beside the steps, at ${at}`);
+      if (before) assert.ok(Math.hypot(u - before[0], v - before[1]) < .25, `he jumps aside at ${at}`); before = [u, v];
     }
   }
   /* Round after round there is a tray before him when he steps in, and it is another one. */
