@@ -493,3 +493,14 @@ test('one walks round the big clock on its ledge, on both levels of the scaffold
   for (const [x, z] of [[7.2, -28], [0, -34.8], [-7.2, -28]]) assert.ok(Math.abs(floorAt(world, x, z, .2, 24.8) - 24.47) < .01, `the lower ledge at ${x}, ${z}`);
   g.leave();
 });
+
+/* 28/12/2026, after the boy at the wheel («can walk through objects»): whoever has a round of his own by the clock has nobody but us to look where he goes. */
+/* The horses of the carousel turn with the bear who pushes them. */
+test('nobody walks or runs through anything solid on his round of the town', async () => {
+  const { DAY } = await import('../src/courses/k25/town/rounds.js'), { overlap } = await import('../src/engine/physics.js'), hits = new Map();
+  for (const [id, where] of Object.entries(DAY)) for (let t = 0; t < 180; t += 1 / 20) {
+    const q = where(t); if (!['walk', 'run', 'push'].includes(q?.pose)) continue;
+    for (const s of world.solids) if (!s.veil && !s.air && s.tag !== 'actor' && !s.carousel && q.y + .3 < s.y1 && q.y + 1 > s.y0 && overlap(s, q.x, q.z, .12)) hits.set(`${id} at ${q.x.toFixed(0)}, ${q.y.toFixed(0)}, ${q.z.toFixed(0)}`, 1);
+  }
+  assert.deepEqual([...hits.keys()], []);
+});

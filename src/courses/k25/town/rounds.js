@@ -35,7 +35,8 @@ export function postman(t, who) {
    The smaller one takes off a fraction later. Each gap gets a whole running stride before it. */
 export function kitten(t, small = false) {
   const d = 54, phase = ((t + (small ? -.82 : 0)) * 6.8 + d * 1.65) % (4 * d), back = phase > 2 * d;
-  const x = back ? 3 * d - phase : phase - d, z = (small ? 14.14 : 14.57) + bend(x);
+  /* Two poles for the washing stand right on the line of the small one: it runs by behind them. */
+  const x = back ? 3 * d - phase : phase - d, poles = small ? [34.3, -27.95].reduce((n, p) => n - .45 * Math.exp(-(((x - p) / 1.4) ** 2)), 0) : 0, z = (small ? 14.14 : 14.57) + bend(x) + poles;
   /* Signed distance from the middle of the nearest gap, in half widths. */
   const middle = Math.sign(x) * (12.9 + 12 * Math.max(0, Math.round((Math.abs(x) - 12.9) / 12)));
   const k = Math.abs(x) < 3.4 ? x / 2.26 : (x - middle) / 1.83;

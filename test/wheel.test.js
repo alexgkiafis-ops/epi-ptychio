@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { enter } from './kit/place.js';
 import * as THREE from 'three';
 import { act, motor, drive, freeze } from '../src/player/motor.js';
-import { circle, floorAt } from '../src/engine/physics.js';
+import { circle, floorAt, overlap } from '../src/engine/physics.js';
 import { createRide, end, across, run } from '../src/courses/k25/wheel/ride.js';
 import { hides, inWood } from '../src/courses/k25/wheel/lens.js';
 import { here, local, phase, WHEEL, LEVEL, WATER, WAY, CHANNEL, SPANS, downstream, wade, LONG } from '../src/courses/k25/land/far/mill.js';
@@ -67,6 +67,37 @@ test('a hundred starts by either way down, from a walk or at a run, including tw
     }
     assert.ok(sounds.includes('splash'));
   }
+});
+
+/* 28/12/2026, «the little kid climbing the wheel and jumping off can walk through objects like when he falls and when he walks out of the lake». */
+test('the boy goes through nothing on his whole round: not as he falls, not in the water, not up the bank and not on the steps', async () => {
+  const { round, turnOf, aside, FATHER } = await import('../src/courses/k25/wheel/people.js'), g = await enter(await import('../src/courses/k25/wheel/index.js'), { name: 'k25/wheel' });
+  const solids = g.place.world.solids.filter(s => !s.veil && !s.air && s.tag !== 'actor'), RATE = Math.PI * 2 / WHEEL.period, trays = secs => i => ({ a: phase(secs * 1000) + i * Math.PI * 2 / WHEEL.count }), through = new Map(); let was = null, wet = 0, dry = 0;
+  const start = 5000 * WHEEL.period;
+  for (let secs = 0; secs < 40; secs += 1 / 60) {
+    const now = start + secs, { tray, secs: t } = turnOf(now), a = trays(now)(tray).a, q = { u: -Math.sin(a) * WHEEL.radius, y: WHEEL.y - Math.cos(a) * WHEEL.radius }, p = round(t, q), [u, v] = local(p.x, p.z), at = `${t.toFixed(1)} s, at ${u.toFixed(1)}, ${v.toFixed(1)}, ${p.y.toFixed(1)} high`;
+    for (const s of solids) if (p.y + .12 < s.y1 && p.y + 1.05 > s.y0 && overlap(s, p.x, p.z, .2) && !through.has(s)) through.set(s, at);
+    assert.ok(p.y > ground(p.x, p.z) - .05, `under the ground after ${at}`);
+    if (was) { const d = Math.hypot(p.x - was.x, p.y - was.y, p.z - was.z); assert.ok(d < .36, `${(d * 60).toFixed(1)} m/s after ${at}`); if (!p.ride && !was.ride && p.y > WATER && was.y > WATER) assert.ok(d * 60 < 3.6, `he runs like the wind after ${at}`); }
+    if (p.y < WATER && ground(p.x, p.z) < WATER) wet++; else if (!p.ride) dry++;
+    was = p;
+  }
+  assert.deepEqual([...through.values()], []); assert.ok(wet > 200 && dry > 300);
+  /* Nor through anybody who stands there: his father, the player on the bank, on the steps, on the deck. */
+  const spots = [[-2, 15.6], [-3.9, 18.4], [-5.6, 20.3], [-5.6, 17], [-5.2, 16], [-6, 9], [-5.6, 5], [-6.5, 1.6]].map(([u, v]) => { const [x, z] = here(u, v); return { x, z, y: Math.max(ground(x, z), v < 19 && u < -4.95 ? Math.min(2.6, 1.16 + (19 - v) * .348) : 0) }; });
+  for (const who of [...spots, FATHER]) {
+    let before = null;
+    for (let t = 0; t < 32; t += 1 / 60) {
+      const p = round(t, { u: 1, y: 23 }); if (p.foot === undefined) { before = null; continue; }
+      const [du, dv] = aside(p.foot, p.y, who), [u0, v0] = local(p.x, p.z), u = u0 + du, v = v0 + dv, [a, b] = local(who.x, who.z), d = Math.hypot(u - a, v - b), at = `${u.toFixed(2)}, ${v.toFixed(1)}, somebody at ${a.toFixed(1)}, ${b.toFixed(1)}`;
+      if (Math.abs(p.y - who.y) < 1.2) assert.ok(d > .55, `${d.toFixed(2)} m from him at ${at}`);
+      if (v0 < 18.8 && Math.abs(u0 + 5.58) < .02) assert.ok(Math.abs(u + 6.5) < (v < 14.5 && v > 4 ? 1.36 : 1.56), `in the rail, or beside the steps, at ${at}`);
+      if (before) assert.ok(Math.hypot(u - before[0], v - before[1]) < .2, `he jumps aside at ${at}`); before = [u, v];
+    }
+  }
+  /* Round after round there is a tray before him when he steps in, and it is another one. */
+  const seen = new Set(); for (let n = 0; n < 15; n++) { const T = start + n * WHEEL.period * (1 + 8 / 15) + .01, { tray, secs: t } = turnOf(T), next = turnOf(T + (WHEEL.period * (1 + 8 / 15) - t) + .005), a = trays(T + (WHEEL.period * (1 + 8 / 15) - t) + .005)(next.tray).a % (Math.PI * 2); assert.ok(Math.abs(a - .63) < .01 && next.secs < .02, `${a}`); seen.add(next.tray); }
+  assert.equal(seen.size, 15); g.leave();
 });
 
 /* 28/12/2026, «on the slide I am glitching a bit as I slide down second slide»: its floor is a stair for whoever walks in it, and for a day he was thrown up by every step of it. */
