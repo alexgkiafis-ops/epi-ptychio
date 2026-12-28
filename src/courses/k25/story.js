@@ -40,39 +40,48 @@ export function createLessons(game, tell) {
    speak, before a previous speaker can finish or the player do the next task. */
 export function createTalk(game, actor, speaking, { always, show, end, release, unframe, action } = {}) {
   const cues = [];
-  let on = false;
+  let on = false, scene = null;
   function tell(by, lines, o = {}) {
     const all = [lines].flat().map(l => Array.isArray(l) ? l : [by, l]);
     if (!all.length) return Promise.resolve();
     const { task: topic, site } = game.place ?? {}, task = topic?.(), here = site?.();
     const keep = o.keep ?? o.still;
-    if (site) o = { ...o, keep: () => site() === here && (!keep || keep()) };
-    return new Promise(done => { cues[o.first ? 'unshift' : 'push']({ all, task, done, o, owner: action?.() }); talk(); });
+    if (site) o = { ...o, fits: o.keep, keep: () => site() === here && (!keep || keep()) };   /* fits: is it still true, wherever he has gone meanwhile? */
+    return new Promise(done => {
+      const owner = action?.(), go = () => done(o.options ? undefined : false);
+      if (owner?.left) go(); else owner?.waits?.add(go);   /* he has left what this belongs to: it goes on without him at once, and the words in their own time */
+      cues[o.first ? 'unshift' : 'push']({ all, task, done, o, owner }); talk();
+    });
   }
   function talk() {
     if (on || !cues.length) return;
     on = true; speaking(true, null);
     game.scene('talk', async s => {
+      scene = s;
       while (cues.length) {
         const { all, task, done, o, owner } = cues.shift();
-        s.picture(release, task, { action: owner, unframe, keep: o.keep ?? o.still });
+        /* Something newer waits behind it already, and what it is about is over: that one is not said any more. The last word always is. */
+        if (o.options ? owner?.left : cues.length && task !== game.place?.task?.()) { done(o.options ? undefined : false); continue; }
+        const late = () => cues.length > 0 && cues.at(-1).task !== task;   /* he has done something since, and somebody has a word about that */
+        s.picture(release, task, { talk: true, action: owner, unframe, hurry: late, keep: o.keep ?? o.still });
         for (const [i, [by, text]] of all.entries()) {
-          if (o.still && !o.still(i)) break;
+          if (o.still && !o.still(i) || i && (o.fits && !o.fits() || late())) break;
           const who = actor(by);
           if (by && !who) continue;
           speaking(true, by);
-          if (!s.left) { o.between?.(i); show?.(o, i); }
+          if (!s.left) { o.between?.(i); if (s.off) unframe?.(); else show?.(o, i); }   /* whoever walks on keeps his own lens, and the line counts as said all the same */
           if (o.options) done(await s.ask(who, text, o.options));
-          else await s.say(who, text, o.shows?.[i] ? { framed: true } : undefined);
+          else await s.say(who, text, o.shows?.[i] && !s.off ? { framed: true } : undefined);
         }
         end?.(); if (!o.options) done(!s.left);
         await 0; speaking(true, cues[0]?.all[0][0] ?? null);
         await s.wait(.05);
       }
-    }, { free: true, always }).then(() => { on = false; speaking(false, null); talk(); });
+    }, { free: true, always }).then(() => { on = false; scene = null; speaking(false, null); talk(); });
   }
   const ask = (by, text, options) => tell(by, text, { options });
-  return { tell, ask, clearTalk() { cues.length = 0; on = false; speaking(false, null); } };
+  /* listens: somebody speaks, and he stands there and hears it. Once he walks on the goal is there again, whatever is still being said */
+  return { tell, ask, listens: () => on && !scene?.off, clearTalk() { cues.length = 0; on = false; scene = null; speaking(false, null); } };
 }
 
 export function createStory(game, WHO, { camera, point, createAnswer, createExam, occupied = () => false, later = () => null, release, linger = true, always = false }) {
@@ -80,7 +89,7 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   let hung = null;
   /* ---------- Talk: one after the other ---------- */
   let talking = false, speaker = null;
-  const { tell, ask, clearTalk } = createTalk(game, by => WHO[by] ?? null, (on, by) => { talking = on; speaker = by; }, {
+  const { tell, ask, listens, clearTalk } = createTalk(game, by => WHO[by] ?? null, (on, by) => { talking = on; speaker = by; }, {
     always, action: () => doing,
     show(o, i) { shown = o.shows?.[i] ?? null; camera(0); },
     end() { shown = null; }, unframe() { shown = null; },
@@ -94,9 +103,9 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   const busy = () => !!doing || !!paper || !!occupied();
   function act(goal, f, view = null) {
     if (doing) return Promise.resolve(null);
-    const action = { goal, view }; doing = action; panel(null);
+    const action = { goal, view, waits: new Set() }; doing = action; panel(null);
     return game.scene('act', async s => {
-      s.picture(() => { action.left = true; action.goal = action.view = null; panel(null); });
+      s.picture(() => { action.left = true; action.goal = action.view = null; panel(null); for (const go of action.waits) go(); action.waits.clear(); });
       try { return await f(s); } finally { if (doing === action) doing = null; } }, { free: true });
   }
   async function film(s, shots) {
@@ -152,7 +161,7 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   const aim = () => point(want), target = { at: aim, want: null, why: null }, card = steady();
   function goal(dt, next, ride = null) {
     const g = paper ? paper.goal && (typeof paper.goal === 'string' ? { text: paper.goal, at: null } : paper.goal) : ride ? { ...ride, at: null } : doing?.goal ? { at: null, ...doing.goal } : next();
-    if (talking && !paper || g === false || !g && !linger) { last = want = target.want = target.why = null; card.clear(); game.goal?.(null); return; }
+    if (talking && listens() && !paper || g === false || !g && !linger) { last = want = target.want = target.why = null; card.clear(); game.goal?.(null); return; }
     last = g ?? (last && { ...last, at: null }); if (!last) return;
     const c = card.show(last, dt, !!paper || !linger); want = c.at; target.want = c.want ?? null; target.why = c.why ?? null; target.at = want ? aim : null; target.tag = paper?.tag ?? c.tag ?? null; game.goal?.(doing?.film && !doing.left ? null : c.text, target);
   }

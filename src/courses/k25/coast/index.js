@@ -101,7 +101,7 @@ export async function createPlace(game) {
   /* ---------- Talk: one after the other ---------- */
   let talking = false, speaker = null;   /* who has the word: a name of WHO */
   const known = who => Object.keys(WHO).find(k => WHO[k] && WHO[k] === who) ?? null;
-  const { tell, ask, clearTalk } = createTalk(game, by => WHO[by] ?? by, (on, by) => { talking = on; speaker = known(WHO[by] ?? by); },
+  const { tell, ask, listens, clearTalk } = createTalk(game, by => WHO[by] ?? by, (on, by) => { talking = on; speaker = known(WHO[by] ?? by); },
     { unframe() { shows = gazes = null; }, release() { shows = gazes = null; }, end() { shows = null; } });
   const lessons = createLessons(game, tell);
   lessons.add(granny, {
@@ -413,12 +413,12 @@ export async function createPlace(game) {
       }
       if (!says) return;
       await pause(1.3);   /* one sees what the lamp does, and then somebody says it */
-      if (says === 'lower') return void (s.left || talking || talkArgyris('lower'));
+      if (says === 'lower') return void (talking || talkArgyris('lower'));
       /* Not what the lever is for: it is seen, it is said, and the arrow is in its socket again. */
       const n = wrong('arrow low a');
       game.lost(['dfa-state-meaning'], { spot: 'lighthouse' }); L.blame({ arrow: ['low', 'a'] });
-      if (!s.left) await tell(his, SAID[says]);
-      if (!s.left && n > 1) await tell(hers, n > 2 ? SAID.together : SAID.hint);
+      await tell(his, SAID[says]);
+      if (n > 1) await tell(hers, n > 2 ? SAID.together : SAID.hint);
       if (n > 2) help = 'high';
       L.blame(null); lampTo('low'); if (L.take('low', 'a')) L.drop();
     } finally { pulling = false; }
@@ -1297,7 +1297,7 @@ export async function createPlace(game) {
       if ((glint -= dt) < 0) { glint = 4; for (const [id, p] of BOOKS) if (!hasBook(game, id) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); }
       if ((area === 'light' || area === 'tolls') && !paper) panelBuild();
       if (!(acting && !asking) && !pulling) then = { floor: area ? { ...look(F[area]) } : null, up: raised, help };
-      if (!paper && (talking || acting && mem.bridge)) { card.clear(); want = null; game.goal(null); return; }
+      if (!paper && (talking && listens() || acting && mem.bridge)) { card.clear(); want = null; game.goal(null); return; }
       const g = card.show(goal(mem, Object.assign(now, { lying, area, lamp, speaks: talking ? speaker ?? 'nobody' : null, high: h.x > 27, past: past(), away: h.x > 8 || h.x < -16 || Math.abs(h.z) > 14, stops: !!sweep.on && !swept(), tells: tellLight.on, told: !!L.told, asks: asking, ...then, waits: area === 'tolls' ? B.inside(h.x, h.z) : area === 'light' && L.inside(h.x, h.z) && !near(granny, h, 16), comes: !!mem.lamp && ['sea', 'boat', 'quay'].includes(her.at), shut: shut(), touch: ui.dataset.hands === 'touch', film: shining ? 'light' : lowering || acting && mem.bridge ? 'bridge' : null,
         ended: atEnd(), goesOn, takes, paper: paper?.goal ? asGoal(paper.goal) : null })), dt, !!paper || lying || unseen || asking);
       want = glass.shut ? null : g.at; target.at = want ? aim : null; target.want = g.want ?? null; target.why = g.why ?? null; unseen = eyes.open < .99 || eyes.ink > 0 || filming || shining; game.goal(unseen ? null : g.text, target);   /* nothing lies over the picture while he opens his eyes, or looks on */

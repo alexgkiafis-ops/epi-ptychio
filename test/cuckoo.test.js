@@ -182,7 +182,7 @@ test('the key he came with moves nobody while the lens is away, one pushed anew 
   await g.go(4.35, 20.6, { near: .3 }); assert.ok(await g.until(() => bird.asking === 0, 8), 'nor come back');
   g.leave(); await g.back({ met, mem: { baker: 1 } });
   g.stand(4.32, 20.52, Math.PI, 3); await g.run(.3); g.place.spots.find(s => s.id === 'cuckoo').do(); await g.run(.6); assert.ok(g.talking); await g.push(0, 0, .6, true);
-  assert.equal(g.mem.baker, 1); assert.ok(!bird.task && !g.talking && !g.game.motor.frozen);
+  assert.equal(g.mem.baker, 1); assert.ok(!bird.task && !g.game.motor.frozen);
   g.leave();
 });
 

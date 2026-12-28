@@ -71,7 +71,7 @@ test('the boy between the heaps steps in the field picture too. On the shore the
 test('the three passengers take the steps down, even the second time when the lady has already sat down', async () => {
   const g = await enter(await import('../src/courses/k25/plain/index.js'), { name: 'k25/plain', mem: before('exit') });
   const { room, WHO } = g.probe;
-  g.stand(43, 9, Math.PI); await g.read(4);
+  g.stand(43, 9, Math.PI); await g.run(4, () => { if (g.talking) g.game.stage.next(); });   /* they brush against him here: no line keeps its picture up meanwhile */
   for (let i = 0; i < 2; i++) {
     const seen = new Set();
     room.train.off(WHO.marina);

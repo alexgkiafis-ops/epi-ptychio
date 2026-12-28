@@ -209,7 +209,7 @@ test('he can leave the close picture of the pile or clock even with the key held
   await t.read(); await t.run(1.2); t.leave();
   const g = await home(shared); await g.run(.5);
   g.stand(51.3, 10.1, Math.PI, 1); g.face(g.place.spots.find(s => s.id === 'departure')); await g.run(.1); assert.equal(g.offered(), 'departure'); await g.act(); await g.run(.1);
-  assert.ok(g.probe.shown); await g.push(0, 0, .4, true); assert.ok(!g.talking && !g.probe.shown);
+  assert.ok(g.probe.shown); await g.push(0, 0, .4, true); assert.ok(!g.probe.shown);
   g.leave(); await g.back(); await g.run(.2); assert.ok(!g.game.motor.frozen, 'whoever leaves in the middle can walk when he is back'); g.leave();
 });
 

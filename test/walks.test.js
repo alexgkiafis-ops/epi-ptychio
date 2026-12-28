@@ -35,3 +35,12 @@ test('he stops, and she does not stand before the one he is sent to: the arrow o
 test('he walks across the picture: she goes on his far side, and not before him', () => {
   for (const s of [1, -1]) { const F = field({ at: [s * -.2, 1.5] }); F.lens.yaw = Math.PI; F.run(1.5, s * 4, 0); const hid = F.run(3, s * 4, 0); assert.ok(hid < .2, `${hid.toFixed(1)} s of 3 she is before him`); assert.ok(F.gap() < 3); }
 });
+
+/* 28/12/2026, «she is moving her arms and legs fast, before she was normal, now she is flash»: her legs made up for every metre beside somebody quicker than she is. */
+test('beside him her arms and legs go at the pace that is natural to her, however fast he is, and slower when she is slow', async () => {
+  await import('./kit/place.js'); const { createActor } = await import('../src/people/actor.js'), { role } = await import('../src/people/cast.js');
+  const scene = new THREE.Scene(), world = { solids: [], floor: 0 }, a = createActor({ scene, world, ...role('granny'), x: 0, z: 0 }), { gait } = a.model, on = { x: 0, y: 0, z: 0, yaw: 0, ground: 0, easy: true };
+  const cycles = (speed, easy) => { Object.assign(on, { easy }); a.place(on.x, on.z, 0); a.aboard(on); let t = 0; const step = () => { on.z += speed * DT; a.update(DT, t += DT, null); }; for (let i = 0; i < 60; i++) step(); const from = a.stride; for (let i = 0; i < 180; i++) step(); return { a: (a.stride - from) / 3, kind: a.posed }; };
+  for (const speed of [2, 2.6, 4.6, 5.6]) { const { a: n, kind } = cycles(speed, true); assert.ok(n <= 1 / gait[kind] + .01, `at ${speed} m/s she takes ${n.toFixed(2)} strides a second, and ${(1 / gait[kind]).toFixed(2)} are natural`); assert.ok(n > .5, 'and she never glides'); }
+  assert.ok(cycles(.6, true).a < .75 / gait.walk, 'slowly she walks slowly'); assert.ok(cycles(4.6, false).a > 1.4 / gait.run, 'whoever is led otherwise steps for every metre');
+});

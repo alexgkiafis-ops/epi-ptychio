@@ -90,9 +90,9 @@ test('Lena names the train and never says «σωστά»: the first, the second,
 test('in the yard even the first explanation belongs to the train that just arrived', async () => {
   await comes({ signs: ['a*'] }); const r = line(0), n = answers(r); await begins(r); await plays(g, r, 'on'); assert.ok(await g.until(() => !!g.talking, 4)); assert.ok(!r.reads, 'first the train is read'); const text = g.talking.text; assert.equal(text, W.signs.ba()[0]); assert.deepEqual(g.mem.signs, ['a*', 'ba'], 'what he has done counted before');
   await plays(g, r, 'back'); await plays(g, r, 'on'); assert.equal(n(), 2);
-  await g.run(1.2); assert.equal(g.talking?.text, W.twice); await g.read();
+  await g.run(1.2); assert.equal(g.talking?.text, text, 'the first explanation stays until it has been read'); await g.act(); assert.ok(await g.until(() => g.talking?.text === W.twice, 3)); await g.read();
   await comes({ signs: ['a*'] }); await begins(r); await plays(g, r, 'on'); assert.ok(await g.until(() => g.talking, 4));
-  g.stand(30, -20, 0); await g.run(1); assert.equal(g.talking, null);
+  g.stand(30, -20, 0); assert.ok(await g.until(() => !g.talking, 20), 'far away it goes once there was time to read it');
   await begins(r); await plays(g, r, 'on'); assert.ok(await g.until(() => g.talking, 4)); assert.equal(g.talking.text, W.twice); await g.read();
   /* off with it before she has begun: nothing is said, and the next time it is */
   await comes({ signs: ['a*'] }); const f = line(1); await begins(f); await plays(g, f, 'on', 'u'); await plays(g, f, 'back'); await quiet(); assert.deepEqual(said(), []); await plays(g, f, 'on', 'd'); await quiet(); await g.read(); assert.deepEqual(said(), W.signs['a ∪ b']());

@@ -75,7 +75,7 @@ test('at the signal the question, the goal, the wagon, the button, the arrow in 
 
 test('a held key takes him out of the picture of the train after three metres and he goes on', async () => {
   await g.back({ mem: { met: true } }); g.stand(40, 17, Math.PI); await g.push(0, -1, .45); assert.equal(g.talking?.text, L.ROAD.seen[0][1]); const at = g.hero.z; assert.ok(at > 14.5, `he sees it before the station, at ${at.toFixed(1)}`);
-  await g.push(0, -1, 1.25); assert.ok(!g.talking && !g.probe.shown);
+  await g.push(0, -1, 1.25); assert.ok(g.talking && !g.probe.shown, 'the picture lets go of him, and she says it to the end');
   await g.read(); await g.run(.3); await g.push(0, -1, 1); assert.ok(g.hero.z < at - 2, 'and now he walks again'); assert.ok(g.mem.seen);
 });
 

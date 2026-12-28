@@ -1,5 +1,4 @@
-/* A reply belongs to a speaker and a task for one visit. Walking, jumping and
-   the menu release both the picture and the words. Only E asks for the rest. */
+/* A reply belongs to a speaker and a task for one visit. Whoever has begun says it to the end, also while he walks or jumps (28/12/2026). What he did not hear, out of earshot, only E asks for. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';
@@ -18,11 +17,10 @@ test('ask the proctor, or sit down, or leave during her rules', async () => {
   g.stand(0, -5); spot('stack-1').do(); assert.ok(await g.until(() => g.talking));
   await g.act(); await g.run(.2); const here = g.talking?.text;
   assert.ok(here && LINES.rules.includes(here));
-  g.game.stage.interrupt(); await g.run(1); assert.ok(!g.talking);
-  await ask(); assert.equal(g.talking.text, here);
-  await g.push(0, 0, .6, true); assert.ok(!g.talking); await ask(); assert.equal(g.talking.text, here);
-  await g.push(0, 1, 1.5); assert.ok(!g.talking); await ask(); assert.equal(g.talking.text, here);
-  g.game.stage.interrupt(); await g.run(.5);
+  await g.push(0, 0, .6, true); assert.equal(g.talking?.text, here, 'a jump takes no words away'); await g.push(0, 1, 1.2); assert.equal(g.talking?.text, here, 'and walking neither');
+  g.stand(0, 60); assert.ok(await g.until(() => !g.talking, 30), 'far away it goes once there was time to read it'); await g.run(1); assert.ok(!g.talking);
+  await ask(); assert.ok(LINES.rules.indexOf(g.talking.text) > LINES.rules.indexOf(here), `the rest of it: ${g.talking.text}`);
+  g.stand(0, 60); assert.ok(await g.until(() => !g.talking, 30)); await g.run(.5);
   g.place.spots.find(s => s.id.startsWith('seat-') && s.when()).do(); await g.run(.5);
   assert.ok(g.probe.seat); assert.ok(!g.game.stage.again('proctor'));
   g.leave(); await g.back(); await ask(); assert.ok(!LINES.rules.includes(g.talking?.text)); g.leave();
@@ -36,7 +34,7 @@ test('the first wrong train, the fifth right one and the trip away from the leve
     g.stand(p.x, p.z); assert.ok(await g.until(() => { if (g.talking) g.game.stage.next(); return j.small?.asking; }, 25));
     await g.run(1); j.answers(!right); assert.ok(await g.until(() => g.talking, 20)); const text = g.talking.text;
     await g.push(-1, 0, 2); await g.run(2);
-    assert.ok(!g.panel && !g.talking && !g.probe.shown && !g.probe.doing, [right, !!g.panel, g.talking?.text, !!g.probe.shown, !!g.probe.doing, g.hero.x, g.hero.z].join());
+    assert.ok(!g.panel && !g.probe.shown && !g.probe.doing, [right, !!g.panel, g.talking?.text, !!g.probe.shown, !!g.probe.doing, g.hero.x, g.hero.z].join()); await g.until(() => !g.talking, 25);
     assert.equal(g.said.filter(l => l[1] === text).length, 1);
     assert.equal(g.mem.judged, right ? 5 : 4);
   }

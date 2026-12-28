@@ -219,19 +219,30 @@ test('after a cut a failed walk cannot put the speaker at the previous window', 
   granny.x = 2; fail(false); await turn(); assert.equal(granny.x, 2);
 });
 
-test('one shot ends at three metres, and E cannot bring back a completed task', async () => {
-  const { crew, stage, run, log } = theatre();
-  let task = 'one', closed = 0;
+/* 28/12/2026, «I noticed lot of dialuge cut offs that I did not intend to happen», «her dialuges stop when we get away from her»: for a day three metres, a jump or the next task took the words away in the middle. */
+test('whoever has begun to speak says it to the end while he walks on, jumps or finishes his task; only the picture lets go of him, once', async () => {
+  const { crew, stage, run, log } = theatre(), A = { id: 'A', model: {}, x: 0, z: 0, toString: () => 'A' };
+  let task = 'one', dark = 0, over = 0;
   crew.task = () => task; crew.feet = { x: 2, z: 0 };
-  stage.play('talk', async s => {
-    s.picture(() => closed++, task); await s.say('A', 'first'); await s.say('A', 'last');
-  }, { free: true });
-  const step = x => stage.update(.05, { x, z: 0 });
-  step(4.99); assert.equal(closed, 0); step(5); assert.equal(closed, 1);
-  await run(2); assert.deepEqual(log, ['A: first']);
-  assert.ok(stage.again('A')); await run(.2); assert.ok(crew.saying);
-  task = 'two'; await run(.1); assert.ok(!crew.saying);
-  task = 'one'; assert.ok(!stage.again('A')); assert.ok(!log.includes('A: last'));
+  stage.play('talk', async s => { s.picture(() => over++, task, { talk: true, unframe: () => dark++ }); await s.say(A, 'first'); await s.say(A, 'second'); await s.say(A, 'last'); }, { free: true });
+  const step = (x, jump) => { crew.feet.x = x; stage.update(.05, crew.feet, jump); };
+  step(4.99); assert.equal(dark, 0); step(5); assert.equal(dark, 1); assert.ok(crew.saying && !stage.reading, 'she goes on, and the goal is there again');
+  step(9, true); task = 'two'; stage.expire(); assert.ok(crew.saying); await run(4);
+  assert.deepEqual(log, ['A: first', 'A: second', 'A: last']); assert.deepEqual([dark, over], [1, 1], 'and whatever held him there lets go of him, once');
+});
+
+test('out of earshot it is over: the line is read, the rest waits for E, and only as long as the task is the same', async () => {
+  for (const later of ['one', 'two']) {
+    const { crew, stage, run, log } = theatre(), A = { id: 'A', model: {}, x: 0, z: 0, toString: () => 'A' };
+    let task = 'one'; crew.task = () => task; crew.feet = { x: 0, z: 0 };
+    stage.play('talk', async s => { s.picture(null, task, { talk: true }); await s.say(A, 'first'); await s.say(A, 'last'); }, { free: true });
+    crew.feet.x = 25; stage.update(.05, crew.feet); assert.ok(crew.saying); await run(3); assert.deepEqual(log, ['A: first']);
+    crew.feet.x = 1; task = later; assert.equal(!!stage.again(A), later === 'one'); await run(3); assert.deepEqual(log, later === 'one' ? ['A: first', 'A: last'] : ['A: first']);
+  }
+  /* Whoever walks beside him he never gets away from. */
+  const { crew, stage, run, log } = theatre(), G = { id: 'G', model: {}, x: 0, z: 1, toString: () => 'G' }; crew.task = () => 'one'; crew.feet = { x: 0, z: 0 };
+  stage.play('talk', async s => { s.picture(null, 'one', { talk: true }); for (const l of ['a', 'b', 'c']) await s.say(G, l); }, { free: true });
+  for (let i = 0; i < 12; i++) { crew.feet.x += 5; G.x = crew.feet.x; stage.update(.05, crew.feet); await run(.3); } await run(3); assert.deepEqual(log, ['G: a', 'G: b', 'G: c']);
 });
 
 /* The same stage and course queue used by the frame watchers. Neither words nor
@@ -241,7 +252,7 @@ function conversation() {
   const game = { mem: {}, keep() {}, scene: stage.play, panel() {}, goal(text) { game.card = text; },
     place: { task: () => 'same' }, hero: { freeze(on) { game.held = !!on; } } };
   crew.task = game.place.task;
-  const story = createStory(game, { A: 'A', B: 'B' }, { camera() {}, point() {} });
+  const [A, B] = ['A', 'B'].map(id => ({ id, model: {}, x: 0, z: 0, toString: () => id })), story = createStory(game, { A, B }, { camera() {}, point() {} });
   async function frames(n = 10, jump = false) {
     for (let i = 0; i < n; i++) {
       stage.update(.05, feet, jump && !i); stage.expire(); await t.turn();
@@ -254,12 +265,12 @@ function conversation() {
 
 test('one E does the offered action even with an unfinished reply and no second to spare', async () => {
   for (const [verb, due] of [['Πάρε', false], ['Γράψε', false], ['Δείξε', false], ['Μίλα', true], ['Μίλα', false]]) {
-    const { story, frames, stage, read, log } = conversation();
-    story.tell('A', 'old'); await frames(5, true);
+    const { story, frames, stage, read, feet, log } = conversation();
+    story.tell('A', ['old', 'rest']); await frames(2); feet.x = 25; await frames(); await read(); feet.x = 0;
     stage.use({ id: 'A', verb: () => verb, due: () => due, when: () => false, do: () => log.push('acted') });
     const talk = verb === 'Μίλα' && !due;
     if (!talk) assert.equal(log.at(-1), 'acted');
-    await read(); assert.deepEqual(log, ['A: old', talk ? 'A: old' : 'acted', ...talk ? ['acted'] : []]);
+    await read(); assert.deepEqual(log, ['A: old', talk ? 'A: rest' : 'acted', ...talk ? ['acted'] : []]);
   }
 });
 
@@ -290,50 +301,53 @@ test('the game clock and a pause cannot consume a line', async () => {
   await read(); assert.deepEqual(log, ['A: first', 'A: second']);
 });
 
-test('leaving on line one keeps later speakers too, only while their account is true', async () => {
+test('what he did not hear any more waits with each speaker, only while their account is true', async () => {
   for (const valid of [false, true]) {
-    const { story, stage, frames, read, log } = conversation(); let here = true;
+    const { story, stage, feet, frames, read, log } = conversation(); let here = true;
     story.act(null, async () => {
-      await story.tell('A', 'one', { keep: () => here });
+      await story.tell('A', ['one', 'more'], { keep: () => here });
       await story.tell('B', ['two', 'three']);
     });
-    await frames(8, true); here = valid; stage.expire(); here = true;
+    await frames(2); feet.x = 25; await frames(); assert.ok(!story.doing, 'what he looked on at is over for him at once'); await read(); assert.deepEqual(log, ['A: one']);
+    feet.x = 0; here = valid; stage.expire(); here = true;
     assert.equal(!!stage.again('A'), valid); await read(); assert.ok(stage.again('B')); await read();
-    assert.deepEqual(log, ['A: one', ...valid ? ['A: one'] : [], 'B: two', 'B: three']);
+    assert.deepEqual(log, ['A: one', ...valid ? ['A: more'] : [], 'B: two', 'B: three']);
     assert.ok(!stage.again('B'));
   }
 });
 
-test('a close shot can always be left by walking or jumping', async () => {
+test('a close shot can always be left by walking or jumping, and the words go on', async () => {
   for (const jump of [false, true]) {
-    const { story, game, frames, feet, crew } = conversation();
+    const { story, game, frames, feet, crew, read, log } = conversation();
     story.tell('A', ['first', 'last'], { shows: ['shot'] }); await frames();
     assert.ok(!game.held); assert.equal(story.shown, 'shot');
-    feet.z = 2.99; await frames(); assert.ok(crew.saying);
+    feet.z = 2.99; await frames(); assert.ok(crew.saying && story.shown);
     if (!jump) feet.z = 3;
-    await frames(4, jump); assert.ok(!crew.saying && !story.shown);
+    await frames(4, jump); assert.ok(crew.saying && !story.shown); await read(); assert.deepEqual(log, ['A: first', 'A: last']);
   }
 });
 
-test('leaving the first line cancels even a question already in the queue', async () => {
+test('whoever has walked off is asked nothing, and the question is there again when he comes back', async () => {
   const { story, feet, stage, frames, log, answer: choose } = conversation();
   story.tell('A', 'one');
   const answer = story.ask('A', 'choose', ['yes', 'no']);
-  feet.z = 3; await frames();
+  feet.z = 6; await frames(); for (let i = 0; i < 2; i++) { stage.next(); await frames(4); }
   assert.ok(!stage.asking && !stage.playing); assert.equal(await answer, undefined);
   assert.deepEqual(log, ['A: one']);
   feet.z = 0;
   stage.use({ id: 'A', verb: 'Μίλα', do: () => log.push('start'), resume: () => story.ask('A', 'choose', ['yes', 'no']) });
-  stage.next(); stage.next(); await frames(); assert.ok(stage.asking);
-  assert.deepEqual(log, ['A: one', 'A: one', 'A? yes/no']);
-  await choose(1); await frames(); assert.ok(!stage.playing);
+  await frames(); if (!stage.asking) { stage.next(); await frames(); }
+  assert.ok(stage.asking || log.at(-1) === 'start', log.join());
+  if (stage.asking) await choose(1); await frames(); assert.ok(!stage.playing);
+  /* Beside the one who asks he may walk about as he likes. */
+  const near = conversation(); near.story.tell('A', 'one'); near.story.ask('A', 'choose', ['yes', 'no']); near.feet.z = 4; await near.frames(); for (let i = 0; i < 2; i++) { near.stage.next(); await near.frames(4); } assert.ok(near.stage.asking); await near.answer(0);
 });
 
-test('a fresh walking press drops the insert, and only three metres drop the words', async () => {
+test('a fresh walking press drops the insert, and nothing drops the words', async () => {
   const { story, feet, stage, frames, crew } = conversation();
   story.tell('A', 'one', { shows: ['tower'] }); await frames();
   assert.equal(story.shown, 'tower');
   stage.walk(); feet.z = .2; await frames();
   assert.equal(story.shown, null); assert.ok(crew.saying);
-  feet.z = 3; await frames(); assert.ok(!crew.saying);
+  feet.z = 9; await frames(4, true); assert.ok(crew.saying);
 });

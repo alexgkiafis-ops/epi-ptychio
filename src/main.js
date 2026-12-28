@@ -500,7 +500,7 @@ async function start() {
     const { who = o.who, sound, ...rest } = line;
     if (sound) audio.play(sound, { ...from, place: true });
     game.about = about;
-    ui.say(speak({ ...o, ...named(who), ...rest }, known(who))); stage.single();
+    ui.say(speak({ ...o, ...named(who), ...rest }, known(who)));
   }
 
   /* ---------- Scenes ---------- */
@@ -510,7 +510,7 @@ async function start() {
   const stage = createStage({
     get feet() { return m?.body; }, task: () => here?.place?.task?.() ?? here?.name,
     seen: id => progress.seen(here.course, id), saw(id) { if (id.includes('/')) progress.saw(here.course, id); },   /* own(): without a place in its name it is ours, see warn() */
-    get line() { return lines; }, get saying() { return ui.saying; }, get typing() { return ui.typing; },
+    get line() { return lines; }, get saying() { return ui.saying; }, get typing() { return ui.typing; }, get read() { return !!since && game.time > since.until; },
     finish: () => ui.finish(), hush: () => ui.hush(),
     say(who, text, more) { ui.say(speak({ ...named(who), ...more, text }, known(who))); return lines; },
     ask(who, text, options) {
@@ -972,6 +972,7 @@ async function start() {
     }
     /* A line waits for its reader. Whoever walks off has done with it. */
     const gone = since ? Math.hypot(m.body.x - since.x, m.body.z - since.z) : 0;
+    if (ui.waiting && !watching && !trip && since && game.time > since.until && gone > 6) ui.hush();   /* then the next line of the same talk comes, if there is one (stage.js) */
     /* While it is read, E is the line's alone. Once there has been time to read it, and he has walked on to something or waited
        longer still, E is again what the thing in front of him offers: the line stays, and goes when he does that (act). Otherwise
        somebody who is told «put it on the circle» stands on the circle with nothing to press. */

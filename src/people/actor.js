@@ -16,7 +16,7 @@
        face(x, z)                   turns that way        place(x, z, yaw, y)   there at once. Without y: on the floor that is there
        aboard({ x, y, z, yaw, ground, lean, ride, hop } | null)   led by hand: its feet are there and it looks that way, in
                                     every frame, and no floor, wall or push is asked. The place changes the numbers. ground: how high the floor under it is, where
-                                    its shadow lies, if it is in the air. ride: the ground itself moves. hop: fraction of a leap, 0 to 1.
+                                    its shadow lies, if it is in the air. ride: the ground itself moves. hop: fraction of a leap, 0 to 1. easy: arms and legs never go faster than is natural to it.
                                     lean: radians it bends forwards. null, walk or place: on its own feet again
                                     aboard(deck, { now: true }): put there in a cut, no step across the intervening space
        carry(object3D | null) → what it carried before    seat(height | null)  what it sits on while its pose is 'sit'
@@ -322,7 +322,9 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     if (since >= .16) { plantedX = b.x; plantedZ = b.z; covered = since = 0; }
     const g = model.gait, quick = speed > (g.speed.walk + g.speed.run) * (act === 'run' ? .43 : .55);
     const kind = standing === 'mow' ? 'mow' : !work && quick ? 'run' : 'walk';
-    stride += metres / (g.speed[kind] * (g[kind] ?? 1));
+    /* easy (28/12/2026, «she is moving her arms and legs fast, before she was normal, now she is flash»). Beside him she covers the ground up to twice as fast as her short legs do by themselves, and legs that made up
+       for it whirled: a whole run in five pictures. Hers never go faster than is natural to them. Then a foot slides a little, which nobody sees. Slower they do go, so that she never glides. */
+    stride += (deck?.easy ? Math.min(metres / g.speed[kind], dt) : metres / g.speed[kind]) / (g[kind] ?? 1);
     begin(work ? standing : kind);
   }
 

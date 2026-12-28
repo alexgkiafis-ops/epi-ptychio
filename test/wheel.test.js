@@ -69,6 +69,18 @@ test('a hundred starts by either way down, from a walk or at a run, including tw
   }
 });
 
+/* 28/12/2026, «on the slide I am glitching a bit as I slide down second slide»: its floor is a stair for whoever walks in it, and for a day he was thrown up by every step of it. */
+test('down the second slide he goes as smoothly as the water, and whoever walks in it afterwards still has a floor', () => {
+  for (const n of [0, 1, 2, 3]) {
+    const { go, b, ride } = trial(n, [86.2, -4.1], LEVEL), way = [], dt = 1 / [20, 30, 60, 24][n];
+    go(() => ride.slide, () => 0, 3); go(() => { if (ride.slide) way.push([b.x, b.y, b.z]); return !ride.slide; }, undefined, 11);
+    const v = way.slice(1).map((p, i) => p.map((x, k) => (x - way[i][k]) / dt)), jerk = v.slice(1).map((p, i) => Math.hypot(...p.map((x, k) => x - v[i][k]))).slice(3), felt = jerk.filter(x => x > .8).length;
+    assert.ok(way.length * dt > 8.5 && felt <= 12, `${felt} times his speed changes at once by more than .8 m/s: its nine corners do that, and no more`);
+    go(() => b.grounded && b.y < WATER, undefined, 4); go(() => true, undefined, 1);
+    assert.ok(Math.abs(floorAt(ride.world, 60, 9.2, .2, 11) - 10.5) < .3, 'the floor of the slide is there again');
+  }
+});
+
 test('one jump at the tip sends the same rider under the axle and round again', () => {
   for (let n = 0; n < 12; n++) {
     const { go, b } = trial(n);

@@ -4,7 +4,7 @@
    A free walk must keep part of him in view, allowing .9 s for the camera to travel.
    An insert may show the subject until he moves. Eight metres from leaving a machine
    or a talk he must have his own lens again. A drawing itself can be wider than that.
-   Each line must belong to this task. A new task card waits until the reading ends.
+   A new task card waits until the reading ends, or until he walks on. What somebody has begun he says to the end, also when the task is over meanwhile (28/12/2026).
    Count a second hearing from the same speaker within 30 seconds, except for another
    request or attempt. E must dismiss the line that was there. */
 import { Quaternion, Vector3 } from 'three';
@@ -16,14 +16,12 @@ export function picture(g, fail, tracks) {
   };
   const floors = Object.values(g.probe?.F ?? {}).filter(f => typeof f?.inside === 'function');
   const last = new Map(), heard = new Map(), turn = new Quaternion(), requests = new Map();
-  let shot, out = 0, attempt = 0, action, pressed, open, topic;
+  let shot, out = 0, attempt = 0, action, pressed, open;
   return {
     reset() { last.clear(); heard.clear(); shot = pressed = open = null; out = 0; },
     act(id) { action = id; requests.set(id, ++attempt); },
     wrong() { action = null; attempt++; },
-    say(by, text, n, task) {
-      topic = task;
-      if (task != null && task !== (g.place.task?.() ?? game.name)) fail('expired task ' + task + ' ' + text);
+    say(by, text, n) {
       const speaker = by?.id ?? by?.name ?? by, key = speaker + '\n' + text, old = heard.get(key);
       const asked = old && (requests.get(speaker) > old.attempt || attempt > old.attempt && (!action || action === old.action));
       if (old && game.time - old.time < 30 && !asked) fail('repeated ' + text);
@@ -33,7 +31,6 @@ export function picture(g, fail, tracks) {
     hush() { open = null; },
     frame(dt, free, fixed) {
       if (game.stage.reading && game.asked && !g.sheet) fail('goal while reading');
-      if (open && topic != null && topic !== (g.place.task?.() ?? game.name)) fail('still speaking about ' + topic + ' ' + g.talking?.text);
       if (pressed && open === pressed) fail('E did not close ' + g.talking?.text);
       pressed = null;
       const { x, y, z } = hero, q = camera.quaternion;

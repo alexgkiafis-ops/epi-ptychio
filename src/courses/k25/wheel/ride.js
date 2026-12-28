@@ -62,15 +62,14 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
   beam(MOUTH - .12, MOUTH + .02, -5.79, -3.01, flume(MOUTH) - .68, flume(MOUTH) + .54, hidden);
   /* Both runs use the very corners of the stone and wood in works.js. The lower one has
      no current unless he sits down. From the bank he can jump onto its rim and walk in it. */
-  const slide = sections(SLIDE);
+  const slide = sections(SLIDE), below = [];   /* below: the floor and the walls of the lower one */
   for (const path of [trough, slide]) for (let i = 1; i < path.length; i++) {
     const lower = path === slide, width = lower ? 1.32 : 1.1, p = path[i - 1], q = path[i], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), n = Math.ceil((p.y - q.y) / (lower ? .18 : TREAD));
     for (let j = 0; j < n; j++) {
       const y = mix(p.y, q.y, (j + .5) / n), k = (j + .5) / n;
       const strip = (a, b, foot, head, edge = w => q.at(w)) => poly([[a, j], [a, j + 1], [b, j + 1], [b, j]].map(([w, e]) => { const [x, , z] = p.at(w), [u, , v] = edge(w); return [mix(x, u, e / n), mix(z, v, e / n)]; }), foot, head, hidden);
-      solids.push(strip(-width - .25, width + .25, y - .64, y));
-      for (const s of [-1, 1]) solids.push(strip(s * width, s * (width + .25), y - .12, y + .5, w => lip(q, w)));
-      if (lower) continue;
+      const made = [strip(-width - .25, width + .25, y - .64, y), ...[-1, 1].map(s => strip(s * width, s * (width + .25), y - .12, y + .5, w => lip(q, w)))]; solids.push(...made);
+      if (lower) { below.push(...made); continue; }
       const r = raft(mix(p.x, q.x, k), y, mix(p.z, q.z, k), 2.2, d / n + .18, Math.atan2(dx, dz));
       Object.assign(r, { flowX: STREAM * dx / d, flowZ: STREAM * dz / d, surface: 'wet', channel: i }); rafts.push(r);
     }
@@ -112,10 +111,14 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
   const closest = a => buckets.reduce((best, q) => Math.abs(angle(q.a - a)) < Math.abs(angle(best.a - a)) ? q : best);
   let aboard, skip, held, chute, way, bears = 0, seconds, pour, tipped, hiss, plunge, high, falling, last;
   function reset() {
-    if (chute) rafts.splice(rafts.indexOf(chute), 1);
+    if (chute) rafts.splice(rafts.indexOf(chute), 1); stairs(true);
     aboard = skip = held = chute = way = pour = tipped = plunge = last = null; high = falling = seconds = 0; turn(); turn(ride.angle);
   }
   /* The two ways down with the water. One sits on a floor of one's own that goes along the course: { secs, first, at: seconds → where, out(m): how one leaves it }. */
+  /* 28/12/2026, «on the slide I am glitching a bit as I slide down second slide». Its floor is a stair of steps up to eighteen centimetres, for whoever walks in it, and he was thrown up by every one of them. As he goes down
+     with the water they are not there for him, and are again once he has come down somewhere. */
+  let gone = false;
+  const stairs = yes => { if (gone === !yes) return; gone = !yes; for (const s of below) { if (gone) { s.was = [s.y0, s.y1]; s.y0 = s.y1 = -1e6; } else [s.y0, s.y1] = s.was; } };
   const second = { secs: NINE, at(t) { const p = downhill(t / NINE); p.y = Math.max(p.y, ground(p.x, p.z), p.z < -2.55 ? LEVEL : 0) + .025; return p; }, out: m => push(m, -7, 1.5, -.8) };
   /* From wherever he has come down in the channel. Always the same push from the water, so whoever landed further on is a little sooner there. */
   function first({ x, y, z }) {
@@ -130,7 +133,7 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
   }
   function sit(m, course) {
     const b = m.body;
-    way = course; chute = raft(b.x, b.y, b.z, 1.9, 1.9); rafts.push(chute);
+    way = course; chute = raft(b.x, b.y, b.z, 1.9, 1.9); rafts.push(chute); if (!way.first) stairs(false);
     bears = way.at(0).yaw; b.floor = chute; b.vx = b.vz = 0; seconds = hiss = 0; act(m, 'sit', { secs: way.secs }); sound('rush', b);
     return still;
   }
@@ -139,6 +142,7 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
     if (last !== m) { reset(); last = m; }
     turn();
     const b = m.body, [u, v] = local(b.x, b.z), [du, dv] = local(want.x, want.z);
+    if (gone && !chute && b.grounded) stairs(true);
     const tray = b.grounded && b.floor?.bucket ? b.floor : null;
     /* Reading a book stops the feet, while the wheel still tells the time. Rejoin it here without
        giving a jump a whole minute of travel as its starting speed. */

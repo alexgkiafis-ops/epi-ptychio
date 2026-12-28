@@ -458,11 +458,11 @@ test('one push too soon at the disc, crossing the engine, playing past unfinishe
   assert.ok(await g.until(() => g.talking, 9)); assert.equal(g.goal, null); await g.read(); assert.ok(g.goal?.text);
   await visit('silo', { atStop: true, owed: ['closure'] });
   const t = p.WHO.tasos; g.stand(t.x + 1.2, t.z + .6); assert.ok(await g.until(() => g.talking));
-  await g.push(1, 0, 5); await g.run(3); assert.ok(g.goal?.at && !g.talking);
+  await g.push(1, 0, 5); await g.run(3); assert.ok(g.goal?.at, 'whoever walks on sees where to'); assert.ok(await g.until(() => !g.talking, 25));
   g.stand(t.x + 1.2, t.z + .6); g.face(t); await g.run(.4); await g.read();
   assert.ok(g.mem.tasos); g.leave();
   const c = await enter(await PLACES['k25/coast'].load(), { mem: { seen: true, hill: 'told', heard: true, met: true, pier: true, at: { n: 1, text: 'turnstile' } } });
   c.place.spots.find(s => s.id === 'slot').do(); await c.until(() => c.talking); await c.act();
-  await c.push(1, 0, 6); await c.run(4); assert.ok(c.goal?.at && !c.talking);
+  await c.push(1, 0, 6); await c.run(4); assert.ok(c.goal?.at); assert.ok(await c.until(() => !c.talking, 25));
   assert.ok(!c.mem.owed); c.leave();
 });

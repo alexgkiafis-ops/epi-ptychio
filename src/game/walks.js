@@ -87,7 +87,7 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
     treks.delete(who); who.haste = 1;
     const own = world.solids.find(s => s.tag === 'actor' && Math.abs(s.x - who.x) < .01 && Math.abs(s.z - who.z) < .01) ?? null;
     const b = body(who.x, who.y, who.z, who.r * .8, who.tall * .9); b.grounded = true;
-    pals.set(who, { b, own, on: { x: who.x, y: who.y, z: who.z, yaw: who.yaw, ground: who.y }, path: null, next: 0, side: 1, speed: 0, out: 0, look: 0, stuck: 0, still: 0, hid: 0, goes: false, held: false, waits: null, gate: null, round: 0, job: null, rest: -9, since: 0, mark: { x: who.x, z: who.z } });
+    pals.set(who, { b, own, on: { x: who.x, y: who.y, z: who.z, yaw: who.yaw, ground: who.y, easy: true }, path: null, next: 0, side: 1, speed: 0, out: 0, look: 0, stuck: 0, still: 0, hid: 0, goes: false, held: false, waits: null, gate: null, round: 0, job: null, rest: -9, since: 0, mark: { x: who.x, z: who.z } });
   }
   function alone(who) {
     const c = pals.get(who);
