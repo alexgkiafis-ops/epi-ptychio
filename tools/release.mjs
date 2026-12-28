@@ -72,5 +72,7 @@ for (let i = 0; i < 20 && !live; i++) { live = (await get('versions.json').then(
 if (!live) fail('it was uploaded, but the site still gives the version before it. Look again in a minute');
 const missing = [];
 await each([...have], async f => { if (!await file(f, 'HEAD', true)) missing.push(f); });
+/* After some 2,500 files the site gave no answer for four that had been there all along (28/12/2026). So whatever is missing is asked for once more: alone, and after a rest. */
+if (missing.length) { await new Promise(go => setTimeout(go, 30000)); for (const f of missing.splice(0)) if (!await file(f, 'HEAD', true)) missing.push(f); }
 if (missing.length) fail(`it is live, but these files are missing: ${missing.join(', ')}`);
 console.log(`Live: ${SITE}, with every file of ${versions.length} versions`);
